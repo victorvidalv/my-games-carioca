@@ -1,12 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { listed as filesOf, versionOf } from '../tools/version.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 test('el service worker guarda todos los archivos de la app', () => {
   const sw = readFileSync('sw.js', 'utf8');
-  const listed = [...sw.matchAll(/'([\w./-]+\.\w+)'/g)].map((m) => m[1]);
+  const listed = filesOf(sw);
   for (const f of listed) assert.ok(existsSync(f), `no existe ${f}`);
   for (const dir of ['js', 'css', 'img'])
     for (const f of readdirSync(dir, { recursive: true }))
       if (/\.(js|css|webp|svg)$/.test(f)) assert.ok(listed.includes(`${dir}/${f}`), `falta ${dir}/${f} en sw.js`);
+});
+
+test('la versión corresponde al contenido (si falla: npm run sellar)', () => {
+  const sw = readFileSync('sw.js', 'utf8');
+  assert.ok(sw.includes(`const VERSION = '${versionOf(sw)}'`), 'corre `npm run sellar`');
+});
+
+test('nada se pide a otros servidores', () => {
+  const sw = readFileSync('sw.js', 'utf8');
+  for (const f of filesOf(sw).filter((x) => /\.(js|css|html|webmanifest)$/.test(x)))
+    assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(readFileSync(f, 'utf8')), f);
 });

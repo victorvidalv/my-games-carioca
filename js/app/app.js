@@ -40,6 +40,7 @@ export class App {
       onStart: () => this.#start(),
       onResume: () => this.#resume(saved),
     });
+    this.onMenu?.(); // buen momento para instalar una versión nueva
   }
 
   #start() {

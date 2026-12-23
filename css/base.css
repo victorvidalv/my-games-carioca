@@ -98,3 +98,7 @@ dialog form { text-align: right; }
 .help h3 { font: 700 19px var(--serif); margin-bottom: 6px; }
 .help ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; }
 .dlg-help { width: min(1040px, 94vw); }
+
+/* Aviso breve */
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 200; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 12px 20px; border-radius: 16px; background: #071c14f2; color: var(--text); font-size: 16px; text-align: center; box-shadow: 0 8px 24px #0006; pointer-events: none; animation: toast .3s var(--spring); }
+@keyframes toast { from { opacity: 0; transform: translate(-50%, 16px); } }

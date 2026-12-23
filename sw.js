@@ -1,40 +1,66 @@
-// Red primero (siempre la última versión), caché si no hay conexión o tarda.
-// Al agregar archivos nuevos, súmalos a FILES y cambia VERSION.
-const VERSION = 'carioca-7';
+// Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
+// a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
+// VERSION es la huella de FILES: la escribe `npm run sellar`.
+const VERSION = 'carioca-36457e2bcaa4';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest',
+  'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/table.css',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/qr.svg', 'img/characters/vincent.webp', 'img/characters/vincent-head.webp', 'img/characters/scarlett.webp', 'img/characters/scarlett-head.webp', 'img/characters/winston.webp', 'img/characters/winston-head.webp', 'img/characters/ruby.webp', 'img/characters/ruby-head.webp', 'img/characters/charlie.webp', 'img/characters/charlie-head.webp', 'img/characters/vivian.webp', 'img/characters/vivian-head.webp',
   'js/main.js',
-  'js/app/app.js', 'js/app/characters.js', 'js/app/table.js', 'js/app/storage.js',
+  'js/app/app.js', 'js/app/characters.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/themes.js',
   'js/ai/cpu.js', 'js/ai/levels.js',
   'js/engine/cards.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',
-  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/sound-controls.js', 'js/ui/table-view.js',
+  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/sound-controls.js', 'js/ui/table-view.js', 'js/ui/toast.js',
 ];
+// En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.
+const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
+const HOME = 'index.html';
+const OWN = new Set(FILES.map((f) => new URL(f, location.href).href));
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
-});
+const sha = (data) => crypto.subtle.digest('SHA-256', data).then((b) => new Uint8Array(b));
+
+async function install() {
+  const responses = await Promise.all(FILES.map(async (f) => {
+    const res = await fetch(f, { cache: 'reload' });
+    if (!res.ok) throw new Error(`${f}: ${res.status}`);
+    return res;
+  }));
+  if (!DEV) {
+    // Si el servidor aún está publicando y entrega archivos viejos, falla y se reintenta después.
+    const hashes = await Promise.all(responses.map(async (r) => sha(await r.clone().arrayBuffer())));
+    const all = await sha(await new Blob(hashes).arrayBuffer());
+    const id = [...all].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+    if (VERSION !== `carioca-${id}`) throw new Error('Versión incompleta');
+  }
+  const cache = await caches.open(VERSION);
+  await Promise.all(FILES.map((f, i) => cache.put(f, responses[i])));
+}
+
+self.addEventListener('install', (e) => e.waitUntil(install()));
+
+// La página decide cuándo cambiar de versión, para no cortar una partida.
+self.addEventListener('message', (e) => { if (e.data === 'activar') self.skipWaiting(); });
+
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
     .then((keys) => Promise.all(keys.filter((k) => k.startsWith('carioca-') && k !== VERSION).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
 self.addEventListener('fetch', (e) => {
   const { request } = e;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  const path = url.href.split(/[?#]/)[0];
+  const home = path === self.registration.scope;
+  // Lo que no es del juego va directo a la red: una petición colgada aquí frenaría la actualización.
+  if (!home && !OWN.has(path)) return;
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    const network = fetch(request, { cache: 'no-cache' }).then((res) => {
-      if (res.ok) cache.put(request, res.clone());
-      return res;
-    });
-    if (!cached) return network;
-    network.catch(() => {});
-    const slow = new Promise((r) => setTimeout(r, 2500, cached));
-    return Promise.race([network.catch(() => cached), slow]);
+    const saved = () => cache.match(home ? HOME : request, { ignoreSearch: true });
+    if (DEV) return fetch(request, { cache: 'no-cache' }).catch(async (err) => (await saved()) ?? Promise.reject(err));
+    return (await saved()) ?? fetch(request);
   })());
 });
