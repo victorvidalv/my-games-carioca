@@ -1,0 +1,37 @@
+// Salida de audio: dos canales (efectos y música) con una reverberación de sala compartida.
+export function createMixer(ctx) {
+  const out = ctx.createDynamicsCompressor();
+  out.threshold.value = -14;
+  out.ratio.value = 5;
+  out.connect(ctx.destination);
+
+  const room = ctx.createConvolver();
+  const length = Math.floor(ctx.sampleRate * 1.1);
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = impulse.getChannelData(ch);
+    for (let i = 0; i < length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+  }
+  room.buffer = impulse;
+  room.connect(out);
+
+  const channel = (wet) => {
+    const g = ctx.createGain(), send = ctx.createGain();
+    send.gain.value = wet;
+    g.connect(out);
+    g.connect(send).connect(room);
+    return g;
+  };
+  return { fx: channel(.1), music: channel(.22) };
+}
+
+const noises = new WeakMap();
+/** Un segundo de ruido blanco, reutilizado por todos los sonidos de papel. */
+export function noiseBuffer(ctx) {
+  if (!noises.has(ctx)) {
+    const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noises.set(ctx, b);
+  }
+  return noises.get(ctx);
+}

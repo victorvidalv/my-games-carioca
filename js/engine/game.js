@@ -1,0 +1,206 @@
+// Máquina de estados de la partida. No conoce el DOM ni a la CPU.
+// Uso: const r = game.dispatch(jugador, acción) → { ok, error?, events }
+import { createDeck, cardName } from './cards.js';
+import { createRng, shuffle } from './rng.js';
+import { DEFAULT_RULES, GROUP_NAMES, getRound } from './rules.js';
+import { analyze, extendMeld } from './melds.js';
+import { handPoints, totals, winners } from './scoring.js';
+
+const VERSION = 1;
+
+export class Game {
+  constructor(state) { this.state = state; }
+
+  static create({ players, rounds, rules = {}, seed = Date.now() }) {
+    if (players.length < 2 || players.length > 4) throw new Error('Se juega de 2 a 4 jugadores');
+    if (!rounds.length || !rounds.every(getRound)) throw new Error('Rondas inválidas');
+    const rng = createRng(seed);
+    const starter = Math.floor(rng() * players.length);
+    const game = new Game({
+      version: VERSION,
+      players, rounds,
+      rules: { ...DEFAULT_RULES, ...rules },
+      rng: rng.getState(),
+      roundIndex: 0,
+      starter,
+      scores: [],
+    });
+    game.#deal();
+    return game;
+  }
+
+  static restore(state) {
+    if (state?.version !== VERSION) throw new Error('Partida guardada incompatible');
+    return new Game(state);
+  }
+
+  get round() { return getRound(this.state.rounds[this.state.roundIndex]); }
+  get totals() { return totals(this.state.scores, this.state.players.length); }
+  get winners() { return winners(this.totals); }
+
+  canLayOff(p) {
+    const s = this.state;
+    return s.downTurn[p] !== null && (s.rules.layOffSameTurn || s.turnCount > s.downTurn[p]);
+  }
+
+  /** Lo que un jugador puede ver legítimamente. La CPU recibe sólo esto. */
+  view(p) {
+    const s = this.state;
+    return {
+      me: p,
+      hand: s.hands[p].slice(),
+      players: s.players.map((pl, i) => ({ count: s.hands[i].length, down: s.downTurn[i] !== null })),
+      turn: s.turn,
+      phase: s.phase,
+      needs: this.round.needs,
+      rules: s.rules,
+      melds: s.melds.slice(),
+      discardTop: s.discard.at(-1) ?? null,
+      stockCount: s.stock.length,
+      history: s.history.slice(),
+      down: s.downTurn[p] !== null,
+      canLayOff: this.canLayOff(p),
+    };
+  }
+
+  dispatch(player, action) {
+    const s = this.state;
+    if (action.type === 'nextRound') return this.#nextRound();
+    if (s.phase !== 'draw' && s.phase !== 'play') return err('La ronda terminó');
+    if (player !== s.turn) return err('No es tu turno');
+    const drawing = action.type === 'drawStock' || action.type === 'drawDiscard';
+    if (drawing && s.phase !== 'draw') return err('Ya sacaste una carta');
+    if (!drawing && s.phase !== 'play') return err('Primero saca una carta');
+    switch (action.type) {
+      case 'drawStock': return this.#draw('stock');
+      case 'drawDiscard': return this.#draw('discard');
+      case 'layDown': return this.#layDown(action.groups);
+      case 'layOff': return this.#layOff(action.card, action.meld, action.side);
+      case 'discard': return this.#discard(action.card);
+      default: return err(`Acción desconocida: ${action.type}`);
+    }
+  }
+
+  #rng(fn) {
+    const rng = createRng(this.state.rng);
+    const out = fn(rng);
+    this.state.rng = rng.getState();
+    return out;
+  }
+
+  #deal() {
+    const s = this.state;
+    const n = s.players.length;
+    const deck = this.#rng((r) => shuffle(createDeck(), r));
+    s.hands = Array.from({ length: n }, () => deck.splice(-s.rules.handSize));
+    s.discard = [deck.pop()];
+    s.stock = deck;
+    s.melds = [];
+    s.nextMeldId = 1;
+    s.downTurn = Array(n).fill(null);
+    s.turn = (s.starter + s.roundIndex) % n;
+    s.turnCount = 0;
+    s.reshuffles = 0;
+    s.phase = 'draw';
+    s.history = [{ type: 'discard', player: -1, card: s.discard[0] }];
+    s.result = null;
+  }
+
+  #nextRound() {
+    const s = this.state;
+    if (s.phase !== 'roundEnd') return err('La ronda no ha terminado');
+    s.roundIndex++;
+    this.#deal();
+    return ok([{ type: 'dealt' }]);
+  }
+
+  #draw(from) {
+    const s = this.state;
+    const card = s[from].pop();
+    if (!card) return err('No quedan cartas ahí');
+    s.hands[s.turn].push(card);
+    s.phase = 'play';
+    if (from === 'discard') s.history.push({ type: 'take', player: s.turn, card });
+    return ok([{ type: 'drew', player: s.turn, from, card }]);
+  }
+
+  #layDown(groups) {
+    const s = this.state, p = s.turn, needs = this.round.needs;
+    if (s.downTurn[p] !== null) return err('Ya te bajaste');
+    if (!Array.isArray(groups) || groups.length !== needs.length) return err('Faltan combinaciones');
+    const ids = groups.flat();
+    if (new Set(ids).size !== ids.length) return err('Hay cartas repetidas');
+    const byId = new Map(s.hands[p].map((c) => [c.id, c]));
+    if (!ids.every((id) => byId.has(id))) return err('Esa carta no está en tu mano');
+
+    const melds = [];
+    for (let i = 0; i < needs.length; i++) {
+      const res = analyze(needs[i], groups[i].map((id) => byId.get(id)), s.rules);
+      if (!res.ok) return err(`${GROUP_NAMES[needs[i]]}: ${res.reason}`);
+      const { ok: _, ...meld } = res;
+      melds.push({ ...meld, owner: p });
+    }
+    for (const m of melds) s.melds.push({ ...m, id: s.nextMeldId++ });
+    const used = new Set(ids);
+    s.hands[p] = s.hands[p].filter((c) => !used.has(c.id));
+    s.downTurn[p] = s.turnCount;
+    return this.#checkOut([{ type: 'laidDown', player: p, cards: ids }]);
+  }
+
+  #layOff(cardId, meldId, side) {
+    const s = this.state, p = s.turn;
+    if (s.downTurn[p] === null) return err('Primero tienes que bajarte');
+    if (!this.canLayOff(p)) return err('Puedes agregar cartas a la mesa desde tu próximo turno');
+    const card = s.hands[p].find((c) => c.id === cardId);
+    if (!card) return err('Esa carta no está en tu mano');
+    const i = s.melds.findIndex((m) => m.id === meldId);
+    if (i < 0) return err('Esa combinación no existe');
+    const bigger = extendMeld(s.melds[i], card, s.rules, side);
+    if (!bigger) return err(`${cardName(card)} no calza ahí`);
+    s.melds[i] = bigger;
+    s.hands[p] = s.hands[p].filter((c) => c !== card);
+    return this.#checkOut([{ type: 'laidOff', player: p, card, meld: meldId }]);
+  }
+
+  #discard(cardId) {
+    const s = this.state, p = s.turn;
+    const card = s.hands[p].find((c) => c.id === cardId);
+    if (!card) return err('Esa carta no está en tu mano');
+    s.hands[p] = s.hands[p].filter((c) => c !== card);
+    s.discard.push(card);
+    s.history.push({ type: 'discard', player: p, card });
+    const events = [{ type: 'discarded', player: p, card }];
+    if (!s.hands[p].length) return this.#checkOut(events);
+
+    if (!s.stock.length) {
+      // Sin barajadas restantes, o sin nada que barajar: nadie más puede sacar.
+      if (s.reshuffles >= s.rules.maxReshuffles || s.discard.length < 2) return this.#endRound(null, events);
+      const top = s.discard.pop();
+      s.stock = this.#rng((r) => shuffle(s.discard, r));
+      s.discard = [top];
+      s.reshuffles++;
+      s.history.push({ type: 'reshuffle' });
+      events.push({ type: 'reshuffled' });
+    }
+    s.turn = (p + 1) % s.players.length;
+    s.turnCount++;
+    s.phase = 'draw';
+    return ok(events);
+  }
+
+  #checkOut(events) {
+    return this.state.hands[this.state.turn].length ? ok(events) : this.#endRound(this.state.turn, events);
+  }
+
+  #endRound(winner, events) {
+    const s = this.state;
+    const points = s.hands.map(handPoints);
+    s.scores.push(points);
+    s.result = { winner, points };
+    s.phase = s.roundIndex === s.rounds.length - 1 ? 'gameEnd' : 'roundEnd';
+    return ok([...events, { type: s.phase, winner, points }]);
+  }
+}
+
+const ok = (events) => ({ ok: true, events });
+const err = (error) => ({ ok: false, error, events: [] });

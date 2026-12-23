@@ -1,0 +1,11 @@
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const write = (key, value) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado o sin espacio */ }
+};
+export const loadGame = () => read('carioca.partida', null);
+export const saveGame = (data) => write('carioca.partida', data);
+export const clearGame = () => { try { localStorage.removeItem('carioca.partida'); } catch { /* idem */ } };
+export const loadSettings = (defaults) => ({ ...defaults, ...read('carioca.ajustes', {}) });
+export const saveSettings = (s) => write('carioca.ajustes', s);

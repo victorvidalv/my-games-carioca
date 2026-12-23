@@ -1,0 +1,82 @@
+// Efectos de cartas sintetizados. Una carta suena a dos cosas: roce (slide) y golpe (tap).
+// Cada llamada varía un poco para que nunca suene repetida.
+import { noiseBuffer } from './mixer.js';
+
+const vary = (v, amount = .14) => v * (1 + (Math.random() * 2 - 1) * amount);
+
+function paper(ctx, out, t, { from, to, q, gain, attack, length }) {
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = noiseBuffer(ctx);
+  f.type = 'bandpass';
+  f.Q.value = q;
+  f.frequency.setValueAtTime(vary(from), t);
+  f.frequency.exponentialRampToValueAtTime(vary(to), t + length);
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vary(gain), t + attack);
+  g.gain.exponentialRampToValueAtTime(.0001, t + length);
+  src.connect(f).connect(g).connect(out);
+  src.start(t, Math.random() * .7, length + .02);
+}
+/** Roce de una carta sobre otra o sobre el paño. */
+const slide = (ctx, out, t, gain = .5, length = .11) =>
+  paper(ctx, out, t, { from: 1700, to: 4200, q: .8, gain, attack: length * .35, length });
+
+/** Golpe seco de cartón: chasquido agudo más un cuerpo grave y corto (la mesa). */
+function tap(ctx, out, t, gain = .6, body = 150) {
+  paper(ctx, out, t, { from: 3600, to: 1500, q: .6, gain, attack: .002, length: .04 });
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(vary(body), t);
+  o.frequency.exponentialRampToValueAtTime(body * .45, t + .07);
+  g.gain.setValueAtTime(gain * .55, t);
+  g.gain.exponentialRampToValueAtTime(.0001, t + .08);
+  o.connect(g).connect(out);
+  o.start(t); o.stop(t + .09);
+}
+
+function bell(ctx, out, t, freq, gain = .12, length = .5) {
+  for (const [k, v] of [[1, 1], [2, .35], [4.01, .12]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq * k;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain * v, t + .006);
+    g.gain.exponentialRampToValueAtTime(.0001, t + length / k ** .4);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + length + .02);
+  }
+}
+
+/** Dos mitades del mazo entrelazándose, y el puente que las junta. */
+function riffle(c, o, t) {
+  for (let i = 0; i < 24; i++) {
+    const x = i / 24;
+    tap(c, o, t + (x * .34) + Math.random() * .006, .1 + .16 * Math.sin(x * Math.PI), 240);
+  }
+  slide(c, o, t + .38, .4, .16);
+  tap(c, o, t + .53, .5, 130);
+}
+
+export const FX = {
+  lift: (c, o, t) => slide(c, o, t, .2, .06),
+  draw: (c, o, t) => { slide(c, o, t, .55, .13); tap(c, o, t + .12, .18, 210); },
+  flip: (c, o, t) => { slide(c, o, t, .4, .1); tap(c, o, t + .11, .42, 190); },
+  place: (c, o, t) => { slide(c, o, t, .22, .05); tap(c, o, t + .03, .4, 170); },
+  discard: (c, o, t) => { slide(c, o, t, .4, .1); tap(c, o, t + .09, .75, 120); },
+  sort: (c, o, t) => { for (let i = 0; i < 9; i++) slide(c, o, t + i * .026, .24, .05); tap(c, o, t + .26, .3, 180); },
+  shuffle: riffle,
+  /** Barajar y repartir: `count` cartas, al mismo ritmo que la animación. */
+  deal: (c, o, t, { count = 12, start = .6, step = .045 } = {}) => {
+    riffle(c, o, t);
+    for (let i = 0; i < count; i++) { slide(c, o, t + start + i * step, .32, .06); tap(c, o, t + start + .26 + i * step, .22, 180); }
+  },
+  /** Bajarse: las cartas caen una tras otra y un acorde cálido cierra. */
+  meld: (c, o, t, { count = 6 } = {}) => {
+    const n = Math.min(count, 13);
+    for (let i = 0; i < n; i++) tap(c, o, t + .08 + i * .045, .4, 150);
+    [392, 493.88, 587.33].forEach((f, i) => bell(c, o, t + .1 + n * .045 + i * .05, f, .07, .7));
+  },
+  add: (c, o, t) => { slide(c, o, t, .3, .07); tap(c, o, t + .07, .5, 150); bell(c, o, t + .08, 587.33, .05, .35); },
+  turn: (c, o, t) => bell(c, o, t, 698.46, .06, .45),
+  error: (c, o, t) => { tap(c, o, t, .4, 95); tap(c, o, t + .09, .3, 85); },
+  win: (c, o, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(c, o, t + i * .1, f, .11, .8)),
+  lose: (c, o, t) => [440, 392, 329.63].forEach((f, i) => bell(c, o, t + i * .16, f, .08, .7)),
+};

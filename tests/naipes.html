@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Muestra del naipe</title>
+<style>body{background:#17523a;display:grid;grid-template-columns:repeat(9,1fr);gap:10px;padding:12px}img{width:100%}</style>
+<script type="module">
+import { cardImage } from '../js/ui/deck.js';
+import { keyToCard } from '../js/engine/cards.js';
+for (const k of [0,6,9,10,11,12,52,24,37]) document.body.append(Object.assign(new Image(), { src: cardImage(keyToCard(k)) }));
+for (const k of [null,23,25,36,38,49,50,51,45]) document.body.append(Object.assign(new Image(), { src: cardImage(k === null ? null : keyToCard(k)) }));
+</script>

@@ -1,0 +1,441 @@
+// Controlador de la mesa: traduce gestos en acciones del motor, mueve a la CPU
+// y mantiene el estado que es sólo de la persona (orden del atril y zona de armado).
+import { sortCards } from '../engine/cards.js';
+import { analyze, extendMeld } from '../engine/melds.js';
+import { buildGroups, completeGroups } from '../engine/solver.js';
+import { Cpu } from '../ai/cpu.js';
+import { TableView } from '../ui/table-view.js';
+import { createDnd } from '../ui/dnd.js';
+import { fly } from '../ui/anim.js';
+import { showRoundEnd, showMenu } from '../ui/dialogs.js';
+import { play } from '../audio/index.js';
+
+const ME = 0;
+const DEAL_MS = 1300; // barajar + repartir
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, deal: false });
+
+let dnd = null, current = null; // un solo juego de listeners para toda la app
+
+export class TableController {
+  constructor(root, game, opts) {
+    this.game = game;
+    this.opts = opts;
+    this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level) : null));
+    this.ui = opts.ui ?? { order: [], slots: [], round: -1 };
+    this.selected = new Set();
+    this.fresh = null;
+    this.notice = null;
+    this.alive = true;
+    this.motion = newMotion();
+    this.view = new TableView(root, {
+      card: (id) => this.tapCard(id),
+      zone: (zone) => this.tapZone(zone),
+      sort: (mode) => this.sort(mode),
+      suggest: () => this.suggest(),
+      clear: () => this.clearSlots(),
+      layDown: () => this.layDown(),
+      discard: () => this.discard([...this.selected][0]),
+      menu: () => showMenu(this.game, opts.settings, { onChange: opts.onSettings, onExit: () => this.opts.onExit() }),
+    });
+    current = this;
+    dnd ??= createDnd({
+      lift: (el) => current?.lift(el),
+      accepts: (item, zone) => current.accepts(item, zone.dataset.drop),
+      drop: (item, zone, info) => current.drop(item, zone.dataset.drop, info),
+      cancel: () => { play('place'); current?.render(); },
+    });
+  }
+
+  get s() { return this.game.state; }
+  get myTurn() { return this.s.turn === ME && (this.s.phase === 'draw' || this.s.phase === 'play'); }
+  get down() { return this.s.downTurn[ME] !== null; }
+
+  start() {
+    this.motion.deal = this.ui.round !== this.s.roundIndex;
+    const dealt = this.motion.deal;
+    if (dealt) play('deal');
+    this.syncHand();
+    this.commit();
+    if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
+    else setTimeout(() => { if (this.alive) this.runCpus(); }, dealt ? DEAL_MS : 0);
+  }
+
+  destroy() {
+    this.alive = false;
+    clearTimeout(this.noticeTimer);
+    this.view.destroy();
+    if (current === this) current = null;
+  }
+
+  // ── Estado propio de la mano ────────────────────────────────────────────
+
+  syncHand(insertAt = null) {
+    const needs = this.game.round.needs;
+    if (this.ui.round !== this.s.roundIndex || this.ui.slots.length !== needs.length) {
+      this.ui = { round: this.s.roundIndex, slots: needs.map(() => []), order: [] };
+      this.ui.order = sortCards(this.s.hands[ME], 'suit').map((c) => c.id);
+    }
+    const mine = new Set(this.s.hands[ME].map((c) => c.id));
+    const keep = (ids) => ids.filter((id) => mine.has(id));
+    this.ui.slots = this.ui.slots.map(keep);
+    this.ui.order = keep(this.ui.order);
+    const placed = new Set([...this.ui.order, ...this.ui.slots.flat()]);
+    const extra = [...mine].filter((id) => !placed.has(id));
+    this.ui.order.splice(insertAt ?? this.ui.order.length, 0, ...extra);
+    for (const id of this.selected) if (!mine.has(id)) this.selected.delete(id);
+  }
+
+  cardsOf(ids) {
+    const byId = new Map(this.s.hands[ME].map((c) => [c.id, c]));
+    return ids.map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  slotStatus(i) {
+    const type = this.game.round.needs[i];
+    const cards = this.cardsOf(this.ui.slots[i]);
+    return cards.length ? analyze(type, cards, this.s.rules) : { ok: false, reason: '' };
+  }
+
+  get slotsReady() { return !this.down && this.ui.slots.every((_, i) => this.slotStatus(i).ok); }
+
+  /** Mueve cartas al atril (posición index) o a una combinación en armado. */
+  place(ids, slot, index = null) {
+    const moving = new Set(ids);
+    this.notice = null;
+    if (slot === null) {
+      this.ui.order = this.ui.order.filter((id) => !moving.has(id));
+      this.ui.order.splice(index ?? this.ui.order.length, 0, ...ids);
+    } else this.ui.order = this.ui.order.filter((id) => !moving.has(id));
+
+    this.ui.slots = this.ui.slots.map((s, i) => {
+      const rest = s.filter((id) => !moving.has(id));
+      return i === slot ? [...rest, ...ids] : rest;
+    });
+    if (slot !== null) this.tidySlot(slot);
+    this.selected.clear();
+    play('place');
+    this.commit();
+  }
+
+  /** Deja la combinación en orden natural, válida o no. */
+  tidySlot(i) {
+    const res = this.slotStatus(i);
+    const cards = res.ok ? res.cards : sortCards(this.cardsOf(this.ui.slots[i]), 'rank');
+    this.ui.slots[i] = cards.map((c) => c.id);
+  }
+
+  sort(mode) {
+    this.ui.order = sortCards(this.cardsOf(this.ui.order), mode).map((c) => c.id);
+    play('sort');
+    this.commit();
+  }
+
+  suggest() {
+    if (this.down) return;
+    const needs = this.game.round.needs;
+    const { cost, groups } = buildGroups(this.s.hands[ME], needs, this.s.rules);
+    // Si ya alcanza para bajarse, incluye también las cartas sobrantes que calcen.
+    this.ui.slots = completeGroups(this.s.hands[ME], needs, this.s.rules) ?? groups.map((g) => g.map((c) => c.id));
+    const used = new Set(this.ui.slots.flat());
+    this.ui.slots.forEach((_, i) => this.tidySlot(i));
+    const old = [...this.ui.order, ...this.s.hands[ME].map((c) => c.id)];
+    this.ui.order = [...new Set(old)].filter((id) => !used.has(id));
+    this.selected.clear();
+    play('sort');
+    this.say(cost ? `Lo más cerca que estás: ${cost === 1 ? 'falta 1 carta' : `faltan ${cost} cartas`}.` : 'Ya tienes todo para bajarte.');
+    this.commit();
+  }
+
+  clearSlots() {
+    this.notice = null;
+    this.ui.order.push(...this.ui.slots.flat());
+    this.ui.slots = this.ui.slots.map(() => []);
+    play('sort');
+    this.commit();
+  }
+
+  // ── Arrastrar ───────────────────────────────────────────────────────────
+
+  lift(el) {
+    const kind = el.dataset.drag;
+    if (kind === 'stock' || kind === 'discard') {
+      if (!this.myTurn || this.s.phase !== 'draw') return null;
+      const card = kind === 'discard' ? this.s.discard.at(-1) : null;
+      return { kind, ids: [], elements: [], ghost: this.view.ghost([card]) };
+    }
+    if (kind === 'laydown') {
+      if (!this.slotsReady || !this.myTurn || this.s.phase !== 'play') return null;
+      return { kind, ids: [], carried: this.ui.slots.flat(), elements: [], ghost: this.view.ghost(this.cardsOf(this.ui.slots.flat())) };
+    }
+    const id = Number(el.dataset.card);
+    const all = [...this.ui.slots.flat(), ...this.ui.order];
+    const ids = this.selected.has(id) ? all.filter((x) => this.selected.has(x)) : [id];
+    play('lift');
+    return { kind: 'cards', ids, carried: ids, elements: this.view.elementsOf(ids), ghost: this.view.ghost(this.cardsOf(ids)) };
+  }
+
+  accepts(item, target) {
+    const [zone, arg] = target.split(':');
+    if (item.kind === 'laydown') return zone === 'table';
+    if (item.kind !== 'cards') return zone === 'hand' || (zone === 'slot' && !this.down);
+    if (zone === 'hand') return true;
+    if (zone === 'slot') return !this.down;
+    const playing = this.myTurn && this.s.phase === 'play';
+    if (zone === 'discard') return playing && item.ids.length === 1;
+    if (zone === 'meld') {
+      return playing && this.game.canLayOff(ME) && this.layOffOrder(item.ids, Number(arg)) !== null;
+    }
+    return false;
+  }
+
+  drop(item, target, { index, side, rects }) {
+    const [zone, arg] = target.split(':');
+    // Las cartas siguen viaje desde donde las soltaste.
+    item.carried?.forEach((id, i) => this.motion.origins.set(id, rects[i]));
+    if (item.kind === 'stock' || item.kind === 'discard') {
+      this.draw(item.kind, { index, slot: zone === 'slot' ? Number(arg) : null, from: rects[0] });
+    } else if (item.kind === 'laydown') this.layDown();
+    else if (zone === 'hand') this.place(item.ids, null, index);
+    else if (zone === 'slot') this.place(item.ids, Number(arg));
+    else if (zone === 'discard') this.discard(item.ids[0]);
+    else if (zone === 'meld') this.layOff(item.ids, Number(arg), side);
+  }
+
+  // ── Tocar (alternativa a arrastrar, también con teclado) ────────────────
+
+  tapCard(id) {
+    const slot = this.ui.slots.findIndex((s) => s.includes(id));
+    const others = [...this.selected].filter((x) => !this.ui.slots[slot]?.includes(x));
+    if (slot >= 0 && others.length) return this.place([...this.selected], slot);
+    play('lift');
+    this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id);
+    this.render();
+  }
+
+  tapZone(target) {
+    const [zone, arg] = target.split(':');
+    const ids = [...this.ui.slots.flat(), ...this.ui.order].filter((x) => this.selected.has(x));
+    if (zone === 'stock') return this.draw('stock');
+    if (zone === 'discard') {
+      if (this.myTurn && this.s.phase === 'draw') return this.draw('discard');
+      if (ids.length === 1) return this.discard(ids[0]);
+      return this.say(ids.length ? 'Se bota una sola carta.' : 'Arrastra aquí la carta que quieres botar.');
+    }
+    if (!ids.length) return;
+    if (zone === 'hand') this.place(ids, null);
+    else if (zone === 'slot') this.place(ids, Number(arg));
+    else if (zone === 'meld') this.layOff(ids, Number(arg), 'end');
+  }
+
+  // ── Acciones en el motor ────────────────────────────────────────────────
+
+  act(action, insertAt = null) {
+    const res = this.game.dispatch(ME, action);
+    if (!res.ok) { play('error'); this.say(res.error, true); return null; }
+    if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
+    this.notice = null;
+    this.syncHand(insertAt);
+    this.commit();
+    return res;
+  }
+
+  draw(pile, { index = null, slot = null, from = null } = {}) {
+    const card = this.s[pile].at(-1);
+    if (!this.myTurn || this.s.phase !== 'draw' || !card) return this.say(this.myTurn ? 'Ya sacaste una carta.' : 'Espera tu turno.', true);
+    this.motion.origins.set(card.id, from ?? this.view.rect(pile));
+    if (pile === 'stock') this.motion.reveal = card.id;
+    this.fresh = card.id;
+    play(pile === 'stock' ? 'flip' : 'draw');
+    if (slot === null) return this.act({ type: pile === 'stock' ? 'drawStock' : 'drawDiscard' }, index);
+    this.game.dispatch(ME, { type: pile === 'stock' ? 'drawStock' : 'drawDiscard' });
+    this.syncHand();
+    this.place([card.id], slot);
+  }
+
+  discard(id) {
+    if (id === undefined || !this.act({ type: 'discard', card: id })) return;
+    play('discard');
+    this.fresh = null;
+    this.afterMove();
+  }
+
+  layDown() {
+    if (!this.slotsReady) return this.say('Completa todas las combinaciones para bajarte.', true);
+    const groups = this.ui.slots.map((s) => s.slice());
+    if (this.act({ type: 'layDown', groups })) {
+      play('meld', { count: groups.flat().length });
+      this.afterMove();
+    }
+  }
+
+  /** Orden en que varias cartas pueden agregarse a una combinación, o null. */
+  layOffOrder(ids, meldId, side = 'end') {
+    let meld = this.s.melds.find((m) => m.id === meldId);
+    let left = this.cardsOf(ids);
+    const order = [];
+    while (left.length) {
+      // Los naturales primero: así el comodín no ocupa el lugar de otra carta elegida.
+      const next = [...left].sort((a, b) => a.joker - b.joker).find((c) => extendMeld(meld, c, this.s.rules, side));
+      if (!next) return null;
+      meld = extendMeld(meld, next, this.s.rules, side);
+      order.push(next.id);
+      left = left.filter((c) => c !== next);
+    }
+    return order;
+  }
+
+  layOff(ids, meld, side) {
+    const order = this.layOffOrder(ids, meld, side) ?? ids.slice(0, 1);
+    let moved = false;
+    for (const card of order) {
+      if (!this.act({ type: 'layOff', card, meld, side })) break;
+      moved = true;
+      if (!this.myTurn) break;
+    }
+    if (moved) { play('add'); this.afterMove(); }
+  }
+
+  afterMove() {
+    if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
+    else if (!this.myTurn) this.runCpus();
+  }
+
+  // ── CPU ─────────────────────────────────────────────────────────────────
+
+  /** Un solo ciclo a la vez, aunque la persona juegue antes de que termine el reparto. */
+  async runCpus() {
+    if (this.cpusRunning) return;
+    this.cpusRunning = true;
+    try { await this.playCpus(); } finally { this.cpusRunning = false; }
+    if (!this.alive) return;
+    if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
+    else { play('turn'); this.render(); }
+  }
+
+  async playCpus() {
+    const pace = () => wait(this.opts.settings.fast ? 180 : 620);
+    while (this.alive && this.cpus[this.s.turn] && (this.s.phase === 'draw' || this.s.phase === 'play')) {
+      await pace();
+      if (!this.alive) return;
+      const p = this.s.turn;
+      const action = this.cpus[p].next(this.game.view(p));
+      const res = this.game.dispatch(p, action);
+      if (!res.ok) { console.error('Jugada de CPU rechazada', action, res.error); return; }
+      const name = this.s.players[p].name;
+      const ms = this.opts.settings.fast ? 220 : 400;
+      const e = res.events[0];
+      this.notice = null;
+      if (e.type === 'drew') {
+        const from = this.view.rect(e.from);
+        this.commit();
+        fly(from, this.view.rect(`seat:${p}`), e.from === 'discard' ? e.card : null, ms);
+        if (e.from === 'discard') this.tell(`${name} toma del pozo`);
+        play('draw');
+        continue;
+      }
+      const seat = this.view.rect(`seat:${p}`);
+      if (e.type === 'laidDown') {
+        e.cards.forEach((id, i) => { this.motion.origins.set(id, seat); this.motion.delays.set(id, i * 45); });
+        this.tell(`¡${name} se bajó!`);
+        play('meld', { count: e.cards.length });
+      } else {
+        this.motion.origins.set(e.card.id, seat);
+        if (e.type === 'laidOff') this.tell(`${name} agrega a la mesa`);
+        play(e.type === 'laidOff' ? 'add' : 'discard');
+        if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
+      }
+      this.commit();
+      if (e.type === 'laidDown') await wait(700);
+    }
+  }
+
+  async finishRound() {
+    if (this.finishing) return;
+    this.finishing = true;
+    const over = this.s.phase === 'gameEnd';
+    const won = over ? this.game.winners.includes(ME) : this.s.result.winner === ME;
+    this.commit();
+    play(won ? 'win' : 'lose');
+    await wait(500);
+    if (!this.alive) return;
+    if (over) this.opts.onSave(null);
+    await showRoundEnd(this.game);
+    if (!this.alive) return;
+    if (over) return this.opts.onExit();
+    this.game.dispatch(ME, { type: 'nextRound' });
+    this.finishing = false;
+    this.fresh = null;
+    this.notice = null;
+    this.selected.clear();
+    this.motion.deal = true;
+    play('deal');
+    this.syncHand();
+    this.commit();
+    await wait(DEAL_MS);
+    if (this.alive) this.runCpus();
+  }
+
+  // ── Pintado ─────────────────────────────────────────────────────────────
+
+  /** Aviso sin repintar: lo muestra el próximo render. */
+  tell(text, bad = false) {
+    this.notice = { text, bad };
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => { this.notice = null; if (this.alive) this.render(); }, 2400);
+  }
+
+  say(text, bad = false) {
+    this.tell(text, bad);
+    this.render();
+  }
+
+  commit() {
+    this.opts.onSave({ state: this.s, ui: this.ui });
+    this.render();
+  }
+
+  get prompt() {
+    if (this.notice) return this.notice;
+    if (!this.myTurn) return { text: this.s.phase === 'draw' || this.s.phase === 'play' ? `Juega ${this.s.players[this.s.turn].name}` : 'Fin de la ronda' };
+    if (this.s.phase === 'draw') return { text: 'Saca una carta', mine: true };
+    if (this.slotsReady) return { text: '¡Puedes bajarte!', mine: true };
+    if (this.game.canLayOff(ME)) return { text: 'Agrega a la mesa o bota una carta', mine: true };
+    return { text: 'Bota una carta al pozo', mine: true };
+  }
+
+  /** Con una carta en la mano no se redibuja nada debajo del dedo. */
+  repaintLater() {
+    if (!this.alive || this.waiting) return;
+    this.waiting = setInterval(() => {
+      if (this.alive && dnd.active) return;
+      clearInterval(this.waiting);
+      this.waiting = null;
+      this.render();
+    }, 50);
+  }
+
+  render() {
+    if (!this.alive || dnd?.active) return this.repaintLater();
+    const layOffIds = this.selected.size && this.myTurn && this.s.phase === 'play' && this.game.canLayOff(ME)
+      ? this.s.melds.filter((m) => this.layOffOrder([...this.selected], m.id)).map((m) => m.id) : [];
+    this.view.render({
+      state: this.s,
+      round: this.game.round,
+      totals: this.game.totals,
+      me: ME,
+      myTurn: this.myTurn,
+      down: this.down,
+      rack: this.cardsOf(this.ui.order),
+      slots: this.ui.slots.map((ids, i) => ({ cards: this.cardsOf(ids), status: this.slotStatus(i) })),
+      canLayDown: this.slotsReady && this.myTurn && this.s.phase === 'play',
+      selected: this.selected,
+      fresh: this.fresh,
+      layOffIds,
+      prompt: this.prompt,
+      canDiscard: this.myTurn && this.s.phase === 'play' && this.selected.size === 1,
+    }, this.motion);
+    this.motion = newMotion();
+  }
+}

@@ -1,0 +1,21 @@
+// Íconos de línea, 24×24, heredan el color del texto.
+const PATHS = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/>',
+  back: '<path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6"/>',
+  drop: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  scores: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.6M12 16.8v.1"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18.500v-13L7.500 9.500ZM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+  music: '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+  fast: '<path d="M4 6l7 6-7 6ZM13 6l7 6-7 6Z"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  home: '<path d="M4 11l8-7 8 7M6 10v10h12V10"/>',
+};
+export function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name]}</svg>`;
+  return t.content.firstChild;
+}

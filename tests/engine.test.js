@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDeck } from '../js/engine/cards.js';
+import { analyze, extendMeld } from '../js/engine/melds.js';
+import { DEFAULT_RULES as R, ROUNDS } from '../js/engine/rules.js';
+import { solve, completeGroups } from '../js/engine/solver.js';
+import { cardPoints } from '../js/engine/scoring.js';
+import { Game } from '../js/engine/game.js';
+import { playGame } from './simulate.js';
+
+// c('5h') → cinco de corazones; '*' → comodín
+const NO_WRAP = { ...R, wrapRuns: false };
+let uid = 0;
+const c = (t) => t === '*'
+  ? { id: uid++, rank: 0, suit: -1, joker: true }
+  : { id: uid++, rank: { A: 1, J: 11, Q: 12, K: 13 }[t.slice(0, -1)] ?? +t.slice(0, -1), suit: 'shcd'.indexOf(t.at(-1)), joker: false };
+const hand = (s) => s.split(' ').map(c);
+const good = (type, s, r = R) => analyze(type, hand(s), r).ok;
+
+test('mazo de 108 cartas con 4 comodines', () => {
+  const d = createDeck();
+  assert.equal(d.length, 108);
+  assert.equal(d.filter((x) => x.joker).length, 4);
+  assert.ok(d.every((x, i) => x.id === i));
+});
+
+test('tríos', () => {
+  assert.ok(good('trio', '5h 5h 5s'));
+  assert.ok(good('trio', '5h * 5s'));
+  assert.ok(!good('trio', '5h * *'));
+  assert.ok(!good('trio', '5h 5s'));
+  assert.ok(!good('trio', '5h 5s 6s'));
+});
+
+test('escalas', () => {
+  assert.ok(good('escala', 'Ah 2h 3h 4h'));
+  assert.ok(good('escala', 'Jh Qh Kh Ah'));
+  assert.ok(good('escala', '7h 4h * 5h'));
+  assert.ok(good('escala', 'Qh Kh Ah 2h'));
+  assert.ok(!good('escala', 'Qh Kh Ah 2h', NO_WRAP));
+  assert.ok(!good('escala', '4h 5h 6h'));
+  assert.ok(!good('escala', '4h 5h 6h 7s'));
+  assert.ok(!good('escala', '4h 5h 5h 6h'));
+  assert.ok(!good('escala', '4h * * 7h'));
+  assert.ok(!good('escala', '4h 5h 6h 8h'));
+});
+
+test('el comodín de la punta respeta el orden dado', () => {
+  assert.equal(analyze('escala', hand('* 5h 6h 7h'), R).start, 4);
+  assert.equal(analyze('escala', hand('5h 6h 7h *'), R).start, 5);
+});
+
+test('escala sucia, color y real', () => {
+  const sucia = 'Ah 2s 3c 4d 5h 6s 7c 8d 9h 10s Jc Qd Kh';
+  const color = 'Ah 2d 3h 4d 5h 6d 7h 8d 9h 10d Jh Qd Kh';
+  const real = 'Kh 2h 3h 4h 5h 6h 7h 8h 9h 10h Jh Qh Ah';
+  assert.deepEqual(['sucia', 'color', 'real'].map((t) => good(t, sucia)), [true, false, false]);
+  assert.deepEqual(['sucia', 'color', 'real'].map((t) => good(t, color)), [true, true, false]);
+  assert.deepEqual(['sucia', 'color', 'real'].map((t) => good(t, real)), [true, true, true]);
+  assert.ok(good('sucia', sucia.replace('3c', '*')));
+  assert.ok(!good('sucia', sucia.replace('3c', '*').replace('4d', '*')));
+  assert.ok(!good('real', real.replace('7h', '*')), 'la real va sin comodines');
+  assert.ok(!good('real', real.replace('Kh', 'Qh')));
+});
+
+test('agregar cartas a la mesa', () => {
+  const run = analyze('escala', hand('10h Jh Qh Kh'), R);
+  assert.equal(extendMeld(run, c('Ah'), R).cards.length, 5);
+  assert.equal(extendMeld(run, c('9h'), R).start, 9);
+  assert.equal(extendMeld(run, c('9s'), R), null);
+  assert.equal(extendMeld(run, c('*'), R, 'start').start, 9);
+  assert.equal(extendMeld(extendMeld(run, c('Ah'), NO_WRAP), c('2h'), NO_WRAP), null);
+  assert.equal(extendMeld(extendMeld(run, c('Ah'), R), c('2h'), R).cards.length, 6, 'da la vuelta');
+  const low = analyze('escala', hand('Ah 2h 3h 4h'), R);
+  assert.equal(extendMeld(low, c('Kh'), NO_WRAP), null);
+  const trio = analyze('trio', hand('5h 5s *'), R);
+  assert.ok(extendMeld(trio, c('5c'), R));
+  assert.equal(extendMeld(trio, c('*'), R), null, 'un comodín por combinación');
+});
+
+test('el solucionador mide cuántas cartas faltan', () => {
+  assert.equal(solve(hand('5h 5s 5c 9h 9s 9c 2d'), ['trio', 'trio'], R).cost, 0);
+  assert.equal(solve(hand('5h 5s 9h 9s 2d'), ['trio', 'trio'], R).cost, 2);
+  assert.equal(solve(hand('5h 5s 9h 9s * *'), ['trio', 'trio'], R).cost, 0);
+  // El 6h debe ir al trío y un comodín ocupar su lugar en la escala.
+  assert.equal(solve(hand('5h 6h 7h 8h 6s * *'), ['trio', 'escala'], R).cost, 0);
+});
+
+test('puntaje', () => {
+  assert.deepEqual(hand('2h 10h Kh Ah *').map(cardPoints), [2, 10, 10, 20, 30]);
+});
+
+test('el motor rechaza jugadas fuera de turno o de fase', () => {
+  const g = Game.create({ players: [{}, {}], rounds: ['2t'], seed: 1 });
+  const p = g.state.turn;
+  const card = g.state.hands[p][0].id;
+  assert.ok(!g.dispatch(1 - p, { type: 'drawStock' }).ok);
+  assert.ok(!g.dispatch(p, { type: 'discard', card }).ok);
+  assert.ok(g.dispatch(p, { type: 'drawStock' }).ok);
+  assert.ok(!g.dispatch(p, { type: 'drawStock' }).ok);
+  assert.ok(!g.dispatch(p, { type: 'layOff', card, meld: 1 }).ok);
+  assert.ok(!g.dispatch(p, { type: 'layDown', groups: [[card, card, card], [card]] }).ok);
+  assert.ok(g.dispatch(p, { type: 'discard', card }).ok);
+  assert.equal(g.state.turn, 1 - p);
+});
+
+test('la vista de la CPU no revela manos ajenas ni el mazo', () => {
+  const g = Game.create({ players: [{}, {}, {}], rounds: ['2t'], seed: 3 });
+  const json = JSON.stringify(g.view(0));
+  for (const x of [...g.state.hands[1], ...g.state.hands[2], ...g.state.stock])
+    assert.ok(!json.includes(`"id":${x.id},`), `se filtró la carta ${x.id}`);
+});
+
+test('partidas completas: siempre hay 108 cartas y todo lo de la mesa es válido', () => {
+  const rounds = ROUNDS.map((r) => r.id);
+  for (let seed = 0; seed < 40; seed++) {
+    const levels = ['facil', 'normal', 'dificil', 'experto'].slice(0, 2 + (seed % 3));
+    playGame({
+      levels, rounds, seed,
+      rules: { wrapRuns: seed % 4 > 0, layOffSameTurn: seed % 5 === 0 },
+      onStep({ state: s }) {
+        const all = [...s.hands.flat(), ...s.stock, ...s.discard, ...s.melds.flatMap((m) => m.cards)];
+        assert.equal(new Set(all.map((x) => x.id)).size, 108);
+        assert.equal(all.length, 108);
+        for (const m of s.melds) assert.ok(analyze(m.type, m.cards, s.rules).ok);
+      },
+    });
+  }
+});
+
+test('una partida guardada continúa igual', () => {
+  const g = Game.create({ players: [{}, {}], rounds: ['2t', '2e'], seed: 9 });
+  const copy = Game.restore(JSON.parse(JSON.stringify(g.state)));
+  for (const x of [g, copy]) x.dispatch(x.state.turn, { type: 'drawStock' });
+  assert.deepEqual(copy.state, g.state);
+});
+
+test('completeGroups agranda con sobrantes', () => {
+  const h = hand('5h 5s 5c 5d 9h 9s 9c 2d');
+  assert.equal(completeGroups(h, ['trio', 'trio'], R).flat().length, 7);
+});
