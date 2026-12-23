@@ -17,6 +17,7 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 | `js/app` | Une todo: turnos, guardado, personajes. |
 
 - Personajes: `js/app/characters.js` e `img/characters`.
+- QR del inicio: `img/qr.svg` apunta a https://victorvidalv.github.io/my-games-carioca/. Si cambia la dirección, hay que generarlo de nuevo.
 - Rondas y reglas: `js/engine/rules.js`. Puntos por carta: `js/engine/scoring.js`.
 - Al agregar un archivo, súmalo a `sw.js` y cambia `VERSION` (una prueba avisa si falta).
 # my-games-carioca

@@ -52,3 +52,8 @@
 .sound-btn { position: fixed; right: 20px; top: 18px; z-index: 2; }
 @container (max-width: 205px) { .pick strong { left: 9px; font-size: 16px; } }
 @container (max-width: 186px) { .pick strong { font-size: 17px; } [aria-pressed=true] strong { bottom: 74px; } }
+
+/* QR para seguir en el teléfono o iPad: sólo se muestra en equipos con mouse */
+.qr { display: none; align-items: center; gap: 14px; max-width: 290px; font-size: 15px; line-height: 1.35; color: var(--muted); }
+.qr img { width: 112px; height: 112px; flex: none; border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) { .qr { display: flex; } }
