@@ -1,8 +1,8 @@
-// Pantalla de inicio: personajes rivales y su nivel, y reglas de la casa.
+// Pantalla de inicio: personajes rivales y su nivel, y el nombre y avatar de quien juega.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
-import { showSound } from './dialogs.js';
+import { showMusic } from './dialogs.js';
 import { FULL_GAME } from '../engine/rules.js';
 import { LEVELS } from '../ai/levels.js';
 import { picture } from './card-view.js';
@@ -64,23 +64,16 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
   };
   wear(getAvatar(s.avatar));
 
-  const toggle = (key, label, hint) => h('label.row', {}, h('span', {}, label, h('small', {}, hint)),
-    h('input.switch', { type: 'checkbox', role: 'switch', checked: s[key], on: { change: (e) => update({ [key]: e.target.checked }) } }));
-
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
-    h('button.btn.round-btn.sound-btn', { type: 'button', 'aria-label': 'Música y sonido', on: { click: () => showSound(s, onChange) } }, icon('music')),
+    h('button.btn.round-btn.sound-btn', { type: 'button', 'aria-label': 'Música', on: { click: () => showMusic(s, onChange) } }, icon('music')),
     h('div.cover', {},
       h('div.fan', { 'aria-hidden': 'true' }, [9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k)))),
       h('h1', {}, 'Carioca'),
       h('div.go', {}, canResume && h('button.btn.solid.big', { type: 'button', on: { click: onResume } }, 'Continuar'), start),
-      h('div.qr', {}, h('img', { src: 'img/qr.svg', width: 112, height: 112, alt: 'Código QR: victorvidalv.github.io/my-games-carioca' }),
-        h('p', {}, 'Escanéalo para jugar en tu teléfono o iPad')),
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
       h('section', {}, h('h2', {}, 'Elige a tus rivales ', count), roster),
       h('p.note', {}, `Partida completa: ${FULL_GAME.length} rondas, de 2 tríos hasta la escala real`),
       h('details', { on: { toggle: (e) => { if (e.target.open) e.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } },
-        h('summary', {}, 'Tu jugador y reglas de la casa'), you,
-        toggle('wrapRuns', 'La escala sigue después del rey', 'Q‑K‑A‑2 de la misma pinta vale. Apagado: el as va solo al principio (A‑2‑3‑4) o al final (J‑Q‑K‑A)'),
-        toggle('realJokers', 'Jokers en la escala real', 'Un joker puede reemplazar cartas que faltan en la última ronda. Normalmente va sin jokers')))));
+        h('summary', {}, 'Personalizar'), you))));
 }

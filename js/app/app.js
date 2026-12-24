@@ -7,6 +7,7 @@ import { TableController } from './table.js';
 import { askNewGame } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
 import { loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
+import { toast } from '../ui/toast.js';
 import { setAudio } from '../audio/index.js';
 
 const DEFAULTS = {
@@ -14,12 +15,6 @@ const DEFAULTS = {
   avatar: 'risa',
   cast: ['scarlett', 'charlie'],                                       // rivales elegidos, sin repetir
   castLevels: Object.fromEntries(CHARACTERS.map((c) => [c.id, c.level])),
-  wrapRuns: true,
-  realJokers: false,
-  fast: false,
-  talk: true,
-  sound: true,
-  voice: true,
   music: 'salon',
   volume: .5,
 };
@@ -60,7 +55,7 @@ export class App {
   #rematch({ state }) {
     this.table.destroy();
     this.#open(Game.create({
-      players: state.players.map((p) => ({ ...p })), rounds: FULL_GAME, rules: state.rules,
+      players: state.players.map((p) => ({ ...p })), rounds: FULL_GAME,
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
@@ -79,10 +74,6 @@ export class App {
     const game = Game.create({
       players,
       rounds: FULL_GAME,
-      rules: {
-        wrapRuns: s.wrapRuns,
-        fullJokers: { sucia: 1, color: 1, real: s.realJokers ? 4 : 0 },
-      },
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     });
     this.#open(game);
@@ -104,10 +95,8 @@ export class App {
   #open(game, ui) {
     this.table = new TableController(this.root, game, {
       ui,
-      settings: this.settings,
-      onSettings: (s) => { saveSettings(s); setAudio(s); },
       onSave: (data) => (data ? saveGame(data) : clearGame()),
-      onExit: () => this.showMenu(),
+      onExit: (saved) => { this.showMenu(); if (saved) toast('Partida guardada', 2200); },
       onRematch: () => this.#rematch(game),
     });
     stayAwake(true);

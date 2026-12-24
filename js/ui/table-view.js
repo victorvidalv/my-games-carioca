@@ -12,7 +12,7 @@ export class TableView {
   constructor(root, on) {
     this.on = on;
     const e = this.el = {
-      round: h('div.round'),
+      round: h('button.round', { type: 'button', 'aria-label': 'Ver puntajes', on: { click: on.scores } }),
       seats: h('div.seats'),
       piles: h('section.piles', { 'data-drop': 'discard', 'aria-label': 'Mazo y pozo' }),
       felt: h('section.felt', { 'data-drop': 'table', 'aria-label': 'Combinaciones en la mesa' }),
@@ -23,7 +23,7 @@ export class TableView {
       rack: h('section.rack', { 'data-drop': 'hand', 'aria-label': 'Tu mano' }),
     };
     this.root = h('div.table', {},
-      h('header.top', {}, e.round, e.seats, btn('round-btn', 'menu', null, on.menu, { 'aria-label': 'Menú' })),
+      h('header.top', {}, e.round, e.seats, btn('round-btn', 'exit', null, on.exit, { 'aria-label': 'Guardar y salir', title: 'Guardar y salir' })),
       h('div.middle', {}, e.piles, e.felt),
       e.builder,
       h('div.bar', {}, e.me, e.prompt,
@@ -93,7 +93,7 @@ export class TableView {
   #card(c, m, { note = null, useful = null } = {}) { return handCard(c, { note, useful, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
   #top({ state, round, totals, me, thinking }) {
-    this.el.round.replaceChildren(h('small', {}, `Ronda ${state.roundIndex + 1}/${state.rounds.length}`), h('strong', {}, round.name));
+    this.el.round.replaceChildren(h('small', {}, `Ronda ${state.roundIndex + 1}/${state.rounds.length}`, icon('scores')), h('strong', {}, round.name));
     this.el.seats.replaceChildren(...state.players.flatMap((p, i) => {
       if (i === me) return [];
       const n = state.hands[i].length;

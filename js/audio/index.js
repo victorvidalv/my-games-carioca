@@ -5,7 +5,7 @@ import { Player } from './music.js';
 import { THEMES } from './themes.js';
 
 let ctx = null, mix = null, player = null;
-let prefs = { sound: true, music: 'off', volume: .5, voice: true };
+let prefs = { music: 'off', volume: .5 };
 
 function apply() {
   if (!ctx) return;
@@ -13,14 +13,13 @@ function apply() {
   player.play(THEMES.find((t) => t.id === prefs.music) ?? null);
 }
 
-export function setAudio({ sound, music, volume, voice }) {
-  prefs = { sound, music, volume, voice };
-  if (!voice) hushVoice();
+export function setAudio({ music, volume }) {
+  prefs = { music, volume };
   apply();
 }
 
 export function play(name, options) {
-  if (!prefs.sound || ctx?.state !== 'running') return;
+  if (ctx?.state !== 'running') return;
   FX[name](ctx, mix.fx, ctx.currentTime + .005, options);
 }
 
@@ -30,7 +29,6 @@ let speech = 0, speaking = null; // turno de palabra: lo último que se pide ree
 const LATE_MS = 1500; // si el audio tarda más que esto, ya no viene al caso
 
 export async function playVoice(file) {
-  if (!prefs.voice) return false;
   hushVoice();
   const mine = speech, asked = performance.now();
   try {

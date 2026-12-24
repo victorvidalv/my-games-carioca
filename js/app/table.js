@@ -7,7 +7,7 @@ import { Cpu } from '../ai/cpu.js';
 import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
-import { showMenu } from '../ui/dialogs.js';
+import { showScores } from '../ui/dialogs.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { play, playVoice, hushVoice } from '../audio/index.js';
@@ -22,10 +22,7 @@ import { showRound, shuffleShow, flipToDiscard, clearIntro } from '../ui/round-i
 const ME = 0;
 const SIGN_MS = 2000; // letrero de cambio de turno
 // Ritmo de los rivales, en ms: pensar cada jugada, vuelo de la carta y bajada.
-const PACE = {
-  normal: { think: 1000, fly: 520, meld: 1500 },
-  fast: { think: 450, fly: 240, meld: 700 },
-};
+const PACE = { think: 1000, fly: 520, meld: 1500 };
 /** Nadie piensa siempre lo mismo: entre 70 % y 150 % de la pausa. */
 const ponder = (ms) => wait(ms * (.7 + Math.random() * .8));
 const ROUND_MS = 3000; // letrero de ronda
@@ -56,7 +53,8 @@ export class TableController {
       clear: () => this.clearSlots(),
       layDown: () => this.layDown(),
       discard: () => this.discard([...this.selected][0]),
-      menu: () => showMenu(this.game, opts.settings, { onChange: (x) => { if (!x.talk) hush(); opts.onSettings(x); }, onExit: () => this.opts.onExit() }),
+      scores: () => showScores(this.game),
+      exit: () => { this.save(); this.opts.onExit(true); },
     });
     current = this;
     dnd ??= createDnd({
@@ -70,7 +68,6 @@ export class TableController {
   chatter = new Chatter();
   thinking = null; // rival que está pensando su jugada
   get s() { return this.game.state; }
-  get pace() { return this.opts.settings.fast ? PACE.fast : PACE.normal; }
   opening = false; // mientras se abre la ronda nadie juega
   get myTurn() { return !this.opening && this.s.turn === ME && (this.s.phase === 'draw' || this.s.phase === 'play'); }
   get down() { return this.s.downTurn[ME] !== null; }
@@ -386,7 +383,6 @@ export class TableController {
 
   /** La voz dice una de las frases, nunca la misma que la última vez. */
   announce(key, lines) {
-    if (!this.opts.settings.voice) return;
     const line = pickLine(lines, lastVoice(key));
     if (!line) return;
     rememberVoice(key, line.file);
@@ -411,7 +407,7 @@ export class TableController {
 
   /** Un rival comenta lo que acaba de pasar, si corresponde. */
   talk(event) {
-    if (!this.opts.settings.talk || this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') return;
+    if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') return;
     const said = this.chatter.react(this.s, event);
     if (said) speak(said.seat, said.text);
   }
@@ -460,14 +456,14 @@ export class TableController {
         if (!this.alive) return;
       }
       if (this.thinking !== p) { this.thinking = p; this.render(); this.talk({ type: 'turn', player: p }); }
-      await ponder(this.pace.think);
+      await ponder(PACE.think);
       if (!this.alive) return;
       const action = this.cpus[p].next(this.game.view(p));
       const giver = this.lastGiver;
       const res = this.game.dispatch(p, action);
       if (!res.ok) { console.error('Jugada de CPU rechazada', action, res.error); return; }
       const name = this.s.players[p].name;
-      const ms = this.pace.fly;
+      const ms = PACE.fly;
       const e = res.events[0];
       this.notice = null;
       if (e.type === 'drew') {
@@ -494,7 +490,7 @@ export class TableController {
       }
       this.commit();
       this.talkAbout(p, res);
-      await wait(e.type === 'laidDown' ? this.pace.meld : ms); // que se alcance a ver la carta
+      await wait(e.type === 'laidDown' ? PACE.meld : ms); // que se alcance a ver la carta
     }
   }
 
@@ -546,8 +542,10 @@ export class TableController {
     this.render();
   }
 
+  save() { this.opts.onSave({ state: this.s, ui: this.ui }); }
+
   commit() {
-    this.opts.onSave({ state: this.s, ui: this.ui });
+    this.save();
     this.render();
   }
 

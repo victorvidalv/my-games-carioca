@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { getRound } from '../engine/rules.js';
-import { soundControls } from './sound-controls.js';
+import { musicControls } from './music-controls.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
 import { standings } from '../engine/scoring.js';
@@ -65,60 +65,11 @@ export function askNewGame(game) {
   });
 }
 
-export function showHelp(rules) {
-  const li = (...items) => h('ul', {}, items.map((t) => h('li', {}, t)));
-  return open('dlg-help', 'Cómo se juega', h('div.help', {},
-    h('section', {}, h('h3', {}, 'Tu turno'), li(
-      'Saca una carta: arrastra desde el mazo o el pozo hasta tu atril.',
-      'Arma las combinaciones que pide la ronda en la zona del centro. Puedes hacerlo incluso cuando no es tu turno.',
-      'Cuando estén todas listas, toca Bajarme o arrástralo a la mesa.',
-      'Mientras armas, toca el comodín para cambiarlo de lugar, o arrástralo: antes, después o donde falte un número.',
-      'Te bajas con las cartas justas: 3 por trío y 4 por escala.',
-      'Las que sobren las agregas a cualquier combinación de la mesa, pero recién desde tu turno siguiente.',
-      'Para terminar, arrastra una carta al pozo, o tócala y elige Botar.',
-      'También puedes tocar una o varias cartas y luego tocar el destino.')),
-    h('section', {}, h('h3', {}, 'Combinaciones'), li(
-      'Trío: 3 cartas del mismo número. En la mesa puede crecer.',
-      `Escala: 4 cartas seguidas de la misma pinta. En la mesa puede crecer. ${rules.wrapRuns ? 'Puede dar la vuelta: Q‑K‑A‑2.' : 'El as va antes del 2 o después del rey.'}`,
-      'Un comodín como máximo por trío o escala.',
-      'Escala sucia: del as al rey, de cualquier pinta, con un comodín como máximo.',
-      'Escala color: del as al rey, todas rojas o todas negras.',
-      `Escala real: del as al rey de la misma pinta, ${rules.fullJokers.real ? 'con comodines permitidos' : 'sin comodines'}.`)),
-    h('section', {}, h('h3', {}, 'Puntaje'), li(
-      'Quien se queda sin cartas cierra la ronda con 0. Los demás suman lo que les quedó en la mano.',
-      '2 al 10: su número. J, Q y K: 10. As: 20. Comodín: 30.',
-      'Gana quien termina con menos puntos.',
-      `Si el mazo se agota ${rules.maxReshuffles + 1} veces, la ronda se cierra y todos suman.`))), 'Entendido');
-}
-
-/** Hoja lateral con las opciones de la partida. */
-export function showMenu(game, settings, { onChange, onExit }) {
-  const dlg = h('dialog.sheet', { 'aria-label': 'Menú' });
-  const close = () => dlg.close();
-  const row = (ic, label, fn) => h('button.row', { type: 'button', on: { click: fn } }, icon(ic), h('span', {}, label));
-  const toggle = (ic, label, key) => h('label.row', {}, icon(ic), h('span', {}, label),
-    h('input.switch', { type: 'checkbox', role: 'switch', checked: settings[key], on: { change: (e) => { settings[key] = e.target.checked; onChange(settings); } } }));
-  const fullscreen = () => { close(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
-  dlg.append(
-    h('div.sheet-head', {}, h('h2', {}, 'Menú'), h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: close } }, icon('close'))),
-    row('scores', 'Puntajes', () => { close(); showScores(game); }),
-    row('help', 'Cómo se juega', () => { close(); showHelp(game.state.rules); }),
-    toggle('fast', 'Rivales rápidos', 'fast'),
-    toggle('talk', 'Frases de los rivales', 'talk'),
-    document.fullscreenEnabled ? row('full', 'Pantalla completa', fullscreen) : '',
-    soundControls(settings, onChange),
-    row('home', 'Guardar y salir', () => { close(); onExit(); }));
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-}
-
-/** Hoja de sonido para la pantalla de inicio. */
-export function showSound(settings, onChange) {
-  const dlg = h('dialog.sheet', { 'aria-label': 'Música y sonido' },
-    h('div.sheet-head', {}, h('h2', {}, 'Sonido'), h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: () => dlg.close() } }, icon('close'))),
-    soundControls(settings, onChange));
+/** Hoja de música: sólo en la pantalla de inicio. */
+export function showMusic(settings, onChange) {
+  const dlg = h('dialog.sheet', { 'aria-label': 'Música' },
+    h('div.sheet-head', {}, h('h2', {}, 'Música'), h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: () => dlg.close() } }, icon('close'))),
+    musicControls(settings, onChange));
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
