@@ -7,7 +7,8 @@ import { Cpu } from '../ai/cpu.js';
 import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
-import { showRoundEnd, showMenu } from '../ui/dialogs.js';
+import { showMenu } from '../ui/dialogs.js';
+import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { play, playVoice, hushVoice } from '../audio/index.js';
 import { roundLines, endLines, firstDownLines, pickLine } from '../audio/voice.js';
@@ -514,7 +515,7 @@ export class TableController {
       if (!this.alive) return;
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
     }
-    await showRoundEnd(this.game);
+    await showRoundEnd(this.game, play);
     if (!this.alive) return;
     this.game.dispatch(ME, { type: 'nextRound' });
     this.finishing = false;

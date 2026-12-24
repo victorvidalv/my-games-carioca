@@ -77,6 +77,9 @@ export const FX = {
   turn: (c, o, t) => bell(c, o, t, 698.46, .06, .45),
   error: (c, o, t) => { tap(c, o, t, .4, 95); tap(c, o, t + .09, .3, 85); },
   win: (c, o, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(c, o, t + i * .1, f, .11, .8)),
+  /** Contar cartas al cerrar la ronda: cada una suena un poco más arriba. */
+  count: (c, o, t, { step = 0 } = {}) => { tap(c, o, t, .3, 170); bell(c, o, t, 440 * 2 ** (Math.min(step, 12) / 12), .03, .16); },
+  settle: (c, o, t) => { slide(c, o, t, .3, .1); [523.25, 783.99].forEach((f, i) => bell(c, o, t + .1 + i * .09, f, .06, .6)); },
   finale: (c, o, t) => {
     [392, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5].forEach((f, i) => bell(c, o, t + i * .12, f, .1, .7));
     [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f) => bell(c, o, t + .98, f, .075, 2.2));

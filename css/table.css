@@ -205,10 +205,11 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 @media (max-width: 700px), (max-height: 520px) { .speech { padding: 7px 13px; font-size: 17px; } }
 
 /* Final de la partida */
-dialog.finale { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; overflow: hidden; align-items: center; justify-content: space-evenly; gap: 10px; padding: 18px var(--pad, 16px) calc(18px + env(safe-area-inset-bottom)); color: #fff; text-align: center; background: radial-gradient(circle at 50% 45%, #2c7d5a, #0c3324 72%); animation: fade-in .35s both; }
+dialog:is(.finale, .round-end) { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; overflow: hidden; align-items: center; justify-content: space-evenly; gap: 10px; padding: 18px var(--pad, 16px) calc(18px + env(safe-area-inset-bottom)); color: #fff; text-align: center; background: radial-gradient(circle at 50% 45%, #2c7d5a, #0c3324 72%); animation: fade-in .35s both; }
+.finale, .round-end { --u: min(1vh, 1.5vw); }
 .finale-head { min-height: 96px; opacity: 0; transform: translateY(-14px) scale(.94); transition: opacity .35s, transform .5s var(--spring); } .finale.shown .finale-head { opacity: 1; transform: none; }
 .finale h2 { font-size: clamp(34px, 6vw, 64px); color: #f7dd8f; } .finale-head p { margin-top: 8px; font-size: 19px; }
-.podium { list-style: none; display: flex; align-items: flex-end; justify-content: center; gap: clamp(5px, 1.2vw, 14px); width: min(860px, 100%); margin: 0; padding: 0; --u: min(1vh, 1.5vw); }
+.podium { list-style: none; display: flex; align-items: flex-end; justify-content: center; gap: clamp(5px, 1.2vw, 14px); width: min(860px, 100%); margin: 0; padding: 0; }
 .podium li { flex: 1 1 0; min-width: 0; max-width: 200px; animation: podium-in .6s var(--spring) both; }
 .podium .p4 { animation-delay: .1s; } .podium .p3 { animation-delay: .35s; } .podium .p2 { animation-delay: .7s; } .podium .p1 { animation-delay: 1.2s; flex-grow: 1.2; }
 .bust { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: calc(var(--u) * 24); } .p1 .bust { height: calc(var(--u) * 37); }
@@ -223,3 +224,40 @@ dialog.finale { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @keyframes podium-in { from { opacity: 0; transform: translateY(70px); } }
 @keyframes confetti { 0% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 106vh) rotate(var(--r)); } }
 @media (max-width: 700px) { .finale-actions .btn { flex: 1 1 40%; } .finale-actions .solid { flex-basis: 100%; } .plinth span { font-size: 15px; } }
+
+/* Cierre de ronda: el ganador a un lado y la cuenta al otro */
+.round-end .confetti i { animation-iteration-count: 1; }
+dialog.round-end { flex-direction: row; justify-content: center; padding-inline: clamp(16px, 3vw, 40px); gap: clamp(20px, 4vw, 64px); }
+.closer { flex: 0 1 290px; min-width: 0; display: grid; justify-items: center; gap: 14px; animation: closer-in .7s var(--spring) both; }
+.closer .bust { height: calc(var(--u) * 48); } .closer .bust img { max-height: calc(var(--u) * 39); } .closer .medal { width: calc(var(--u) * 30); font-size: calc(var(--u) * 17); }
+.closer .bust .icon { animation: crown-in .6s .45s var(--spring) both; }
+.closer .no-winner { width: calc(var(--u) * 24); margin-bottom: calc(var(--u) * 5); transform: rotate(-6deg); } .closer .no-winner img { width: 100%; border-radius: 6%; box-shadow: 0 10px 26px #0007; }
+.closer-name { padding: 12px 18px; border-radius: 18px; background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 45%, #071c14)); box-shadow: 0 0 0 2.5px #f0c75e; margin-top: -14px; width: 100%; }
+.round-end h2 { font-size: clamp(25px, 3.1vw, 34px); color: #fff; } .closer-name p { margin-top: 5px; font-size: 16px; }
+.tally-box { flex: 0 1 680px; min-width: 0; display: grid; gap: 10px; justify-items: end; opacity: 0; transform: translateX(26px); transition: opacity .3s, transform .45s var(--spring); } .counting .tally-box { opacity: 1; transform: none; }
+.tally-head { display: flex; padding-right: 18px; font-size: 15px; font-weight: 600; color: #cfe2d7; } .tally-head span { width: 88px; text-align: right; }
+.tally { list-style: none; margin: 0 0 10px; padding: 0; width: 100%; display: grid; gap: 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.tally li { display: grid; grid-template-columns: 30px 46px 112px minmax(0, 1fr) 72px 76px; align-items: center; gap: 0 12px; min-height: 74px; padding: 6px 18px 6px 14px; border-radius: 18px; background: #ffffff1a; transition: background .3s, box-shadow .3s; }
+.tally .avatar { --size: 46px; } .tally .avatar.initial { font-size: 24px; } .tally .place { min-width: 0; color: #f7dd8f; opacity: 0; transition: opacity .3s; } .settled .place { opacity: 1; }
+.tally .name strong { display: block; font: 700 21px/1.15 var(--serif); } .tally .name small { display: block; font-size: 14px; font-weight: 600; color: #f7dd8f; }
+.meter { position: relative; height: 48px; } .sum-cards { position: absolute; inset: 0; display: flex; padding-right: 24px; transition: opacity .3s; }
+.bar-line { position: absolute; left: 0; right: 0; top: 50%; height: 22px; margin-top: -11px; display: flex; border-radius: 7px; overflow: hidden; background: #0000002e; opacity: 0; transition: opacity .3s; } .bar-line i { height: 100%; flex: none; } .old { min-width: 4px; background: color-mix(in srgb, var(--c) 82%, #fff); } .added { background: #ffb9a8; }
+.charting .bar-line { opacity: 1; } .charting .sum-cards { opacity: 0; }
+.who-leads { position: relative; display: grid; } .who-leads .icon { position: absolute; z-index: 1; left: 50%; top: -27px; width: 36px; height: 36px; margin-left: -18px; color: #6b4a08; opacity: 0; } .who-leads .icon path { fill: #ffd95e; stroke-width: 1.5; } .settled .first .who-leads .icon { opacity: 1; animation: crown-in .6s .3s var(--spring) both; } .sum-cards i { flex: 0 1 34px; min-width: 0; opacity: 0; transform: translateY(16px) scale(.7); } .sum-cards i.in { opacity: 1; transform: none; transition: opacity .12s, transform .22s var(--spring); } .sum-cards img { width: 34px; border-radius: 3px; box-shadow: -1px 1px 3px #0006; }
+.sum { text-align: right; font-size: 24px; font-weight: 700; color: #ffb9a8; } .tally .closed .sum { color: #9fe3bd; } .summed .sum { animation: pop .35s var(--spring); }
+.tally .total { font-size: 32px; font-weight: 700; } .tally .growing { color: #f7dd8f; }
+.tally .first { background: #f0c75e2e; box-shadow: 0 0 0 2.5px #f0c75e; }
+@keyframes closer-in { from { opacity: 0; transform: translateY(40px) scale(.8); } }
+@keyframes crown-in { from { opacity: 0; transform: translateY(-46px) rotate(-24deg); } }
+@keyframes pop { 40% { transform: scale(1.3); } }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  dialog.round-end { flex-direction: column; justify-content: center; gap: 18px; }
+  .closer { flex: none; width: min(420px, 100%); gap: 8px; } .closer .bust { height: calc(var(--u) * 34); } .closer .bust img { max-height: calc(var(--u) * 27); } .closer .medal { width: calc(var(--u) * 23); font-size: calc(var(--u) * 13); }
+  .tally-box { flex: none; width: min(600px, 100%); }
+}
+@media (max-width: 700px) {
+  .tally-head { padding-right: 12px; } .tally-head span { width: 78px; }
+  .tally { gap: 11px; } .tally li { grid-template-columns: 24px 36px minmax(0, 1fr) 62px 66px; gap: 3px 8px; min-height: 56px; padding: 6px 12px 6px 9px; } .tally .avatar { --size: 36px; } .tally .name strong { font-size: 18px; }
+  .meter { grid-row: 2; grid-column: 2 / -1; height: 36px; transition: height .3s; } .settled .meter { height: 16px; } .bar-line { height: 14px; margin-top: -7px; } .sum-cards i { flex-basis: 26px; } .sum-cards img { width: 26px; }
+  .sum { font-size: 20px; } .tally .total { font-size: 26px; } .tally-box .btn { width: 100%; }
+}

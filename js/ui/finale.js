@@ -10,7 +10,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SUITS = ['♠', '♥', '♣', '♦'];
 export const REVEAL_MS = 1500; // el primer lugar aparece al final
 
-function confetti(amount) {
+export function confetti(amount) {
   return h('div.confetti', { 'aria-hidden': 'true' }, Array.from({ length: amount }, (_, i) => {
     const r = Math.random;
     return h('i', { class: i % 3 ? (i % 2 ? 'red' : 'white') : 'gold',

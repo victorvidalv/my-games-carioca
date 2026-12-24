@@ -44,14 +44,6 @@ export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(g
 
 export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la partida', scoreTable(game, game.state.hands), 'Volver');
 
-export function showRoundEnd(game) {
-  const s = game.state;
-  const { winner } = s.result;
-  const name = (i) => s.players[i].name;
-  const title = winner === null ? 'Se acabaron las cartas' : winner === 0 ? '¡Cerraste la ronda!' : `${name(winner)} cerró la ronda`;
-  return open('dlg-round', title, scoreTable(game, s.hands), 'Siguiente ronda');
-}
-
 /** Antes de borrar una partida guardada. Devuelve 'resume', 'new' o null si se arrepiente. */
 export function askNewGame(game) {
   const { roundIndex, rounds } = game.state;
