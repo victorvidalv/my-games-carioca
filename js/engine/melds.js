@@ -31,7 +31,34 @@ function analyzeTrio(cards, rules) {
   if (naturals.some((c) => c.rank !== naturals[0].rank)) return fail('Deben tener el mismo número');
   if (jokers.length > rules.maxJokers) return fail(`Máximo ${rules.maxJokers} comodín`);
   if (cards.length < rules.minTrio) return fail(falta(rules.minTrio - cards.length));
-  return { ok: true, type: 'trio', rank: naturals[0].rank, cards: [...naturals, ...jokers] };
+  return { ok: true, type: 'trio', rank: naturals[0].rank, cards: [...cards] }; // el orden lo elige quien arma
+}
+
+/**
+ * Ordena una combinación en armado, esté completa o no, respetando dónde se puso el joker.
+ * Trío: queda como se armó. Escala: por número; el joker llena el hueco y, si no hay, va a la punta más cercana.
+ */
+export function tidy(type, cards, rules) {
+  if (type === 'trio') return [...cards];
+  const { naturals, jokers } = split(cards);
+  if (type !== 'escala') {
+    const res = analyze(type, cards, rules);
+    return res.ok ? res.cards : [...naturals.sort((a, b) => a.rank - b.rank || a.suit - b.suit), ...jokers];
+  }
+  const byRank = [...naturals].sort((a, b) => a.rank - b.rank || a.suit - b.suit);
+  // Con la vuelta después del rey (o el as alto), la fila parte donde queda más junta: Q-K-A y no A-Q-K.
+  const cuts = byRank.map((_, i) => [...byRank.slice(i), ...byRank.slice(0, i)])
+    .filter((row, i) => !i || rules.wrapRuns || (i === 1 && byRank[0].rank === 1));
+  const steps = (row) => row.slice(1).map((c, i) => (c.rank - row[i].rank + 13) % 13);
+  const width = (row) => steps(row).reduce((n, x) => n + x, 0);
+  const row = cuts.reduce((best, r) => (width(r) < width(best) ? r : best), byRank);
+  if (jokers.length !== 1) return [...row, ...jokers];
+  const hole = steps(row).findIndex((x) => x > 1);
+  const nearStart = cards.indexOf(jokers[0]) * 2 < naturals.length;
+  const at = hole >= 0 ? hole + 1 : nearStart ? 0 : row.length;
+  const out = row.toSpliced(at, 0, jokers[0]);
+  const res = analyzeRun(out, rules); // en el borde (sin vuelta) una punta puede no existir
+  return res.ok ? res.cards : out;
 }
 
 /** Ordena las cartas en la ventana que parte en `start`, con comodines en los huecos. */
@@ -78,7 +105,7 @@ function analyzeFull(type, cards, rules) {
 
 /**
  * Intenta agregar una carta a una combinación de la mesa.
- * side: 'start' | 'end' indica la punta preferida (importa sólo para comodines).
+ * side: 'start' | 'end' indica la punta preferida (importa para comodines y en los tríos).
  * Devuelve la combinación nueva o null.
  */
 export function extendMeld(meld, card, rules, side = 'end') {
@@ -88,7 +115,7 @@ export function extendMeld(meld, card, rules, side = 'end') {
 
   if (meld.type === 'trio') {
     if (!card.joker && card.rank !== meld.rank) return null;
-    return { ...meld, cards: [...meld.cards, card] };
+    return { ...meld, cards: side === 'start' ? [card, ...meld.cards] : [...meld.cards, card] };
   }
 
   const n = meld.cards.length;

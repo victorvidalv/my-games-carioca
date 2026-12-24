@@ -157,7 +157,7 @@ export class TableView {
           class: `${status.ok ? 'ok' : ''} ${cards.length && !status.ok && !/^Falta/.test(status.reason) ? 'bad' : ''}`, style: `--size:${size}`,
         },
           h('div.slot-head', {}, h('strong', {}, GROUP_NAMES[type]), h('small', {}, status.ok ? 'Lista' : status.reason)),
-          h('div.slot-cards', {}, cards.map((c) => this.#card(c, m)), Array.from({ length: holes }, () => h('div.hole'))));
+          h('div.slot-cards', { 'data-sortable': '' }, cards.map((c) => this.#card(c, m)), Array.from({ length: holes }, () => h('div.hole'))));
       })),
       h('div.actions', {},
         btn('solid.big', null, 'Bajarme', this.on.layDown, { disabled: !canLayDown, 'data-drag': 'laydown' }),

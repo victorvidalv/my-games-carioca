@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDeck } from '../js/engine/cards.js';
-import { analyze, extendMeld } from '../js/engine/melds.js';
+import { analyze, extendMeld, tidy } from '../js/engine/melds.js';
 import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
 import { solve, readyGroups } from '../js/engine/solver.js';
 import { cardPoints } from '../js/engine/scoring.js';
@@ -159,5 +159,28 @@ test('la persona comienza la primera ronda y después rota en orden de reloj', (
       starts.push(g.state.turn);
     }
     assert.deepEqual(starts, [0, 1, 2, 3, 4].map((i) => i % n));
+  }
+});
+
+test('el joker queda donde se pone: tríos libres y escalas en la punta elegida', () => {
+  const show = (type, s, r = R) => tidy(type, hand(s), r).map((x) => (x.joker ? '*' : x.rank)).join(' ');
+  for (const s of ['* 5h 5s', '5h * 5s', '5h 5s *']) assert.equal(analyze('trio', hand(s), R).cards.findIndex((x) => x.joker), s.split(' ').indexOf('*'));
+  assert.equal(show('escala', '* 5h 6h 7h'), '* 5 6 7');
+  assert.equal(show('escala', '5h 6h 7h *'), '5 6 7 *');
+  assert.equal(show('escala', '5h * 6h 7h'), '* 5 6 7', 'a la punta más cercana');
+  assert.equal(show('escala', '* 6h 5h'), '* 5 6', 'también sin terminar');
+  assert.equal(show('escala', '* 5h 6h 8h'), '5 6 * 8', 'el hueco manda');
+  assert.equal(show('escala', '* Ah 2h 3h'), '* 1 2 3');
+  assert.equal(show('escala', '* Ah 2h 3h', NO_WRAP), '1 2 3 *', 'sin vuelta no hay nada antes del as');
+  assert.equal(show('escala', 'Jh Qh Kh *'), '11 12 13 *');
+  assert.equal(show('escala', 'Ah Kh Qh *'), '12 13 1 *');
+  assert.equal(show('escala', 'Ah Kh Qh *', NO_WRAP), '* 12 13 1');
+  const trio = analyze('trio', hand('5h 5s 5c'), R);
+  assert.ok(extendMeld(trio, c('*'), R, 'start').cards[0].joker);
+  // Lo que se ve al armar es lo que baja: ordenar otra vez no cambia nada.
+  for (const s of ['* 5h 6h 7h', '5h 6h 7h *', '5h 6h * 8h', 'Kh Ah 2h *', '* Kh Ah 2h']) {
+    const t = tidy('escala', hand(s), R);
+    assert.deepEqual(analyze('escala', t, R).cards, t);
+    assert.deepEqual(tidy('escala', t, R), t);
   }
 });

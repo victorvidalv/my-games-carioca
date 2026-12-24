@@ -1,7 +1,7 @@
 // Controlador de la mesa: traduce gestos en acciones del motor, mueve a la CPU
 // y mantiene el estado que es sólo de la persona (orden del atril y zona de armado).
 import { sortCards } from '../engine/cards.js';
-import { analyzeOpening, extendMeld } from '../engine/melds.js';
+import { analyzeOpening, extendMeld, tidy } from '../engine/melds.js';
 import { buildGroups } from '../engine/solver.js';
 import { Cpu } from '../ai/cpu.js';
 import { TableView } from '../ui/table-view.js';
@@ -157,9 +157,9 @@ export class TableController {
 
   get slotsReady() { return !this.down && this.ui.slots.every((_, i) => this.slotStatus(i).ok); }
 
-  /** Mueve cartas al atril (posición index) o a una combinación en armado. */
+  /** Mueve cartas a la posición index del atril o de una combinación en armado. */
   place(ids, slot, index = null) {
-    const moving = new Set(ids);
+    const moving = new Set(ids), before = this.ui.slots[slot]?.join();
     this.notice = null;
     if (slot === null) {
       this.ui.order = this.ui.order.filter((id) => !moving.has(id));
@@ -168,9 +168,14 @@ export class TableController {
 
     this.ui.slots = this.ui.slots.map((s, i) => {
       const rest = s.filter((id) => !moving.has(id));
-      return i === slot ? [...rest, ...ids] : rest;
+      return i === slot ? rest.toSpliced(index ?? rest.length, 0, ...ids) : rest;
     });
-    if (slot !== null) this.tidySlot(slot);
+    if (slot !== null) {
+      const asked = this.ui.slots[slot].join();
+      this.tidySlot(slot);
+      if (asked !== before && this.ui.slots[slot].join() === before && this.cardsOf(ids).every((c) => c.joker))
+        this.tell('El joker va en una punta o donde falta un número.');
+    }
     this.selected.clear();
     play('place');
     this.commit();
@@ -178,9 +183,7 @@ export class TableController {
 
   /** Deja la combinación en orden natural, válida o no. */
   tidySlot(i) {
-    const res = this.slotStatus(i);
-    const cards = res.ok ? res.cards : sortCards(this.cardsOf(this.ui.slots[i]), 'rank');
-    this.ui.slots[i] = cards.map((c) => c.id);
+    this.ui.slots[i] = tidy(this.game.round.needs[i], this.cardsOf(this.ui.slots[i]), this.s.rules).map((c) => c.id);
   }
 
   sort(mode) {
@@ -254,7 +257,7 @@ export class TableController {
       this.draw(item.kind, { index, slot: zone === 'slot' ? Number(arg) : null, from: rects[0] });
     } else if (item.kind === 'laydown') this.layDown();
     else if (zone === 'hand') this.place(item.ids, null, index);
-    else if (zone === 'slot') this.place(item.ids, Number(arg));
+    else if (zone === 'slot') this.place(item.ids, Number(arg), index);
     else if (zone === 'discard') this.discard(item.ids[0]);
     else if (zone === 'meld') this.layOff(item.ids, Number(arg), side);
   }
@@ -312,7 +315,7 @@ export class TableController {
     }
     this.game.dispatch(ME, { type: pile === 'stock' ? 'drawStock' : 'drawDiscard' });
     this.syncHand();
-    this.place([card.id], slot);
+    this.place([card.id], slot, index);
     this.talk(event);
   }
 
