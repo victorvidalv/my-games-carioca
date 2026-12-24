@@ -16,14 +16,23 @@ function open(cls, title, body, button) {
   });
 }
 
-function scoreTable(game) {
+/** Resumen, algo intermedio opcional y la tabla de rondas. La persona es siempre el jugador 0. */
+function scoreTable(game, between = null) {
   const { players, scores, rounds } = game.state;
   const total = game.totals, best = scores.length ? game.winners : [];
-  return h('div.scroll', {}, h('table.scores', {},
+  const last = scores.length - 1, closer = scores[last]?.indexOf(0) ?? -1;
+  const who = (ids, points) => [ids.map((i) => avatar(players[i])), h('strong', {}, ids.map((i) => players[i].name).join(' y ')), points];
+  const over = game.state.phase === 'gameEnd';
+  const summary = last >= 0 && h('div.summary', {},
+    h('div.last-round', {}, h('small', {}, `Última ronda: ${getRound(rounds[last]).name}`),
+      h('p', {}, closer < 0 ? h('strong', {}, 'Nadie cerró') : [icon('crown'), who([closer], h('span', {}, closer ? 'cerró con 0' : 'cerraste con 0'))])),
+    h('div.leader', { class: over ? 'champion' : '' }, h('small', {}, best.length > 1 ? (over ? 'Empataron la partida' : 'Van empatados') : best[0] === 0 ? (over ? 'Ganaste la partida' : 'Vas ganando') : over ? 'Ganó la partida' : 'Va ganando'),
+      h('p', {}, icon('crown'), who(best, h('span', {}, `${total[best[0]]} pts`)))));
+  return h('div', {}, summary, between, h('div.scroll', {}, h('table.scores', {},
     h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), players.map((p) => h('th', {}, avatar(p), p.name)))),
-    h('tbody', {}, rounds.map((id, r) => h('tr', { class: scores[r] ? '' : 'pending' },
-      h('th', {}, getRound(id).name), players.map((_, p) => h('td', { class: scores[r]?.[p] === 0 ? 'zero' : '' }, scores[r] ? String(scores[r][p]) : '–'))))),
-    h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), total.map((t, p) => h('td', { class: best.includes(p) ? 'best' : '' }, String(t)))))));
+    h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
+      h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')), players.map((_, p) => h('td', { class: scores[r]?.[p] === 0 ? 'zero' : '' }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))),
+    h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), total.map((t, p) => h('td', { class: best.includes(p) ? 'best' : '' }, best.includes(p) && icon('crown'), String(t))))))));
 }
 
 export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, 'Gana quien termina con menos puntos.')], 'Volver a la mesa');
@@ -38,7 +47,7 @@ export function showRoundEnd(game) {
   const hands = h('div.leftovers', {}, s.players.map((p, i) => h('div', {},
     h('strong', {}, avatar(p), `${p.name}: ${points[i]} pts`),
     h('div.left-cards', {}, s.hands[i].length ? sortCards(s.hands[i]).map((c) => picture(c)) : h('em', {}, 'Sin cartas')))));
-  return open('dlg-round', title, [hands, scoreTable(game)], over ? 'Volver al inicio' : 'Siguiente ronda');
+  return open('dlg-round', title, scoreTable(game, hands), over ? 'Volver al inicio' : 'Siguiente ronda');
 }
 
 export function showHelp(rules) {
@@ -48,12 +57,13 @@ export function showHelp(rules) {
       'Saca una carta: arrastra desde el mazo o el pozo hasta tu atril.',
       'Arma las combinaciones que pide la ronda en la zona del centro. Puedes hacerlo incluso cuando no es tu turno.',
       'Cuando estén todas listas, toca Bajarme o arrástralo a la mesa.',
-      rules.layOffSameTurn ? 'Ya bajado, agrega cartas a cualquier combinación de la mesa.' : 'Desde tu turno siguiente puedes agregar cartas a cualquier combinación de la mesa.',
+      'Te bajas con las cartas justas: 3 por trío y 4 por escala.',
+      'Las que sobren las agregas a cualquier combinación de la mesa, pero recién desde tu turno siguiente.',
       'Para terminar, arrastra una carta al pozo, o tócala y elige Botar.',
       'También puedes tocar una o varias cartas y luego tocar el destino.')),
     h('section', {}, h('h3', {}, 'Combinaciones'), li(
-      'Trío: 3 o más cartas del mismo número.',
-      `Escala: 4 o más seguidas de la misma pinta. ${rules.wrapRuns ? 'Puede dar la vuelta: Q‑K‑A‑2.' : 'El as va antes del 2 o después del rey.'}`,
+      'Trío: 3 cartas del mismo número. En la mesa puede crecer.',
+      `Escala: 4 cartas seguidas de la misma pinta. En la mesa puede crecer. ${rules.wrapRuns ? 'Puede dar la vuelta: Q‑K‑A‑2.' : 'El as va antes del 2 o después del rey.'}`,
       'Un comodín como máximo por trío o escala.',
       'Escala sucia: del as al rey, de cualquier pinta, con un comodín como máximo.',
       'Escala color: del as al rey, todas rojas o todas negras.',

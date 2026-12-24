@@ -2,7 +2,7 @@
 // `cost` = cartas que faltan para poder bajarse (0 = ya te puedes bajar).
 // Lo usan la CPU y el botón "Sugerir".
 import { cardKey, colorOf } from './cards.js';
-import { posToRank, analyze, extendMeld } from './melds.js';
+import { posToRank, analyze } from './melds.js';
 import { isFull } from './rules.js';
 
 const windowCache = new Map();
@@ -158,21 +158,10 @@ export function buildGroups(hand, needs, rules) {
   return { cost, groups, rest: pool };
 }
 
-/** Grupos listos para bajarse, agrandados con las cartas sobrantes que calcen. */
-export function completeGroups(hand, needs, rules) {
-  const { cost, groups, rest } = buildGroups(hand, needs, rules);
-  if (cost > 0) return null;
-  const melds = groups.map((g, i) => analyze(needs[i], g, rules));
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (let c = rest.length - 1; c >= 0; c--)
-      for (let m = 0; m < melds.length; m++) {
-        const bigger = extendMeld(melds[m], rest[c], rules);
-        if (bigger) { melds[m] = bigger; rest.splice(c, 1); changed = true; break; }
-      }
-  }
-  return melds.map((m) => m.cards.map((c) => c.id));
+/** Grupos listos para bajarse, con las cartas justas; null si aún no alcanza. */
+export function readyGroups(hand, needs, rules) {
+  const { cost, groups } = buildGroups(hand, needs, rules);
+  return cost > 0 ? null : groups.map((g, i) => analyze(needs[i], g, rules).cards.map((c) => c.id));
 }
 
 /** Afinidad simple de una carta con el resto de la mano, para desempatar descartes. */

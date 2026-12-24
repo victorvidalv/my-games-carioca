@@ -1,22 +1,13 @@
-// Pantalla de inicio: personajes rivales y su nivel, duración y reglas de la casa.
+// Pantalla de inicio: personajes rivales y su nivel, y reglas de la casa.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { RELEASE } from '../app/release.js';
 import { showSound } from './dialogs.js';
-import { ROUNDS } from '../engine/rules.js';
+import { FULL_GAME } from '../engine/rules.js';
 import { LEVELS } from '../ai/levels.js';
 import { picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
 import { CHARACTERS, MAX_RIVALS, getCharacter, portrait } from '../app/characters.js';
-
-const SETS = {
-  completa: { name: 'Completa', rounds: ROUNDS.filter((r) => !r.optional).map((r) => r.id) },
-  corta: { name: 'Corta', rounds: ['2t', '1t1e', '2e', 'sucia'] },
-  elegir: { name: 'A tu gusto' },
-};
-export const roundsOf = (s) => {
-  const chosen = SETS[s.roundSet]?.rounds ?? s.rounds;
-  return ROUNDS.filter((r) => chosen.includes(r.id)).map((r) => r.id);
-};
 
 export function renderMenu(root, { settings: s, canResume, onChange, onStart, onResume }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
@@ -56,23 +47,6 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
   };
   paint();
 
-  // Rondas
-  const note = h('p.note');
-  const chips = h('div.chips', {}, ROUNDS.map((r) => h('label', {}, h('input', {
-    type: 'checkbox', checked: s.rounds.includes(r.id),
-    on: { change: (e) => { update({ rounds: e.target.checked ? [...s.rounds, r.id] : s.rounds.filter((x) => x !== r.id) }); sync(); } },
-  }), h('span', {}, r.name))));
-  const sync = () => {
-    const n = roundsOf(s).length;
-    chips.hidden = s.roundSet !== 'elegir';
-    start.disabled = !n;
-    note.textContent = !n ? 'Elige al menos una ronda' : s.roundSet === 'corta' ? '4 rondas: 2 tríos, trío y escala, 2 escalas y escala sucia' : s.roundSet === 'completa' ? '10 rondas, de 2 tríos hasta la escala real' : `${n} ${n === 1 ? 'ronda' : 'rondas'}`;
-  };
-  const sets = h('div.segmented', { role: 'group', 'aria-label': 'Duración' }, Object.entries(SETS).map(([id, set]) => h('label', {}, h('input', {
-    type: 'radio', name: 'set', checked: s.roundSet === id, on: { change: () => { update({ roundSet: id }); sync(); } },
-  }), h('span', {}, set.name))));
-  sync();
-
   const toggle = (key, label, hint) => h('label.row', {}, h('span', {}, label, h('small', {}, hint)),
     h('input.switch', { type: 'checkbox', role: 'switch', checked: s[key], on: { change: (e) => update({ [key]: e.target.checked }) } }));
 
@@ -83,13 +57,13 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
       h('h1', {}, 'Carioca'),
       h('div.go', {}, canResume && h('button.btn.solid.big', { type: 'button', on: { click: onResume } }, 'Continuar'), start),
       h('div.qr', {}, h('img', { src: 'img/qr.svg', width: 112, height: 112, alt: 'Código QR: victorvidalv.github.io/my-games-carioca' }),
-        h('p', {}, 'Escanéalo para jugar en tu teléfono o iPad'))),
+        h('p', {}, 'Escanéalo para jugar en tu teléfono o iPad')),
+      h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
       h('section', {}, h('h2', {}, 'Elige a tus rivales ', count), roster),
-      h('section', {}, h('h2', {}, 'Partida'), sets, note, chips),
+      h('p.note', {}, `Partida completa: ${FULL_GAME.length} rondas, de 2 tríos hasta la escala real`),
       h('details', {}, h('summary', {}, 'Reglas de la casa'),
-        toggle('wrapRuns', 'La escala da la vuelta', 'Q‑K‑A‑2 es válida'),
-        toggle('layOffSameTurn', 'Agregar al bajarse', 'Sin esperar al turno siguiente'),
-        toggle('realJokers', 'Comodines en escala real', 'Esa ronda se hace mucho más corta'),
+        toggle('wrapRuns', 'La escala sigue después del rey', 'Q‑K‑A‑2 de la misma pinta vale. Apagado: el as va solo al principio (A‑2‑3‑4) o al final (J‑Q‑K‑A)'),
+        toggle('realJokers', 'Jokers en la escala real', 'Un joker puede reemplazar cartas que faltan en la última ronda. Normalmente va sin jokers'),
         h('label.row', {}, h('span', {}, 'Tu nombre'), h('input.text', { type: 'text', maxlength: 14, value: s.name, autocomplete: 'off', on: { input: (e) => update({ name: e.target.value }) } }))))));
 }

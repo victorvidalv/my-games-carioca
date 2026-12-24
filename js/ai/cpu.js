@@ -1,8 +1,8 @@
 // Decisiones de la CPU. Recibe sólo game.view(p): nunca ve manos ajenas ni el mazo.
 import { cardKey, keyToCard } from '../engine/cards.js';
-import { extendMeld } from '../engine/melds.js';
+import { analyze, extendMeld } from '../engine/melds.js';
 import { isFull } from '../engine/rules.js';
-import { solve, completeGroups, affinity } from '../engine/solver.js';
+import { solve, readyGroups, affinity } from '../engine/solver.js';
 import { cardPoints } from '../engine/scoring.js';
 import { LEVELS } from './levels.js';
 
@@ -32,19 +32,21 @@ export class Cpu {
   /** Entre las formas posibles de bajarse, la que deja la mano más fácil de soltar. */
   #planLayDown(view) {
     const { hand, needs, rules } = view;
-    const first = completeGroups(hand, needs, rules);
+    const first = readyGroups(hand, needs, rules);
     if (!first) return null;
     const rate = (groups) => {
       const used = new Set(groups.flat());
       const left = hand.filter((c) => !used.has(c.id));
-      // Lo que ya calza en la mesa se irá el próximo turno: casi no pesa.
-      const cost = left.reduce((s, c) => s + (findLayOff([c], view) ? 2 : cardPoints(c) + 4), 0);
+      // Lo que calza en la mesa, o en lo que está por bajar, se irá el próximo turno: casi no pesa.
+      const own = groups.map((ids, i) => analyze(needs[i], ids.map((id) => hand.find((c) => c.id === id)), rules));
+      const table = { ...view, melds: [...view.melds, ...own] };
+      const cost = left.reduce((s, c) => s + (findLayOff([c], table) ? 2 : cardPoints(c) + 4), 0);
       return { groups, left, cost };
     };
     let best = rate(first);
     if (!this.cfg.chooses || !best.left.length || isFull(needs[0])) return best;
     for (const card of new Map(hand.map((c) => [cardKey(c), c])).values()) {
-      const other = completeGroups(hand.filter((c) => c !== card), needs, rules);
+      const other = readyGroups(hand.filter((c) => c !== card), needs, rules);
       if (!other) continue;
       const option = rate(other);
       if (option.cost < best.cost) best = option;

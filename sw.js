@@ -1,14 +1,14 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-490f4f476da6';
+const VERSION = 'carioca-5d77a67d8a1d';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/table.css',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/qr.svg', 'img/characters/vincent.webp', 'img/characters/vincent-head.webp', 'img/characters/scarlett.webp', 'img/characters/scarlett-head.webp', 'img/characters/winston.webp', 'img/characters/winston-head.webp', 'img/characters/ruby.webp', 'img/characters/ruby-head.webp', 'img/characters/charlie.webp', 'img/characters/charlie-head.webp', 'img/characters/vivian.webp', 'img/characters/vivian-head.webp',
   'js/main.js',
-  'js/app/app.js', 'js/app/characters.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js',
+  'js/app/app.js', 'js/app/characters.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/themes.js',
   'js/ai/cpu.js', 'js/ai/levels.js',
   'js/engine/cards.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',

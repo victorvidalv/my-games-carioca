@@ -12,6 +12,7 @@ const PATHS = {
   music: '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
   fast: '<path d="M4 6l7 6-7 6ZM13 6l7 6-7 6Z"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  crown: '<path d="M4 18h16M4.500 15L3 7l5 3.500L12 4l4 6.500L21 7l-1.500 8Z"/>',
   home: '<path d="M4 11l8-7 8 7M6 10v10h12V10"/>',
 };
 export function icon(name) {

@@ -3,7 +3,7 @@
 import { createDeck, cardName } from './cards.js';
 import { createRng, shuffle } from './rng.js';
 import { DEFAULT_RULES, GROUP_NAMES, getRound } from './rules.js';
-import { analyze, extendMeld } from './melds.js';
+import { analyzeOpening, extendMeld } from './melds.js';
 import { handPoints, totals, winners } from './scoring.js';
 
 const VERSION = 1;
@@ -40,7 +40,7 @@ export class Game {
 
   canLayOff(p) {
     const s = this.state;
-    return s.downTurn[p] !== null && (s.rules.layOffSameTurn || s.turnCount > s.downTurn[p]);
+    return s.downTurn[p] !== null && s.turnCount > s.downTurn[p];
   }
 
   /** Lo que un jugador puede ver legítimamente. La CPU recibe sólo esto. */
@@ -135,7 +135,7 @@ export class Game {
 
     const melds = [];
     for (let i = 0; i < needs.length; i++) {
-      const res = analyze(needs[i], groups[i].map((id) => byId.get(id)), s.rules);
+      const res = analyzeOpening(needs[i], groups[i].map((id) => byId.get(id)), s.rules);
       if (!res.ok) return err(`${GROUP_NAMES[needs[i]]}: ${res.reason}`);
       const { ok: _, ...meld } = res;
       melds.push({ ...meld, owner: p });

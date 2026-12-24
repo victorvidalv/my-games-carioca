@@ -19,6 +19,6 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 - Personajes: `js/app/characters.js` e `img/characters`.
 - QR del inicio: `img/qr.svg` apunta a https://victorvidalv.github.io/my-games-carioca/. Si cambia la dirección, hay que generarlo de nuevo.
 - Rondas y reglas: `js/engine/rules.js`. Puntos por carta: `js/engine/scoring.js`.
-- **Antes de subir cambios: `npm run sellar`.** Calcula la versión en `sw.js`; así los equipos detectan la actualización. Una prueba avisa si falta, o si un archivo nuevo no está en `FILES`.
+- **Antes de subir cambios: `npm run sellar`.** Calcula la versión en `sw.js` y sube el número que se ve en el inicio (1.1, 1.2…); así los equipos detectan la actualización. Una prueba avisa si falta, o si un archivo nuevo no está en `FILES`.
 - Sin conexión: el juego completo queda guardado tras la primera visita. Las versiones nuevas se buscan al abrir, al volver a la app, al recuperar internet y cada 30 minutos, y se instalan en el inicio, nunca en medio de una partida.
 # my-games-carioca

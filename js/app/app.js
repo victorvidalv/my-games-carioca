@@ -1,8 +1,8 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
-import { ROUNDS } from '../engine/rules.js';
+import { FULL_GAME } from '../engine/rules.js';
 import { CHARACTERS, getCharacter } from './characters.js';
-import { renderMenu, roundsOf } from '../ui/menu.js';
+import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
 import { setAudio } from '../audio/index.js';
@@ -11,11 +11,8 @@ const DEFAULTS = {
   name: 'Tú',
   cast: ['scarlett', 'charlie'],                                       // rivales elegidos, sin repetir
   castLevels: Object.fromEntries(CHARACTERS.map((c) => [c.id, c.level])),
-  roundSet: 'completa',
-  rounds: ROUNDS.filter((r) => !r.optional).map((r) => r.id),
   wrapRuns: true,
   realJokers: false,
-  layOffSameTurn: false,
   fast: false,
   sound: true,
   music: 'salon',
@@ -51,10 +48,9 @@ export class App {
     }
     const game = Game.create({
       players,
-      rounds: roundsOf(s),
+      rounds: FULL_GAME,
       rules: {
         wrapRuns: s.wrapRuns,
-        layOffSameTurn: s.layOffSameTurn,
         fullJokers: { sucia: 1, color: 1, real: s.realJokers ? 4 : 0 },
       },
       seed: crypto.getRandomValues(new Int32Array(1))[0],

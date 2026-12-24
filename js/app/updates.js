@@ -1,5 +1,7 @@
 // Sin conexión y actualizaciones. El service worker guarda el juego completo; aquí se
 // busca una versión nueva y se cambia a ella sólo cuando no hay una partida en pantalla.
+import { RELEASE } from './release.js';
+
 const EVERY = 30 * 60 * 1000;
 const NOTE = 'carioca.actualizado';
 
@@ -21,7 +23,7 @@ export function watchUpdates({ canReload, say }) {
   };
   const check = () => reg?.update().catch(() => {}); // sin conexión: se intenta más tarde
 
-  if (sessionStorage.getItem(NOTE)) { sessionStorage.removeItem(NOTE); say('Juego actualizado a la última versión'); }
+  if (sessionStorage.getItem(NOTE)) { sessionStorage.removeItem(NOTE); say(`Juego actualizado a la versión ${RELEASE}`); }
 
   sw.addEventListener('controllerchange', () => {
     if (!installed) { installed = true; say('Listo para jugar sin conexión'); return; }

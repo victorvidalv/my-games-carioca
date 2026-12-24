@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createDeck } from '../js/engine/cards.js';
 import { createRng, shuffle } from '../js/engine/rng.js';
 import { analyze, extendMeld } from '../js/engine/melds.js';
-import { solve, completeGroups } from '../js/engine/solver.js';
+import { solve, readyGroups } from '../js/engine/solver.js';
 import { DEFAULT_RULES as R, ROUNDS } from '../js/engine/rules.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
@@ -112,7 +112,7 @@ test('"puedes bajarte" coincide con probar todas las particiones', () => {
     assert.equal(solve(cards, needs, R).cost === 0, expected, JSON.stringify({ needs, cards }));
     if (expected) {
       yes++;
-      const groups = completeGroups(cards, needs, R).map((ids) => ids.map((id) => deck[id]));
+      const groups = readyGroups(cards, needs, R).map((ids) => ids.map((id) => deck[id]));
       groups.forEach((g, j) => assert.ok(valid(needs[j], g)));
     }
   }
@@ -185,4 +185,41 @@ test('cada ronda pide lo que dice su nombre', () => {
     assert.equal(r.needs.filter((x) => x === 'trio').length, n('trío'));
     assert.equal(r.needs.filter((x) => x === 'escala').length, n('escala'));
   }
+});
+
+test('al bajarse van las cartas justas: ni tríos de 4 ni escalas de 5', () => {
+  const setup = (round, ids) => {
+    const g = Game.create({ players: [{}, {}], rounds: [round], seed: 4 });
+    g.state.hands[0] = ids.map((id) => deck[id]);
+    g.state.phase = 'play';
+    return g;
+  };
+  // Cuatro 5 y tres 9: el motor rechaza el trío de 4 y acepta el justo.
+  const trios = setup('2t', [4, 17, 30, 43, 8, 21, 34, 1]);
+  const extra = trios.dispatch(0, { type: 'layDown', groups: [[4, 17, 30, 43], [8, 21, 34]] });
+  assert.ok(!extra.ok);
+  assert.match(extra.error, /Sobra 1 carta/);
+  assert.equal(trios.state.hands[0].length, 8, 'la mano queda intacta');
+  assert.ok(trios.dispatch(0, { type: 'layDown', groups: [[4, 17, 30], [8, 21, 34]] }).ok);
+  assert.ok(!trios.dispatch(0, { type: 'layOff', card: 43, meld: 1 }).ok, 'recién el turno siguiente');
+  const runs = setup('2e', [1, 2, 3, 4, 5, 14, 15, 16, 17, 30]);
+  assert.ok(!runs.dispatch(0, { type: 'layDown', groups: [[1, 2, 3, 4, 5], [14, 15, 16, 17]] }).ok);
+  assert.ok(runs.dispatch(0, { type: 'layDown', groups: [[1, 2, 3, 4], [14, 15, 16, 17]] }).ok);
+});
+
+test('un joker por combinación: dos tríos con uno cada uno sí, dos en el mismo no', () => {
+  const jokers = deck.filter((c) => c.joker).map((c) => c.id);
+  const setup = () => {
+    const g = Game.create({ players: [{}, {}], rounds: ['2t'], seed: 4 });
+    g.state.hands[0] = [4, 17, 30, 8, 21, 34, 1, ...jokers].map((id) => deck[id]);
+    g.state.phase = 'play';
+    return g;
+  };
+  assert.match(setup().dispatch(0, { type: 'layDown', groups: [[4, jokers[0], jokers[1]], [8, 21, 34]] }).error, /Máximo 1/);
+  const g = setup();
+  assert.ok(g.dispatch(0, { type: 'layDown', groups: [[4, 17, jokers[0]], [8, 21, jokers[1]]] }).ok);
+  g.state.turnCount += 2; // su turno siguiente
+  assert.ok(!g.dispatch(0, { type: 'layOff', card: jokers[2], meld: 1 }).ok, 'tampoco después, en la mesa');
+  assert.ok(g.dispatch(0, { type: 'layOff', card: 30, meld: 1 }).ok);
+  assert.ok(!analyze('escala', [deck[1], deck[2], deck[jokers[0]], deck[jokers[1]]], R).ok);
 });

@@ -1,8 +1,8 @@
 // Controlador de la mesa: traduce gestos en acciones del motor, mueve a la CPU
 // y mantiene el estado que es sólo de la persona (orden del atril y zona de armado).
 import { sortCards } from '../engine/cards.js';
-import { analyze, extendMeld } from '../engine/melds.js';
-import { buildGroups, completeGroups } from '../engine/solver.js';
+import { analyzeOpening, extendMeld } from '../engine/melds.js';
+import { buildGroups } from '../engine/solver.js';
 import { Cpu } from '../ai/cpu.js';
 import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
@@ -138,7 +138,7 @@ export class TableController {
   slotStatus(i) {
     const type = this.game.round.needs[i];
     const cards = this.cardsOf(this.ui.slots[i]);
-    return cards.length ? analyze(type, cards, this.s.rules) : { ok: false, reason: '' };
+    return cards.length ? analyzeOpening(type, cards, this.s.rules) : { ok: false, reason: '' };
   }
 
   get slotsReady() { return !this.down && this.ui.slots.every((_, i) => this.slotStatus(i).ok); }
@@ -179,8 +179,7 @@ export class TableController {
     if (this.down) return;
     const needs = this.game.round.needs;
     const { cost, groups } = buildGroups(this.s.hands[ME], needs, this.s.rules);
-    // Si ya alcanza para bajarse, incluye también las cartas sobrantes que calcen.
-    this.ui.slots = completeGroups(this.s.hands[ME], needs, this.s.rules) ?? groups.map((g) => g.map((c) => c.id));
+    this.ui.slots = groups.map((g) => g.map((c) => c.id));
     const used = new Set(this.ui.slots.flat());
     this.ui.slots.forEach((_, i) => this.tidySlot(i));
     const old = [...this.ui.order, ...this.s.hands[ME].map((c) => c.id)];

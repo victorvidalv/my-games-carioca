@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDeck } from '../js/engine/cards.js';
 import { analyze, extendMeld } from '../js/engine/melds.js';
-import { DEFAULT_RULES as R, ROUNDS } from '../js/engine/rules.js';
-import { solve, completeGroups } from '../js/engine/solver.js';
+import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
+import { solve, readyGroups } from '../js/engine/solver.js';
 import { cardPoints } from '../js/engine/scoring.js';
 import { Game } from '../js/engine/game.js';
 import { playGame } from './simulate.js';
@@ -115,10 +115,19 @@ test('partidas completas: siempre hay 108 cartas y todo lo de la mesa es válido
   const rounds = ROUNDS.map((r) => r.id);
   for (let seed = 0; seed < 40; seed++) {
     const levels = ['facil', 'normal', 'dificil', 'experto'].slice(0, 2 + (seed % 3));
+    let downAt = -1;
     playGame({
       levels, rounds, seed,
-      rules: { wrapRuns: seed % 4 > 0, layOffSameTurn: seed % 5 === 0 },
-      onStep({ state: s }) {
+      rules: { wrapRuns: seed % 4 > 0 },
+      onStep({ state: s }, { events }) {
+        const down = events.find((e) => e.type === 'laidDown');
+        if (down) {
+          const needs = getRound(s.rounds[s.roundIndex]).needs;
+          assert.equal(down.cards.length, needs.reduce((n, t) => n + meldSize(t, s.rules), 0), 'nadie baja cartas de más');
+          downAt = s.turnCount;
+        }
+        if (events.some((e) => e.type === 'laidOff')) assert.notEqual(downAt, s.turnCount, 'nadie agrega en el turno en que se baja');
+        if (events.some((e) => e.type === 'dealt')) downAt = -1;
         const all = [...s.hands.flat(), ...s.stock, ...s.discard, ...s.melds.flatMap((m) => m.cards)];
         assert.equal(new Set(all.map((x) => x.id)).size, 108);
         assert.equal(all.length, 108);
@@ -135,9 +144,9 @@ test('una partida guardada continúa igual', () => {
   assert.deepEqual(copy.state, g.state);
 });
 
-test('completeGroups agranda con sobrantes', () => {
+test('las cartas sobrantes no entran en la bajada', () => {
   const h = hand('5h 5s 5c 5d 9h 9s 9c 2d');
-  assert.equal(completeGroups(h, ['trio', 'trio'], R).flat().length, 7);
+  assert.equal(readyGroups(h, ['trio', 'trio'], R).flat().length, 6);
 });
 
 test('la persona comienza la primera ronda y después rota en orden de reloj', () => {

@@ -19,12 +19,15 @@ const EXAMPLES = {
 };
 const jokers = (n) => (n ? (n === 1 ? 'Acepta 1 joker.' : `Acepta hasta ${n} jokers.`) : 'Sin jokers.');
 const explain = (type, rules) => ({
-  trio: `${rules.minTrio} o más cartas del mismo número`,
-  escala: `${rules.minRun} o más cartas seguidas de la misma pinta`,
+  trio: `${rules.minTrio} cartas del mismo número`,
+  escala: `${rules.minRun} cartas seguidas de la misma pinta`,
   sucia: `Del as al rey, de cualquier pinta. ${jokers(rules.fullJokers.sucia)}`,
   color: `Del as al rey, todas rojas o todas negras. ${jokers(rules.fullJokers.color)}`,
   real: `Del as al rey, todas de la misma pinta. ${jokers(rules.fullJokers.real)}`,
 }[type]);
+
+/** Espera una animación, con tope: si la app queda en segundo plano, la partida no se detiene. */
+const ended = (a) => Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, a.effect.getComputedTiming().endTime + 300))]);
 
 export function clearIntro() { document.querySelectorAll('.round-sign, .shuffle').forEach((el) => el.remove()); }
 
@@ -42,7 +45,7 @@ export function showRound({ round, number, total, rules, starter, dealer, me }, 
       h('h2', {}, round.name),
       h('div.examples', { class: round.needs.length > 2 ? 'many' : '' }, groups),
       h('div.meaning', {}, Object.keys(seen).map((t) => h('p', {}, h('b', {}, `${GROUP_NAMES[t]}: `), `${explain(t, rules)}${/\.$/.test(explain(t, rules)) ? '' : '.'}`)),
-        round.needs.some((t) => t === 'trio' || t === 'escala') && h('p', {}, 'Un joker como máximo en cada combinación.')),
+        round.needs.some((t) => t === 'trio' || t === 'escala') && h('p', {}, 'Un joker como máximo en cada una. Lo que sobre se agrega desde tu próximo turno.')),
       h('div.who-starts', {},
         h('span', {}, dealer === me ? 'Repartes tú' : `Reparte ${dealer.name}`),
         h('span.first', {}, starter === me ? null : avatar(starter), starter === me ? 'Comienzas tú' : `Comienza ${starter.name}`)),
@@ -87,8 +90,8 @@ export async function shuffleShow(to, onRiffle) {
   cues.forEach(clearTimeout);
   if (!deck.isConnected) return;
   const at = deck.getBoundingClientRect();
-  await deck.animate([{ transform: 'none' }, { transform: `translate(${to.left - at.left}px, ${to.top - at.top}px) scale(${to.width / w})` }],
-    { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' }).finished.catch(() => {});
+  await ended(deck.animate([{ transform: 'none' }, { transform: `translate(${to.left - at.left}px, ${to.top - at.top}px) scale(${to.width / w})` }],
+    { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' }));
   deck.remove();
 }
 
@@ -99,7 +102,7 @@ export async function flipToDiscard(from, to, first) {
   document.body.append(el);
   const dx = to.left - from.left, dy = to.top - from.top;
   const at = (k, lift, turn, scale) => `perspective(1100px) translate(${dx * k}px, ${dy * k - lift}px) rotateY(${turn}deg) scale(${scale})`;
-  await el.animate([{ transform: at(0, 0, 0, 1) }, { transform: at(.12, 34, 0, 1.12), offset: .28 }, { transform: at(.62, 46, 100, 1.16), offset: .62 }, { transform: at(1, 0, 180, 1) }],
-    { duration: 820, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {});
+  await ended(el.animate([{ transform: at(0, 0, 0, 1) }, { transform: at(.12, 34, 0, 1.12), offset: .28 }, { transform: at(.62, 46, 100, 1.16), offset: .62 }, { transform: at(1, 0, 180, 1) }],
+    { duration: 820, easing: 'ease-in-out', fill: 'forwards' }));
   el.remove();
 }

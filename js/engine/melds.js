@@ -1,7 +1,7 @@
 // Validación de combinaciones. Toda función devuelve
 // { ok: true, cards (ordenadas), ... } o { ok: false, reason }.
 import { colorOf } from './cards.js';
-import { isFull } from './rules.js';
+import { isFull, meldSize } from './rules.js';
 
 const fail = (reason) => ({ ok: false, reason });
 const falta = (n) => (n === 1 ? 'Falta 1 carta' : `Faltan ${n} cartas`);
@@ -13,6 +13,13 @@ export function analyze(type, cards, rules) {
   if (type === 'escala') return analyzeRun(cards, rules);
   if (isFull(type)) return analyzeFull(type, cards, rules);
   return fail('Tipo desconocido');
+}
+
+/** Para bajarse: válida y con las cartas justas. Lo que sobra se agrega desde el turno siguiente. */
+export function analyzeOpening(type, cards, rules) {
+  const res = analyze(type, cards, rules);
+  const extra = cards.length - meldSize(type, rules);
+  return res.ok && extra > 0 ? fail(extra === 1 ? 'Sobra 1 carta' : `Sobran ${extra} cartas`) : res;
 }
 
 function split(cards) {
