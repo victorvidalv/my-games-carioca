@@ -15,3 +15,7 @@ export function winners(total) {
   const min = Math.min(...total);
   return total.flatMap((t, i) => (t === min ? [i] : []));
 }
+
+/** Lugar de cada jugador según el total: con el mismo puntaje comparten lugar. */
+export const standings = (totals) => totals.map((total, player) => ({ player, total, place: 1 + totals.filter((t) => t < total).length }))
+  .sort((a, b) => a.total - b.total);

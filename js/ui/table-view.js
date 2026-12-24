@@ -3,7 +3,7 @@ import { h, $ } from './dom.js';
 import { icon } from './icons.js';
 import { GROUP_NAMES } from '../engine/rules.js';
 import { cardName } from '../engine/cards.js';
-import { picture, handCard, meldCards, backFan, avatar } from './card-view.js';
+import { picture, handCard, jokerNote, meldCards, backFan, avatar } from './card-view.js';
 import { snapshot, travel, turnOver, dealFans } from './anim.js';
 
 const btn = (cls, ic, label, fn, props = {}) => h(`button.btn.${cls}`, { type: 'button', on: { click: fn }, ...props }, ic && icon(ic), label);
@@ -90,7 +90,7 @@ export class TableView {
     if (motion.reveal !== null) turnOver($(`[data-card="${motion.reveal}"] img`, this.root));
   }
 
-  #card(c, m) { return handCard(c, { selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
+  #card(c, m, note = null) { return handCard(c, { note, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
   #top({ state, round, totals, me, thinking }) {
     this.el.round.replaceChildren(h('small', {}, `Ronda ${state.roundIndex + 1}/${state.rounds.length}`), h('strong', {}, round.name));
@@ -157,7 +157,7 @@ export class TableView {
           class: `${status.ok ? 'ok' : ''} ${cards.length && !status.ok && !/^Falta/.test(status.reason) ? 'bad' : ''}`, style: `--size:${size}`,
         },
           h('div.slot-head', {}, h('strong', {}, GROUP_NAMES[type]), h('small', {}, status.ok ? 'Lista' : status.reason)),
-          h('div.slot-cards', { 'data-sortable': '' }, cards.map((c) => this.#card(c, m)), Array.from({ length: holes }, () => h('div.hole'))));
+          h('div.slot-cards', { 'data-sortable': '' }, cards.map((c) => this.#card(c, m, c.joker ? jokerNote(type, cards, m.state.rules) : null)), Array.from({ length: holes }, () => h('div.hole'))));
       })),
       h('div.actions', {},
         btn('solid.big', null, 'Bajarme', this.on.layDown, { disabled: !canLayDown, 'data-drag': 'laydown' }),

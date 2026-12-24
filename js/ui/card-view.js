@@ -1,18 +1,28 @@
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { cardImage } from './deck.js';
 import { cardName, SUITS, rankLabel } from '../engine/cards.js';
-import { posToRank } from '../engine/melds.js';
+import { posToRank, jokerSpots, jokerStands } from '../engine/melds.js';
 import { getCharacter, headshot } from '../app/characters.js';
 
 export const picture = (card) => h('img', { src: cardImage(card), alt: card ? cardName(card) : '', draggable: false });
 
 /** Carta de la mano: se arrastra o se toca. */
-export function handCard(card, { selected, fresh }) {
+export function handCard(card, { selected, fresh, note = null }) {
   return h('div.item', { 'data-item': '' },
     h('button.card', {
-      type: 'button', 'data-card': card.id, 'data-cid': card.id, 'data-drag': 'card', 'aria-label': cardName(card),
+      type: 'button', 'data-card': card.id, 'data-cid': card.id, 'data-drag': 'card', 'aria-label': note ? `${cardName(card)}, ${note.label}` : cardName(card),
       'aria-pressed': String(selected), class: `${selected ? 'selected' : ''} ${fresh ? 'fresh' : ''}`,
-    }, picture(card)));
+    }, picture(card), note && h('span.stands-for', { 'aria-hidden': 'true' }, note.movable && icon('swap'), note.text)));
+}
+
+/** Etiqueta del joker en armado: qué carta reemplaza y si se puede mover con un toque. */
+export function jokerNote(type, cards, rules) {
+  const as = jokerStands(type, cards);
+  if (!as) return null;
+  const text = rankLabel(as.rank) + (as.suit !== undefined ? SUITS[as.suit].symbol : '');
+  const movable = jokerSpots(type, cards, rules).at.length > 1;
+  return { text, movable, label: `vale ${text}${movable ? ', toca para cambiarlo de lugar' : ''}` };
 }
 
 /** Carta sobre la mesa; el comodín muestra a quién reemplaza. */

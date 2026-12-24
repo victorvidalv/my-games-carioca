@@ -92,7 +92,8 @@
 /* Cada carta reserva espacio flexible: si no caben, se montan solas. */
 .item { position: relative; flex: 0 1 calc(var(--w) + 4px); min-width: 0; transition: margin .16s cubic-bezier(.2, .8, .25, 1); }
 .item:last-child { flex-shrink: 0; flex-basis: var(--w); }
-.card { display: block; width: var(--w); border-radius: 6%; touch-action: none; cursor: grab; box-shadow: -2px 2px 5px #0005; transition: transform .2s var(--spring); }
+.card { position: relative; display: block; width: var(--w); border-radius: 6%; touch-action: none; cursor: grab; box-shadow: -2px 2px 5px #0005; transition: transform .2s var(--spring); }
+.card .stands-for { display: flex; align-items: center; gap: 3px; padding: 4px 5px; font-size: clamp(14px, calc(var(--w) * .2), 18px); letter-spacing: 0; } .card .stands-for .icon { width: 1.05em; height: 1.05em; color: var(--gold); }
 .card:active { transform: scale(1.04); }
 .card.selected { transform: translateY(-10%); outline: 3px solid var(--gold); outline-offset: -1px; }
 .card.fresh:not(.selected) { outline: 3px solid #ffffffb8; outline-offset: -1px; }

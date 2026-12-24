@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDeck } from '../js/engine/cards.js';
-import { analyze, extendMeld, tidy } from '../js/engine/melds.js';
+import { analyze, extendMeld, tidy, jokerSpots, jokerStands } from '../js/engine/melds.js';
 import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
 import { solve, readyGroups } from '../js/engine/solver.js';
-import { cardPoints } from '../js/engine/scoring.js';
+import { cardPoints, standings } from '../js/engine/scoring.js';
 import { Game } from '../js/engine/game.js';
 import { playGame } from './simulate.js';
 
@@ -182,5 +182,37 @@ test('el joker queda donde se pone: tríos libres y escalas en la punta elegida'
     const t = tidy('escala', hand(s), R);
     assert.deepEqual(analyze('escala', t, R).cards, t);
     assert.deepEqual(tidy('escala', t, R), t);
+  }
+});
+
+test('las posiciones incluyen a todos y los empates comparten lugar', () => {
+  assert.deepEqual(standings([40, 0, 25]).map((x) => [x.player, x.place, x.total]), [[1, 1, 0], [2, 2, 25], [0, 3, 40]]);
+  assert.deepEqual(standings([10, 5, 5, 30]).map((x) => [x.player, x.place]), [[1, 1], [2, 1], [0, 3], [3, 4]]);
+});
+
+test('el joker ofrece sólo lugares que sirven, también a medio armar', () => {
+  const at = (type, s, r = R) => jokerSpots(type, hand(s), r).at;
+  assert.deepEqual(at('escala', '5h 6h 7h *'), [0, 3]);
+  assert.deepEqual(at('escala', '5h 6h 8h *'), [2]);
+  assert.deepEqual(at('escala', '5h 7h *'), [0, 1, 2], 'antes, entremedio o después');
+  assert.deepEqual(at('escala', '5h 8h *'), [1]);
+  assert.deepEqual(at('escala', 'Ah 2h 3h *', NO_WRAP), [3]);
+  assert.deepEqual(at('escala', 'Qh Kh Ah *', NO_WRAP), [0]);
+  assert.deepEqual(at('trio', '5h 5s *'), [0, 1, 2]);
+  assert.deepEqual(at('sucia', '5h 6s *'), []);
+  const fill = tidy('escala', hand('5h 7h *'), R, { fill: true });
+  assert.ok(fill[1].joker, 'sin elegir lugar, tapa el hueco');
+  assert.equal(jokerStands('escala', fill).rank, 6);
+  assert.equal(jokerStands('escala', hand('Jh Qh Kh *')).rank, 1);
+  assert.equal(jokerStands('escala', hand('* Ah 2h')).rank, 13);
+  // Todo lugar ofrecido en una escala completa es una jugada válida y vale lo que dice.
+  for (const s of ['5h 6h 7h *', 'Kh Ah 2h *', 'Jh Qh Kh *', '3h 5h 6h *']) for (const r of [R, NO_WRAP]) {
+    const { row, at: places } = jokerSpots('escala', hand(s), r);
+    for (const p of places) {
+      const cards = row.toSpliced(p, 0, hand('*')[0]), res = analyze('escala', cards, r);
+      assert.ok(res.ok, `${s} en ${p}`);
+      assert.deepEqual(res.cards, cards);
+      assert.equal(jokerStands('escala', cards).rank, (res.start + p - 1) % 13 + 1);
+    }
   }
 });

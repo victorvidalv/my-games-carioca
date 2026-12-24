@@ -34,31 +34,64 @@ function analyzeTrio(cards, rules) {
   return { ok: true, type: 'trio', rank: naturals[0].rank, cards: [...cards] }; // el orden lo elige quien arma
 }
 
+/** Naturales de una escala en fila. Con la vuelta (o el as alto) parte donde queda más junta: Q-K-A y no A-Q-K. */
+function runRow(naturals, rules) {
+  const byRank = [...naturals].sort((a, b) => a.rank - b.rank || a.suit - b.suit);
+  const rows = byRank.map((_, i) => [...byRank.slice(i), ...byRank.slice(0, i)])
+    .filter((_, i) => !i || rules.wrapRuns || (i === 1 && byRank[0].rank === 1))
+    .map((row) => {
+      const steps = row.slice(1).map((c, i) => (c.rank - row[i].rank + 13) % 13);
+      return { row, steps, width: steps.reduce((n, x) => n + x, 0) };
+    });
+  return rows.reduce((best, r) => (r.width < best.width ? r : best));
+}
+
 /**
- * Ordena una combinación en armado, esté completa o no, respetando dónde se puso el joker.
- * Trío: queda como se armó. Escala: por número; el joker llena el hueco y, si no hay, va a la punta más cercana.
+ * Lugares donde puede ir el joker de una combinación en armado: { row, at: [posiciones] }.
+ * En la escala cabe en las puntas o donde falta un número, siempre que todavía se pueda completar.
  */
-export function tidy(type, cards, rules) {
+export function jokerSpots(type, cards, rules) {
+  const { naturals, jokers } = split(cards);
+  if (jokers.length !== 1 || !naturals.length || (type !== 'trio' && type !== 'escala')) return { row: naturals, at: [] };
+  const places = Array.from({ length: naturals.length + 1 }, (_, i) => i);
+  if (type === 'trio') return { row: naturals, at: places };
+  const { row, steps, width } = runRow(naturals, rules);
+  const size = Math.max(rules.minRun, cards.length), last = row.length;
+  const at = places.filter((p) => {
+    if (p > 0 && p < last) return steps[p - 1] > 1 && width + 1 <= size;
+    if (width + 2 > size) return false;
+    return rules.wrapRuns || (p ? row[0].rank + width < 14 : row[0].rank > 1);
+  });
+  return { row, at };
+}
+
+/**
+ * Ordena una combinación en armado, esté completa o no, respetando dónde se puso el joker:
+ * si ahí no cabe, va al lugar posible más cercano. Con `fill` prefiere tapar un hueco.
+ */
+export function tidy(type, cards, rules, { fill = false } = {}) {
   if (type === 'trio') return [...cards];
   const { naturals, jokers } = split(cards);
   if (type !== 'escala') {
     const res = analyze(type, cards, rules);
     return res.ok ? res.cards : [...naturals.sort((a, b) => a.rank - b.rank || a.suit - b.suit), ...jokers];
   }
-  const byRank = [...naturals].sort((a, b) => a.rank - b.rank || a.suit - b.suit);
-  // Con la vuelta después del rey (o el as alto), la fila parte donde queda más junta: Q-K-A y no A-Q-K.
-  const cuts = byRank.map((_, i) => [...byRank.slice(i), ...byRank.slice(0, i)])
-    .filter((row, i) => !i || rules.wrapRuns || (i === 1 && byRank[0].rank === 1));
-  const steps = (row) => row.slice(1).map((c, i) => (c.rank - row[i].rank + 13) % 13);
-  const width = (row) => steps(row).reduce((n, x) => n + x, 0);
-  const row = cuts.reduce((best, r) => (width(r) < width(best) ? r : best), byRank);
-  if (jokers.length !== 1) return [...row, ...jokers];
-  const hole = steps(row).findIndex((x) => x > 1);
-  const nearStart = cards.indexOf(jokers[0]) * 2 < naturals.length;
-  const at = hole >= 0 ? hole + 1 : nearStart ? 0 : row.length;
-  const out = row.toSpliced(at, 0, jokers[0]);
-  const res = analyzeRun(out, rules); // en el borde (sin vuelta) una punta puede no existir
-  return res.ok ? res.cards : out;
+  if (!naturals.length) return [...cards];
+  if (jokers.length !== 1) return [...runRow(naturals, rules).row, ...jokers];
+  const { row, at } = jokerSpots(type, cards, rules);
+  const asked = cards.indexOf(jokers[0]);
+  const inner = fill ? at.find((p) => p > 0 && p < row.length) : undefined;
+  const p = inner ?? at.reduce((best, x) => (best === null || Math.abs(x - asked) <= Math.abs(best - asked) ? x : best), null) ?? asked;
+  return row.toSpliced(p, 0, jokers[0]);
+}
+
+/** Carta a la que reemplaza el joker según sus vecinas, o null si no está claro. */
+export function jokerStands(type, cards) {
+  const i = cards.findIndex((c) => c.joker), prev = cards[i - 1], next = cards[i + 1];
+  const near = [prev, next].find((c) => c && !c.joker);
+  if (i < 0 || !near || (type !== 'trio' && type !== 'escala')) return null;
+  if (type === 'trio') return { rank: near.rank };
+  return { rank: posToRank(near === prev ? near.rank + 1 : near.rank + 12), suit: near.suit };
 }
 
 /** Ordena las cartas en la ventana que parte en `start`, con comodines en los huecos. */

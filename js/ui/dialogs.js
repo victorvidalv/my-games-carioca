@@ -3,6 +3,7 @@ import { getRound } from '../engine/rules.js';
 import { soundControls } from './sound-controls.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
+import { standings } from '../engine/scoring.js';
 import { picture, avatar } from './card-view.js';
 
 function open(cls, title, body, button) {
@@ -16,19 +17,23 @@ function open(cls, title, body, button) {
   });
 }
 
-/** Resumen, algo intermedio opcional y la tabla de rondas. La persona es siempre el jugador 0. */
-function scoreTable(game, between = null) {
-  const { players, scores, rounds } = game.state;
+/** Última ronda, posiciones de todos y la tabla de rondas. La persona es siempre el jugador 0. */
+function scoreTable(game, hands = null) {
+  const { players, scores, rounds, phase } = game.state;
   const total = game.totals, best = scores.length ? game.winners : [];
-  const last = scores.length - 1, closer = scores[last]?.indexOf(0) ?? -1;
-  const who = (ids, points) => [ids.map((i) => avatar(players[i])), h('strong', {}, ids.map((i) => players[i].name).join(' y ')), points];
-  const over = game.state.phase === 'gameEnd';
+  const last = scores.length - 1, closer = scores[last]?.indexOf(0) ?? -1, over = phase === 'gameEnd';
+  const tag = best.length > 1 ? (over ? 'Empate' : 'Van empatados') : best[0] === 0 ? (over ? '¡Ganaste!' : 'Vas ganando') : over ? 'Ganó la partida' : 'Va ganando';
   const summary = last >= 0 && h('div.summary', {},
-    h('div.last-round', {}, h('small', {}, `Última ronda: ${getRound(rounds[last]).name}`),
-      h('p', {}, closer < 0 ? h('strong', {}, 'Nadie cerró') : [icon('crown'), who([closer], h('span', {}, closer ? 'cerró con 0' : 'cerraste con 0'))])),
-    h('div.leader', { class: over ? 'champion' : '' }, h('small', {}, best.length > 1 ? (over ? 'Empataron la partida' : 'Van empatados') : best[0] === 0 ? (over ? 'Ganaste la partida' : 'Vas ganando') : over ? 'Ganó la partida' : 'Va ganando'),
-      h('p', {}, icon('crown'), who(best, h('span', {}, `${total[best[0]]} pts`)))));
-  return h('div', {}, summary, between, h('div.scroll', {}, h('table.scores', {},
+    h('p.last-round', {}, h('span', {}, `Última ronda: ${getRound(rounds[last]).name}`),
+      closer < 0 ? h('strong', {}, 'Nadie cerró') : h('strong', {}, icon('crown'), closer ? `${players[closer].name} cerró` : 'Cerraste tú')),
+    h('ol.standings', {}, standings(total).map(({ player: i, total: t, place }) => h('li', { class: `${place === 1 ? 'first' : ''} ${over ? 'final' : ''}` },
+      h('b.place', {}, `${place}º`),
+      avatar(players[i]) ?? h('span.avatar.initial', { 'aria-hidden': 'true' }, players[i].name.trim().charAt(0).toUpperCase()),
+      h('div.name', {}, h('strong', {}, players[i].name), place === 1 && h('small', {}, tag)),
+      h('div.left-cards', {}, hands?.[i].length ? sortCards(hands[i]).map((c) => picture(c)) : ''),
+      h('span.round-points', {}, `+${scores[last][i]}`, h('small', {}, 'esta ronda')),
+      h('span.total', {}, String(t), h('small', {}, 'en total'))))));
+  return h('div', {}, summary, h('div.scroll', {}, h('table.scores', {},
     h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), players.map((p) => h('th', {}, avatar(p), p.name)))),
     h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
       h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')), players.map((_, p) => h('td', { class: scores[r]?.[p] === 0 ? 'zero' : '' }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))),
@@ -39,15 +44,12 @@ export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(g
 
 export function showRoundEnd(game) {
   const s = game.state, over = s.phase === 'gameEnd';
-  const { winner, points } = s.result;
+  const { winner } = s.result;
   const name = (i) => s.players[i].name;
   const title = over
     ? game.winners.includes(0) ? '¡Ganaste la partida!' : `Gana ${game.winners.map(name).join(' y ')}`
     : winner === null ? 'Se acabaron las cartas' : winner === 0 ? '¡Cerraste la ronda!' : `${name(winner)} cerró la ronda`;
-  const hands = h('div.leftovers', {}, s.players.map((p, i) => h('div', {},
-    h('strong', {}, avatar(p), `${p.name}: ${points[i]} pts`),
-    h('div.left-cards', {}, s.hands[i].length ? sortCards(s.hands[i]).map((c) => picture(c)) : h('em', {}, 'Sin cartas')))));
-  return open('dlg-round', title, scoreTable(game, hands), over ? 'Volver al inicio' : 'Siguiente ronda');
+  return open('dlg-round', title, scoreTable(game, s.hands), over ? 'Volver al inicio' : 'Siguiente ronda');
 }
 
 export function showHelp(rules) {
@@ -57,6 +59,7 @@ export function showHelp(rules) {
       'Saca una carta: arrastra desde el mazo o el pozo hasta tu atril.',
       'Arma las combinaciones que pide la ronda en la zona del centro. Puedes hacerlo incluso cuando no es tu turno.',
       'Cuando estén todas listas, toca Bajarme o arrástralo a la mesa.',
+      'Mientras armas, toca el comodín para cambiarlo de lugar, o arrástralo: antes, después o donde falte un número.',
       'Te bajas con las cartas justas: 3 por trío y 4 por escala.',
       'Las que sobren las agregas a cualquier combinación de la mesa, pero recién desde tu turno siguiente.',
       'Para terminar, arrastra una carta al pozo, o tócala y elige Botar.',

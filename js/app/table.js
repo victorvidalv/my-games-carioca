@@ -1,7 +1,7 @@
 // Controlador de la mesa: traduce gestos en acciones del motor, mueve a la CPU
 // y mantiene el estado que es sólo de la persona (orden del atril y zona de armado).
 import { sortCards } from '../engine/cards.js';
-import { analyzeOpening, extendMeld, tidy } from '../engine/melds.js';
+import { analyzeOpening, extendMeld, jokerSpots, tidy } from '../engine/melds.js';
 import { buildGroups } from '../engine/solver.js';
 import { Cpu } from '../ai/cpu.js';
 import { TableView } from '../ui/table-view.js';
@@ -172,7 +172,7 @@ export class TableController {
     });
     if (slot !== null) {
       const asked = this.ui.slots[slot].join();
-      this.tidySlot(slot);
+      this.tidySlot(slot, index === null && this.cardsOf(ids).some((c) => c.joker));
       if (asked !== before && this.ui.slots[slot].join() === before && this.cardsOf(ids).every((c) => c.joker))
         this.tell('El joker va en una punta o donde falta un número.');
     }
@@ -182,8 +182,21 @@ export class TableController {
   }
 
   /** Deja la combinación en orden natural, válida o no. */
-  tidySlot(i) {
-    this.ui.slots[i] = tidy(this.game.round.needs[i], this.cardsOf(this.ui.slots[i]), this.s.rules).map((c) => c.id);
+  tidySlot(i, fill = false) {
+    this.ui.slots[i] = tidy(this.game.round.needs[i], this.cardsOf(this.ui.slots[i]), this.s.rules, { fill }).map((c) => c.id);
+  }
+
+  /** Pasa el joker al siguiente lugar posible. Devuelve false si no tiene otro. */
+  nextJokerSpot(i) {
+    const cards = this.cardsOf(this.ui.slots[i]);
+    const { row, at } = jokerSpots(this.game.round.needs[i], cards, this.s.rules);
+    if (at.length < 2) return false;
+    const joker = cards.find((c) => c.joker), now = cards.indexOf(joker);
+    this.ui.slots[i] = row.toSpliced(at.find((p) => p > now) ?? at[0], 0, joker).map((c) => c.id);
+    this.notice = null;
+    play('place');
+    this.commit();
+    return true;
   }
 
   sort(mode) {
@@ -198,7 +211,7 @@ export class TableController {
     const { cost, groups } = buildGroups(this.s.hands[ME], needs, this.s.rules);
     this.ui.slots = groups.map((g) => g.map((c) => c.id));
     const used = new Set(this.ui.slots.flat());
-    this.ui.slots.forEach((_, i) => this.tidySlot(i));
+    this.ui.slots.forEach((_, i) => this.tidySlot(i, true));
     const old = [...this.ui.order, ...this.s.hands[ME].map((c) => c.id)];
     this.ui.order = [...new Set(old)].filter((id) => !used.has(id));
     this.selected.clear();
@@ -268,6 +281,7 @@ export class TableController {
     const slot = this.ui.slots.findIndex((s) => s.includes(id));
     const others = [...this.selected].filter((x) => !this.ui.slots[slot]?.includes(x));
     if (slot >= 0 && others.length) return this.place([...this.selected], slot);
+    if (slot >= 0 && !this.selected.size && this.cardsOf([id])[0]?.joker && this.nextJokerSpot(slot)) return;
     play('lift');
     this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id);
     this.render();
