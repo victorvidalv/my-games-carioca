@@ -1,18 +1,18 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-5d77a67d8a1d';
+const VERSION = 'carioca-e2f0f610b02c';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/table.css',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/qr.svg', 'img/characters/vincent.webp', 'img/characters/vincent-head.webp', 'img/characters/scarlett.webp', 'img/characters/scarlett-head.webp', 'img/characters/winston.webp', 'img/characters/winston-head.webp', 'img/characters/ruby.webp', 'img/characters/ruby-head.webp', 'img/characters/charlie.webp', 'img/characters/charlie-head.webp', 'img/characters/vivian.webp', 'img/characters/vivian-head.webp',
   'js/main.js',
-  'js/app/app.js', 'js/app/characters.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
+  'js/app/app.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/themes.js',
   'js/ai/cpu.js', 'js/ai/levels.js',
   'js/engine/cards.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',
-  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/round-intro.js', 'js/ui/sound-controls.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js',
+  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/round-intro.js', 'js/ui/sound-controls.js', 'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js',
 ];
 // En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.
 const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);

@@ -11,6 +11,7 @@ const PATHS = {
   sound: '<path d="M4 9.5v5h3.5L12 18.500v-13L7.500 9.500ZM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
   music: '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
   fast: '<path d="M4 6l7 6-7 6ZM13 6l7 6-7 6Z"/>',
+  talk: '<path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M8 10.500h.1M12 10.500h.1M16 10.500h.1"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   crown: '<path d="M4 18h16M4.500 15L3 7l5 3.500L12 4l4 6.500L21 7l-1.500 8Z"/>',
   home: '<path d="M4 11l8-7 8 7M6 10v10h12V10"/>',

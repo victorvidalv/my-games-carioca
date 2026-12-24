@@ -10,6 +10,8 @@ import { fly } from '../ui/anim.js';
 import { showRoundEnd, showMenu } from '../ui/dialogs.js';
 import { play } from '../audio/index.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
+import { speak, hush } from '../ui/speech.js';
+import { Chatter } from './chatter.js';
 import { showRound, shuffleShow, flipToDiscard, clearIntro } from '../ui/round-intro.js';
 
 const ME = 0;
@@ -23,6 +25,7 @@ const PACE = {
 const ponder = (ms) => wait(ms * (.7 + Math.random() * .8));
 const ROUND_MS = 3000; // letrero de ronda
 const DEAL_MS = 1100;
+const SLOW_MS = 30000; // turno de la persona sin jugar: alguien comenta, una vez por ronda
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, deal: false });
@@ -48,7 +51,7 @@ export class TableController {
       clear: () => this.clearSlots(),
       layDown: () => this.layDown(),
       discard: () => this.discard([...this.selected][0]),
-      menu: () => showMenu(this.game, opts.settings, { onChange: opts.onSettings, onExit: () => this.opts.onExit() }),
+      menu: () => showMenu(this.game, opts.settings, { onChange: (x) => { if (!x.talk) hush(); opts.onSettings(x); }, onExit: () => this.opts.onExit() }),
     });
     current = this;
     dnd ??= createDnd({
@@ -59,6 +62,7 @@ export class TableController {
     });
   }
 
+  chatter = new Chatter();
   thinking = null; // rival que está pensando su jugada
   get s() { return this.game.state; }
   get pace() { return this.opts.settings.fast ? PACE.fast : PACE.normal; }
@@ -79,6 +83,8 @@ export class TableController {
   async openRound() {
     const { view, s } = this;
     this.opening = true;
+    this.chatter.newRound();
+    hush();
     this.syncHand();
     view.stage('undealt', 'unflipped');
     this.commit();
@@ -99,12 +105,15 @@ export class TableController {
     view.stage();
     this.opening = false;
     this.render();
+    this.talk({ type: 'start' });
     await wait(300);
     if (this.alive) this.runCpus();
   }
 
   destroy() {
     this.alive = false;
+    clearTimeout(this.slowTimer);
+    hush();
     hideTurn();
     clearIntro();
     clearTimeout(this.noticeTimer);
@@ -291,24 +300,34 @@ export class TableController {
     if (pile === 'stock') this.motion.reveal = card.id;
     this.fresh = card.id;
     play(pile === 'stock' ? 'flip' : 'draw');
-    if (slot === null) return this.act({ type: pile === 'stock' ? 'drawStock' : 'drawDiscard' }, index);
+    const event = { type: 'drew', player: ME, from: pile, card, giver: this.lastGiver };
+    if (slot === null) {
+      if (this.act({ type: pile === 'stock' ? 'drawStock' : 'drawDiscard' }, index)) this.talk(event);
+      return;
+    }
     this.game.dispatch(ME, { type: pile === 'stock' ? 'drawStock' : 'drawDiscard' });
     this.syncHand();
     this.place([card.id], slot);
+    this.talk(event);
   }
 
   discard(id) {
-    if (id === undefined || !this.act({ type: 'discard', card: id })) return;
+    const res = id === undefined ? null : this.act({ type: 'discard', card: id });
+    if (!res) return;
     play('discard');
     this.fresh = null;
+    clearTimeout(this.slowTimer);
+    this.talkAbout(ME, res);
     this.afterMove();
   }
 
   layDown() {
     if (!this.slotsReady) return this.say('Completa todas las combinaciones para bajarte.', true);
     const groups = this.ui.slots.map((s) => s.slice());
-    if (this.act({ type: 'layDown', groups })) {
+    const res = this.act({ type: 'layDown', groups });
+    if (res) {
       play('meld', { count: groups.flat().length });
+      this.talkAbout(ME, res);
       this.afterMove();
     }
   }
@@ -337,7 +356,22 @@ export class TableController {
       moved = true;
       if (!this.myTurn) break;
     }
-    if (moved) { play('add'); this.afterMove(); }
+    if (moved) { play('add'); this.talk({ type: 'laidOff', player: ME, owner: this.s.melds.find((m) => m.id === meld)?.owner }); this.afterMove(); }
+  }
+
+  /** Quién botó la carta que está arriba del pozo (-1: la puso el reparto). */
+  get lastGiver() { return this.s.history.findLast((x) => x.type !== 'reshuffle')?.player ?? -1; }
+
+  /** Un rival comenta lo que acaba de pasar, si corresponde. */
+  talk(event) {
+    if (!this.opts.settings.talk || this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') return;
+    const said = this.chatter.react(this.s, event);
+    if (said) speak(said.seat, said.text);
+  }
+
+  talkAbout(player, res, giver = null) {
+    const e = res.events[0];
+    this.talk({ ...e, player, giver, owner: this.s.melds.find((m) => m.id === e.meld)?.owner, reshuffled: res.events.some((x) => x.type === 'reshuffled') });
   }
 
   afterMove() {
@@ -357,7 +391,12 @@ export class TableController {
     else {
       play('turn');
       this.render();
-      if (this.myTurn) showTurn(null, SIGN_MS);
+      if (this.myTurn) {
+        showTurn(null, SIGN_MS);
+        this.talk({ type: 'turn', player: ME });
+        clearTimeout(this.slowTimer);
+        this.slowTimer = setTimeout(() => { if (this.alive && this.myTurn && !document.hidden) this.talk({ type: 'slow' }); }, SLOW_MS);
+      }
     }
   }
 
@@ -373,10 +412,11 @@ export class TableController {
         await wait(SIGN_MS);
         if (!this.alive) return;
       }
-      if (this.thinking !== p) { this.thinking = p; this.render(); }
+      if (this.thinking !== p) { this.thinking = p; this.render(); this.talk({ type: 'turn', player: p }); }
       await ponder(this.pace.think);
       if (!this.alive) return;
       const action = this.cpus[p].next(this.game.view(p));
+      const giver = this.lastGiver;
       const res = this.game.dispatch(p, action);
       if (!res.ok) { console.error('Jugada de CPU rechazada', action, res.error); return; }
       const name = this.s.players[p].name;
@@ -389,6 +429,7 @@ export class TableController {
         this.commit();
         fly(from, this.view.rect(`seat:${p}`), e.from === 'discard' ? e.card : null, ms);
         play('draw');
+        this.talkAbout(p, res, giver);
         continue;
       }
       this.thinking = null;
@@ -404,6 +445,7 @@ export class TableController {
         if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
       }
       this.commit();
+      this.talkAbout(p, res);
       await wait(e.type === 'laidDown' ? this.pace.meld : ms); // que se alcance a ver la carta
     }
   }
@@ -411,6 +453,8 @@ export class TableController {
   async finishRound() {
     if (this.finishing) return;
     this.finishing = true;
+    clearTimeout(this.slowTimer);
+    hush();
     const over = this.s.phase === 'gameEnd';
     const won = over ? this.game.winners.includes(ME) : this.s.result.winner === ME;
     this.commit();

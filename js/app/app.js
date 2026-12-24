@@ -14,6 +14,7 @@ const DEFAULTS = {
   wrapRuns: true,
   realJokers: false,
   fast: false,
+  talk: true,
   sound: true,
   music: 'salon',
   volume: .5,

@@ -223,3 +223,26 @@ test('un joker por combinación: dos tríos con uno cada uno sí, dos en el mism
   assert.ok(g.dispatch(0, { type: 'layOff', card: 30, meld: 1 }).ok);
   assert.ok(!analyze('escala', [deck[1], deck[2], deck[jokers[0]], deck[jokers[1]]], R).ok);
 });
+
+test('el rival ve y juega lo mismo aunque cambien las cartas ocultas', () => {
+  let checked = 0;
+  for (const level of ['facil', 'normal', 'dificil', 'experto']) {
+    const g = Game.create({ players: [{}, {}, {}], rounds: ['2t', '1t1e'], seed: 21 });
+    const cpus = [0, 1, 2].map(() => new Cpu(level, () => .5));
+    for (let i = 0; i < 150 && g.state.phase !== 'gameEnd'; i++) {
+      const p = g.state.turn;
+      if (g.state.phase === 'roundEnd') { g.dispatch(0, { type: 'nextRound' }); continue; }
+      const fake = Game.restore(structuredClone(g.state)), s = fake.state;
+      const hidden = [...s.stock, ...s.hands.flatMap((h, j) => (j === p ? [] : h))].reverse();
+      s.stock = hidden.splice(0, s.stock.length);
+      s.hands = s.hands.map((h, j) => (j === p ? h : hidden.splice(0, h.length)));
+      assert.deepEqual(fake.view(p), g.view(p));
+      const twin = Object.assign(new Cpu(level, () => .5), structuredClone({ blind: cpus[p].blind, waitDeal: cpus[p].waitDeal, waited: cpus[p].waited }));
+      const move = cpus[p].next(g.view(p));
+      assert.deepEqual(twin.next(fake.view(p)), move);
+      assert.ok(g.dispatch(p, move).ok);
+      checked++;
+    }
+  }
+  assert.ok(checked > 200);
+});

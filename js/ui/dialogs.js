@@ -88,6 +88,7 @@ export function showMenu(game, settings, { onChange, onExit }) {
     row('scores', 'Puntajes', () => { close(); showScores(game); }),
     row('help', 'Cómo se juega', () => { close(); showHelp(game.state.rules); }),
     toggle('fast', 'Rivales rápidos', 'fast'),
+    toggle('talk', 'Frases de los rivales', 'talk'),
     document.fullscreenEnabled ? row('full', 'Pantalla completa', fullscreen) : '',
     soundControls(settings, onChange),
     row('home', 'Guardar y salir', () => { close(); onExit(); }));
