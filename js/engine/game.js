@@ -15,7 +15,7 @@ export class Game {
     if (players.length < 2 || players.length > 4) throw new Error('Se juega de 2 a 4 jugadores');
     if (!rounds.length || !rounds.every(getRound)) throw new Error('Rondas inválidas');
     const rng = createRng(seed);
-    const starter = Math.floor(rng() * players.length);
+    const starter = 0; // la primera ronda la comienza la persona; después rota en orden de reloj
     const game = new Game({
       version: VERSION,
       players, rounds,

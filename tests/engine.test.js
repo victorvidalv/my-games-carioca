@@ -139,3 +139,16 @@ test('completeGroups agranda con sobrantes', () => {
   const h = hand('5h 5s 5c 5d 9h 9s 9c 2d');
   assert.equal(completeGroups(h, ['trio', 'trio'], R).flat().length, 7);
 });
+
+test('la persona comienza la primera ronda y después rota en orden de reloj', () => {
+  for (const n of [2, 3, 4]) for (const seed of [1, 2, 3, 4, 5]) {
+    const g = Game.create({ players: Array.from({ length: n }, () => ({})), rounds: ['2t', '1t1e', '2e', '3t', '2t1e'], seed });
+    const starts = [g.state.turn];
+    while (starts.length < 5) {
+      g.state.phase = 'roundEnd';
+      g.dispatch(0, { type: 'nextRound' });
+      starts.push(g.state.turn);
+    }
+    assert.deepEqual(starts, [0, 1, 2, 3, 4].map((i) => i % n));
+  }
+});

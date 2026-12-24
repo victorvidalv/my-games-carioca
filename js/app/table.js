@@ -9,9 +9,20 @@ import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
 import { showRoundEnd, showMenu } from '../ui/dialogs.js';
 import { play } from '../audio/index.js';
+import { showTurn, hideTurn } from '../ui/turn-sign.js';
+import { showRound, shuffleShow, flipToDiscard, clearIntro } from '../ui/round-intro.js';
 
 const ME = 0;
-const DEAL_MS = 1300; // barajar + repartir
+const SIGN_MS = 2000; // letrero de cambio de turno
+// Ritmo de los rivales, en ms: pensar cada jugada, vuelo de la carta y bajada.
+const PACE = {
+  normal: { think: 1000, fly: 520, meld: 1500 },
+  fast: { think: 450, fly: 240, meld: 700 },
+};
+/** Nadie piensa siempre lo mismo: entre 70 % y 150 % de la pausa. */
+const ponder = (ms) => wait(ms * (.7 + Math.random() * .8));
+const ROUND_MS = 3000; // letrero de ronda
+const DEAL_MS = 1100;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, deal: false });
@@ -48,22 +59,54 @@ export class TableController {
     });
   }
 
+  thinking = null; // rival que está pensando su jugada
   get s() { return this.game.state; }
-  get myTurn() { return this.s.turn === ME && (this.s.phase === 'draw' || this.s.phase === 'play'); }
+  get pace() { return this.opts.settings.fast ? PACE.fast : PACE.normal; }
+  opening = false; // mientras se abre la ronda nadie juega
+  get myTurn() { return !this.opening && this.s.turn === ME && (this.s.phase === 'draw' || this.s.phase === 'play'); }
   get down() { return this.s.downTurn[ME] !== null; }
 
   start() {
-    this.motion.deal = this.ui.round !== this.s.roundIndex;
-    const dealt = this.motion.deal;
-    if (dealt) play('deal');
+    const over = this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd';
+    if (!over && this.ui.round !== this.s.roundIndex) return this.openRound();
     this.syncHand();
     this.commit();
-    if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
-    else setTimeout(() => { if (this.alive) this.runCpus(); }, dealt ? DEAL_MS : 0);
+    if (over) this.finishRound();
+    else this.runCpus();
+  }
+
+  /** Apertura: letrero de lo que toca, barajar, repartir y dar vuelta la primera carta. */
+  async openRound() {
+    const { view, s } = this;
+    this.opening = true;
+    this.syncHand();
+    view.stage('undealt', 'unflipped');
+    this.commit();
+    await showRound({ round: this.game.round, number: s.roundIndex + 1, total: s.rounds.length, rules: s.rules,
+      starter: s.players[s.turn], dealer: s.players[(s.turn + s.players.length - 1) % s.players.length], me: s.players[ME] }, ROUND_MS);
+    if (!this.alive) return;
+    await shuffleShow(view.rect('stock'), () => play('shuffle'));
+    if (!this.alive) return;
+    view.stage('unflipped');
+    this.motion.deal = true;
+    play('deal');
+    this.render();
+    await wait(DEAL_MS);
+    if (!this.alive) return;
+    play('flip');
+    await flipToDiscard(view.rect('stock'), view.rect('discard'), s.discard.at(-1));
+    if (!this.alive) return;
+    view.stage();
+    this.opening = false;
+    this.render();
+    await wait(300);
+    if (this.alive) this.runCpus();
   }
 
   destroy() {
     this.alive = false;
+    hideTurn();
+    clearIntro();
     clearTimeout(this.noticeTimer);
     this.view.destroy();
     if (current === this) current = null;
@@ -232,6 +275,7 @@ export class TableController {
   // ── Acciones en el motor ────────────────────────────────────────────────
 
   act(action, insertAt = null) {
+    if (this.opening) return null;
     const res = this.game.dispatch(ME, action);
     if (!res.ok) { play('error'); this.say(res.error, true); return null; }
     if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
@@ -311,30 +355,44 @@ export class TableController {
     try { await this.playCpus(); } finally { this.cpusRunning = false; }
     if (!this.alive) return;
     if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
-    else { play('turn'); this.render(); }
+    else {
+      play('turn');
+      this.render();
+      if (this.myTurn) showTurn(null, SIGN_MS);
+    }
   }
 
   async playCpus() {
-    const pace = () => wait(this.opts.settings.fast ? 180 : 620);
+    let announced = null;
     while (this.alive && this.cpus[this.s.turn] && (this.s.phase === 'draw' || this.s.phase === 'play')) {
-      await pace();
-      if (!this.alive) return;
       const p = this.s.turn;
+      if (announced !== p) {
+        announced = p;
+        this.notice = null;
+        this.render();
+        showTurn(this.s.players[p], SIGN_MS);
+        await wait(SIGN_MS);
+        if (!this.alive) return;
+      }
+      if (this.thinking !== p) { this.thinking = p; this.render(); }
+      await ponder(this.pace.think);
+      if (!this.alive) return;
       const action = this.cpus[p].next(this.game.view(p));
       const res = this.game.dispatch(p, action);
       if (!res.ok) { console.error('Jugada de CPU rechazada', action, res.error); return; }
       const name = this.s.players[p].name;
-      const ms = this.opts.settings.fast ? 220 : 400;
+      const ms = this.pace.fly;
       const e = res.events[0];
       this.notice = null;
       if (e.type === 'drew') {
         const from = this.view.rect(e.from);
+        if (e.from === 'discard') this.tell(`${name} toma del pozo`);
         this.commit();
         fly(from, this.view.rect(`seat:${p}`), e.from === 'discard' ? e.card : null, ms);
-        if (e.from === 'discard') this.tell(`${name} toma del pozo`);
         play('draw');
         continue;
       }
+      this.thinking = null;
       const seat = this.view.rect(`seat:${p}`);
       if (e.type === 'laidDown') {
         e.cards.forEach((id, i) => { this.motion.origins.set(id, seat); this.motion.delays.set(id, i * 45); });
@@ -347,7 +405,7 @@ export class TableController {
         if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
       }
       this.commit();
-      if (e.type === 'laidDown') await wait(700);
+      await wait(e.type === 'laidDown' ? this.pace.meld : ms); // que se alcance a ver la carta
     }
   }
 
@@ -369,12 +427,7 @@ export class TableController {
     this.fresh = null;
     this.notice = null;
     this.selected.clear();
-    this.motion.deal = true;
-    play('deal');
-    this.syncHand();
-    this.commit();
-    await wait(DEAL_MS);
-    if (this.alive) this.runCpus();
+    this.openRound();
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────
@@ -398,7 +451,8 @@ export class TableController {
 
   get prompt() {
     if (this.notice) return this.notice;
-    if (!this.myTurn) return { text: this.s.phase === 'draw' || this.s.phase === 'play' ? `Juega ${this.s.players[this.s.turn].name}` : 'Fin de la ronda' };
+    if (this.opening) return { text: 'Repartiendo…' };
+    if (!this.myTurn) return { text: this.s.phase === 'draw' || this.s.phase === 'play' ? `${this.s.players[this.s.turn].name} ${this.thinking === this.s.turn ? 'está pensando…' : 'juega'}` : 'Fin de la ronda' };
     if (this.s.phase === 'draw') return { text: 'Saca una carta', mine: true };
     if (this.slotsReady) return { text: '¡Puedes bajarte!', mine: true };
     if (this.game.canLayOff(ME)) return { text: 'Agrega a la mesa o bota una carta', mine: true };
@@ -426,6 +480,7 @@ export class TableController {
       totals: this.game.totals,
       me: ME,
       myTurn: this.myTurn,
+      thinking: this.thinking,
       down: this.down,
       rack: this.cardsOf(this.ui.order),
       slots: this.ui.slots.map((ids, i) => ({ cards: this.cardsOf(ids), status: this.slotStatus(i) })),

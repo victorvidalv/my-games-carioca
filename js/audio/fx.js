@@ -63,9 +63,8 @@ export const FX = {
   discard: (c, o, t) => { slide(c, o, t, .4, .1); tap(c, o, t + .09, .75, 120); },
   sort: (c, o, t) => { for (let i = 0; i < 9; i++) slide(c, o, t + i * .026, .24, .05); tap(c, o, t + .26, .3, 180); },
   shuffle: riffle,
-  /** Barajar y repartir: `count` cartas, al mismo ritmo que la animación. */
-  deal: (c, o, t, { count = 12, start = .6, step = .045 } = {}) => {
-    riffle(c, o, t);
+  /** Repartir: `count` cartas, al mismo ritmo que la animación. */
+  deal: (c, o, t, { count = 12, start = 0, step = .045 } = {}) => {
     for (let i = 0; i < count; i++) { slide(c, o, t + start + i * step, .32, .06); tap(c, o, t + start + .26 + i * step, .22, 180); }
   },
   /** Bajarse: las cartas caen una tras otra y un acorde cálido cierra. */

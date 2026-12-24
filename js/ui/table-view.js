@@ -4,9 +4,8 @@ import { icon } from './icons.js';
 import { GROUP_NAMES } from '../engine/rules.js';
 import { cardName } from '../engine/cards.js';
 import { picture, handCard, meldCards, backFan, avatar } from './card-view.js';
-import { snapshot, travel, turnOver, dealFans, shuffleDeck } from './anim.js';
+import { snapshot, travel, turnOver, dealFans } from './anim.js';
 
-const SHUFFLE_MS = 600;
 const btn = (cls, ic, label, fn, props = {}) => h(`button.btn.${cls}`, { type: 'button', on: { click: fn }, ...props }, ic && icon(ic), label);
 
 export class TableView {
@@ -55,6 +54,9 @@ export class TableView {
 
   destroy() { this.resize.disconnect(); }
 
+  /** Etapas de la apertura: 'undealt' oculta manos y mazo; 'unflipped', la primera carta del pozo. */
+  stage(...names) { for (const n of ['undealt', 'unflipped']) this.root.classList.toggle(n, names.includes(n)); }
+
   /** Rectángulo en pantalla de 'stock', 'discard' o 'seat:n'. */
   rect(ref) {
     const [kind, id] = ref.split(':');
@@ -81,9 +83,8 @@ export class TableView {
     const { origins, delays } = motion;
     if (motion.deal) {
       const stock = this.rect('stock');
-      m.rack.forEach((c, i) => { origins.set(c.id, stock); delays.set(c.id, SHUFFLE_MS + i * 45); });
-      dealFans([...this.root.querySelectorAll('.back')], stock, SHUFFLE_MS);
-      shuffleDeck($('.pile-stock', this.root), SHUFFLE_MS);
+      m.rack.forEach((c, i) => { origins.set(c.id, stock); delays.set(c.id, i * 45); });
+      dealFans([...this.root.querySelectorAll('.back')], stock);
     }
     travel(this.root, before, origins, delays);
     if (motion.reveal !== null) turnOver($(`[data-card="${motion.reveal}"] img`, this.root));
@@ -91,13 +92,13 @@ export class TableView {
 
   #card(c, m) { return handCard(c, { selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
-  #top({ state, round, totals, me }) {
+  #top({ state, round, totals, me, thinking }) {
     this.el.round.replaceChildren(h('small', {}, `Ronda ${state.roundIndex + 1}/${state.rounds.length}`), h('strong', {}, round.name));
     this.el.seats.replaceChildren(...state.players.flatMap((p, i) => {
       if (i === me) return [];
       const n = state.hands[i].length;
-      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''}`, 'aria-label': `${p.name}: ${n} cartas, ${totals[i]} puntos` },
-        h('div.face', {}, avatar(p), h('b', {}, String(n))),
+      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${thinking === i ? 'thinks' : ''}`, 'aria-label': `${p.name}: ${n} cartas, ${totals[i]} puntos` },
+        h('div.face', {}, avatar(p), h('b', {}, String(n)), thinking === i && h('span.thinking', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))),
         h('div.hand', {}, backFan(n), h('div.who', {}, h('strong', {}, p.name), h('small', {}, `${totals[i]} pts`))))];
     }));
   }

@@ -22,6 +22,9 @@ export async function run(seconds = 20) {
   const end = Date.now() + seconds * 1000, log = { turns: 0, down: 0, laidOff: 0, rounds: 0, games: 0, scores: null };
   while (Date.now() < end) {
     await wait(25);
+    // En una pestaña oculta el navegador posterga el evento 'close': se avisa a mano.
+    const shut = $('dialog:not([open])');
+    if (shut) { shut.dispatchEvent(new Event('close')); await wait(50); continue; }
     const dlg = $('dialog .btn.solid');
     if (dlg) { log.rounds++; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('tfoot td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
     if ($('.menu')) { [...$$('.go .btn')].at(-1).click(); await wait(200); continue; }

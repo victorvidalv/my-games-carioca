@@ -63,20 +63,11 @@ export function fly(from, to, card, ms = 380) {
 }
 
 /** Reparto: los abanicos de los rivales se abren carta a carta. */
-export function dealFans(cards, from, wait = 0) {
+export function dealFans(cards, from) {
   if (off() || !from) return;
   cards.forEach((el, i) => {
     const r = el.getBoundingClientRect();
     el.animate([{ translate: `${from.left - r.left}px ${from.top - r.top}px`, opacity: 0 }, { opacity: 1, offset: .2 }, { translate: '0 0' }],
-      { duration: 380, delay: wait + (i % 12) * 45, easing: EASE, fill: 'backwards' });
-  });
-}
-
-/** Barajar: las capas del mazo se abren y se cierran dos veces. */
-export function shuffleDeck(pile, ms) {
-  if (!pile || off()) return;
-  [...pile.children].forEach((el, i) => {
-    const x = (i % 2 ? 1 : -1) * 26;
-    el.animate([{ translate: '0' }, { translate: `${x}%`, rotate: `${x / 6}deg` }, { translate: '0' }, { translate: `${-x * .7}%`, rotate: `${-x / 8}deg` }, { translate: '0' }], { duration: ms, easing: 'ease-in-out' });
+      { duration: 380, delay: (i % 12) * 45, easing: EASE, fill: 'backwards' });
   });
 }
