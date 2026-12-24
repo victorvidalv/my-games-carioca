@@ -8,7 +8,10 @@ import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
 import { showRoundEnd, showMenu } from '../ui/dialogs.js';
-import { play } from '../audio/index.js';
+import { play, playVoice, hushVoice } from '../audio/index.js';
+import { roundLines, firstDownLines, pickLine } from '../audio/voice.js';
+import { lastVoice, rememberVoice } from './storage.js';
+import { FULL_GAME } from '../engine/rules.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { speak, hush } from '../ui/speech.js';
 import { Chatter } from './chatter.js';
@@ -88,6 +91,7 @@ export class TableController {
     this.syncHand();
     view.stage('undealt', 'unflipped');
     this.commit();
+    this.announceRound();
     await showRound({ round: this.game.round, number: s.roundIndex + 1, total: s.rounds.length, rules: s.rules,
       starter: s.players[s.turn], dealer: s.players[(s.turn + s.players.length - 1) % s.players.length], me: s.players[ME] }, ROUND_MS);
     if (!this.alive) return;
@@ -114,6 +118,7 @@ export class TableController {
     this.alive = false;
     clearTimeout(this.slowTimer);
     hush();
+    hushVoice();
     hideTurn();
     clearIntro();
     clearTimeout(this.noticeTimer);
@@ -327,6 +332,7 @@ export class TableController {
     const res = this.act({ type: 'layDown', groups });
     if (res) {
       play('meld', { count: groups.flat().length });
+      this.announceFirstDown(ME);
       this.talkAbout(ME, res);
       this.afterMove();
     }
@@ -357,6 +363,28 @@ export class TableController {
       if (!this.myTurn) break;
     }
     if (moved) { play('add'); this.talk({ type: 'laidOff', player: ME, owner: this.s.melds.find((m) => m.id === meld)?.owner }); this.afterMove(); }
+  }
+
+  /** La voz dice una de las frases, nunca la misma que la última vez. */
+  announce(key, lines) {
+    if (!this.opts.settings.voice) return;
+    const line = pickLine(lines, lastVoice(key));
+    if (!line) return;
+    rememberVoice(key, line.file);
+    playVoice(line.file);
+  }
+
+  announceRound() {
+    const { rounds, roundIndex: i } = this.s;
+    // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
+    if (rounds.length === FULL_GAME.length && rounds.every((id, k) => id === FULL_GAME[k])) this.announce(`ronda${i + 1}`, roundLines(i + 1));
+  }
+
+  /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
+  announceFirstDown(player) {
+    const { phase, downTurn } = this.s;
+    if (phase === 'roundEnd' || phase === 'gameEnd' || downTurn.filter((t) => t !== null).length !== 1) return;
+    this.announce('bajada', firstDownLines(player !== ME));
   }
 
   /** Quién botó la carta que está arriba del pozo (-1: la puso el reparto). */
@@ -438,6 +466,7 @@ export class TableController {
         e.cards.forEach((id, i) => { this.motion.origins.set(id, seat); this.motion.delays.set(id, i * 45); });
         this.tell(`¡${name} se bajó!`);
         play('meld', { count: e.cards.length });
+        this.announceFirstDown(p);
       } else {
         this.motion.origins.set(e.card.id, seat);
         if (e.type === 'laidOff') this.tell(`${name} agrega a la mesa`);

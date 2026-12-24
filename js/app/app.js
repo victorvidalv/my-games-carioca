@@ -16,6 +16,7 @@ const DEFAULTS = {
   fast: false,
   talk: true,
   sound: true,
+  voice: true,
   music: 'salon',
   volume: .5,
 };

@@ -1,4 +1,4 @@
-// Salida de audio: dos canales (efectos y música) con una reverberación de sala compartida.
+// Salida de audio: tres canales (efectos, música y voz) con una reverberación de sala compartida.
 export function createMixer(ctx) {
   const out = ctx.createDynamicsCompressor();
   out.threshold.value = -14;
@@ -22,7 +22,10 @@ export function createMixer(ctx) {
     g.connect(send).connect(room);
     return g;
   };
-  return { fx: channel(.1), music: channel(.22) };
+  // La música pasa por `duck`, que la baja mientras habla la voz.
+  const music = channel(.22), duck = ctx.createGain();
+  duck.connect(music);
+  return { fx: channel(.1), music, duck, voice: channel(.05) };
 }
 
 const noises = new WeakMap();

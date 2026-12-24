@@ -9,3 +9,6 @@ export const saveGame = (data) => write('carioca.partida', data);
 export const clearGame = () => { try { localStorage.removeItem('carioca.partida'); } catch { /* idem */ } };
 export const loadSettings = (defaults) => ({ ...defaults, ...read('carioca.ajustes', {}) });
 export const saveSettings = (s) => write('carioca.ajustes', s);
+/** Última frase de voz usada en cada ocasión, para no repetirla en la próxima partida. */
+export const lastVoice = (key) => read('carioca.voz', {})[key];
+export const rememberVoice = (key, file) => write('carioca.voz', { ...read('carioca.voz', {}), [key]: file });

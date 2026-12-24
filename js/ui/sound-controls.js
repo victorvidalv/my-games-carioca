@@ -1,4 +1,4 @@
-// Música y efectos: los mismos controles en el inicio y dentro de la partida.
+// Música, efectos y voz: los mismos controles en el inicio y dentro de la partida.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { THEMES } from '../audio/themes.js';
@@ -10,6 +10,8 @@ export function soundControls(settings, onChange) {
   return h('div.sound-controls', {},
     h('label.row', {}, icon('sound'), h('span', {}, 'Efectos de cartas'),
       h('input.switch', { type: 'checkbox', role: 'switch', checked: settings.sound, on: { change: (e) => update({ sound: e.target.checked }) } })),
+    h('label.row', {}, icon('voice'), h('span', {}, 'Voz que anuncia'),
+      h('input.switch', { type: 'checkbox', role: 'switch', checked: settings.voice, on: { change: (e) => update({ voice: e.target.checked }) } })),
     h('div.music', {},
       h('div.row', {}, icon('music'), h('span', {}, 'Música'), volume),
       h('div.tracks', { role: 'radiogroup', 'aria-label': 'Tema musical' }, options.map((t) => h('label', {},

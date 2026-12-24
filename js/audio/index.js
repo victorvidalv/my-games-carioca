@@ -5,7 +5,7 @@ import { Player } from './music.js';
 import { THEMES } from './themes.js';
 
 let ctx = null, mix = null, player = null;
-let prefs = { sound: true, music: 'off', volume: .5 };
+let prefs = { sound: true, music: 'off', volume: .5, voice: true };
 
 function apply() {
   if (!ctx) return;
@@ -13,8 +13,9 @@ function apply() {
   player.play(THEMES.find((t) => t.id === prefs.music) ?? null);
 }
 
-export function setAudio({ sound, music, volume }) {
-  prefs = { sound, music, volume };
+export function setAudio({ sound, music, volume, voice }) {
+  prefs = { sound, music, volume, voice };
+  if (!voice) hushVoice();
   apply();
 }
 
@@ -23,12 +24,50 @@ export function play(name, options) {
   FX[name](ctx, mix.fx, ctx.currentTime + .005, options);
 }
 
+// ── Voz ──────────────────────────────────────────────────────────────────
+
+let speech = 0, speaking = null; // turno de palabra: lo último que se pide reemplaza a lo anterior
+const LATE_MS = 1500; // si el audio tarda más que esto, ya no viene al caso
+
+export async function playVoice(file) {
+  if (!prefs.voice) return false;
+  hushVoice();
+  const mine = speech, asked = performance.now();
+  try {
+    const data = await (await fetch(file)).arrayBuffer();
+    if (!ctx || mine !== speech) return false;
+    const buffer = await ctx.decodeAudioData(data);
+    if (mine !== speech || ctx.state !== 'running' || performance.now() - asked > LATE_MS) return false;
+    const node = ctx.createBufferSource(), t = ctx.currentTime;
+    node.buffer = buffer;
+    node.connect(mix.voice);
+    mix.duck.gain.setTargetAtTime(.3, t, .08);
+    node.onended = () => { if (speaking === node) endVoice(); };
+    speaking = node;
+    node.start(t + .1);
+    return true;
+  } catch { return false; /* sin el audio, el letrero ya dice lo mismo */ }
+}
+
+function endVoice() {
+  speaking = null;
+  mix.duck.gain.setTargetAtTime(1, ctx.currentTime, .3);
+}
+
+export function hushVoice() {
+  speech++;
+  if (!speaking) return;
+  const node = speaking;
+  endVoice();
+  node.stop();
+}
+
 function unlock() {
   try {
     if (!ctx) {
       ctx = new AudioContext();
       mix = createMixer(ctx);
-      player = new Player(ctx, mix.music);
+      player = new Player(ctx, mix.duck);
       apply();
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume();
