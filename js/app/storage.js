@@ -12,3 +12,11 @@ export const saveSettings = (s) => write('carioca.ajustes', s);
 /** Última frase de voz usada en cada ocasión, para no repetirla en la próxima partida. */
 export const lastVoice = (key) => read('carioca.voz', {})[key];
 export const rememberVoice = (key, file) => write('carioca.voz', { ...read('carioca.voz', {}), [key]: file });
+export const loadStars = () => read('carioca.estrellas', null);
+export const saveStars = (stars) => write('carioca.estrellas', stars);
+/** Frases que los rivales ya dijeron, de la más antigua a la más reciente. */
+export const loadPhrases = () => read('carioca.frases', []);
+export const savePhrases = (used) => write('carioca.frases', used);
+/** Resultado de las últimas partidas terminadas. */
+export const loadHistory = () => read('carioca.historial', []);
+export const saveHistory = (games) => write('carioca.historial', games);

@@ -22,3 +22,12 @@ test('nada se pide a otros servidores', () => {
   for (const f of filesOf(sw).filter((x) => /\.(js|css|html|webmanifest)$/.test(x)))
     assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(readFileSync(f, 'utf8')), f);
 });
+
+test('todos los archivos de la app se pueden leer como JavaScript válido', async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const files = [...filesOf(readFileSync('sw.js', 'utf8')).filter((f) => f.endsWith('.js')), 'sw.js'];
+  const run = promisify(execFile);
+  const bad = (await Promise.all(files.map((f) => run(process.execPath, ['--check', f]).then(() => null, (e) => `${f}: ${e.stderr.split('\n').find((l) => /Error/.test(l))}`)))).filter(Boolean);
+  assert.deepEqual(bad, []);
+});

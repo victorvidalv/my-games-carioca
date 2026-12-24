@@ -7,9 +7,10 @@ import { FULL_GAME } from '../engine/rules.js';
 import { LEVELS } from '../ai/levels.js';
 import { picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
+import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
 import { CHARACTERS, AVATARS, MAX_RIVALS, getAvatar, portrait, headshot } from '../app/characters.js';
 
-export function renderMenu(root, { settings: s, canResume, onChange, onStart, onResume }) {
+export function renderMenu(root, { settings: s, stars, fresh, canResume, onChange, onStart, onResume }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
   const start = h(`button.btn.big.${canResume ? 'soft' : 'solid'}`, { type: 'submit' }, canResume ? 'Partida nueva' : 'Jugar');
 
@@ -17,21 +18,27 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
   s.cast = [...new Set(s.cast)].filter((id) => CHARACTERS.some((c) => c.id === id)).slice(0, MAX_RIVALS);
   for (const c of CHARACTERS) if (!LEVELS[s.castLevels[c.id]]) s.castLevels[c.id] = c.level;
   const count = h('small', { role: 'status' });
+  // Cada nivel es una columna que se toca entera: la barra dice cuánto cuesta y la estrella, si ya le ganaste ahí.
+  const levelColumn = (c, [id, l], label) => {
+    const won = stars[c.id].includes(id), isNew = fresh.some((w) => w.id === c.id && w.level === id);
+    return h('label', { title: l.name, class: `${won ? 'won' : ''} ${isNew ? 'fresh' : ''}` }, h('input', {
+      type: 'radio', name: `level-${c.id}`, 'aria-label': `${l.name}${won ? ', ganado' : ''}`, checked: s.castLevels[c.id] === id,
+      on: { change: () => { update({ castLevels: { ...s.castLevels, [c.id]: id } }); label.textContent = l.name; } },
+    }), h('i'), icon('star'));
+  };
   const roster = h('div.roster', {}, CHARACTERS.map((c) => {
     const label = h('span.level-name', {}, LEVELS[s.castLevels[c.id]].name);
     const pick = h('button.pick', { type: 'button', on: { click: () => choose(c.id) } }, h('img', { src: portrait(c.id), alt: '' }), h('strong', {}, c.name));
-    return h('div.character', { 'data-id': c.id, style: `--c:${c.color}` }, pick,
-      h('div.level-box', {}, label, h('div.level', { role: 'group', 'aria-label': `Nivel de ${c.name}` }, Object.entries(LEVELS).map(([id, l]) => h('label', { title: l.name }, h('input', {
-        type: 'radio', name: `level-${c.id}`, 'aria-label': l.name, checked: s.castLevels[c.id] === id,
-        on: { change: () => { update({ castLevels: { ...s.castLevels, [c.id]: id } }); label.textContent = l.name; } },
-      }), h('i'))))));
+    return h('div.character', { 'data-id': c.id, class: isMastered(stars, c.id) ? 'mastered' : '', style: `--c:${c.color}` }, pick,
+      isMastered(stars, c.id) && h('span.mastery', { title: 'Le ganaste en todos los niveles' }, icon('crown')),
+      label, h('fieldset.level', { 'aria-label': `Nivel de ${c.name}` }, Object.entries(LEVELS).map((entry) => levelColumn(c, entry, label))));
   }));
   const paint = (message) => {
     for (const el of roster.children) {
       const on = s.cast.includes(el.dataset.id);
       el.classList.toggle('chosen', on);
       el.firstElementChild.setAttribute('aria-pressed', String(on));
-      el.lastElementChild.hidden = !on;
+      el.querySelector('.level').disabled = !on;
     }
     count.textContent = message ?? `${s.cast.length} de ${MAX_RIVALS}`;
   };
@@ -72,7 +79,8 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
       h('div.go', {}, canResume && h('button.btn.solid.big', { type: 'button', on: { click: onResume } }, 'Continuar'), start),
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
-      h('section', {}, h('h2', {}, 'Elige a tus rivales ', count), roster),
+      h('section', {}, h('div.roster-head', {}, h('h2', {}, 'Elige a tus rivales ', count),
+        h('p.star-count', { 'aria-label': `${countStars(stars)} de ${TOTAL_STARS} estrellas ganadas` }, icon('star'), h('b', {}, String(countStars(stars))), ` de ${TOTAL_STARS}`)), roster),
       h('p.note', {}, `Partida completa: ${FULL_GAME.length} rondas, de 2 tríos hasta la escala real`),
       h('details', { on: { toggle: (e) => { if (e.target.open) e.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } },
         h('summary', {}, 'Personalizar'), you))));

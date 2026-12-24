@@ -48,7 +48,9 @@ img { display: block; width: 100%; height: auto; -webkit-user-drag: none; pointe
 .tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-bottom: 14px; }
 .tracks label { position: relative; }
 .tracks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.tracks span { display: grid; place-items: center; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: #0000000f; font-size: 15px; line-height: 1.15; text-align: center; transition: background .15s; }
+.tracks span { display: grid; place-content: center; gap: 2px; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: #0000000f; font-size: 15px; line-height: 1.15; text-align: center; transition: background .15s; }
+.tracks b { font-weight: 600; } .tracks small { font-size: 13px; opacity: .72; }
+.tracks label:last-child { grid-column: 1 / -1; }
 .tracks :checked + span { background: #17573d; color: #fff; }
 .tracks :focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
 .sheet .music .row { border: 0; }

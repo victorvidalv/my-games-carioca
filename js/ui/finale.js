@@ -27,8 +27,8 @@ function step({ player, total, place }, players) {
     h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), h('span', {}, `${total} pts`)));
 }
 
-/** Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
-export function showFinale(game, onReveal) {
+/** stars: estrellas recién ganadas. Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
+export function showFinale(game, stars, onReveal) {
   const { players, rounds, scores } = game.state;
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
   const title = tie ? '¡Empate!' : won ? '¡Ganaste la partida!' : `Gana ${players[winners[0]].name}`;
@@ -47,7 +47,9 @@ export function showFinale(game, onReveal) {
     let choice = 'home';
     const pick = (what) => () => { choice = what; dlg.close(); };
     const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''}` },
-      h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line)),
+      h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line),
+        stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'),
+          stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)))),
       h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players))),
       h('p.finale-last', {}, last),
       h('div.finale-actions', {},

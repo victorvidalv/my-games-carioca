@@ -135,7 +135,7 @@ export class TableView {
   /** Agranda las bajadas todo lo posible sin que ninguna quede fuera de vista. */
   #fit() {
     const f = this.el.felt;
-    for (let k = .92; k >= .4; k -= .04) {
+    for (let k = .92; k >= .31; k -= .04) {
       f.style.setProperty('--mw', `calc(var(--cw) * ${k.toFixed(2)})`);
       if (f.scrollHeight <= f.clientHeight + 1 && f.scrollWidth <= f.clientWidth + 1) break;
     }

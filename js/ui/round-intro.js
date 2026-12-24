@@ -1,7 +1,6 @@
-// Apertura de ronda: letrero que explica qué toca, barajado a la vista y primera carta al pozo.
+// Apertura de ronda: letrero con lo que toca, barajado a la vista y primera carta al pozo.
 import { h, $ } from './dom.js';
-import { picture, avatar } from './card-view.js';
-import { GROUP_NAMES } from '../engine/rules.js';
+import { picture } from './card-view.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const off = () => calm.matches || document.hidden;
@@ -17,39 +16,30 @@ const EXAMPLES = {
   color: [all((i) => (i % 2 ? D : H))],
   real: [all(() => S)],
 };
-const jokers = (n) => (n ? (n === 1 ? 'Acepta 1 joker.' : `Acepta hasta ${n} jokers.`) : 'Sin jokers.');
-const explain = (type, rules) => ({
-  trio: `${rules.minTrio} cartas del mismo número`,
-  escala: `${rules.minRun} cartas seguidas de la misma pinta`,
-  sucia: `Del as al rey, de cualquier pinta. ${jokers(rules.fullJokers.sucia)}`,
-  color: `Del as al rey, todas rojas o todas negras. ${jokers(rules.fullJokers.color)}`,
-  real: `Del as al rey, todas de la misma pinta. ${jokers(rules.fullJokers.real)}`,
-}[type]);
 
 /** Espera una animación, con tope: si la app queda en segundo plano, la partida no se detiene. */
 const ended = (a) => Promise.race([a.finished.catch(() => {}), new Promise((r) => setTimeout(r, a.effect.getComputedTiming().endTime + 300))]);
 
 export function clearIntro() { document.querySelectorAll('.round-sign, .shuffle').forEach((el) => el.remove()); }
 
-/** Letrero de ronda. Se cierra solo o al tocarlo. */
-export function showRound({ round, number, total, rules, starter, dealer, me }, ms) {
+/** Letrero de ronda: sólo lo que toca. Sigue solo cuando el botón se llena, o al tocarlo. */
+export function showRound({ round, number, total }, ms) {
   const seen = {};
   const groups = round.needs.map((type) => {
     const n = seen[type] = (seen[type] ?? -1) + 1;
-    const cards = EXAMPLES[type][n % EXAMPLES[type].length];
-    return h('div.example', { style: `--n:${cards.length}` }, h('div.example-cards', {}, cards.map((c) => picture(c))), h('b', {}, GROUP_NAMES[type]));
+    return h('div.example', { style: `--n:${EXAMPLES[type][0].length}` }, EXAMPLES[type][n % EXAMPLES[type].length].map((c, i, all) => {
+      const img = picture(c);
+      img.style.setProperty('--k', i - (all.length - 1) / 2);
+      return img;
+    }));
   });
-  const el = h('div.round-sign', { role: 'status', style: `--ms:${ms}ms` },
+  const go = h('button.go-on', { type: 'button' }, h('i', { 'aria-hidden': 'true' }), h('span', {}, 'Continuar'));
+  const el = h('div.round-sign', { style: `--ms:${ms}ms` },
     h('div.round-panel', {},
-      h('p.round-count', {}, h('i', {}, '♠'), h('span', {}, `Ronda ${number} de ${total}`), h('i.red', {}, '♥')),
-      h('h2', {}, round.name),
-      h('div.examples', { class: round.needs.length > 2 ? 'many' : '' }, groups),
-      h('div.meaning', {}, Object.keys(seen).map((t) => h('p', {}, h('b', {}, `${GROUP_NAMES[t]}: `), `${explain(t, rules)}${/\.$/.test(explain(t, rules)) ? '' : '.'}`)),
-        round.needs.some((t) => t === 'trio' || t === 'escala') && h('p', {}, 'Un joker como máximo en cada una. Lo que sobre se agrega desde tu próximo turno.')),
-      h('div.who-starts', {},
-        h('span', {}, dealer === me ? 'Repartes tú' : `Reparte ${dealer.name}`),
-        h('span.first', {}, avatar(starter), starter === me ? 'Comienzas tú' : `Comienza ${starter.name}`)),
-      h('div.round-time', { 'aria-hidden': 'true' }, h('i')), h('small', {}, 'Toca para seguir')));
+      h('p.round-count', {}, `Ronda ${number} de ${total}`),
+      h('h2', { role: 'status' }, round.name),
+      h('div.examples', { class: round.needs.length > 2 ? 'many' : '', 'aria-hidden': 'true' }, groups),
+      go));
   return new Promise((done) => {
     let open = true;
     const close = () => {
@@ -62,6 +52,7 @@ export function showRound({ round, number, total, rules, starter, dealer, me }, 
     const timer = setTimeout(close, ms);
     el.addEventListener('click', close);
     document.body.append(el);
+    go.focus({ preventScroll: true });
   });
 }
 

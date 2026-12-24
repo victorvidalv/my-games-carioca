@@ -1,21 +1,26 @@
-// Salida de audio: tres canales (efectos, música y voz) con una reverberación de sala compartida.
+// Salida de audio: tres canales (efectos, música y voz) con su reverberación.
 export function createMixer(ctx) {
   const out = ctx.createDynamicsCompressor();
   out.threshold.value = -14;
   out.ratio.value = 5;
   out.connect(ctx.destination);
 
-  const room = ctx.createConvolver();
-  const length = Math.floor(ctx.sampleRate * 1.1);
-  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = impulse.getChannelData(ch);
-    for (let i = 0; i < length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
-  }
-  room.buffer = impulse;
-  room.connect(out);
+  // Dos ambientes: una sala corta para las cartas y la voz, y una más larga y cálida para la música.
+  const space = (seconds, warmth) => {
+    const room = ctx.createConvolver(), length = Math.floor(ctx.sampleRate * seconds);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = impulse.getChannelData(ch);
+      let low = 0;
+      for (let i = 0; i < length; i++) d[i] = (low += (Math.random() * 2 - 1 - low) * warmth) * (1 - i / length) ** 4;
+    }
+    room.buffer = impulse;
+    room.connect(out);
+    return room;
+  };
+  const near = space(1.1, 1), hall = space(2.4, .3);
 
-  const channel = (wet) => {
+  const channel = (wet, room) => {
     const g = ctx.createGain(), send = ctx.createGain();
     send.gain.value = wet;
     g.connect(out);
@@ -23,9 +28,9 @@ export function createMixer(ctx) {
     return g;
   };
   // La música pasa por `duck`, que la baja mientras habla la voz.
-  const music = channel(.22), duck = ctx.createGain();
+  const music = channel(.3, hall), duck = ctx.createGain();
   duck.connect(music);
-  return { fx: channel(.1), music, duck, voice: channel(.05) };
+  return { fx: channel(.1, near), music, duck, voice: channel(.05, near) };
 }
 
 const noises = new WeakMap();

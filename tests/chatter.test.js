@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Chatter, CASES, OWN, MAX_LENGTH } from '../js/app/chatter.js';
+import { Chatter, CASES, OWN, MAX_LENGTH, cleanMemory } from '../js/app/chatter.js';
+import { addGame, cleanHistory } from '../js/app/history.js';
 import { CHARACTERS } from '../js/app/characters.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
@@ -8,14 +9,27 @@ import { Cpu } from '../js/ai/cpu.js';
 test('frases cortas, sin duplicados dentro de un caso y con casos que existen', () => {
   for (const [id, c] of Object.entries(CASES)) {
     assert.equal(new Set(c.lines).size, c.lines.length, id);
-    assert.ok(c.lines.some((t) => !t.includes('{tu}')), `${id} necesita frases sin nombre`);
+    assert.ok(c.lines.some((t) => !/\{(tu|dos)\}/.test(t)), `${id} necesita frases sin nombre`);
     for (const t of c.lines) {
       assert.ok(t.length <= MAX_LENGTH, t);
-      assert.ok(!t.includes('{quien}') || id.startsWith('they') || id === 'meTakeTheirs', `${id}: ${t}`);
+      assert.ok(!t.includes('{pts}') || /Points$/.test(id), t);
+      assert.ok(!t.includes('{dos}') || id === 'heardWin', t);
+      assert.ok(!t.includes('{quien}') || id.startsWith('they') || id.startsWith('heard') || id === 'meTakeTheirs', `${id}: ${t}`);
     }
   }
   for (const c of CHARACTERS) for (const [id, lines] of Object.entries(OWN[c.id])) { assert.ok(CASES[id], id); for (const t of lines) assert.ok(t.length <= MAX_LENGTH, t); }
+
+  // Las propias son de verdad propias: nadie más las dice, y sólo nombran a la persona.
+  const all = [...Object.values(CASES).flatMap((c) => c.lines)], own = Object.values(OWN).flatMap((o) => Object.values(o).flat());
+  assert.equal(new Set(own).size, own.length);
+  assert.deepEqual(own.filter((t) => all.includes(t) || t.includes('{quien}')), []);
+  for (const c of CHARACTERS) assert.ok(Object.keys(OWN[c.id]).length >= 10, c.id);
 });
+
+// Reloj: qué horas y días valen para cada caso, escrito aparte.
+const hours = (from, to) => (s, x, e) => e.when.getHours() >= from && e.when.getHours() < to;
+const day = (n) => (s, x, e) => e.when.getDay() === n && e.when.getHours() >= 6;
+const CLOCK = { timeLate: hours(0, 6), timeMorning: hours(6, 12), timeAfternoon: hours(12, 20), timeNight: hours(20, 24), daySunday: day(0), dayMonday: day(1), dayTuesday: day(2), dayWednesday: day(3), dayThursday: day(4), dayFriday: day(5), daySaturday: day(6) };
 
 // Qué tiene que ser cierto en la mesa para cada caso, escrito aparte de la lógica que los elige.
 const down = (s, i) => s.downTurn[i] !== null;
@@ -23,6 +37,8 @@ const TRUE = {
   startFirst: (s) => !s.scores.length, startNext: (s) => s.scores.length > 0, startLast: (s) => s.scores.length === s.rounds.length - 1,
   youWonRound: (s) => s.scores.at(-1)[0] === 0,
   youLead: (s, x, e, t) => t.every((v, i) => !i || v > t[0]), meLead: (s, x, e, t) => t.every((v, i) => i === x.seat || v > t[x.seat]), theyLead: (s, x, e, t) => t.every((v, i) => i === x.about || v > t[x.about]),
+  youStreak: (s) => s.scores.slice(-2).length === 2 && s.scores.slice(-2).every((r) => r[0] === 0), youHardRound: (s) => s.scores.at(-1)[0] >= 50 && s.scores.at(-1)[0] === Math.max(...s.scores.at(-1)), meWonRound: (s, x) => s.scores.at(-1)[x.seat] === 0,
+  ...CLOCK,
   think: (s, x) => s.turn === x.seat, meDraw: (s, x, e) => e.from === 'stock' && e.player === x.seat,
   meTake: (s, x, e) => e.from === 'discard' && e.player === x.seat, meTakeYours: (s, x, e) => e.from === 'discard' && e.player === x.seat && e.giver === 0,
   meTakeTheirs: (s, x, e) => e.from === 'discard' && e.player === x.seat && e.giver === x.about,
@@ -37,16 +53,85 @@ const TRUE = {
   reshuffle: (s, x, e) => e.reshuffled && s.reshuffles > 0, slow: () => true,
 };
 
+// Recuerdos: qué tiene que haber pasado en las últimas partidas (menos puntos es mejor). me = quien habla.
+const others = (g) => g.rivals.map((r) => r.total), mine = (g, me) => g.rivals.find((r) => r.id === me)?.total;
+const youWon = (g) => others(g).every((t) => g.you < t);
+const heWon = (g, id) => g.rivals.every((r) => r.id === id || r.total > mine(g, id)) && g.you > mine(g, id);
+const nameToId = (name) => CHARACTERS.find((c) => c.name === name)?.id;
+const met = (past, me) => past.filter((g) => mine(g, me) !== undefined).at(-1);
+const REMEMBERED = {
+  pastBeatMe: (p, me) => youWon(met(p, me)), pastRevenge: (p, me) => youWon(met(p, me)),
+  pastIWon: (p, me) => heWon(met(p, me), me), pastDefend: (p, me) => heWon(met(p, me), me),
+  pastClose: (p, me) => { const g = p.at(-1), best = Math.min(...others(g)); return mine(g, me) !== undefined && others(g).length > 1 && others(g).filter((t) => t < g.you).length === 1 && g.you - best <= 40; },
+  pastLow: (p, me) => mine(p.at(-1), me) !== undefined && others(p.at(-1)).length > 1 && others(p.at(-1)).every((t) => t < p.at(-1).you),
+  pastStreak: (p) => p.length > 1 && p.slice(-2).every(youWon), pastDrought: (p) => p.length === 3 && p.every((g) => others(g).some((t) => t < g.you)),
+  heardWin: (p, me, about) => mine(p.at(-1), me) === undefined && youWon(p.at(-1)) && mine(p.at(-1), nameToId(about)) !== undefined,
+  pastPoints: (p, me, a, x) => mine(p.at(-1), me) !== undefined && x.pts === p.at(-1).you && x.pts > 1, heardPoints: (p, me, a, x) => mine(p.at(-1), me) === undefined && x.pts === p.at(-1).you && x.pts > 1,
+  heardLoss: (p, me, about) => mine(p.at(-1), me) === undefined && heWon(p.at(-1), nameToId(about)),
+};
+
+test('los recuerdos nunca inventan: calzan con las partidas guardadas', () => {
+  let k = 77; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), int = (n) => Math.floor(rng() * n);
+  const pickRivals = () => CHARACTERS.map((c) => [rng(), c]).sort((a, b) => a[0] - b[0]).slice(0, 1 + int(3)).map((x) => x[1]);
+  const seen = {};
+  for (let i = 0; i < 12000; i++) {
+    let past = [];
+    for (let g = int(6); g > 0; g--) { const r = pickRivals(); past = addGame(past, { players: [{}, ...r.map((c) => ({ character: c.id }))] }, [0, ...r].map(() => 60 + int(9) * 20)); }
+    assert.ok(past.length <= 3);
+    const now = pickRivals(), last = i % 3 === 0, n = now.length + 1;
+    const s = { players: [{ name: 'Ana' }, ...now.map((c) => ({ name: c.name, character: c.id }))], rounds: ['2t', '3t'], roundIndex: last ? 1 : 0, scores: last ? [Array(n).fill(9)] : [], downTurn: Array(n).fill(null), hands: Array(n).fill([]), rules: {} };
+    const when = new Date(2026, int(12), 1 + int(28), int(24), int(60));
+    const x = new Chatter({ rng, past, today: () => when }).react(s, { type: 'start' });
+    if (!x) continue;
+    seen[x.id] = (seen[x.id] ?? 0) + 1;
+    assert.ok(!/[{}]|undefined|null/.test(x.text), x.text);
+    assert.ok(x.text.length <= 42, x.text);
+    if (x.dos) assert.ok(x.dos.split(' y ').every((n) => mine(past.at(-1), nameToId(n)) > past.at(-1).you), x.text);
+    if (CLOCK[x.id]) { assert.ok(CLOCK[x.id](s, x, { when }), `"${x.text}" a las ${when}`); continue; }
+    if (!REMEMBERED[x.id]) continue;
+    assert.ok(past.length, 'sin partidas previas no hay recuerdos');
+    assert.equal(last, x.id === 'pastRevenge' || x.id === 'pastDefend');
+    assert.ok(REMEMBERED[x.id](past, now[x.seat - 1].id, x.about, x), `"${x.text}" (${x.id}) con ${JSON.stringify(past)}`);
+    assert.notEqual(x.about, now[x.seat - 1].name, 'no habla de sí mismo en tercera persona');
+  }
+  assert.deepEqual(Object.keys(REMEMBERED).filter((id) => !(seen[id] > 20)), [], 'todos los recuerdos llegan a salir');
+  assert.deepEqual(Object.keys(CLOCK).filter((id) => !(seen[id] > 20)), [], 'todas las horas y los días llegan a salir');
+  if (process.env.VER) console.log(seen);
+});
+
+test('la hora y los puntos pasados se comentan a lo más una vez por partida', () => {
+  let k = 31, clock = 0, talks = 0; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
+  const past = [{ you: 90, rivals: [{ id: 'ruby', total: 120 }] }];
+  for (let g = 0; g < 400; g++) {
+    const chat = new Chatter({ rng, past, now: () => (clock += 60000), today: () => new Date(2026, 5, 7, 21) }), count = { clock: 0, points: 0 };
+    const s = { players: [{ name: 'Ana' }, { name: 'Ruby', character: 'ruby' }], rounds: Array(10).fill('2t'), scores: [], downTurn: [null, null], hands: [[], []], rules: {} };
+    for (s.roundIndex = 0; s.roundIndex < 10; s.roundIndex++) {
+      chat.newRound();
+      const x = chat.react(s, { type: 'start' });
+      if (CLOCK[x?.id]) count.clock++;
+      if (/Points/.test(x?.id)) count.points++;
+      s.scores.push([20, 30]);
+    }
+    assert.ok(count.clock <= 1 && count.points <= 1);
+    talks += count.clock;
+  }
+  assert.ok(talks > 60 && talks < 240, `la hora aparece de vez en cuando: ${talks} de 400 partidas`);
+});
+
+test('un historial dañado se ignora', () => {
+  for (const bad of [null, 4, 'x', {}, [null], [{ you: 3 }], [{ you: 3, rivals: [] }], [{ you: 'a', rivals: [{ id: 'ruby', total: 2 }] }], [{ you: 1, rivals: [{ id: 'nadie', total: 2 }] }]]) assert.deepEqual(cleanHistory(bad), []);
+});
+
 test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse', () => {
-  assert.deepEqual(Object.keys(TRUE).sort(), Object.keys(CASES).sort());
+  assert.deepEqual(Object.keys({ ...TRUE, ...REMEMBERED }).sort(), Object.keys(CASES).sort());
   const seen = {}, everything = new Set();
   let clock = 0, moves = 0, spoken = 0;
-  for (let g = 0; g < 24; g++) {
+  for (let g = 0; g < 30; g++) {
     const n = 2 + (g % 3), name = g % 2 ? 'Tú' : 'Ana';
     const players = [{ name }, ...CHARACTERS.slice(g % 3, g % 3 + n - 1).map((c) => ({ name: c.name, character: c.id, cpu: true }))];
-    const game = Game.create({ players, rounds: ['2t', '1t1e', '2e', 'real'], seed: 70 + g });
+    const game = Game.create({ players, rounds: ['2t', '1t1e', '2e', '3t', '2t1e', '4t', 'real'], seed: 70 + g });
     let k = 9 + g; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
-    const cpus = players.map(() => new Cpu('normal', rng)), chat = new Chatter({ rng, now: () => clock });
+    const cpus = players.map(() => new Cpu('normal', rng)), when = new Date(2026, 0, 1 + g, (g * 5) % 24, 30), chat = new Chatter({ rng, now: () => clock, today: () => when });
     const said = [];
     const check = (e) => {
       const s = game.state;
@@ -54,7 +139,7 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
       const x = chat.react(s, e);
       if (!x) return;
       spoken++;
-      assert.ok(TRUE[x.id](s, x, e, game.totals), `"${x.text}" (${x.id}) no calza`);
+      assert.ok(TRUE[x.id](s, x, { ...e, when }, game.totals), `"${x.text}" (${x.id}) no calza`);
       assert.ok(x.seat > 0 && x.seat < n && x.seat !== x.about, 'habla un rival, y no de sí mismo');
       assert.ok(!/[{}]|undefined/.test(x.text), x.text);
       if (name === 'Tú') assert.ok(!x.line.includes('{tu}'));
@@ -73,7 +158,27 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
       check({ ...e, player: p, giver, owner: s.melds.find((m) => m.id === e.meld)?.owner, reshuffled: res.events.some((x) => x.type === 'reshuffled') });
     }
   }
-  const missing = Object.keys(CASES).filter((id) => !seen[id] && id !== 'slow' && !/Joker/.test(id));
+  const missing = Object.keys(CASES).filter((id) => !seen[id] && id !== 'slow' && !/Joker/.test(id) && !REMEMBERED[id] && !CLOCK[id]);
   assert.deepEqual(missing, [], 'todos los casos ocurren en partidas reales');
   if (process.env.VER) console.log({ moves, spoken, distintas: everything.size, seen });
+});
+
+test('no repite una frase hasta agotar las del momento, ni al empezar otra partida', () => {
+  let clock = 0, saved = [], k = 5;
+  const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
+  const state = { players: [{ name: 'Ana' }, { name: 'Ruby', character: 'ruby' }], rounds: ['2t', '3t'], roundIndex: 0, scores: [], downTurn: [null, null], hands: [[], []], rules: {} };
+  const total = CASES.startFirst.lines.length + OWN.ruby.startFirst.length, heard = [];
+  while (heard.length < total + 3) {
+    // Cada vuelta es una partida nueva que sólo conoce lo guardado.
+    const x = new Chatter({ rng, now: () => (clock += 60000), today: () => null, used: JSON.parse(JSON.stringify(saved)), onUse: (u) => { saved = u; } }).react(state, { type: 'start' });
+    if (x) heard.push(x.line);
+  }
+  assert.equal(new Set(heard.slice(0, total)).size, total, 'salen todas antes de repetir');
+  assert.deepEqual(heard.slice(total), heard.slice(0, 3), 'vuelven las más antiguas');
+  assert.ok(heard.slice(0, total).some((t) => OWN.ruby.startFirst.includes(t)));
+});
+
+test('una memoria dañada o vieja no rompe nada', () => {
+  for (const bad of [null, 5, 'x', {}, ['no existe', 3, null]]) assert.deepEqual(cleanMemory(bad), []);
+  assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 'vieja', 'Veamos…']), ['Mmm…', 'Veamos…']);
 });

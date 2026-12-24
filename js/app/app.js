@@ -6,7 +6,9 @@ import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { askNewGame } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
-import { loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
+import { cleanStars, newStars, addStars } from './stars.js';
+import { addGame, cleanHistory } from './history.js';
+import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { setAudio } from '../audio/index.js';
 
@@ -23,6 +25,8 @@ export class App {
   constructor(root) {
     this.root = root;
     this.settings = loadSettings(DEFAULTS);
+    this.stars = cleanStars(loadStars());
+    this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);
   }
 
@@ -34,11 +38,26 @@ export class App {
     renderMenu(this.root, {
       settings: this.settings,
       canResume: !!saved,
+      stars: this.stars,
+      fresh: this.fresh,
       onChange: (s) => { saveSettings(s); setAudio(s); },
       onStart: () => this.#askStart(saved),
       onResume: () => this.#resume(saved),
     });
+    this.fresh = [];
     this.onMenu?.(); // buen momento para instalar una versión nueva
+  }
+
+  /** Partida terminada: guarda el resultado y las estrellas nuevas, y las devuelve para celebrarlas. */
+  #award(game) {
+    saveHistory(addGame(cleanHistory(loadHistory()), game.state, game.totals));
+    const won = newStars(this.stars, game.state, game.totals);
+    if (won.length) {
+      this.stars = addStars(this.stars, won);
+      this.fresh.push(...won);
+      saveStars(this.stars);
+    }
+    return won;
   }
 
   /** Empezar otra borra la guardada: primero se pregunta. */
@@ -96,6 +115,7 @@ export class App {
     this.table = new TableController(this.root, game, {
       ui,
       onSave: (data) => (data ? saveGame(data) : clearGame()),
+      onFinish: () => this.#award(game),
       onExit: (saved) => { this.showMenu(); if (saved) toast('Partida guardada', 2200); },
       onRematch: () => this.#rematch(game),
     });

@@ -12,7 +12,7 @@ import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { play, playVoice, hushVoice } from '../audio/index.js';
 import { roundLines, endLines, firstDownLines, pickLine } from '../audio/voice.js';
-import { lastVoice, rememberVoice } from './storage.js';
+import { lastVoice, rememberVoice, loadPhrases, savePhrases, loadHistory } from './storage.js';
 import { FULL_GAME } from '../engine/rules.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { speak, hush } from '../ui/speech.js';
@@ -66,7 +66,7 @@ export class TableController {
     });
   }
 
-  chatter = new Chatter();
+  chatter = new Chatter({ used: loadPhrases(), onUse: savePhrases, past: loadHistory() });
   thinking = null; // rival que está pensando su jugada
   get s() { return this.game.state; }
   opening = false; // mientras se abre la ronda nadie juega
@@ -92,8 +92,7 @@ export class TableController {
     view.stage('undealt', 'unflipped');
     this.commit();
     this.announceRound();
-    await showRound({ round: this.game.round, number: s.roundIndex + 1, total: s.rounds.length, rules: s.rules,
-      starter: s.players[s.turn], dealer: s.players[(s.turn + s.players.length - 1) % s.players.length], me: s.players[ME] }, ROUND_MS);
+    await showRound({ round: this.game.round, number: s.roundIndex + 1, total: s.rounds.length }, ROUND_MS);
     if (!this.alive) return;
     await shuffleShow(view.rect('stock'), () => play('shuffle'));
     if (!this.alive) return;
@@ -506,8 +505,9 @@ export class TableController {
     await wait(500);
     if (!this.alive) return;
     if (over) {
+      const stars = this.opts.onFinish();
       this.opts.onSave(null);
-      const choice = await showFinale(this.game, () => this.celebrate());
+      const choice = await showFinale(this.game, stars, () => this.celebrate());
       hushVoice();
       if (!this.alive) return;
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
