@@ -1,7 +1,7 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
 import { FULL_GAME } from '../engine/rules.js';
-import { CHARACTERS, getCharacter } from './characters.js';
+import { CHARACTERS, getCharacter, getAvatar } from './characters.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { askNewGame } from '../ui/dialogs.js';
@@ -11,6 +11,7 @@ import { setAudio } from '../audio/index.js';
 
 const DEFAULTS = {
   name: 'Tú',
+  avatar: 'risa',
   cast: ['scarlett', 'charlie'],                                       // rivales elegidos, sin repetir
   castLevels: Object.fromEntries(CHARACTERS.map((c) => [c.id, c.level])),
   wrapRuns: true,
@@ -64,9 +65,14 @@ export class App {
     }));
   }
 
+  /** Nombre y avatar de la persona, según los ajustes. */
+  #me() {
+    return { name: this.settings.name.trim() || 'Tú', character: getAvatar(this.settings.avatar).id };
+  }
+
   #start() {
     const s = this.settings;
-    const players = [{ name: s.name.trim() || 'Tú', cpu: false }];
+    const players = [{ ...this.#me(), cpu: false }];
     for (const id of s.cast) {
       players.push({ name: getCharacter(id).name, cpu: true, level: s.castLevels[id], character: id });
     }
@@ -89,6 +95,7 @@ export class App {
       game.state.players.filter((p) => p.cpu).forEach((p, i) => {
         if (!p.character) Object.assign(p, { character: CHARACTERS[i].id, name: CHARACTERS[i].name });
       });
+      Object.assign(game.state.players[0], this.#me()); // pudo cambiarlos desde el inicio
       this.#open(game, saved.ui);
     }
     catch { clearGame(); this.showMenu(); }

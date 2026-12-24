@@ -79,7 +79,8 @@
 
 /* Barra y atril */
 .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; min-height: 52px; padding: 2px var(--pad); }
-.me { display: flex; gap: 9px; align-items: baseline; white-space: nowrap; } .me small { font-size: 15px; color: var(--muted); }
+.me { display: flex; gap: 11px; align-items: center; min-width: 0; line-height: 1.2; white-space: nowrap; --size: 44px; } .me > div { min-width: 0; } .me strong { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 17px; } .me small { display: block; font-size: 15px; color: var(--muted); }
+.me .avatar { transition: box-shadow .2s; } .me.active .avatar { box-shadow: 0 0 0 3px var(--gold); }
 .me.active strong { color: var(--gold); }
 .prompt { font: 700 20px/1.2 var(--serif); text-align: center; color: var(--muted); } .prompt.mine { color: var(--text); } .prompt.bad { color: var(--alert); }
 .bar-tools { display: flex; justify-content: flex-end; gap: 10px; }
@@ -136,7 +137,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   .who strong, .who small { font-size: 13px; }
   .middle { flex-direction: column; } .piles { align-self: center; } .pile { width: calc(var(--cw) * 1.1); }
   .builder { flex-direction: column; gap: 8px; } .slots { gap: 6px; } .slot { padding-inline: 6px; } .slot-head small { display: none; } .slot.ok .slot-head small { display: block; } .actions { flex-direction: row; } .actions .big { flex: 1; min-height: 46px; } .pair { flex: 1; }
-  .bar { grid-template-columns: 1fr auto; } .prompt { grid-row: 1; grid-column: 1 / -1; font-size: 18px; } .rack { padding-inline: 6px; }
+  .bar { grid-template-columns: 1fr auto; } .prompt { grid-row: 1; grid-column: 1 / -1; font-size: 18px; } .me { --size: 40px; } .rack { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 
@@ -148,15 +149,11 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .plate p { display: grid; line-height: 1.05; }
 .plate small { font-size: 16px; color: #ffffffd0; }
 .plate strong { font: 700 36px/1.1 var(--serif); color: #fff; white-space: nowrap; }
-.mine .plate { padding: 16px 38px; background: linear-gradient(120deg, #f7d98a, var(--gold)); box-shadow: 0 0 0 3px #fff8e6, 0 14px 34px #000a; }
+.mine .plate { padding: 10px 40px 10px 12px; background: linear-gradient(120deg, #f7d98a, var(--gold)); box-shadow: 0 0 0 3px #fff8e6, 0 14px 34px #000a; }
 .mine .plate strong { font-size: 42px; color: var(--ink); }
-.suits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; font-size: 22px; line-height: 1; color: var(--ink); }
-.suits i { font-style: normal; animation: sign-suit .45s var(--spring) both; } .suits i:nth-child(even) { color: #b3122a; }
-.suits i:nth-child(1) { animation-delay: .12s; } .suits i:nth-child(2) { animation-delay: .19s; } .suits i:nth-child(3) { animation-delay: .26s; } .suits i:nth-child(4) { animation-delay: .33s; }
 @keyframes sign-life { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sign-band { from { transform: scaleX(0); } }
 @keyframes sign-plate { from { opacity: 0; transform: translateX(-90px) scale(.8); } }
-@keyframes sign-suit { from { opacity: 0; transform: scale(0) rotate(-90deg); } }
 @media (max-width: 700px) { .plate { --size: 60px; gap: 12px; padding-right: 26px; } .plate strong, .mine .plate strong { font-size: 28px; } }
 
 /* Rival pensando: globo con puntos sobre su retrato y anillo que late */

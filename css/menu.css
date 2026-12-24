@@ -34,12 +34,26 @@
 .level label:has(:checked) ~ label i { background: #ffffff2b; }
 .level-name { font-size: 14px; font-weight: 600; }
 .setup .note { margin: 0; color: var(--muted); opacity: 1; }
-.setup details { border-top: 1px solid var(--line); padding-top: 6px; }
+.setup details { scroll-margin-bottom: 22px; border-top: 1px solid var(--line); padding-top: 6px; }
 .setup summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; margin: 0; list-style: none; }
 .setup summary::-webkit-details-marker { display: none; }
 .setup summary::after { content: ""; width: 9px; height: 9px; margin-right: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
 .setup [open] summary::after { transform: rotate(-135deg); }
-.text { width: 150px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 12px; background: #ffffff1c; font-size: 16px; text-align: right; user-select: text; -webkit-user-select: text; }
+/* Tu jugador: el avatar elegido, tu nombre y los demás avatares */
+.you { margin: 8px 3px 16px; display: grid; grid-template-columns: clamp(112px, 24%, 150px) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.you-bust { position: relative; min-height: 118px; border-radius: 20px; overflow: hidden; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 45%, #0b2a1e)); box-shadow: 0 0 0 3px var(--gold); transition: background .25s; }
+.you-bust img { position: absolute; left: 50%; bottom: 0; height: 94%; width: auto; max-width: none; transform: translateX(-50%); }
+.you-form { display: grid; gap: 10px; align-content: space-between; }
+.avatars { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.avatars label { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--c); cursor: pointer; opacity: .82; transition: opacity .2s, box-shadow .2s, transform .2s var(--spring); }
+.avatars label:active { transform: scale(.93); } .avatars label:has(:checked) { opacity: 1; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--gold); } .avatars label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; }
+.avatars input { position: absolute; inset: 0; opacity: 0; margin: 0; } .avatars img { display: block; width: 100%; height: 100%; }
+@media (max-width: 1180px) { .avatars { grid-template-columns: repeat(5, 48px); justify-content: space-between; gap: 8px; } }
+@media (max-width: 560px) {
+  .you { grid-template-columns: 104px minmax(0, 1fr); } .you-bust { min-height: 104px; } .you-form { display: contents; } .you-form .text { align-self: center; }
+  .avatars { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 58px)); gap: 10px; }
+}
+.text { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #ffffff1c; font-size: 18px; font-weight: 600; user-select: text; -webkit-user-select: text; }
 
 @media (max-aspect-ratio: 1/1) {
   .menu { grid-template-columns: minmax(0, 620px); justify-content: center; align-content: safe center; gap: 34px; padding-inline: 20px; }

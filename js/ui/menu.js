@@ -7,14 +7,14 @@ import { FULL_GAME } from '../engine/rules.js';
 import { LEVELS } from '../ai/levels.js';
 import { picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
-import { CHARACTERS, MAX_RIVALS, getCharacter, portrait } from '../app/characters.js';
+import { CHARACTERS, AVATARS, MAX_RIVALS, getAvatar, portrait, headshot } from '../app/characters.js';
 
 export function renderMenu(root, { settings: s, canResume, onChange, onStart, onResume }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
   const start = h(`button.btn.big.${canResume ? 'soft' : 'solid'}`, { type: 'submit' }, canResume ? 'Partida nueva' : 'Jugar');
 
   // Rivales: tocar un personaje lo sienta o lo levanta; nunca se repiten.
-  s.cast = [...new Set(s.cast)].filter(getCharacter).slice(0, MAX_RIVALS);
+  s.cast = [...new Set(s.cast)].filter((id) => CHARACTERS.some((c) => c.id === id)).slice(0, MAX_RIVALS);
   for (const c of CHARACTERS) if (!LEVELS[s.castLevels[c.id]]) s.castLevels[c.id] = c.level;
   const count = h('small', { role: 'status' });
   const roster = h('div.roster', {}, CHARACTERS.map((c) => {
@@ -47,6 +47,23 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
   };
   paint();
 
+  // La persona: su nombre y su avatar, los mismos que se ven en la mesa y en los resultados.
+  s.avatar = getAvatar(s.avatar).id;
+  const bust = h('img', { alt: '' });
+  const you = h('div.you', {}, h('div.you-bust', { 'aria-hidden': 'true' }, bust),
+    h('div.you-form', {},
+      h('input.text', { type: 'text', maxlength: 14, value: s.name.trim() === 'Tú' ? '' : s.name, placeholder: 'Escribe tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done',
+        on: { input: (e) => update({ name: e.target.value }), keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } } }),
+      h('div.avatars', { role: 'radiogroup', 'aria-label': 'Tu avatar' }, AVATARS.map((a) => h('label', { style: `--c:${a.color}`, title: a.label },
+        h('input', { type: 'radio', name: 'avatar', 'aria-label': a.label, checked: a.id === s.avatar, on: { change: () => { update({ avatar: a.id }); wear(a); } } }),
+        h('img', { src: headshot(a.id), alt: '', draggable: false }))))));
+  const wear = (a) => {
+    you.style.setProperty('--c', a.color);
+    bust.src = portrait(a.id);
+    bust.animate?.([{ transform: 'translateX(-50%) translateY(14%) scale(.94)', opacity: .3 }, { transform: 'translateX(-50%)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  };
+  wear(getAvatar(s.avatar));
+
   const toggle = (key, label, hint) => h('label.row', {}, h('span', {}, label, h('small', {}, hint)),
     h('input.switch', { type: 'checkbox', role: 'switch', checked: s[key], on: { change: (e) => update({ [key]: e.target.checked }) } }));
 
@@ -62,8 +79,8 @@ export function renderMenu(root, { settings: s, canResume, onChange, onStart, on
     h('div.setup', {},
       h('section', {}, h('h2', {}, 'Elige a tus rivales ', count), roster),
       h('p.note', {}, `Partida completa: ${FULL_GAME.length} rondas, de 2 tríos hasta la escala real`),
-      h('details', {}, h('summary', {}, 'Reglas de la casa'),
+      h('details', { on: { toggle: (e) => { if (e.target.open) e.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } },
+        h('summary', {}, 'Tu jugador y reglas de la casa'), you,
         toggle('wrapRuns', 'La escala sigue después del rey', 'Q‑K‑A‑2 de la misma pinta vale. Apagado: el as va solo al principio (A‑2‑3‑4) o al final (J‑Q‑K‑A)'),
-        toggle('realJokers', 'Jokers en la escala real', 'Un joker puede reemplazar cartas que faltan en la última ronda. Normalmente va sin jokers'),
-        h('label.row', {}, h('span', {}, 'Tu nombre'), h('input.text', { type: 'text', maxlength: 14, value: s.name, autocomplete: 'off', on: { input: (e) => update({ name: e.target.value }) } }))))));
+        toggle('realJokers', 'Jokers en la escala real', 'Un joker puede reemplazar cartas que faltan en la última ronda. Normalmente va sin jokers')))));
 }

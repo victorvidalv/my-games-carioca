@@ -48,7 +48,7 @@ export function showRound({ round, number, total, rules, starter, dealer, me }, 
         round.needs.some((t) => t === 'trio' || t === 'escala') && h('p', {}, 'Un joker como máximo en cada una. Lo que sobre se agrega desde tu próximo turno.')),
       h('div.who-starts', {},
         h('span', {}, dealer === me ? 'Repartes tú' : `Reparte ${dealer.name}`),
-        h('span.first', {}, starter === me ? null : avatar(starter), starter === me ? 'Comienzas tú' : `Comienza ${starter.name}`)),
+        h('span.first', {}, avatar(starter), starter === me ? 'Comienzas tú' : `Comienza ${starter.name}`)),
       h('div.round-time', { 'aria-hidden': 'true' }, h('i')), h('small', {}, 'Toca para seguir')));
   return new Promise((done) => {
     let open = true;

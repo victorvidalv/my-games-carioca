@@ -168,7 +168,11 @@ export class TableView {
 
   #bar({ prompt, state, totals, me, canDiscard }) {
     const e = this.el;
-    e.me.replaceChildren(h('strong', {}, state.players[me].name), h('small', {}, `${totals[me]} pts`));
+    const key = `${state.players[me].character} ${state.players[me].name} ${totals[me]}`;
+    if (e.me.dataset.key !== key) {
+      e.me.dataset.key = key;
+      e.me.replaceChildren(avatar(state.players[me]) ?? '', h('div', {}, h('strong', {}, state.players[me].name), h('small', {}, `${totals[me]} pts`)));
+    }
     e.me.classList.toggle('active', state.turn === me);
     e.discard.hidden = !canDiscard;
     if (e.prompt.textContent !== prompt.text) {

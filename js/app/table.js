@@ -439,7 +439,7 @@ export class TableController {
       play('turn');
       this.render();
       if (this.myTurn) {
-        showTurn(null, SIGN_MS);
+        showTurn(this.s.players[0], SIGN_MS, true);
         this.talk({ type: 'turn', player: ME });
         clearTimeout(this.slowTimer);
         this.slowTimer = setTimeout(() => { if (this.alive && this.myTurn && !document.hidden) this.talk({ type: 'slow' }); }, SLOW_MS);
