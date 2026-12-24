@@ -32,8 +32,10 @@ export const ROUNDS = [
   { id: 'real', name: 'Escala real', needs: ['real'] },
 ];
 
-/** Toda partida juega estas rondas, en orden. */
+/** Rondas de una partida, en orden. La escala real es optativa: sola dura casi tanto como todas las demás juntas. */
 export const FULL_GAME = ROUNDS.filter((r) => !r.optional).map((r) => r.id);
+export const SHORT_GAME = FULL_GAME.filter((id) => id !== 'real');
+export const gameRounds = (withReal) => (withReal ? FULL_GAME : SHORT_GAME);
 
 export const getRound = (id) => ROUNDS.find((r) => r.id === id);
 /** Cartas exactas que lleva cada combinación al bajarse. */

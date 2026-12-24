@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { roundLines, firstDownLines, endLines, pickLine } from '../js/audio/voice.js';
-import { FULL_GAME, getRound } from '../js/engine/rules.js';
+import { FULL_GAME, SHORT_GAME, gameRounds, getRound } from '../js/engine/rules.js';
 
 const N = { 1: 'un[ao]?', 2: 'dos', 3: 'tres', 4: 'cuatro' };
 
@@ -36,4 +36,13 @@ test('no repite la última y no apura a quien se acaba de bajar', () => {
     last = file;
   }
   assert.ok(firstDownLines(false).every((x) => !/ya se bajaron/.test(x.text)));
+});
+
+test('la partida corta es la completa sin la escala real, y su última ronda no se anuncia como penúltima', () => {
+  assert.deepEqual([...SHORT_GAME, 'real'], FULL_GAME);
+  assert.deepEqual([gameRounds(false), gameRounds(true), gameRounds(undefined)], [SHORT_GAME, FULL_GAME, SHORT_GAME]);
+  const n = SHORT_GAME.length, short = roundLines(n, true), full = roundLines(n, false);
+  assert.ok(short.length === 2 && full.length === 3);
+  for (const { text, file } of short) { assert.ok(!/pen[uú]ltima/i.test(text), text); assert.ok(full.some((x) => x.file === file)); }
+  assert.equal(roundLines(FULL_GAME.length, true).length, 3);
 });

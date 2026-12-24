@@ -25,7 +25,9 @@ const END = {
 const END_ID = { win: 'g', lose: 'p', tie: 'e' };
 
 const file = (id) => `voice/${id}.m4a`;
-export const roundLines = (number) => (ROUND_LINES[number - 1] ?? []).map((text, i) => ({ file: file(`r${number}-${'abc'[i]}`), text }));
+/** last: es la ronda que cierra la partida, así que no se puede anunciar como penúltima. */
+export const roundLines = (number, last = false) => (ROUND_LINES[number - 1] ?? [])
+  .map((text, i) => ({ file: file(`r${number}-${'abc'[i]}`), text })).filter((x) => !last || !/^Penúltima/.test(x.text));
 export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, file: file(`b${i + 1}`) })).filter((x) => byRival || !x.rival);
 /** how: 'win' | 'lose' | 'tie' */
 export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));

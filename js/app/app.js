@@ -1,6 +1,6 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
-import { FULL_GAME } from '../engine/rules.js';
+import { gameRounds } from '../engine/rules.js';
 import { CHARACTERS, getCharacter, getAvatar } from './characters.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
@@ -17,6 +17,7 @@ const DEFAULTS = {
   avatar: 'risa',
   cast: ['scarlett', 'charlie'],                                       // rivales elegidos, sin repetir
   castLevels: Object.fromEntries(CHARACTERS.map((c) => [c.id, c.level])),
+  real: false, // jugar también la escala real, la ronda más larga
   music: 'salon',
   volume: .5,
 };
@@ -70,11 +71,11 @@ export class App {
     else if (choice === 'resume') this.#resume(saved);
   }
 
-  /** Otra partida con los mismos rivales, niveles y reglas. */
+  /** Otra partida con los mismos rivales, niveles y rondas. */
   #rematch({ state }) {
     this.table.destroy();
     this.#open(Game.create({
-      players: state.players.map((p) => ({ ...p })), rounds: FULL_GAME,
+      players: state.players.map((p) => ({ ...p })), rounds: gameRounds(state.rounds.includes('real')),
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
@@ -92,7 +93,7 @@ export class App {
     }
     const game = Game.create({
       players,
-      rounds: FULL_GAME,
+      rounds: gameRounds(s.real),
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     });
     this.#open(game);

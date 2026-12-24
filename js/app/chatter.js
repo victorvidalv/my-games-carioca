@@ -13,7 +13,7 @@ export const MAX_LENGTH = 36;
 // Abrir la mesa, un joker o la última carta casi siempre se comentan; sacar o pensar, casi nunca.
 const talk = (chance, gap = 0, once = null) => ({ chance, gap, once });
 export const CASES = {
-  startFirst: { ...talk(.9), lines: ['Suerte a todos', 'Hola, {tu}. ¿Jugamos?', 'Partimos con calma', 'Buenas cartas para todos', 'Suerte, {tu}', 'A ver qué me tocó…', 'Que gane quien mejor juegue', 'Mesa lista, cartas listas', 'Un gusto verte, {tu}', '¿Empezamos?', 'Hoy vine con ganas', 'Diez rondas por delante'] },
+  startFirst: { ...talk(.9), lines: ['Suerte a todos', 'Hola, {tu}. ¿Jugamos?', 'Partimos con calma', 'Buenas cartas para todos', 'Suerte, {tu}', 'A ver qué me tocó…', 'Que gane quien mejor juegue', 'Mesa lista, cartas listas', 'Un gusto verte, {tu}', '¿Empezamos?', 'Hoy vine con ganas', 'Muchas rondas por delante'] },
   startNext: { ...talk(.3), lines: ['Vamos con otra', 'Ronda nueva, suerte nueva', 'A ver qué me tocó…', 'Esta ronda es mía', 'Aquí vamos de nuevo', 'Barajen bien, ¿ya?', 'Borrón y cuenta nueva', 'Cartas nuevas, vida nueva', 'Sigamos, sigamos', 'A ver qué trae esta mano', 'Ahora sí viene la mía', 'Otra vuelta más'] },
   startLast: { ...talk(1), lines: ['Última ronda, todo o nada', 'Aquí se define todo', 'La última, {tu}', 'Llegó la hora de la verdad', 'Una más y se acaba', 'Ahora no se perdona nada', 'Lo mejor queda para el final', 'La que vale, {tu}', 'Último esfuerzo'] },
   youWonRound: { ...talk(.6), lines: ['La anterior fue tuya, {tu}', 'Buen cierre el tuyo', 'Ahora quiero la revancha', 'No te confíes, ¿eh?', 'Cerraste muy bien, {tu}', 'Esa ronda te salió redonda', '¿Otra vez vas a cerrar?', 'Todavía me duele la anterior'] },

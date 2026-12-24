@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
 import { showMusic } from './dialogs.js';
-import { FULL_GAME } from '../engine/rules.js';
+import { gameRounds } from '../engine/rules.js';
 import { LEVELS } from '../ai/levels.js';
 import { picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
@@ -71,17 +71,22 @@ export function renderMenu(root, { settings: s, stars, fresh, canResume, onChang
   };
   wear(getAvatar(s.avatar));
 
+  const length = h('small', { 'aria-live': 'polite' });
+  const tellLength = () => { length.textContent = `Partida ${s.real ? 'larga' : 'corta'}: ${gameRounds(s.real).length} rondas`; };
+  tellLength();
+
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
     h('button.btn.round-btn.sound-btn', { type: 'button', 'aria-label': 'Música', on: { click: () => showMusic(s, onChange) } }, icon('music')),
     h('div.cover', {},
       h('div.fan', { 'aria-hidden': 'true' }, [9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k)))),
       h('h1', {}, 'Carioca'),
+      h('label.with-real', {}, h('span', {}, h('strong', {}, 'Escala real'), length),
+        h('input', { type: 'checkbox', role: 'switch', checked: s.real, on: { change: (e) => { update({ real: e.target.checked }); tellLength(); } } }), h('i')),
       h('div.go', {}, canResume && h('button.btn.solid.big', { type: 'button', on: { click: onResume } }, 'Continuar'), start),
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, h('h2', {}, 'Elige a tus rivales ', count),
         h('p.star-count', { 'aria-label': `${countStars(stars)} de ${TOTAL_STARS} estrellas ganadas` }, icon('star'), h('b', {}, String(countStars(stars))), ` de ${TOTAL_STARS}`)), roster),
-      h('p.note', {}, `Partida completa: ${FULL_GAME.length} rondas, de 2 tríos hasta la escala real`),
       h('details', { on: { toggle: (e) => { if (e.target.open) e.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } },
         h('summary', {}, 'Personalizar'), you))));
 }

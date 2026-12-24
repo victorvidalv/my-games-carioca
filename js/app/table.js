@@ -13,7 +13,7 @@ import { showFinale } from '../ui/finale.js';
 import { play, playVoice, hushVoice } from '../audio/index.js';
 import { roundLines, endLines, firstDownLines, pickLine } from '../audio/voice.js';
 import { lastVoice, rememberVoice, loadPhrases, savePhrases, loadHistory } from './storage.js';
-import { FULL_GAME } from '../engine/rules.js';
+import { FULL_GAME, SHORT_GAME } from '../engine/rules.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { speak, hush } from '../ui/speech.js';
 import { Chatter } from './chatter.js';
@@ -392,7 +392,7 @@ export class TableController {
   announceRound() {
     const { rounds, roundIndex: i } = this.s;
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
-    if (rounds.length === FULL_GAME.length && rounds.every((id, k) => id === FULL_GAME[k])) this.announce(`ronda${i + 1}`, roundLines(i + 1));
+    if (rounds.length >= SHORT_GAME.length && rounds.every((id, k) => id === FULL_GAME[k])) this.announce(`ronda${i + 1}`, roundLines(i + 1, i === rounds.length - 1));
   }
 
   /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
