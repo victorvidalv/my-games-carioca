@@ -14,14 +14,15 @@
 .go { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .go .solid { min-width: 190px; font-size: 20px; font-weight: 700; background: linear-gradient(#ffe08f, #e9b744); box-shadow: inset 0 1px 0 #fff9, 0 3px 0 #9a7220, 0 12px 24px #0007; } .go .solid:active { box-shadow: inset 0 1px 0 #fff9, 0 1px 0 #9a7220, 0 4px 10px #0007; }
 
-/* Activador de la escala real: se toca la fila entera */
-.with-real { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 22px; width: min(290px, 100%); min-height: 56px; padding: 7px 14px 7px 18px; border-radius: 17px; background: #071c1480; box-shadow: inset 0 0 0 1.5px #ffffff2b; cursor: pointer; }
-.with-real strong, .with-real small { display: block; line-height: 1.25; } .with-real strong { font-size: 17px; } .with-real small { font-size: 15px; color: var(--muted); }
-.with-real input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.with-real i { flex: none; width: 54px; height: 32px; padding: 3px; border-radius: 16px; background: #ffffff26; box-shadow: inset 0 0 0 1.5px #ffffff3d; transition: background .2s; }
-.with-real i::before { content: ""; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fffaf0; box-shadow: 0 1px 4px #0008; transition: transform .22s var(--spring); }
-.with-real :checked + i { background: #e9b744; } .with-real :checked + i::before { transform: translateX(22px); }
-.with-real :focus-visible + i { outline: 3px solid var(--gold); outline-offset: 3px; }
+/* Largo de la partida: tres opciones que se tocan enteras */
+.lengths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(312px, 100%); padding: 5px; border-radius: 18px; background: #071c1480; box-shadow: inset 0 0 0 1.5px #ffffff2b; }
+.lengths label { position: relative; cursor: pointer; }
+.lengths input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lengths span { display: grid; place-content: center; min-height: 50px; border-radius: 13px; text-align: center; line-height: 1.2; transition: background .18s, color .18s, transform .18s var(--spring); }
+.lengths strong { font-size: 17px; } .lengths small { font-size: 14px; color: var(--muted); }
+.lengths :checked + span { background: #fffaf0; color: var(--ink); box-shadow: 0 2px 6px #0006; } .lengths :checked + span small { color: #3f5a4c; }
+.lengths label:active span { transform: scale(.96); }
+.lengths :focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 .setup { display: grid; gap: clamp(18px, 3.6vh, 34px); }
 .setup h2, .setup summary { font: 700 18px var(--sans); color: var(--text); margin-bottom: 10px; }

@@ -1,4 +1,6 @@
 // Voz que anuncia cada ronda y la primera bajada. Los audios están en voice/, uno por frase.
+import { FULL_GAME } from '../engine/rules.js';
+
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
   ['Ahora vamos por un trío y una escala.', 'Segunda ronda: un trío y una escala.', '¡Anímense! Toca un trío y una escala.'],
@@ -25,9 +27,16 @@ const END = {
 const END_ID = { win: 'g', lose: 'p', tie: 'e' };
 
 const file = (id) => `voice/${id}.m4a`;
-/** last: es la ronda que cierra la partida, así que no se puede anunciar como penúltima. */
-export const roundLines = (number, last = false) => (ROUND_LINES[number - 1] ?? [])
-  .map((text, i) => ({ file: file(`r${number}-${'abc'[i]}`), text })).filter((x) => !last || !/^Penúltima/.test(x.text));
+const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+/** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. */
+export function roundLines(id, number, total) {
+  const n = FULL_GAME.indexOf(id);
+  const fits = (text) => {
+    const said = ORDINALS.findIndex((o) => text.includes(`${o} ronda`) || text.includes(`${o.toLowerCase()} ronda`));
+    return (said < 0 || said === number - 1) && (!/penúltima/i.test(text) || number === total - 1);
+  };
+  return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => fits(x.text));
+}
 export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, file: file(`b${i + 1}`) })).filter((x) => byRival || !x.rival);
 /** how: 'win' | 'lose' | 'tie' */
 export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));

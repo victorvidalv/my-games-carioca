@@ -32,10 +32,17 @@ export const ROUNDS = [
   { id: 'real', name: 'Escala real', needs: ['real'] },
 ];
 
-/** Rondas de una partida, en orden. La escala real es optativa: sola dura casi tanto como todas las demás juntas. */
+/** Rondas de la partida más larga, en orden. */
 export const FULL_GAME = ROUNDS.filter((r) => !r.optional).map((r) => r.id);
-export const SHORT_GAME = FULL_GAME.filter((id) => id !== 'real');
-export const gameRounds = (withReal) => (withReal ? FULL_GAME : SHORT_GAME);
+
+/** Largo de la partida: cada uno se salta las rondas que más demoran. La escala real sola es cerca del 40 % de la larga. */
+export const LENGTHS = {
+  corta: { name: 'Corta', skip: ['3e', 'real'] },
+  normal: { name: 'Normal', skip: ['real'] },
+  larga: { name: 'Larga', skip: [] },
+};
+export const gameRounds = (length) => FULL_GAME.filter((id) => !(LENGTHS[length] ?? LENGTHS.normal).skip.includes(id));
+export const lengthOf = (rounds) => (rounds.includes('real') ? 'larga' : rounds.includes('3e') ? 'normal' : 'corta');
 
 export const getRound = (id) => ROUNDS.find((r) => r.id === id);
 /** Cartas exactas que lleva cada combinación al bajarse. */

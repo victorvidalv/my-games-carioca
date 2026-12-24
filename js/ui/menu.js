@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
 import { showMusic } from './dialogs.js';
-import { gameRounds } from '../engine/rules.js';
+import { gameRounds, LENGTHS } from '../engine/rules.js';
 import { LEVELS } from '../ai/levels.js';
 import { picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
@@ -71,17 +71,16 @@ export function renderMenu(root, { settings: s, stars, fresh, canResume, onChang
   };
   wear(getAvatar(s.avatar));
 
-  const length = h('small', { 'aria-live': 'polite' });
-  const tellLength = () => { length.textContent = `Partida ${s.real ? 'larga' : 'corta'}: ${gameRounds(s.real).length} rondas`; };
-  tellLength();
+  const lengths = h('div.lengths', { role: 'radiogroup', 'aria-label': 'Largo de la partida' }, Object.entries(LENGTHS).map(([id, l]) => h('label', {},
+    h('input', { type: 'radio', name: 'length', checked: s.length === id, on: { change: () => update({ length: id }) } }),
+    h('span', {}, h('strong', {}, l.name), h('small', {}, `${gameRounds(id).length} rondas`)))));
 
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
     h('button.btn.round-btn.sound-btn', { type: 'button', 'aria-label': 'Música', on: { click: () => showMusic(s, onChange) } }, icon('music')),
     h('div.cover', {},
       h('div.fan', { 'aria-hidden': 'true' }, [9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k)))),
       h('h1', {}, 'Carioca'),
-      h('label.with-real', {}, h('span', {}, h('strong', {}, 'Escala real'), length),
-        h('input', { type: 'checkbox', role: 'switch', checked: s.real, on: { change: (e) => { update({ real: e.target.checked }); tellLength(); } } }), h('i')),
+      lengths,
       h('div.go', {}, canResume && h('button.btn.solid.big', { type: 'button', on: { click: onResume } }, 'Continuar'), start),
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
