@@ -66,7 +66,7 @@ const REMEMBERED = {
   pastLow: (p, me) => mine(p.at(-1), me) !== undefined && others(p.at(-1)).length > 1 && others(p.at(-1)).every((t) => t < p.at(-1).you),
   pastStreak: (p) => p.length > 1 && p.slice(-2).every(youWon), pastDrought: (p) => p.length === 3 && p.every((g) => others(g).some((t) => t < g.you)),
   heardWin: (p, me, about) => mine(p.at(-1), me) === undefined && youWon(p.at(-1)) && mine(p.at(-1), nameToId(about)) !== undefined,
-  pastPoints: (p, me, a, x) => mine(p.at(-1), me) !== undefined && x.pts === p.at(-1).you && x.pts > 1, heardPoints: (p, me, a, x) => mine(p.at(-1), me) === undefined && x.pts === p.at(-1).you && x.pts > 1,
+  pastPoints: (p, me, a, x) => mine(p.at(-1), me) !== undefined && x.pts === p.at(-1).you && x.pts > 1 && p.at(-1).rounds === 2, heardPoints: (p, me, a, x) => mine(p.at(-1), me) === undefined && x.pts === p.at(-1).you && x.pts > 1 && p.at(-1).rounds === 2,
   heardLoss: (p, me, about) => mine(p.at(-1), me) === undefined && heWon(p.at(-1), nameToId(about)),
 };
 
@@ -76,7 +76,7 @@ test('los recuerdos nunca inventan: calzan con las partidas guardadas', () => {
   const seen = {};
   for (let i = 0; i < 12000; i++) {
     let past = [];
-    for (let g = int(6); g > 0; g--) { const r = pickRivals(); past = addGame(past, { players: [{}, ...r.map((c) => ({ character: c.id }))] }, [0, ...r].map(() => 60 + int(9) * 20)); }
+    for (let g = int(6); g > 0; g--) { const r = pickRivals(); past = addGame(past, { rounds: Array(2 + int(2)), players: [{}, ...r.map((c) => ({ character: c.id }))] }, [0, ...r].map(() => 60 + int(9) * 20)); }
     assert.ok(past.length <= 3);
     const now = pickRivals(), last = i % 3 === 0, n = now.length + 1;
     const s = { players: [{ name: 'Ana' }, ...now.map((c) => ({ name: c.name, character: c.id }))], rounds: ['2t', '3t'], roundIndex: last ? 1 : 0, scores: last ? [Array(n).fill(9)] : [], downTurn: Array(n).fill(null), hands: Array(n).fill([]), rules: {} };
@@ -101,7 +101,7 @@ test('los recuerdos nunca inventan: calzan con las partidas guardadas', () => {
 
 test('la hora y los puntos pasados se comentan a lo más una vez por partida', () => {
   let k = 31, clock = 0, talks = 0; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
-  const past = [{ you: 90, rivals: [{ id: 'ruby', total: 120 }] }];
+  const past = [{ you: 90, rounds: 10, rivals: [{ id: 'ruby', total: 120 }] }];
   for (let g = 0; g < 400; g++) {
     const chat = new Chatter({ rng, past, now: () => (clock += 60000), today: () => new Date(2026, 5, 7, 21) }), count = { clock: 0, points: 0 };
     const s = { players: [{ name: 'Ana' }, { name: 'Ruby', character: 'ruby' }], rounds: Array(10).fill('2t'), scores: [], downTurn: [null, null], hands: [[], []], rules: {} };

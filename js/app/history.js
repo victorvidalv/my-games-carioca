@@ -1,4 +1,5 @@
-// Últimas partidas terminadas, para que los rivales se acuerden: [{ you, rivals: [{ id, total }] }], la más reciente al final.
+// Últimas partidas terminadas, para que los rivales se acuerden: [{ you, rounds, rivals: [{ id, total }] }], la más reciente al final.
+// rounds: cuántas rondas tuvo; los puntajes sólo se comparan entre partidas del mismo largo.
 import { CHARACTERS } from './characters.js';
 
 const KEEP = 3;
@@ -8,8 +9,8 @@ export const cleanHistory = (saved) => (Array.isArray(saved) ? saved : [])
   .filter((g) => Number.isFinite(g?.you) && Array.isArray(g.rivals) && g.rivals.length && g.rivals.every((r) => known(r?.id) && Number.isFinite(r.total)))
   .slice(-KEEP);
 
-export const addGame = (history, { players }, totals) =>
-  cleanHistory([...history, { you: totals[0], rivals: players.map((p, i) => ({ id: p.character, total: totals[i] })).slice(1) }]);
+export const addGame = (history, { players, rounds }, totals) =>
+  cleanHistory([...history, { you: totals[0], rounds: rounds?.length, rivals: players.map((p, i) => ({ id: p.character, total: totals[i] })).slice(1) }]);
 
 /** Gana quien queda con menos puntos. `won` y `lostTo` exigen que no haya empate en el primer lugar. */
 export function readGame(game) {

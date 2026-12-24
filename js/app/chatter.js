@@ -124,16 +124,16 @@ function clockCases(when) {
   return [hour < 12 ? 'timeMorning' : hour < 20 ? 'timeAfternoon' : 'timeNight', DAYS[when.getDay()]];
 }
 
-/** Los puntos que hizo la persona en la última partida, visto por quien estuvo o por quien se enteró. */
-function pointsMemory(id, seat, past) {
+/** Los puntos que hizo la persona en la última partida, visto por quien estuvo o por quien se enteró. Sólo si fue del mismo largo que ésta. */
+function pointsMemory(id, seat, past, rounds) {
   const last = past.at(-1);
-  return last?.you > 1 ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
+  return last?.you > 1 && last.rounds === rounds ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
 }
 
 const lastMeeting = (id, past) => past.map(readGame).findLast((g) => g.has(id));
 
 /** Un recuerdo cierto, al azar entre los que calzan con quien habla. about: nombre del rival aludido. */
-function memories(id, seat, past, any) {
+function memories(id, seat, past, any, rounds) {
   if (!past.length) return [];
   const games = past.map(readGame), last = games.at(-1), met = lastMeeting(id, past), found = [];
   const add = (caseId, about = null, dos = null) => found.push({ id: caseId, seat, about, dos });
@@ -149,7 +149,7 @@ function memories(id, seat, past, any) {
   if (games.length > 1 && games.slice(-2).every((g) => g.won)) add('pastStreak');
   if (games.length === 3 && games.every((g) => g.place > 1)) add('pastDrought');
   // El puntaje es un dato más frío: sale si no hay nada mejor que recordar, o una de cada cuatro veces.
-  if (!found.length || any([true, false, false, false])) return pointsMemory(id, seat, past);
+  if (!found.length || any([true, false, false, false])) return pointsMemory(id, seat, past, rounds);
   return [any(found)];
 }
 
@@ -174,7 +174,7 @@ export function occasions(s, e, rng = Math.random) {
     // Al empezar: un recuerdo, el momento del día o un saludo. Nunca más de una cosa.
     if (s.roundIndex === 0) {
       const roll = rng();
-      const special = roll < .55 ? memories(s.players[seat].character, seat, past, any) : roll < .8 ? aboutTime() : [];
+      const special = roll < .55 ? memories(s.players[seat].character, seat, past, any, s.rounds.length) : roll < .8 ? aboutTime() : [];
       return [...special, ...say('startFirst', seat)];
     }
     if (s.roundIndex === s.rounds.length - 1) {
@@ -184,7 +184,7 @@ export function occasions(s, e, rng = Math.random) {
     const plain = say('startNext', any(rivals));
     const extra = rng(); // de vez en cuando, a mitad de partida, un comentario de la hora o de la partida pasada
     if (extra < .05) return [...aboutTime(), ...plain];
-    if (extra < .1) return [...pointsMemory(s.players[seat].character, seat, past), ...plain];
+    if (extra < .1) return [...pointsMemory(s.players[seat].character, seat, past, s.rounds.length), ...plain];
     if (rng() < .4) return plain;
     const total = s.players.map((_, i) => s.scores.reduce((t, r) => t + r[i], 0));
     const best = Math.min(...total), leader = total.indexOf(best);
