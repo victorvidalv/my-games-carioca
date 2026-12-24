@@ -1,0 +1,67 @@
+// Final de la partida: podio, celebración y qué hacer después.
+import { h } from './dom.js';
+import { icon } from './icons.js';
+import { showFinalScores } from './dialogs.js';
+import { standings } from '../engine/scoring.js';
+import { getRound } from '../engine/rules.js';
+import { getCharacter, portrait } from '../app/characters.js';
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const SUITS = ['♠', '♥', '♣', '♦'];
+export const REVEAL_MS = 1500; // el primer lugar aparece al final
+
+function confetti(amount) {
+  return h('div.confetti', { 'aria-hidden': 'true' }, Array.from({ length: amount }, (_, i) => {
+    const r = Math.random;
+    return h('i', { class: i % 3 ? (i % 2 ? 'red' : 'white') : 'gold',
+      style: `left:${(r() * 100).toFixed(1)}%;--s:${(16 + r() * 22).toFixed(0)}px;--d:${(r() * 2.2).toFixed(2)}s;--t:${(2.8 + r() * 2.4).toFixed(2)}s;--x:${(r() * 160 - 80).toFixed(0)}px;--r:${(r() * 900 - 450).toFixed(0)}deg` },
+    `${SUITS[i % 4]}\uFE0E`);
+  }));
+}
+
+function step({ player, total, place }, players) {
+  const p = players[player], c = getCharacter(p.character);
+  return h('li', { class: `p${place}`, style: `--c:${c?.color ?? '#b98a1d'}`, 'aria-label': `${place}º lugar: ${p.name}, ${total} puntos` },
+    h('div.bust', {}, place === 1 && icon('crown'),
+      c ? h('img', { src: portrait(c.id), alt: '' }) : h('span.medal', { 'aria-hidden': 'true' }, p.name.trim().charAt(0).toUpperCase())),
+    h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), h('span', {}, `${total} pts`)));
+}
+
+/** Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
+export function showFinale(game, onReveal) {
+  const { players, rounds, scores } = game.state;
+  const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
+  const title = tie ? '¡Empate!' : won ? '¡Ganaste la partida!' : `Gana ${players[winners[0]].name}`;
+  const table = standings(game.totals), mine = table.find((x) => x.player === 0);
+  const names = winners.map((i) => players[i].name);
+  const second = table.find((x) => x.place > 1);
+  const ahead = second && `${second.total - table[0].total} ${second.total - table[0].total === 1 ? 'punto' : 'puntos'}`;
+  const line = tie ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)} comparten el primer lugar`
+    : won ? `Le sacaste ${ahead} de ventaja a ${players[second.player].name}`
+      : `Quedaste en ${mine.place}º lugar, a ${mine.total - table[0].total} ${mine.total - table[0].total === 1 ? 'punto' : 'puntos'}`;
+  const closer = scores.at(-1).indexOf(0);
+  const last = `Última ronda, ${getRound(rounds.at(-1)).name.toLowerCase()}: ${closer < 0 ? 'nadie cerró' : closer ? `cerró ${players[closer].name}` : 'cerraste tú'}`;
+  // En el podio el primero va al centro: 2º, 1º, 3º y 4º.
+  const [first, next, ...rest] = table;
+  return new Promise((resolve) => {
+    let choice = 'home';
+    const pick = (what) => () => { choice = what; dlg.close(); };
+    const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''}` },
+      h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line)),
+      h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players))),
+      h('p.finale-last', {}, last),
+      h('div.finale-actions', {},
+        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('rematch') } }, 'Revancha'),
+        h('button.btn.soft.big', { type: 'button', on: { click: () => showFinalScores(game) } }, icon('scores'), 'Ver puntajes'),
+        h('button.btn.soft.big', { type: 'button', on: { click: pick('home') } }, icon('home'), 'Inicio')));
+    dlg.addEventListener('cancel', (e) => e.preventDefault()); // se sale eligiendo, no por accidente
+    const reveal = setTimeout(() => {
+      dlg.classList.add('shown');
+      if (!calm.matches) dlg.prepend(confetti(won ? 70 : 22));
+      onReveal();
+    }, calm.matches ? 0 : REVEAL_MS);
+    dlg.addEventListener('close', () => { clearTimeout(reveal); dlg.remove(); resolve(choice); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}

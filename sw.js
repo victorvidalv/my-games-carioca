@@ -1,19 +1,19 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-40b72d206a83';
+const VERSION = 'carioca-f5399c5cc311';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/table.css',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/qr.svg', 'img/characters/vincent.webp', 'img/characters/vincent-head.webp', 'img/characters/scarlett.webp', 'img/characters/scarlett-head.webp', 'img/characters/winston.webp', 'img/characters/winston-head.webp', 'img/characters/ruby.webp', 'img/characters/ruby-head.webp', 'img/characters/charlie.webp', 'img/characters/charlie-head.webp', 'img/characters/vivian.webp', 'img/characters/vivian-head.webp',
-  'voice/r1-a.m4a', 'voice/r1-b.m4a', 'voice/r1-c.m4a', 'voice/r2-a.m4a', 'voice/r2-b.m4a', 'voice/r2-c.m4a', 'voice/r3-a.m4a', 'voice/r3-b.m4a', 'voice/r3-c.m4a', 'voice/r4-a.m4a', 'voice/r4-b.m4a', 'voice/r4-c.m4a', 'voice/r5-a.m4a', 'voice/r5-b.m4a', 'voice/r5-c.m4a', 'voice/r6-a.m4a', 'voice/r6-b.m4a', 'voice/r6-c.m4a', 'voice/r7-a.m4a', 'voice/r7-b.m4a', 'voice/r7-c.m4a', 'voice/r8-a.m4a', 'voice/r8-b.m4a', 'voice/r8-c.m4a', 'voice/r9-a.m4a', 'voice/r9-b.m4a', 'voice/r9-c.m4a', 'voice/r10-a.m4a', 'voice/r10-b.m4a', 'voice/r10-c.m4a', 'voice/b1.m4a', 'voice/b2.m4a', 'voice/b3.m4a', 'voice/b4.m4a', 'voice/b5.m4a', 'voice/b6.m4a', 'voice/b7.m4a', 'voice/b8.m4a',
+  'voice/r1-a.m4a', 'voice/r1-b.m4a', 'voice/r1-c.m4a', 'voice/r2-a.m4a', 'voice/r2-b.m4a', 'voice/r2-c.m4a', 'voice/r3-a.m4a', 'voice/r3-b.m4a', 'voice/r3-c.m4a', 'voice/r4-a.m4a', 'voice/r4-b.m4a', 'voice/r4-c.m4a', 'voice/r5-a.m4a', 'voice/r5-b.m4a', 'voice/r5-c.m4a', 'voice/r6-a.m4a', 'voice/r6-b.m4a', 'voice/r6-c.m4a', 'voice/r7-a.m4a', 'voice/r7-b.m4a', 'voice/r7-c.m4a', 'voice/r8-a.m4a', 'voice/r8-b.m4a', 'voice/r8-c.m4a', 'voice/r9-a.m4a', 'voice/r9-b.m4a', 'voice/r9-c.m4a', 'voice/r10-a.m4a', 'voice/r10-b.m4a', 'voice/r10-c.m4a', 'voice/b1.m4a', 'voice/b2.m4a', 'voice/b3.m4a', 'voice/b4.m4a', 'voice/b5.m4a', 'voice/b6.m4a', 'voice/b7.m4a', 'voice/b8.m4a', 'voice/g1.m4a', 'voice/g2.m4a', 'voice/g3.m4a', 'voice/p1.m4a', 'voice/p2.m4a', 'voice/p3.m4a', 'voice/e1.m4a',
   'js/main.js',
-  'js/app/app.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
+  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/themes.js', 'js/audio/voice.js',
   'js/ai/cpu.js', 'js/ai/levels.js',
   'js/engine/cards.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',
-  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/round-intro.js', 'js/ui/sound-controls.js', 'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js',
+  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/finale.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/round-intro.js', 'js/ui/sound-controls.js', 'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js',
 ];
 // En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.
 const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);

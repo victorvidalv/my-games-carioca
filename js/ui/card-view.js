@@ -8,12 +8,12 @@ import { getCharacter, headshot } from '../app/characters.js';
 export const picture = (card) => h('img', { src: cardImage(card), alt: card ? cardName(card) : '', draggable: false });
 
 /** Carta de la mano: se arrastra o se toca. */
-export function handCard(card, { selected, fresh, note = null }) {
+export function handCard(card, { selected, fresh, useful = null, note = null }) {
   return h('div.item', { 'data-item': '' },
     h('button.card', {
-      type: 'button', 'data-card': card.id, 'data-cid': card.id, 'data-drag': 'card', 'aria-label': note ? `${cardName(card)}, ${note.label}` : cardName(card),
+      type: 'button', 'data-card': card.id, 'data-cid': card.id, 'data-drag': 'card', 'aria-label': note ? `${cardName(card)}, ${note.label}` : useful ? `${cardName(card)}, ${useful === 'now' ? 'calza en la mesa' : 'calzará en la mesa cuando puedas agregar'}` : cardName(card),
       'aria-pressed': String(selected), class: `${selected ? 'selected' : ''} ${fresh ? 'fresh' : ''}`,
-    }, picture(card), note && h('span.stands-for', { 'aria-hidden': 'true' }, note.movable && icon('swap'), note.text)));
+    }, picture(card), note && h('span.stands-for', { 'aria-hidden': 'true' }, note.movable && icon('swap'), note.text), useful && h('span.fits-mark', { 'aria-hidden': 'true', class: useful }, icon('table'))));
 }
 
 /** Etiqueta del joker en armado: qué carta reemplaza y si se puede mover con un toque. */

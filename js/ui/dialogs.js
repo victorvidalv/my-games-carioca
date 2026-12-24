@@ -42,14 +42,35 @@ function scoreTable(game, hands = null) {
 
 export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, 'Gana quien termina con menos puntos.')], 'Volver a la mesa');
 
+export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la partida', scoreTable(game, game.state.hands), 'Volver');
+
 export function showRoundEnd(game) {
-  const s = game.state, over = s.phase === 'gameEnd';
+  const s = game.state;
   const { winner } = s.result;
   const name = (i) => s.players[i].name;
-  const title = over
-    ? game.winners.includes(0) ? '¡Ganaste la partida!' : `Gana ${game.winners.map(name).join(' y ')}`
-    : winner === null ? 'Se acabaron las cartas' : winner === 0 ? '¡Cerraste la ronda!' : `${name(winner)} cerró la ronda`;
-  return open('dlg-round', title, scoreTable(game, s.hands), over ? 'Volver al inicio' : 'Siguiente ronda');
+  const title = winner === null ? 'Se acabaron las cartas' : winner === 0 ? '¡Cerraste la ronda!' : `${name(winner)} cerró la ronda`;
+  return open('dlg-round', title, scoreTable(game, s.hands), 'Siguiente ronda');
+}
+
+/** Antes de borrar una partida guardada. Devuelve 'resume', 'new' o null si se arrepiente. */
+export function askNewGame(game) {
+  const { roundIndex, rounds } = game.state;
+  const mine = standings(game.totals).find((x) => x.player === 0);
+  const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.total} ${mine.total === 1 ? 'punto' : 'puntos'}` : 'recién empezando';
+  return new Promise((resolve) => {
+    let choice = null;
+    const pick = (what) => () => { choice = what; dlg.close(); };
+    const dlg = h('dialog.dlg-ask', { 'aria-label': '¿Borrar la partida guardada?' },
+      h('h2', {}, '¿Borrar la partida guardada?'),
+      h('p', {}, `Estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`),
+      h('div.ask-actions', {},
+        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('resume') } }, 'Seguir la guardada'),
+        h('button.btn.danger.big', { type: 'button', on: { click: pick('new') } }, 'Borrar y empezar otra')));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(choice); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
 }
 
 export function showHelp(rules) {

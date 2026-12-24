@@ -16,10 +16,19 @@ const FIRST_DOWN = [
   { text: '¡Se bajó el primero!' }, { text: '¡Atentos, jugadores!' }, { text: '¡Primera bajada de la ronda!' }, { text: '¡Ojo, que ya se bajaron!', rival: true },
   { text: '¡Esto se pone bueno!' }, { text: '¡Ya hay juego en la mesa!' }, { text: '¡A apurarse, que ya se bajaron!', rival: true }, { text: '¡Se abrió la mesa!' },
 ];
+// Final de la partida, según cómo le fue a la persona.
+const END = {
+  win: ['¡Ganaste la partida! ¡Felicitaciones!', '¡Qué partidaza! ¡La victoria es tuya!', '¡Primer lugar! ¡Te llevaste la partida!'],
+  lose: ['Esta vez no se dio. ¿Vamos por la revancha?', 'Terminó la partida. ¡La próxima es tuya!', '¡Se acabó! Qué buena partida.'],
+  tie: ['¡Empate en el primer lugar!'],
+};
+const END_ID = { win: 'g', lose: 'p', tie: 'e' };
 
 const file = (id) => `voice/${id}.m4a`;
 export const roundLines = (number) => (ROUND_LINES[number - 1] ?? []).map((text, i) => ({ file: file(`r${number}-${'abc'[i]}`), text }));
 export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, file: file(`b${i + 1}`) })).filter((x) => byRival || !x.rival);
+/** how: 'win' | 'lose' | 'tie' */
+export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));
 
 /** Una al azar que no sea la última que se usó. */
 export function pickLine(lines, last, rng = Math.random) {

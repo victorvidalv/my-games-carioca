@@ -136,6 +136,9 @@ function analyzeFull(type, cards, rules) {
   return { ok: true, type, start: 1, cards: arrange(naturals, jokers, 1, 13) };
 }
 
+/** Cartas que se pueden agregar ahora mismo a alguna combinación de la mesa. */
+export const layOffCards = (cards, melds, rules) => cards.filter((c) => melds.some((m) => extendMeld(m, c, rules)));
+
 /**
  * Intenta agregar una carta a una combinación de la mesa.
  * side: 'start' | 'end' indica la punta preferida (importa para comodines y en los tríos).

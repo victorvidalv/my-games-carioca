@@ -4,6 +4,8 @@ import { FULL_GAME } from '../engine/rules.js';
 import { CHARACTERS, getCharacter } from './characters.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
+import { askNewGame } from '../ui/dialogs.js';
+import { stayAwake } from './awake.js';
 import { loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
 import { setAudio } from '../audio/index.js';
 
@@ -31,15 +33,35 @@ export class App {
   showMenu() {
     this.table?.destroy();
     this.table = null;
+    stayAwake(false);
     const saved = loadGame();
     renderMenu(this.root, {
       settings: this.settings,
       canResume: !!saved,
       onChange: (s) => { saveSettings(s); setAudio(s); },
-      onStart: () => this.#start(),
+      onStart: () => this.#askStart(saved),
       onResume: () => this.#resume(saved),
     });
     this.onMenu?.(); // buen momento para instalar una versión nueva
+  }
+
+  /** Empezar otra borra la guardada: primero se pregunta. */
+  async #askStart(saved) {
+    let game = null;
+    try { game = saved && Game.restore(saved.state); } catch { /* ilegible: no hay nada que perder */ }
+    if (!game || game.state.phase === 'gameEnd') return this.#start();
+    const choice = await askNewGame(game);
+    if (choice === 'new') this.#start();
+    else if (choice === 'resume') this.#resume(saved);
+  }
+
+  /** Otra partida con los mismos rivales, niveles y reglas. */
+  #rematch({ state }) {
+    this.table.destroy();
+    this.#open(Game.create({
+      players: state.players.map((p) => ({ ...p })), rounds: FULL_GAME, rules: state.rules,
+      seed: crypto.getRandomValues(new Int32Array(1))[0],
+    }));
   }
 
   #start() {
@@ -79,7 +101,9 @@ export class App {
       onSettings: (s) => { saveSettings(s); setAudio(s); },
       onSave: (data) => (data ? saveGame(data) : clearGame()),
       onExit: () => this.showMenu(),
+      onRematch: () => this.#rematch(game),
     });
+    stayAwake(true);
     this.table.start();
   }
 }

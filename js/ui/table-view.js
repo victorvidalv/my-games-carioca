@@ -76,7 +76,7 @@ export class TableView {
     const before = snapshot(this.root);
     const focus = document.activeElement?.dataset?.card ?? null;
     this.#top(m); this.#piles(m); this.#felt(m); this.#builder(m); this.#bar(m);
-    this.el.rack.replaceChildren(h('div.rack-cards', { 'data-sortable': '' }, m.rack.map((c) => this.#card(c, m))));
+    this.el.rack.replaceChildren(h('div.rack-cards', { 'data-sortable': '' }, m.rack.map((c) => this.#card(c, m, { useful: m.useful.has(c.id) ? (m.canAdd ? 'now' : 'later') : null }))));
     this.#fit();
     if (focus !== null) $(`[data-card="${focus}"]`, this.root)?.focus({ preventScroll: true });
 
@@ -90,7 +90,7 @@ export class TableView {
     if (motion.reveal !== null) turnOver($(`[data-card="${motion.reveal}"] img`, this.root));
   }
 
-  #card(c, m, note = null) { return handCard(c, { note, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
+  #card(c, m, { note = null, useful = null } = {}) { return handCard(c, { note, useful, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
   #top({ state, round, totals, me, thinking }) {
     this.el.round.replaceChildren(h('small', {}, `Ronda ${state.roundIndex + 1}/${state.rounds.length}`), h('strong', {}, round.name));
@@ -157,7 +157,7 @@ export class TableView {
           class: `${status.ok ? 'ok' : ''} ${cards.length && !status.ok && !/^Falta/.test(status.reason) ? 'bad' : ''}`, style: `--size:${size}`,
         },
           h('div.slot-head', {}, h('strong', {}, GROUP_NAMES[type]), h('small', {}, status.ok ? 'Lista' : status.reason)),
-          h('div.slot-cards', { 'data-sortable': '' }, cards.map((c) => this.#card(c, m, c.joker ? jokerNote(type, cards, m.state.rules) : null)), Array.from({ length: holes }, () => h('div.hole'))));
+          h('div.slot-cards', { 'data-sortable': '' }, cards.map((c) => this.#card(c, m, { note: c.joker ? jokerNote(type, cards, m.state.rules) : null })), Array.from({ length: holes }, () => h('div.hole'))));
       })),
       h('div.actions', {},
         btn('solid.big', null, 'Bajarme', this.on.layDown, { disabled: !canLayDown, 'data-drag': 'laydown' }),

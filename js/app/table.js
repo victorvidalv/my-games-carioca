@@ -1,15 +1,16 @@
 // Controlador de la mesa: traduce gestos en acciones del motor, mueve a la CPU
 // y mantiene el estado que es sólo de la persona (orden del atril y zona de armado).
 import { sortCards } from '../engine/cards.js';
-import { analyzeOpening, extendMeld, jokerSpots, tidy } from '../engine/melds.js';
+import { analyzeOpening, extendMeld, jokerSpots, layOffCards, tidy } from '../engine/melds.js';
 import { buildGroups } from '../engine/solver.js';
 import { Cpu } from '../ai/cpu.js';
 import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
 import { showRoundEnd, showMenu } from '../ui/dialogs.js';
+import { showFinale } from '../ui/finale.js';
 import { play, playVoice, hushVoice } from '../audio/index.js';
-import { roundLines, firstDownLines, pickLine } from '../audio/voice.js';
+import { roundLines, endLines, firstDownLines, pickLine } from '../audio/voice.js';
 import { lastVoice, rememberVoice } from './storage.js';
 import { FULL_GAME } from '../engine/rules.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
@@ -502,21 +503,32 @@ export class TableController {
     clearTimeout(this.slowTimer);
     hush();
     const over = this.s.phase === 'gameEnd';
-    const won = over ? this.game.winners.includes(ME) : this.s.result.winner === ME;
     this.commit();
-    play(won ? 'win' : 'lose');
+    if (!over) play(this.s.result.winner === ME ? 'win' : 'lose');
     await wait(500);
     if (!this.alive) return;
-    if (over) this.opts.onSave(null);
+    if (over) {
+      this.opts.onSave(null);
+      const choice = await showFinale(this.game, () => this.celebrate());
+      hushVoice();
+      if (!this.alive) return;
+      return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
+    }
     await showRoundEnd(this.game);
     if (!this.alive) return;
-    if (over) return this.opts.onExit();
     this.game.dispatch(ME, { type: 'nextRound' });
     this.finishing = false;
     this.fresh = null;
     this.notice = null;
     this.selected.clear();
     this.openRound();
+  }
+
+  celebrate() {
+    const { winners } = this.game, won = winners.includes(ME);
+    const how = winners.length > 1 ? 'tie' : won ? 'win' : 'lose';
+    play(won ? 'finale' : 'lose');
+    this.announce(`final-${how}`, endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────
@@ -544,7 +556,10 @@ export class TableController {
     if (!this.myTurn) return { text: this.s.phase === 'draw' || this.s.phase === 'play' ? `${this.s.players[this.s.turn].name} ${this.thinking === this.s.turn ? 'está pensando…' : 'juega'}` : 'Fin de la ronda' };
     if (this.s.phase === 'draw') return { text: 'Saca una carta', mine: true };
     if (this.slotsReady) return { text: '¡Puedes bajarte!', mine: true };
-    if (this.game.canLayOff(ME)) return { text: 'Agrega a la mesa o bota una carta', mine: true };
+    if (this.game.canLayOff(ME)) {
+      const n = layOffCards(this.s.hands[ME], this.s.melds, this.s.rules).length;
+      return { text: !n ? 'Nada calza en la mesa: bota una carta' : `${n === 1 ? '1 carta calza' : `${n} cartas calzan`} en la mesa. Agrega o bota`, mine: true };
+    }
     return { text: 'Bota una carta al pozo', mine: true };
   }
 
@@ -563,7 +578,11 @@ export class TableController {
     if (!this.alive || dnd?.active) return this.repaintLater();
     const layOffIds = this.selected.size && this.myTurn && this.s.phase === 'play' && this.game.canLayOff(ME)
       ? this.s.melds.filter((m) => this.layOffOrder([...this.selected], m.id)).map((m) => m.id) : [];
+    const canAdd = this.myTurn && this.s.phase === 'play' && this.game.canLayOff(ME);
+    const useful = new Set(layOffCards(this.s.hands[ME], this.s.melds, this.s.rules).map((c) => c.id)); // vacío mientras nadie se baje
     this.view.render({
+      useful,
+      canAdd,
       state: this.s,
       round: this.game.round,
       totals: this.game.totals,

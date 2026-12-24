@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDeck } from '../js/engine/cards.js';
-import { analyze, extendMeld, tidy, jokerSpots, jokerStands } from '../js/engine/melds.js';
+import { analyze, extendMeld, tidy, jokerSpots, jokerStands, layOffCards } from '../js/engine/melds.js';
 import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
 import { solve, readyGroups } from '../js/engine/solver.js';
 import { cardPoints, standings } from '../js/engine/scoring.js';
@@ -215,4 +215,13 @@ test('el joker ofrece sólo lugares que sirven, también a medio armar', () => {
       assert.equal(jokerStands('escala', cards).rank, (res.start + p - 1) % 13 + 1);
     }
   }
+});
+
+test('marca lo que calza en tríos y escalas, y nada más', () => {
+  const melds = [analyze('trio', hand('9h 9s 9c'), R), analyze('escala', hand('5h 6h 7h *'), R)];
+  const show = (s) => layOffCards(hand(s), melds, R).map((x) => (x.joker ? '*' : x.rank));
+  assert.deepEqual(show('9d 4h 9h 8h Kd 2s'), [9, 4, 9], 'el 8 ya lo reemplaza el joker, que ocupa esa punta');
+  assert.deepEqual(show('*'), ['*'], 'cabe en el trío, que no tiene joker');
+  assert.deepEqual(layOffCards(hand('* 4h'), melds.slice(1), R).map((x) => x.rank), [4]);
+  assert.deepEqual(layOffCards(hand('4h'), [], R), []);
 });

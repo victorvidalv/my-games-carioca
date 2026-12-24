@@ -3,6 +3,7 @@ const PATHS = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/>',
   swap: '<path d="M8 7L3 12l5 5M16 7l5 5-5 5M3 12h18"/>',
+  table: '<path d="M6 7h12l3 5H3ZM4.500 12v7.500M19.500 12v7.500M8.500 12v4M15.500 12v4"/>',
   back: '<path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6"/>',
   drop: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { roundLines, firstDownLines, pickLine } from '../js/audio/voice.js';
+import { roundLines, firstDownLines, endLines, pickLine } from '../js/audio/voice.js';
 import { FULL_GAME, getRound } from '../js/engine/rules.js';
 
 const N = { 1: 'un[ao]?', 2: 'dos', 3: 'tres', 4: 'cuatro' };
@@ -20,7 +20,7 @@ test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const used = [...FULL_GAME.flatMap((_, i) => roundLines(i + 1)), ...firstDownLines(true)].map((x) => x.file.slice(6)).sort();
+  const used = [...FULL_GAME.flatMap((_, i) => roundLines(i + 1)), ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines)].map((x) => x.file.slice(6)).sort();
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
