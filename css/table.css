@@ -144,15 +144,15 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 
 /* Letrero de turno: cinta que cruza la mesa y placa con el personaje */
 .turn-sign { position: fixed; left: 0; right: 0; z-index: 80; height: 0; display: grid; place-content: center; pointer-events: none; animation: sign-life var(--ms) linear both; --c: #17573d; }
-.turn-sign::before { content: ""; position: absolute; left: 0; right: 0; top: -34px; height: 68px; background: linear-gradient(90deg, transparent, #071c14d9 24%, #071c14d9 76%, transparent); border-block: 1px solid; border-image: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent) 1; animation: sign-band .38s cubic-bezier(.2, .8, .25, 1) both; }
-.plate { position: relative; display: flex; align-items: center; gap: 16px; padding: 9px 34px 9px 10px; border-radius: 52px; background: linear-gradient(120deg, var(--c), color-mix(in srgb, var(--c) 40%, #071c14)); box-shadow: 0 0 0 2.5px var(--gold), 0 14px 34px #000a; animation: sign-plate .5s var(--spring) both; --size: 84px; }
+.turn-sign::before { content: ""; position: absolute; left: 0; right: 0; top: -34px; height: 68px; background: linear-gradient(90deg, transparent, #071c14d9 24%, #071c14d9 76%, transparent); border-block: 1px solid; border-image: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent) 1; animation: sign-band .35s cubic-bezier(.2, .8, .25, 1) both; }
+.plate { position: relative; display: flex; align-items: center; gap: 16px; padding: 9px 34px 9px 10px; border-radius: 52px; background: linear-gradient(120deg, var(--c), color-mix(in srgb, var(--c) 40%, #071c14)); box-shadow: 0 0 0 2.5px var(--gold), 0 14px 34px #000a; animation: sign-plate .45s var(--spring) both; --size: 84px; }
 .plate .avatar { box-shadow: 0 0 0 3px #fff3; }
 .plate p { display: grid; line-height: 1.05; }
 .plate small { font-size: 16px; color: #ffffffd0; }
 .plate strong { font: 700 36px/1.1 var(--serif); color: #fff; white-space: nowrap; }
 .mine .plate { padding: 10px 40px 10px 12px; background: linear-gradient(120deg, #f7d98a, var(--gold)); box-shadow: 0 0 0 3px #fff8e6, 0 14px 34px #000a; }
 .mine .plate strong { font-size: 42px; color: var(--ink); }
-@keyframes sign-life { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sign-life { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sign-band { from { transform: scaleX(0); } }
 @keyframes sign-plate { from { opacity: 0; transform: translateX(-90px) scale(.8); } }
 @media (max-width: 700px) { .plate { --size: 60px; gap: 12px; padding-right: 26px; } .plate strong, .mine .plate strong { font-size: 28px; } }

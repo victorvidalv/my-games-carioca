@@ -20,7 +20,8 @@ import { Chatter } from './chatter.js';
 import { showRound, shuffleShow, flipToDiscard, clearIntro } from '../ui/round-intro.js';
 
 const ME = 0;
-const SIGN_MS = 2000; // letrero de cambio de turno
+const SIGN_MS = 1800; // letrero de cambio de turno
+const SIGN_LEAD_MS = 1100; // el rival empieza a pensar con su letrero aún a la vista
 // Ritmo de los rivales, en ms: pensar cada jugada, vuelo de la carta y bajada.
 const PACE = { think: 1000, fly: 520, meld: 1500 };
 /** Nadie piensa siempre lo mismo: entre 70 % y 150 % de la pausa. */
@@ -452,7 +453,7 @@ export class TableController {
         this.notice = null;
         this.render();
         showTurn(this.s.players[p], SIGN_MS);
-        await wait(SIGN_MS);
+        await wait(SIGN_LEAD_MS);
         if (!this.alive) return;
       }
       if (this.thinking !== p) { this.thinking = p; this.render(); this.talk({ type: 'turn', player: p }); }

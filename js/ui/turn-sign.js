@@ -16,7 +16,8 @@ export function showTurn(player, ms, mine = false) {
   }, h('div.plate', {},
     avatar(player),
     h('p', {}, mine ? null : h('small', {}, 'Turno de'), h('strong', {}, mine ? 'Tu turno' : player.name))));
-  el.addEventListener('animationend', (e) => { if (e.target === el) el.remove(); });
+  // La cinta (::before) también avisa al terminar de entrar: sólo cuenta el final del letrero completo.
+  el.addEventListener('animationend', (e) => { if (e.animationName === 'sign-life') el.remove(); });
   setTimeout(() => el.remove(), ms + 400); // por si las animaciones están desactivadas
   document.body.append(el);
 }
