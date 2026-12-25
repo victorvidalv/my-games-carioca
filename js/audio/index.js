@@ -2,12 +2,14 @@
 import { createMixer } from './mixer.js';
 import { FX } from './fx.js';
 import { Player } from './music.js';
-import { getTheme, neighbour } from './songs.js';
+import { getTheme } from './songs.js';
+import { forward } from './playlist.js';
 import { savedSongs, songData } from './library.js';
 
 let ctx = null, mix = null, player = null;
-let prefs = { music: null, paused: true, queue: 'estilo', volume: .5 };
+let prefs = { music: null, at: 0, paused: true, queue: 'todos', round: null, volume: .5 };
 const listeners = new Set();
+const RETRY_MS = 10000;
 
 function apply() {
   if (!ctx) return;
@@ -16,35 +18,42 @@ function apply() {
   else player.play(getTheme(prefs.music));
 }
 
-/** queue: qué suena al terminar un tema: 'tema' (el mismo), 'estilo' o 'todos'. */
-export function setAudio({ music, paused, queue, volume }) {
-  prefs = { music, paused, queue, volume };
+/** at: desde qué segundo parte el primer tema. queue y round: qué suena al terminar cada uno (playlist.js). */
+export function setAudio({ music, at, paused, queue, round, volume }) {
+  prefs = { music, at, paused, queue, round, volume };
   apply();
 }
 
-/** Avisa cuando la música cambia sola de tema: fn(id). Devuelve cómo dejar de escuchar. */
+/** Avisa cuando la música cambia sola de tema: fn(lo que cambia en los ajustes). Devuelve cómo dejar de escuchar. */
 export function onSong(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
 
 /** Por dónde va el tema elegido, en segundos. */
-export const songTime = () => ({ at: player?.theme?.id === prefs.music ? player.position : 0, total: getTheme(prefs.music).seconds });
+export const songTime = () => ({ at: !player ? prefs.at : player.theme?.id === prefs.music ? player.position : 0, total: getTheme(prefs.music).seconds });
 export function seekSong(seconds) {
   if (!ctx) return;
   if (prefs.paused) player.cue(getTheme(prefs.music), seconds);
   else player.play(getTheme(prefs.music), seconds);
 }
 
-function change(id) {
-  prefs.music = id;
+function change(patch) {
+  Object.assign(prefs, patch);
   apply();
-  listeners.forEach((fn) => fn(id));
+  listeners.forEach((fn) => fn(patch));
 }
-/** Sin internet y con un tema que todavía no se guarda: sigue con el próximo que sí esté. */
+/** Sin internet y con un tema que todavía no se guarda: sigue con el próximo que sí esté. Si no hay ninguno, insiste. */
 async function skipMissing() {
-  const saved = await savedSongs(), from = prefs.music;
-  for (let id = neighbour(from, 'todos', 1); id !== from; id = neighbour(id, 'todos', 1)) if (saved.includes(id)) return change(id);
+  const from = prefs.music, saved = await savedSongs();
+  if (prefs.music !== from) return; // mientras tanto se eligió otro
+  const patch = forward(prefs, { can: (id) => saved.includes(id) });
+  if (patch) change(patch);
+  else setTimeout(apply, RETRY_MS);
+}
+/** El que sigue se descarga mientras suena el actual, para que no haya que esperarlo. */
+function fetchNext() {
+  if (prefs.queue !== 'tema') songData(getTheme(forward(prefs).music)).catch(() => { /* se verá cuando le toque */ });
 }
 
 export function play(name, options) {
@@ -89,6 +98,20 @@ export function hushVoice() {
   node.stop();
 }
 
+/** Retoma el sonido si el sistema lo cortó. Cuando no lo permite todavía, vuelve a intentarse con el próximo toque. */
+function wake() {
+  if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
+}
+/** Al volver a la app. A veces Safari dice que suena, pero con el reloj detenido: hay que pararlo y echarlo a andar. */
+function comeBack() {
+  wake();
+  const from = ctx.currentTime;
+  setTimeout(async () => {
+    if (document.hidden || ctx.state !== 'running' || ctx.currentTime > from) return;
+    try { await ctx.suspend(); await ctx.resume(); } catch { /* con el próximo toque */ }
+  }, 700);
+}
+
 function unlock() {
   try {
     if (!ctx) {
@@ -97,16 +120,19 @@ function unlock() {
       player = new Player(ctx, mix.duck, {
         load: songData,
         loop: () => prefs.queue === 'tema',
-        onEnd: () => change(neighbour(prefs.music, prefs.queue, 1)),
+        onStart: fetchNext,
+        onEnd: () => change(forward(prefs)),
         onMissing: skipMissing,
       });
+      player.cue(getTheme(prefs.music), prefs.at); // sigue donde quedó la última vez
+      ctx.addEventListener('statechange', () => { if (ctx.state !== 'running') wake(); }); // Siri, una alarma, los audífonos
       apply();
     }
-    if (ctx.state !== 'running' && !document.hidden) ctx.resume();
+    wake();
   } catch { /* sin audio disponible: el juego sigue igual */ }
 }
 if (typeof document !== 'undefined') {
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
   addEventListener('online', apply); // si la música esperaba conexión, parte sola
-  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend().catch(() => {}) : comeBack(); });
 }

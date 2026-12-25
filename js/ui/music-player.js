@@ -3,14 +3,15 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { optionDialog } from './option-dialog.js';
 import { segmented } from './segmented.js';
-import { STYLES, THEMES, getTheme, neighbour } from '../audio/songs.js';
+import { STYLES, THEMES, getTheme } from '../audio/songs.js';
+import { back, choose, forward } from '../audio/playlist.js';
 import { onSong, seekSong, songTime } from '../audio/index.js';
 
-const QUEUE = { tema: 'Repetir tema', estilo: 'Este estilo', todos: 'Todos' };
+const QUEUE = { todos: 'Todos al azar', estilo: 'Este estilo', tema: 'Repetir tema' };
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 const colorOf = (id) => STYLES[getTheme(id).style].color;
 
-/** onPick recibe { music }, { paused }, { queue } o { volume }. */
+/** onPick recibe lo que cambia en los ajustes: el tema (playlist.js), { paused }, { queue } o { volume }. */
 export function musicButton(settings, onPick) {
   const disc = h('i.disc'), name = h('strong');
   const button = h('button.opener.song', { type: 'button', on: { click: () => ask() } }, disc, name);
@@ -26,7 +27,7 @@ export function musicButton(settings, onPick) {
   function ask() {
     const title = h('strong'), kind = h('span'), now = h('time'), total = h('time');
     const toggle = h('button.btn.round-btn.play', { type: 'button', on: { click: () => pick({ paused: !settings.paused }) } });
-    const step = (name, label, by) => h('button.btn.round-btn', { type: 'button', 'aria-label': label, on: { click: () => pick({ music: neighbour(settings.music, settings.queue, by), paused: false }) } }, icon(name));
+    const step = (name, label, go) => h('button.btn.round-btn', { type: 'button', 'aria-label': label, on: { click: go } }, icon(name));
     const slider = (label, props, on) => h('input.slider', { type: 'range', min: 0, 'aria-label': label, ...props, on });
     const fill = (el) => el.style.setProperty('--v', `${100 * el.value / el.max}%`);
 
@@ -39,11 +40,11 @@ export function musicButton(settings, onPick) {
     volume.value = settings.volume; // el valor se fija después del mínimo, el máximo y el paso
     fill(volume);
 
-    const songs = THEMES.map((t) => h('label', {}, h('input', { type: 'radio', name: 'song', value: t.id, on: { change: () => pick({ music: t.id, paused: false }) } }), h('span', {}, t.name)));
+    const songs = THEMES.map((t) => h('label', {}, h('input', { type: 'radio', name: 'song', value: t.id, on: { change: () => sing(choose(settings, t.id)) } }), h('span', {}, t.name)));
     const styles = h('div.styles', { role: 'radiogroup', 'aria-label': 'Tema' }, Object.entries(STYLES).map(([id, style]) => h('div.style', { style: `--c:${style.color}` },
       h('h3', {}, style.name), songs.filter((_, i) => THEMES[i].style === id))));
     const player = h('div.player', {}, h('i.disc'), h('div.now', {}, title, kind),
-      h('div.controls', {}, step('previous', 'Tema anterior', -1), toggle, step('next', 'Tema siguiente', 1)),
+      h('div.controls', {}, step('previous', 'Tema anterior', previous), toggle, step('next', 'Tema siguiente', () => sing(forward(settings)))),
       h('div.line', {}, now, bar, total), h('div.line', {}, icon('quiet'), volume, icon('loud')));
 
     function tick() {
@@ -67,6 +68,13 @@ export function musicButton(settings, onPick) {
       tick();
     };
     function pick(patch) { onPick(patch); paint(); show(); }
+    function sing(patch) { pick({ ...patch, paused: false }); }
+    /** Si no ha sonado otro antes, el actual vuelve a empezar. */
+    function previous() {
+      const patch = back(settings);
+      if (!patch) seekSong(0);
+      sing(patch);
+    }
 
     const dlg = optionDialog('Música', button, player, styles,
       segmented('queue', 'Al terminar un tema', settings.queue, Object.entries(QUEUE).map(([id, name]) => ({ id, body: h('strong', {}, name) })), (queue) => pick({ queue })));
