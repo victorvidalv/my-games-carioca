@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CHARACTERS, cleanCast, seatCast } from '../js/app/characters.js';
 import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS } from '../js/app/stars.js';
 
 const game = (...cpus) => ({ players: [{ name: 'Yo', cpu: false, character: 'risa' }, ...cpus.map(([character, level]) => ({ character, level, cpu: true }))] });
@@ -29,13 +30,28 @@ test('una estrella no se repite, no regala otros niveles y las cuatro completan 
     assert.equal(isMastered(stars, 'ruby'), i === 3);
     assert.deepEqual(newStars(stars, game(['ruby', level]), [0, 5]), []);
   });
-  assert.equal(TOTAL_STARS, 24);
+  assert.equal(TOTAL_STARS, 72);
 });
 
 test('lo guardado dañado no rompe nada', () => {
   for (const bad of [null, 7, 'x', [], { ruby: 'experto' }, { ruby: ['nada', 'facil', 'facil'], otro: ['facil'] }]) {
     const s = cleanStars(bad);
-    assert.equal(Object.keys(s).length, 6);
+    assert.equal(Object.keys(s).length, 18);
     assert.ok(countStars(s) <= 1);
   }
+});
+
+test('los puestos: siempre tres, sin repetidos y con al menos un rival', () => {
+  assert.equal(CHARACTERS.length, 18);
+  assert.equal(new Set(CHARACTERS.map((c) => c.name)).size, 18);
+  assert.deepEqual(cleanCast(['ruby', 'vivian']), ['ruby', 'vivian', null]); // guardado antes de la 1.20
+  assert.deepEqual(cleanCast([null, 'naomi', 'naomi']), [null, 'naomi', null]);
+  assert.deepEqual(cleanCast(['nadie', 'johnny', 'grace', 'daisy']), [null, 'johnny', 'grace']);
+  for (const bad of [null, undefined, [], [null, null, null], 'ruby', {}]) assert.equal(cleanCast(bad).filter(Boolean).length, 2);
+});
+
+test('los puestos quedan como en la última partida', () => {
+  assert.deepEqual(seatCast([null, 'naomi', 'ruby'], ['naomi', 'ruby']), [null, 'naomi', 'ruby']);
+  assert.deepEqual(seatCast(['daisy', 'naomi', null], ['grace', 'johnny']), ['grace', 'johnny', null]);
+  assert.deepEqual(seatCast(['daisy', null, null], ['vivian', 'daisy', 'arthur']), ['vivian', 'daisy', 'arthur']);
 });

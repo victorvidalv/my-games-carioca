@@ -1,7 +1,8 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
 import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
-import { CHARACTERS, getCharacter, getAvatar } from './characters.js';
+import { LEVELS } from '../ai/levels.js';
+import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar } from './characters.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { askNewGame } from '../ui/dialogs.js';
@@ -15,8 +16,8 @@ import { setAudio } from '../audio/index.js';
 const DEFAULTS = {
   name: 'Tú',
   avatar: 'risa',
-  cast: ['scarlett', 'charlie'],                                       // rivales elegidos, sin repetir
-  castLevels: Object.fromEntries(CHARACTERS.map((c) => [c.id, c.level])),
+  cast: null,  // un personaje o null (nadie) por puesto
+  level: null, // el mismo para todos los rivales
   length: null, // corta, normal o larga
   music: 'salon',
   volume: .5,
@@ -27,8 +28,14 @@ export class App {
     this.root = root;
     this.settings = loadSettings(DEFAULTS);
     // La versión 1.12 guardaba sólo si se jugaba la escala real.
-    if (!Object.hasOwn(LENGTHS, this.settings.length)) this.settings.length = this.settings.real ? 'larga' : 'normal';
+    if (!Object.hasOwn(LENGTHS, this.settings.length)) this.settings.length = this.settings.real ? 'larga' : 'corta';
     delete this.settings.real;
+    // Hasta la 1.19 cada rival tenía su nivel: queda el del primero que estaba elegido.
+    const { settings: st } = this;
+    st.cast = cleanCast(st.cast);
+    if (!Object.hasOwn(LEVELS, st.level)) st.level = st.castLevels?.[st.cast.find(Boolean)];
+    if (!Object.hasOwn(LEVELS, st.level)) st.level = 'normal';
+    delete st.castLevels;
     this.stars = cleanStars(loadStars());
     this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);
@@ -91,8 +98,8 @@ export class App {
   #start() {
     const s = this.settings;
     const players = [{ ...this.#me(), cpu: false }];
-    for (const id of s.cast) {
-      players.push({ name: getCharacter(id).name, cpu: true, level: s.castLevels[id], character: id });
+    for (const id of s.cast.filter(Boolean)) {
+      players.push({ name: getCharacter(id).name, cpu: true, level: s.level, character: id });
     }
     const game = Game.create({
       players,
@@ -115,7 +122,17 @@ export class App {
     catch { clearGame(); this.showMenu(); }
   }
 
+  /** El inicio recuerda lo último que se jugó, también si era una partida guardada: rivales, nivel y largo. */
+  #remember({ players, rounds }) {
+    const rivals = players.filter((p) => p.cpu), s = this.settings;
+    s.cast = seatCast(s.cast, rivals.map((p) => p.character));
+    if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
+    s.length = lengthOf(rounds);
+    saveSettings(s);
+  }
+
   #open(game, ui) {
+    this.#remember(game.state);
     this.table = new TableController(this.root, game, {
       ui,
       onSave: (data) => (data ? saveGame(data) : clearGame()),

@@ -11,7 +11,7 @@ import { Game } from '../js/engine/game.js';
 import { CHARACTERS } from '../js/app/characters.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { LEVELS } from '../js/ai/levels.js';
-import { STYLES } from '../js/ai/styles.js';
+import { STYLES, PLAYS_LIKE, getStyle } from '../js/ai/styles.js';
 import { bestLayOffs } from '../js/ai/layoff.js';
 import { hazard, wanted } from '../js/ai/reader.js';
 import { chanceItHelps, trail } from '../js/ai/clues.js';
@@ -124,7 +124,9 @@ test('trata igual a todos los asientos: no sabe cuál es la persona', () => {
 });
 
 test('cada personaje tiene su estilo y ninguna mesa se queda pegada', () => {
-  assert.deepEqual(CHARACTERS.map((c) => c.id).sort(), Object.keys(STYLES).sort());
+  const like = (id) => PLAYS_LIKE[id] ?? id;
+  for (const style of Object.keys(STYLES)) assert.equal(CHARACTERS.filter((c) => like(c.id) === style).length, 3, `tres personajes juegan como ${style}`);
+  for (const c of CHARACTERS) assert.deepEqual(getStyle(c.id), getStyle(like(c.id)));
   for (const level of Object.keys(LEVELS))
     for (const id of Object.keys(STYLES)) {
       const { info } = playGame({ levels: Array(3).fill(level), styles: Array(3).fill(id), rounds: FULL_GAME, seed: 5,

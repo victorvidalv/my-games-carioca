@@ -15,4 +15,9 @@ export const STYLES = {
   charlie: { curious: 1, block: .5 },                          // curioso: se tienta con el pozo
   vivian: { caution: 4, nerve: .5 },                           // calculadora: suelta puntos y cambia de plan a tiempo
 };
-export const getStyle = (id) => ({ ...PLAIN, ...STYLES[id] });
+// Los demás personajes juegan como uno de esos seis: tres por estilo, repartidos al azar una vez.
+export const PLAYS_LIKE = {
+  arthur: 'vincent', marcus: 'vincent', naomi: 'scarlett', damian: 'scarlett', morgan: 'winston', daisy: 'winston',
+  johnny: 'ruby', grace: 'ruby', oliver: 'charlie', rusty: 'charlie', audrey: 'vivian', ginger: 'vivian',
+};
+export const getStyle = (id) => ({ ...PLAIN, ...STYLES[PLAYS_LIKE[id] ?? id] });

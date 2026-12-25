@@ -1,14 +1,41 @@
 // Personajes que pueden sentarse a la mesa. Imágenes en img/characters:
 //   <id>.webp = busto con fondo transparente · <id>-head.webp = ícono cuadrado
 export const CHARACTERS = [
-  { id: 'vincent', name: 'Vincent', color: '#8a5a3c', level: 'dificil' },
-  { id: 'scarlett', name: 'Scarlett', color: '#2f8a62', level: 'normal' },
-  { id: 'winston', name: 'Winston', color: '#5a6aa8', level: 'experto' },
-  { id: 'ruby', name: 'Ruby', color: '#a8476a', level: 'normal' },
-  { id: 'charlie', name: 'Charlie', color: '#a98a55', level: 'facil' },
-  { id: 'vivian', name: 'Vivian', color: '#7d78b8', level: 'dificil' },
+  { id: 'vincent', name: 'Vincent', color: '#8a5a3c' },
+  { id: 'scarlett', name: 'Scarlett', color: '#2f8a62' },
+  { id: 'winston', name: 'Winston', color: '#5a6aa8' },
+  { id: 'ruby', name: 'Ruby', color: '#a8476a' },
+  { id: 'charlie', name: 'Charlie', color: '#a98a55' },
+  { id: 'vivian', name: 'Vivian', color: '#7d78b8' },
+  { id: 'damian', name: 'Damian', color: '#c2a05a' },
+  { id: 'naomi', name: 'Naomi', color: '#b4694a' },
+  { id: 'rusty', name: 'Rusty', color: '#4f8f8a' },
+  { id: 'morgan', name: 'Morgan', color: '#a98bb0' },
+  { id: 'marcus', name: 'Marcus', color: '#c98a4b' },
+  { id: 'ginger', name: 'Ginger', color: '#5c93b8' },
+  { id: 'grace', name: 'Grace', color: '#9c4f5c' },
+  { id: 'audrey', name: 'Audrey', color: '#6f9a76' },
+  { id: 'daisy', name: 'Daisy', color: '#cf8a6d' },
+  { id: 'johnny', name: 'Johnny', color: '#5b7fae' },
+  { id: 'arthur', name: 'Arthur', color: '#7f8f5a' },
+  { id: 'oliver', name: 'Oliver', color: '#5f7f9f' },
 ];
 export const MAX_RIVALS = 3;
+
+/** Los puestos de la mesa: siempre MAX_RIVALS, cada uno con un personaje o null (nadie). Sin repetidos y con al menos un rival. */
+export function cleanCast(saved) {
+  const seats = Array.from({ length: MAX_RIVALS }, (_, i) => {
+    const id = Array.isArray(saved) ? saved[i] : null;
+    return CHARACTERS.some((c) => c.id === id) && saved.indexOf(id) === i ? id : null;
+  });
+  return seats.some(Boolean) ? seats : ['scarlett', 'charlie', null];
+}
+
+/** Puestos para los rivales de una partida: si ya eran los elegidos se respeta dónde estaba cada uno. */
+export function seatCast(cast, ids) {
+  const now = cast.filter(Boolean);
+  return now.length === ids.length && now.every((id, i) => id === ids[i]) ? cast : cleanCast(ids);
+}
 
 // Avatares para quien juega, en img/players con los mismos dos archivos. No se sientan como rivales.
 export const AVATARS = [

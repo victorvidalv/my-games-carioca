@@ -23,7 +23,7 @@ test('frases cortas, sin duplicados dentro de un caso y con casos que existen', 
   const all = [...Object.values(CASES).flatMap((c) => c.lines)], own = Object.values(OWN).flatMap((o) => Object.values(o).flat());
   assert.equal(new Set(own).size, own.length);
   assert.deepEqual(own.filter((t) => all.includes(t) || t.includes('{quien}')), []);
-  for (const c of CHARACTERS) assert.ok(Object.keys(OWN[c.id]).length >= 10, c.id);
+  for (const c of CHARACTERS) assert.ok(Object.keys(OWN[c.id]).length >= 6, c.id);
 });
 
 // Reloj: qué horas y días valen para cada caso, escrito aparte.
@@ -124,11 +124,11 @@ test('un historial dañado se ignora', () => {
 
 test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse', () => {
   assert.deepEqual(Object.keys({ ...TRUE, ...REMEMBERED }).sort(), Object.keys(CASES).sort());
-  const seen = {}, everything = new Set();
+  const seen = {}, everything = new Set(), spoke = new Set(), named = new Set();
   let clock = 0, moves = 0, spoken = 0;
-  for (let g = 0; g < 30; g++) {
+  for (let g = 0; g < 90; g++) {
     const n = 2 + (g % 3), name = g % 2 ? 'Tú' : 'Ana';
-    const players = [{ name }, ...CHARACTERS.slice(g % 3, g % 3 + n - 1).map((c) => ({ name: c.name, character: c.id, cpu: true }))];
+    const players = [{ name }, ...Array.from({ length: n - 1 }, (_, i) => CHARACTERS[(g * 5 + i * 7) % CHARACTERS.length]).map((c) => ({ name: c.name, character: c.id, cpu: true }))];
     const game = Game.create({ players, rounds: ['2t', '1t1e', '2e', '3t', '2t1e', '4t', 'real'], seed: 70 + g });
     let k = 9 + g; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
     const cpus = players.map(() => new Cpu('normal', rng)), when = new Date(2026, 0, 1 + g, (g * 5) % 24, 30), chat = new Chatter({ rng, now: () => clock, today: () => when });
@@ -144,6 +144,7 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
       assert.ok(!/[{}]|undefined/.test(x.text), x.text);
       if (name === 'Tú') assert.ok(!x.line.includes('{tu}'));
       assert.ok(!said.slice(0, 5).includes(x.line), `se repite: ${x.line}`);
+      spoke.add(players[x.seat].name); if (x.about > 0) { named.add(players[x.about].name); assert.ok(x.text.includes(players[x.about].name) || !x.line.includes('{quien}'), x.text); }
       said.unshift(x.line); seen[x.id] = (seen[x.id] ?? 0) + 1; everything.add(x.line);
     };
     check({ type: 'start' });
@@ -160,6 +161,9 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
   }
   const missing = Object.keys(CASES).filter((id) => !seen[id] && id !== 'slow' && !/Joker/.test(id) && !REMEMBERED[id] && !CLOCK[id]);
   assert.deepEqual(missing, [], 'todos los casos ocurren en partidas reales');
+  const all = CHARACTERS.map((c) => c.name);
+  assert.deepEqual(all.filter((name) => !spoke.has(name)), [], 'todos los personajes hablan');
+  assert.deepEqual(all.filter((name) => !named.has(name)), [], 'a todos los nombran los demás');
   if (process.env.VER) console.log({ moves, spoken, distintas: everything.size, seen });
 });
 

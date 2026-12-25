@@ -113,6 +113,20 @@ export const OWN = {
     startFirst: ['Ya tengo un plan', 'Que empiece la partida'], meTake: ['Entraba en mis cálculos'], meDownFirst: ['Siempre un paso adelante', 'Todo a la hora exacta', 'Primer movimiento, hecho'], meLow1: ['Me queda una. Sin sorpresas'], slow: ['Calcula bien, {tu}'],
     youDownFirst: ['Antes de lo calculado'], youTakeMine: ['Un error de cálculo', 'Contaba con eso'], reshuffle: ['Las cuentas parten de cero'], startLast: ['Aquí se cierran las cuentas'], theyDown: ['Movimiento previsible'], meTakeTheirs: ['Un dato muy útil'],
     pastBeatMe: ['Ya corregí lo de la otra vez', 'No cometo el mismo error'], pastIWon: ['El resultado anterior era lógico'], heardWin: ['Tengo tus números, {tu}'] },
+
+  // Los demás tienen pocas, sólo para dar variedad: el resto del tiempo usan las de siempre.
+  damian: { startFirst: ['El honor va primero, {tu}'], think: ['Mente en blanco…'], meDown: ['Un solo golpe, limpio'], youDown: ['Buen filo, {tu}'], meDraw: ['El viento cambia…'], meLow1: ['Un movimiento más'] },
+  naomi: { startFirst: ['No me vas a leer la cara'], think: ['¿Se me nota algo?'], meDown: ['Ahora sí las muestro'], youTake: ['Mis ojos lo ven todo'], youDown: ['Ni pestañeaste, {tu}'], meLow1: ['Adivinen cuál me queda'] },
+  rusty: { startFirst: ['Barajo yo, que me luce'], think: ['Tranqui, ya se me ocurre'], meDown: ['¡Qué buena onda, me bajo!'], meTake: ['Esta tiene ritmo'], youTakeMine: ['Todo se comparte, {tu}'], reshuffle: ['¡Mi parte favorita!'] },
+  morgan: { startFirst: ['Las cartas ya me hablaron'], think: ['Me calo el sombrero y pienso…'], meDown: ['Estaba escrito'], meDraw: ['Una señal…'], youLow1: ['Presiento un final'], meLow1: ['Mi última carta es un secreto'] },
+  marcus: { startFirst: ['Vengo a jugar en serio'], think: ['Nadie me apura'], meDown: ['Así, sin vueltas'], youTake: ['Eso lo vi, {tu}'], youDown: ['Respeto esa jugada'], meTakeYours: ['Eso no se regala, {tu}'] },
+  ginger: { startFirst: ['Con guantes se juega mejor'], think: ['Una carta a la vez…'], meDown: ['Voilà, mi juego'], meTake: ['Con la punta de los dedos'], youTakeMine: ['Esa la solté a propósito'], meLow1: ['Falta el toque final'] },
+  grace: { startFirst: ['Hagan juego, por favor'], think: ['La casa está pensando…'], meDown: ['La casa se baja'], meTake: ['Cortesía de la casa'], youDown: ['La casa te aplaude, {tu}'], reshuffle: ['Mazo nuevo en la mesa'] },
+  audrey: { startFirst: ['Me gusta mirar antes de jugar'], think: ['Ya sé lo que haría cualquiera'], meDown: ['Discreción ante todo'], youTake: ['Qué dato tan interesante'], youDown: ['Lo miraba de reojo, {tu}'], meDraw: ['Nadie supo qué me salió'] },
+  daisy: { startFirst: ['Hoy me río yo primero'], think: ['Tengo una idea traviesa…'], meDown: ['¡Sorpresa!'], youDown: ['¡Me encantó, {tu}!'], meTakeYours: ['Te guiño un ojo por esa'], meDownLast: ['Me hice esperar, lo sé'] },
+  johnny: { startFirst: ['Dejé la moto andando'], think: ['Frenada corta y sigo'], meDown: ['¡A toda velocidad!'], meDownFirst: ['Primero en la curva'], youDown: ['Buen motor, {tu}'], meLow1: ['Última curva'] },
+  arthur: { startFirst: ['Esto merece un buen libro'], think: ['Consultaré mis apuntes…'], meDown: ['Queda demostrado'], youTake: ['Lo escribo al margen'], youDown: ['Digna de estudio, {tu}'], reshuffle: ['Capítulo dos'] },
+  oliver: { startFirst: ['Limpié los lentes para esto'], think: ['¿Era trío o escala?'], meDown: ['¡Miren lo que armé!'], meTake: ['Esta la quiero ver de cerca'], youTakeMine: ['Debí mirarla mejor'], meDraw: ['Uh, ¿y esta qué hace?'] },
 };
 
 const DAYS = ['daySunday', 'dayMonday', 'dayTuesday', 'dayWednesday', 'dayThursday', 'dayFriday', 'daySaturday'];
