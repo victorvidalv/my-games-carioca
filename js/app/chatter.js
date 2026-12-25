@@ -23,7 +23,7 @@ export const CASES = {
   round2e: { ...talk(.3), lines: ['Dos escalas, a ordenar pintas', 'Que nadie me corte la escala', 'Dos escalas piden paciencia'] },
   round3t: { ...talk(.3), lines: ['Tres tríos, a coleccionar', 'Tres de tres, y tres veces', 'Los tríos me caen bien'] },
   round2t1e: { ...talk(.3), lines: ['Dos tríos y una escala, uf', 'Aquí hay que juntar de todo', 'Esta ronda pide orden'] },
-  round1t2e: { ...talk(.3), lines: ['Dos escalas y un trío, calma', 'Un trío no basta esta vez', 'Esta ya cuesta un poco más'] },
+  round1t2e: { ...talk(.3), lines: ['Dos escalas y un trío, calma', 'Un trío no basta esta vez', 'Esta pide ojo y paciencia'] },
   round3e: { ...talk(.3), lines: ['Tres escalas, esto va largo', 'Tres escalas: respiren hondo', 'Traigan café: tres escalas'] },
   round4t: { ...talk(.3), lines: ['Cuatro tríos, nada menos', 'Con cuatro tríos nadie sobra', 'Cuatro tríos y ni una más'] },
   roundsucia: { ...talk(.3), lines: ['Del as al rey, sin perderse', 'La sucia acepta toda pinta', 'Trece en fila, qué paciencia'] },
@@ -125,8 +125,14 @@ function ownLines(scoring, character, id) {
   return sources.flatMap((x) => [...(x?.[id] ?? []), ...(x?.[ALSO[id]] ?? [])]);
 }
 
-// De a dos no hay a quién más hablarle: estas frases suponen una mesa con más gente.
-const CROWD = /(?<!\p{L})(todos|todas|ustedes|alguien|los demás|nosotros|que nadie|déjanos|nos ganaste|te (estamos|esperamos|vamos|vemos|guardamos)|vigilen)(?!\p{L})/iu;
+// De a dos no hay a quién más hablarle: estas frases suponen una mesa con más gente o le avisan a otro de lo que hace la persona.
+const CROWD = new RegExp(`(?<!\\p{L})(${[
+  'todos|todas|ustedes|alguien|los demás|nosotros|que nadie|déjanos|nos (ganaste|cuentas)|te (estamos|esperamos|vamos|vemos|guardamos)|les|los hice|salón',
+  'miren|imaginen|adivinen|vigilen|hagan|dejen|se dejan|déjenme|permítanme|permiten|barajen|síganme|sigan|pasen|quiten|apuren|respiren|traigan|botan|vieron|extrañaban|pueden|(ahí|ya) tienen',
+  'frenar a {tu}|ojo con lo que toma|ojo, (a|que) {tu}|no le daría esa',
+].join('|').replaceAll('{tu}', '\\{tu\\}')})(?!\\p{L})`, 'iu');
+// En la final ya no queda ronda a la que pasar.
+const NOT_LAST = ['Solo uno sigue en el torneo', 'Vengo a pasar de ronda', 'No vine a irme temprano', 'Dos rondas y sigo', 'Hoy no presto el paso'];
 const REST = 120; // frases distintas que tienen que pasar antes de volver a oír una: unas cuatro partidas
 const NEAR = 8;   // entre las últimas, tampoco dos que partan igual
 const opening = (text) => text.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).slice(0, 2).join(' ');
@@ -322,14 +328,14 @@ export class Chatter {
 
   newRound() { for (const group of this.said) if (!group.startsWith('game:')) this.said.delete(group); }
 
-  /** Qué se dice tras una jugada: { seat, text, id, line } o null si toca callar. */
+  /** Qué se dice tras una jugada: { seat, text, id, line } o null si toca callar. event.final: es la final del torneo. */
   react(state, event) {
     for (const { id, seat, about, dos, pts } of occasions(state, { ...event, past: this.past, when: this.today() }, this.rng)) {
       const { chance, gap, once, lines } = CASES[id];
       if ((once && this.said.has(once)) || this.now() - this.last < gap || this.rng() >= chance) continue;
       const you = state.players[0].name.trim();
       const names = { tu: you.toLowerCase() === 'tú' ? '' : you, quien: typeof about === 'string' ? about : state.players[about]?.name, dos, pts };
-      const fits = state.players.length > 2 ? () => true : (t) => !CROWD.test(t);
+      const fits = (t) => (state.players.length > 2 || !CROWD.test(t)) && !(event.final && NOT_LAST.includes(t));
       const line = this.#choose([...lines, ...modeLines(state.scoring, id)].filter(fits), ownLines(state.scoring, state.players[seat].character, id).filter(fits), names);
       if (!line) continue; // todo lo que calza se oyó hace poco: mejor callar que repetir
       if (once) this.said.add(once);
