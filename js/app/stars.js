@@ -30,3 +30,7 @@ export const WON = STAGES.length + 1;
 export const cleanReach = (saved) => Object.fromEntries(LEVEL_IDS.map((l) => [l, Number.isInteger(saved?.[l]) && saved[l] >= 0 && saved[l] <= WON ? saved[l] : 0]));
 export const addReach = (reach, level, n) => ({ ...reach, [level]: Math.max(reach[level], n) });
 export const reachStars = (reach) => Object.values(reach).filter((n) => n === WON).length;
+
+// ── Suma de todos los modos ─────────────────────────────────────────────
+/** Una estrella vale lo mismo en cualquier modo. stars: { modo: estrellas por rival }; reach: lo del torneo. */
+export const totalStars = (stars, reach) => Object.values(stars).reduce((n, won) => n + countStars(won), 0) + reachStars(reach);

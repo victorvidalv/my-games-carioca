@@ -2,7 +2,9 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';
-import { isMastered } from '../app/stars.js';
+import { countStars, isMastered } from '../app/stars.js';
+import { isOpen, needOf, nextIn, ROAD } from '../app/unlocks.js';
+import { SCORING } from '../engine/scoring.js';
 import { CHARACTERS, getCharacter, portrait } from '../app/characters.js';
 
 /** Una estrella por nivel: encendida si ya le ganaste ahí. */
@@ -16,42 +18,49 @@ export function rivalPicker() {
   const done = (choice) => { const go = settle; settle = null; dlg.close(); go?.(choice); };
   const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', on: { click: () => done(c.id) } },
     h('img', { alt: '' }), h('strong'), h('em', {}, 'En la mesa')));
-  // En cada modo son otras personas: al cambiarlo se renuevan nombres y retratos.
-  const paint = () => CHARACTERS.forEach(({ id }, i) => {
-    const c = getCharacter(id), [img, name] = tiles[i].children;
-    tiles[i].style.setProperty('--c', c.color);
-    if (img.getAttribute('src') !== portrait(id)) img.src = portrait(id);
-    name.textContent = c.name;
-  });
-  paint();
-  let shown = null;
-  const award = (stars) => {
-    if (shown === stars) return;
-    shown = stars;
-    CHARACTERS.forEach((c, i) => {
-      tiles[i].querySelectorAll('.stars, .mastery').forEach((x) => x.remove());
-      if (stars) tiles[i].append(starRow(stars[c.id]), ...(isMastered(stars, c.id) ? [crown()] : []));
-    });
+  const tileOf = (id) => tiles[CHARACTERS.findIndex((c) => c.id === id)];
+  let stars = null, scoring = null;
+  const locked = (id) => !!stars && !isOpen(id, scoring, stars);
+  /** Todo lo que depende del modo: quién es cada uno, en qué orden se abren y qué se les ha ganado. won: null si ahí no se ganan por rival. fresh: los recién abiertos. */
+  const paint = (mode, won, fresh = []) => {
+    [scoring, stars] = [mode, won];
+    const road = ROAD[mode] ?? CHARACTERS.map((c) => c.id), order = [...road.filter((id) => !locked(id)), ...road.filter(locked)], next = stars && nextIn(mode, stars);
+    grid.replaceChildren(...order.map(tileOf));
+    for (const id of order) {
+      const c = getCharacter(id), tile = tileOf(id), [img, name] = tile.children, shut = locked(id);
+      tile.style.setProperty('--c', c.color);
+      if (img.getAttribute('src') !== portrait(id)) img.src = portrait(id);
+      name.textContent = shut ? '' : c.name;
+      tile.classList.toggle('shut', shut);
+      tile.querySelectorAll('.stars, .mastery, .need, .new').forEach((x) => x.remove());
+      tile.removeAttribute('aria-label');
+      if (shut) {
+        const need = needOf(id, mode), left = need - countStars(stars);
+        tile.append(h('span.need', {}, icon('lock'), h('b', {}, icon('star'), String(need)), h('small', {}, left > 1 ? `Faltan ${left}` : 'Falta 1')));
+        tile.setAttribute('aria-label', `Rival por descubrir. Se abre con ${need} ${need > 1 ? 'estrellas' : 'estrella'} de la ${SCORING[mode].name}; ${left > 1 ? `faltan ${left}` : 'falta 1'}`);
+      } else if (stars) tile.append(starRow(stars[id]), isMastered(stars, id) ? crown() : fresh.includes(id) ? h('span.new', {}, 'Nuevo') : '');
+    }
+    hint.hidden = !next;
+    hint.textContent = 'Gana estrellas venciéndolos y abre a los demás';
   };
   const nobody = h('button.btn.soft.nobody', { type: 'button', on: { click: () => done(null) } }, 'Nadie');
-  const title = h('h2');
+  const title = h('h2'), hint = h('p'), grid = h('div.rival-grid');
   const dlg = h('dialog.rivals', { 'aria-label': 'Elige un rival' },
-    h('header', {}, title, nobody,
+    h('header', {}, h('div', {}, title, hint), nobody,
       h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: () => dlg.close() } }, icon('close'))),
-    h('div.rival-grid', {}, tiles));
+    grid);
   dlg.addEventListener('close', () => { settle?.(undefined); settle = null; });
   return {
     element: dlg,
     paint,
-    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. stars: null si en el modo no se ganan por rival; ahí tampoco se puede dejar el puesto vacío. */
-    ask(cast, index, stars) {
-      award(stars);
+    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. Donde no se ganan estrellas por rival tampoco se puede dejar el puesto vacío. */
+    ask(cast, index) {
       title.textContent = stars ? 'Elige un rival' : 'Elige tu primer rival';
       nobody.hidden = !stars;
       [seated, seat] = [cast, index];
       CHARACTERS.forEach((c, i) => {
         const at = seated.indexOf(c.id);
-        tiles[i].disabled = at >= 0 && at !== seat;
+        tiles[i].disabled = locked(c.id) || (at >= 0 && at !== seat);
         tiles[i].classList.toggle('current', at === seat);
       });
       // Siempre queda al menos un rival.

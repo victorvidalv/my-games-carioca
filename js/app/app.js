@@ -4,7 +4,7 @@ import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
 import { byDuel, SCORING, scoringOf } from '../engine/scoring.js';
 import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
-import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, showMode } from './characters.js';
+import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, portrait, showMode } from './characters.js';
 import { setBack } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
@@ -13,10 +13,13 @@ import { askNewGame, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
 import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars } from './stars.js';
 import { addGame, cleanHistory } from './history.js';
-import { cleanSetups, firstRival, keepSetup, setupOf } from './setups.js';
+import { openCast, openedBy } from './unlocks.js';
+import { cleanSetups, firstRival, keepSetup, openSetups, setupOf } from './setups.js';
 import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
-import { setAudio, onSong, songTime } from '../audio/index.js';
+import { showPrizes } from '../ui/prizes.js';
+import { h } from '../ui/dom.js';
+import { setAudio, onSong, play, songTime } from '../audio/index.js';
 import { cleanMusic } from '../audio/playlist.js';
 
 const DEFAULTS = {
@@ -78,7 +81,10 @@ export class App {
     sortSavedGame(scoringOf);
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
-    this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
+    openSetups(st, this.stars);
+    this.fresh = []; // estrellas ganadas y rivales abiertos que el inicio todavía no muestra
+    this.prizes = []; // lo que se abrió con ellas y falta celebrar (ui/prizes.js)
+    this.celebrating = false;
     setAudio(this.settings);
     dress(this.settings);
   }
@@ -100,7 +106,16 @@ export class App {
       onResume: () => this.#resume(current()),
     });
     this.fresh = [];
-    this.onMenu?.(); // buen momento para instalar una versión nueva
+    this.#celebrate().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva
+  }
+
+  /** Muestra lo que se abrió con las estrellas recién ganadas, una sola vez. */
+  async #celebrate() {
+    if (!this.prizes.length) return;
+    this.celebrating = true;
+    play('win');
+    await showPrizes(this.prizes.splice(0));
+    this.celebrating = false;
   }
 
   /** Partida terminada: guarda el resultado y las estrellas nuevas, y las devuelve para celebrarlas. */
@@ -108,8 +123,9 @@ export class App {
     saveHistory(addGame(cleanHistory(loadHistory()), game.state, game.ranking));
     const id = scoringOf(game.state.scoring), won = newStars(this.stars[id], game.state, game.places);
     if (won.length) {
-      this.stars[id] = addStars(this.stars[id], won);
-      this.fresh.push(...won.map((w) => ({ ...w, scoring: id })));
+      const before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after);
+      this.fresh.push(...won.map((w) => ({ ...w, scoring: id })), ...opened.map((rival) => ({ scoring: id, opened: rival })));
+      this.prizes.push(...opened.map((rival) => ({ tag: 'Nuevo rival', many: 'Nuevos rivales', ...getCharacter(rival, id), art: h('img', { src: portrait(rival, id), alt: '' }) })));
       saveStars(id, this.stars[id]);
     }
     return won;
@@ -147,7 +163,8 @@ export class App {
   }
 
   /** Otra partida con los mismos rivales, niveles, rondas y puntuación. */
-  #rematch({ state }) {
+  async #rematch({ state }) {
+    await this.#celebrate();
     this.table.destroy();
     this.#open(Game.create({
       players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds), state.scoring), scoring: state.scoring,
@@ -175,7 +192,8 @@ export class App {
     this.#open(game);
   }
 
-  #newTournament() {
+  async #newTournament() {
+    await this.#celebrate();
     this.table?.destroy();
     this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, first: firstRival(this.settings), seed: newSeed() }) });
   }
@@ -229,6 +247,7 @@ export class App {
     s.cast = seatCast(s.cast, rivals.map((p) => p.character));
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
     s.scoring = scoringOf(scoring);
+    s.cast = openCast(s.cast, s.scoring, this.stars[s.scoring]);
     if (s.scoring !== 'invertido') s.length = lengthOf(rounds); // el invertido no elige largo: queda el que había
     keepSetup(s);
     saveSettings(s);

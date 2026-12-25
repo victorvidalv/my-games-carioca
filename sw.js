@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-23a52ec149be';
+const VERSION = 'carioca-a55a359bcfea';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/music.css', 'css/table.css', 'css/tournament.css',
@@ -16,11 +16,11 @@ const FILES = [
   'voice/k1.m4a', 'voice/k2.m4a', 'voice/k3.m4a', 'voice/k4.m4a', 'voice/t1-a.m4a', 'voice/t1-b.m4a', 'voice/t10-a.m4a', 'voice/t10-b.m4a', 'voice/t2-a.m4a', 'voice/t2-b.m4a', 'voice/t3-a.m4a', 'voice/t3-b.m4a', 'voice/t4-a.m4a', 'voice/t4-b.m4a', 'voice/t5-a.m4a', 'voice/t5-b.m4a', 'voice/t6-a.m4a', 'voice/t6-b.m4a', 'voice/t7-a.m4a', 'voice/t7-b.m4a', 'voice/t8-a.m4a', 'voice/t8-b.m4a', 'voice/t9-a.m4a', 'voice/t9-b.m4a', 'voice/t9-c.m4a', 'voice/t9-d.m4a', 'voice/v1-a.m4a', 'voice/v1-b.m4a', 'voice/v2-a.m4a', 'voice/v2-b.m4a', 'voice/v3-a.m4a', 'voice/v3-b.m4a', 'voice/v4-a.m4a', 'voice/v4-b.m4a', 'voice/v5-a.m4a', 'voice/v5-b.m4a', 'voice/vg1.m4a', 'voice/vg2.m4a', 'voice/vg3.m4a', 'voice/vg4.m4a', 'voice/vp1.m4a', 'voice/vp2.m4a', 'voice/te1.m4a', 'voice/tg1.m4a', 'voice/tg2.m4a', 'voice/tg3.m4a', 'voice/tg4.m4a', 'voice/tg5.m4a', 'voice/tp1.m4a', 'voice/tp2.m4a', 'voice/tp3.m4a',
   'voice/d11.m4a', 'voice/d12.m4a', 'voice/d13.m4a', 'voice/d14.m4a', 'voice/d21.m4a', 'voice/d22.m4a', 'voice/d23.m4a', 'voice/d24.m4a', 'voice/d31.m4a', 'voice/d32.m4a', 'voice/d33.m4a', 'voice/d34.m4a', 'voice/d41.m4a', 'voice/d42.m4a', 'voice/d43.m4a', 'voice/d44.m4a', 'voice/de1.m4a', 'voice/df1.m4a', 'voice/df2.m4a', 'voice/dg1.m4a', 'voice/dg2.m4a', 'voice/dg3.m4a', 'voice/di1.m4a', 'voice/di2.m4a', 'voice/di3.m4a', 'voice/di4.m4a', 'voice/dp1.m4a', 'voice/dp2.m4a', 'voice/dp3.m4a', 'voice/dp4.m4a',
   'js/main.js',
-  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js', 'js/app/announcer.js', 'js/app/tournament-run.js', 'js/app/setups.js', 'js/app/skins.js', 'js/app/skin-lines.js',
+  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js', 'js/app/announcer.js', 'js/app/tournament-run.js', 'js/app/setups.js', 'js/app/unlocks.js', 'js/app/skins.js', 'js/app/skin-lines.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/library.js', 'js/audio/playlist.js', 'js/audio/songs.js', 'js/audio/voice.js',
   'js/ai/clues.js', 'js/ai/cpu.js', 'js/ai/discard.js', 'js/ai/draw.js', 'js/ai/laydown.js', 'js/ai/layoff.js', 'js/ai/levels.js', 'js/ai/memory.js', 'js/ai/outlook.js', 'js/ai/reader.js', 'js/ai/styles.js',
   'js/engine/cards.js', 'js/engine/cost.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js', 'js/engine/tournament.js',
-  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/finale.js', 'js/ui/icons.js', 'js/ui/game-mode.js', 'js/ui/option-dialog.js', 'js/ui/profile.js', 'js/ui/segmented.js', 'js/ui/points.js', 'js/ui/menu.js', 'js/ui/rival-picker.js', 'js/ui/music-player.js', 'js/ui/round-end.js', 'js/ui/round-intro.js',  'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js', 'js/ui/bracket.js', 'js/ui/duel-end.js',
+  'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/finale.js', 'js/ui/icons.js', 'js/ui/game-mode.js', 'js/ui/option-dialog.js', 'js/ui/profile.js', 'js/ui/segmented.js', 'js/ui/points.js', 'js/ui/prizes.js', 'js/ui/menu.js', 'js/ui/rival-picker.js', 'js/ui/music-player.js', 'js/ui/round-end.js', 'js/ui/round-intro.js',  'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js', 'js/ui/bracket.js', 'js/ui/duel-end.js',
 ];
 // En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.
 const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);

@@ -8,6 +8,7 @@ import { SIZE } from '../engine/tournament.js';
 import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
+import { nextIn } from '../app/unlocks.js';
 import { countStars, isMastered, reachStars, TOTAL_STARS, WON } from '../app/stars.js';
 import { firstRival, setupOf } from '../app/setups.js';
 import { modeButton } from './game-mode.js';
@@ -37,6 +38,8 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
   const won = () => stars[s.scoring] ?? null;
   const isFresh = (star) => fresh.some((w) => w.scoring === s.scoring && Object.entries(star).every(([k, v]) => w[k] === v));
   const picker = rivalPicker();
+  const paintPicker = () => picker.paint(s.scoring, won(), fresh.filter((w) => w.scoring === s.scoring && w.opened).map((w) => w.opened));
+  paintPicker();
   const title = h('h2'), tally = h('p.star-count'), chairs = h('div.chairs');
   const chair = (id, i, just, ...extra) => {
     const c = id && getCharacter(id), open = { type: 'button', 'aria-label': c ? `${c.name}. Cambiar rival` : 'Nadie. Elegir rival', on: { click: () => change(i) } };
@@ -61,14 +64,14 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
     chairs.classList.toggle('one', duel);
     title.textContent = duel ? 'Tu primer rival' : 'Tus rivales';
     if (duel) return paintDuel(just);
-    const n = countStars(won());
-    tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas`);
-    tally.replaceChildren(icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
+    const n = countStars(won()), next = nextIn(s.scoring, won());
+    tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas${next ? `. Con ${next} más se abre otro rival` : ''}`);
+    tally.replaceChildren(next ? h('small', {}, `${next > 1 ? `Faltan ${next}` : 'Falta 1'} para otro rival`) : '', icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
     chairs.replaceChildren(...s.cast.map((id, i) => chair(id, i, i === just, id && [isMastered(won(), id) && crown(),
       starRow(won()[id], (level) => `${level === s.level ? 'now' : ''} ${isFresh({ id, level }) ? 'fresh' : ''}`)])));
   };
   const change = async (i) => {
-    const duel = byDuel(s.scoring), id = await picker.ask(duel ? s.cast.map((x, at) => (at === i ? x : null)) : s.cast, i, won());
+    const duel = byDuel(s.scoring), id = await picker.ask(duel ? s.cast.map((x, at) => (at === i ? x : null)) : s.cast, i);
     if (id === undefined) return;
     fresh = [];
     update({ cast: duel ? [id, null, null] : s.cast.map((x, at) => (at === i ? id : x)) });
@@ -83,7 +86,7 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
     if (patch.length) return;
     fresh = [];
     paint();
-    if (patch.scoring) { picker.paint(); paintGo(); }
+    if (patch.scoring) { paintPicker(); paintGo(); }
   }, (id) => (byDuel(id) ? reachStars(reach) : countStars(stars[id])));
 
   s.avatar = getAvatar(s.avatar).id;
