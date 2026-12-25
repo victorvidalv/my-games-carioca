@@ -29,7 +29,8 @@ export function winnerPanel(game, { title, line, star = false } = {}) {
     h('div.bust', {}, p && star && icon('star'), face),
     h('div.closer-name', {},
       h('h2', {}, title ?? (!p ? 'Nadie cerró' : winner === 0 ? '¡Ganaste la ronda!' : `${p.name} ganó la ronda`)),
-      h('p', {}, line ?? (!p ? 'Se acabó el mazo: todos suman' : `Ronda ${roundIndex + 1} de ${rounds.length}: ${getRound(rounds[roundIndex]).name}`))));
+      h('p', {}, line ?? (!p ? 'Se acabó el mazo: todos suman' : `Ronda ${roundIndex + 1} de ${rounds.length}: ${getRound(rounds[roundIndex]).name}`))),
+    h('div.remarks')); // lo que comentan los rivales (speech.js)
 }
 
 /** sound(nombre, opciones) suena si el sonido está activo. Se resuelve al pasar a la ronda siguiente. */

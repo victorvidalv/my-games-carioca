@@ -3,12 +3,17 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { CHARACTERS, getCharacter, headshot, nameRivals, portrait, showMode } from '../js/app/characters.js';
 import { SKINS } from '../js/app/skins.js';
-import { SKIN_LINES } from '../js/app/skin-lines.js';
+import { createRng } from '../js/engine/rng.js';
 import { SCORING } from '../js/engine/scoring.js';
 import { addGame, cleanHistory } from '../js/app/history.js';
-import { CASES, Chatter, cleanMemory, MAX_LENGTH, MODE_LINES, OWN } from '../js/app/chatter.js';
+import { Dialogue } from '../js/talk/dialogue.js';
+import { SCENES } from '../js/talk/scenes.js';
+import { BASE, VOICES } from '../js/talk/voices/index.js';
+import { allPhrases, cleanMemory, MAX_LENGTH } from '../js/talk/phrases.js';
 
 const MODES = ['clasica', ...Object.keys(SKINS)], ids = CHARACTERS.map((c) => c.id);
+/** Lo que alguien diría en ese momento de la partida. */
+const hear = (s, options, event) => { const d = new Dialogue(options), state = { history: [], ...s }; d.on({ type: 'deal' }, state, 0); d.on(event, state, 1000); return d.director.waiting[0]; };
 
 test('cada modo tiene a sus 18 rivales, y ningún nombre se repite entre modos', () => {
   for (const mode of Object.keys(SCORING)) assert.ok(MODES.includes(mode), `faltan los rivales de ${mode}`);
@@ -45,9 +50,13 @@ test('una partida guardada antes de este cambio toma los nombres de su modo', ()
 });
 
 test('ninguna frase nombra a un rival que no sea de su modo, escrita o hablada', () => {
-  // Escritas a mano: ni las de los rivales ni las de la voz llevan nombres; siempre salen de la partida.
+  // Los nombres salen siempre de la partida. Sólo las charlas de un modo (chats) nombran a alguien, y tiene que ser quien participa en ellas.
   const names = MODES.flatMap((mode) => ids.map((id) => getCharacter(id, mode).name)), named = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
-  for (const f of ['js/app/chatter.js', 'js/app/skin-lines.js', 'js/audio/voice.js']) assert.ok(!named.test(readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '')), f);
+  const chats = Object.entries(VOICES).flatMap(([mode, v]) => (v.chats ?? []).map((x) => ({ ...x, mode })));
+  const inChats = new Set(chats.flatMap((x) => [...x.lines, ...x.answers.flatMap((a) => a.lines)]));
+  assert.deepEqual(allPhrases().filter((t) => named.test(t) && !inChats.has(t)), []);
+  for (const x of chats) for (const t of [...x.lines, ...x.answers.flatMap((a) => a.lines)]) for (const [n] of t.matchAll(new RegExp(named, 'gu'))) assert.ok([x.as, x.with].some((id) => getCharacter(id, x.mode).name === n), `${x.id}: ${t}`);
+  assert.ok(!named.test(readFileSync('js/audio/voice.js', 'utf8').replace(/^\s*\/\/.*$/gm, '')), 'la voz');
 
   // Con partidas recientes de todos los modos, sólo se nombra a gente del que se juega.
   let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), int = (n) => Math.floor(rng() * n);
@@ -61,7 +70,7 @@ test('ninguna frase nombra a un rival que no sea de su modo, escrita o hablada',
     }
     const scoring = playable[i % playable.length], here = ids.map((id) => getCharacter(id, scoring).name), last = int(3) ? 0 : 1, now = table();
     const s = { players: [{ name: 'Tú' }, ...now.map((id) => ({ name: getCharacter(id, scoring).name, character: id }))], rounds: ['2t', '3t'], scoring, roundIndex: last, scores: last ? [Array(now.length + 1).fill(9)] : [], downTurn: Array(now.length + 1).fill(null), hands: Array(now.length + 1).fill([]), rules: {} };
-    const x = new Chatter({ rng, past }).react(s, { type: 'start' }), said = x?.text.match(new RegExp(named, 'gu')) ?? [];
+    const x = hear(s, { rng, past }, { type: 'start' }), said = x?.text.match(new RegExp(named, 'gu')) ?? [];
     for (const n of said) { assert.ok(here.includes(n), `"${x.text}" en ${scoring}`); heard[scoring].add(n); }
   }
   for (const m of playable) assert.ok(heard[m].size > 9, `en ${m} se nombran entre ellos`);
@@ -74,50 +83,47 @@ test('cada modo guarda sus propios recuerdos', () => {
   assert.deepEqual(past.map((g) => [g.scoring, g.you]), [['clasica', 50], ['torneo', 202], ['torneo', 203], ['torneo', 204]]);
   assert.equal(cleanHistory([{ you: 1, rivals: [{ id: 'ruby', total: 2 }] }])[0].scoring, 'clasica'); // de antes de que hubiera skins
   let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
-  const said = (scoring) => new Set(Array.from({ length: 1500 }, () => new Chatter({ rng, past }).react({ players: [{ name: 'Ana' }, { name: getCharacter('ruby', scoring).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring, roundIndex: 0, scores: [], downTurn: [null, null], hands: [[], []], rules: {} }, { type: 'start' })?.id));
+  const said = (scoring) => new Set(Array.from({ length: 1500 }, () => hear({ players: [{ name: 'Ana' }, { name: getCharacter('ruby', scoring).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring, roundIndex: 0, scores: [], downTurn: [null, null], hands: [[], []], rules: {} }, { rng, past }, { type: 'start' })?.scene));
   assert.ok(said('clasica').has('pastBeatMe') && !said('clasica').has('pastIWon'));
   assert.ok(said('torneo').has('pastIWon') && !said('torneo').has('pastBeatMe'));
   assert.ok(![...said('invertido')].some((id) => /^(past|heard)/.test(id)));
 });
 
 test('las frases de un modo son cortas, propias, y sólo salen en él', () => {
-  const others = [...Object.values(CASES).flatMap((c) => c.lines), ...Object.values(OWN).flatMap((o) => Object.values(o).flat())], all = Object.values(MODE_LINES).flatMap((m) => Object.values(m).flat());
-  assert.equal(new Set([...all, ...others]).size, all.length + new Set(others).size);
-  for (const [mode, cases] of Object.entries(MODE_LINES)) {
+  const lines = Object.fromEntries(SCENES.map((x) => [x.id, x.lines])), all = Object.values(VOICES).flatMap((m) => Object.values(m.common).flat());
+  for (const [mode, { common }] of Object.entries(VOICES)) {
     assert.ok(Object.hasOwn(SKINS, mode), mode);
-    for (const [id, lines] of Object.entries(cases)) {
-      assert.ok(CASES[id], id);
-      assert.ok(lines.length * 3 <= CASES[id].lines.length + lines.length, `${mode} ${id}: son un toque, no la mayoría`);
-      for (const t of lines) { assert.ok(t.length <= MAX_LENGTH, t); assert.ok(!/\{(?!tu\})/.test(t), t); }
+    for (const [id, own] of Object.entries(common)) {
+      assert.ok(lines[id], id);
+      assert.ok(own.length * 3 <= lines[id].length + own.length, `${mode} ${id}: son un toque, no la mayoría`);
+      for (const t of own) { assert.ok(t.length <= MAX_LENGTH, t); assert.ok(!/\{(?!tu\})/.test(t), t); }
     }
   }
   assert.deepEqual(cleanMemory(all), all);
-  let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
+  const rng = createRng(5);
   for (const mode of MODES) {
     const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], downTurn: [null, null], hands: [[], []], rules: {} };
-    const heard = new Set(Array.from({ length: 3000 }, () => new Chatter({ rng, today: () => null }).react(s, { type: 'start' })?.line));
-    for (const [m, cases] of Object.entries(MODE_LINES)) assert.equal(cases.startNext.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
+    const heard = new Set(Array.from({ length: 3000 }, () => hear(s, { rng, today: () => null }, { type: 'start' })?.line));
+    for (const [m, { common }] of Object.entries(VOICES)) assert.equal(common.nextRound.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
   }
 });
 
 test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', () => {
-  const flat = (o) => Object.values(o).flatMap((x) => (Array.isArray(x) ? x : x.lines ?? flat(x)));
-  const all = flat(SKIN_LINES), rest = [...flat(CASES), ...flat(OWN), ...flat(MODE_LINES)];
-  assert.equal(new Set(all).size, all.length);
-  assert.deepEqual(all.filter((t) => rest.includes(t)), []);
-  assert.deepEqual(cleanMemory(all), all);
+  assert.deepEqual(Object.keys(VOICES).sort(), Object.keys(SKINS).sort());
+  assert.deepEqual(Object.keys(BASE).sort(), [...ids].sort());
   for (const mode of Object.keys(SKINS)) {
-    assert.deepEqual(Object.keys(SKIN_LINES[mode]).sort(), [...ids].sort(), mode);
-    for (const id of ids) for (const [event, lines] of Object.entries(SKIN_LINES[mode][id])) {
-      assert.ok(CASES[event], `${mode} ${id} ${event}`);
-      assert.ok(event !== (mode === 'eliminatoria' ? 'startFirst' : 'startDuel'), 'el Torneo se saluda distinto');
-      for (const t of lines) { assert.ok(t.length <= MAX_LENGTH, t); assert.ok(!/\{(?!tu\})/.test(t), t); }
+    assert.deepEqual(Object.keys(VOICES[mode].cast).sort(), [...ids].sort(), mode);
+    for (const id of ids) {
+      const { lines } = VOICES[mode].cast[id];
+      assert.ok(Object.keys(lines).length >= 8, `${mode} ${id}`);
+      assert.ok(!Object.hasOwn(lines, mode === 'eliminatoria' ? 'hello' : 'helloDuel'), 'el Torneo se saluda distinto');
+      assert.deepEqual(cleanMemory(Object.values(lines).flat()), Object.values(lines).flat());
     }
   }
-  let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
+  const rng = createRng(5);
   for (const mode of MODES) {
-    const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], turn: 1, downTurn: [null, null], hands: [[], []], rules: {} };
-    let clock = 0; const heard = new Set(Array.from({ length: 4000 }, () => new Chatter({ rng, now: () => (clock += 60000), today: () => null }).react(s, { type: 'turn', player: 1 })?.line));
-    for (const m of Object.keys(SKIN_LINES)) assert.equal(SKIN_LINES[m].ruby.think.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
+    const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], downTurn: [null, 1], hands: [[1], [1, 2]], turnCount: 4, rules: {} };
+    const heard = new Set(Array.from({ length: 2000 }, () => hear(s, { rng }, { type: 'laidDown', player: 1, cards: [] })?.line));
+    for (const m of Object.keys(VOICES)) assert.equal(VOICES[m].cast.ruby.lines.iDownFirst.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
   }
 });

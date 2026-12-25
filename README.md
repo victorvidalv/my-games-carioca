@@ -14,6 +14,7 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 | `js/ai` | CPU. Sólo recibe `game.view(p)`, así que no puede ver manos ajenas. Separada en partes: memoria, lectura de la mesa, robar, bajarse o esperar, agregar y botar. Qué tan bien piensa se ajusta en `levels.js`; la personalidad de cada personaje, en `styles.js`. |
 | `js/ui` | Naipe en SVG, mesa, arrastre, menús y animaciones. |
 | `js/audio` | Efectos de cartas sintetizados, voz y música. La lista de temas está en `songs.js`; `library.js` los descarga y guarda. |
+| `js/talk` | Lo que conversan los rivales y cuándo. No conoce la pantalla ni el reloj: se los entregan. |
 | `js/app` | Une todo: turnos, guardado, personajes. |
 
 - Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres y colores en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él la forma de jugar, las frases y las estrellas.
@@ -21,7 +22,9 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 - Mazos: nombres y estrellas que pide cada uno en `js/app/decks.js`. Los cuatro especiales son el clásico (`js/ui/deck.js`) con otras figuras, en `img/decks/<mazo>`, y otro reverso, en `js/ui/deck-styles.js`. Si cambia el dibujo de la carta, las figuras se rearman con `node tools/mazos.js <carpeta de ilustraciones>`.
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).
 - Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar. Suenan al azar, sin repetir ninguna hasta que pasen todas; el orden lo lleva `js/audio/playlist.js`.
-- Frases de los rivales: `js/app/chatter.js` (casos y textos).
+- Frases de los rivales, en `js/talk`. Con cada jugada, `chronicle.js` dice qué pasó y qué se recuerda de la partida (`past.js`, de las anteriores); `scenes.js` tiene los momentos que dan que hablar, con su condición, cuánto interesan, qué diría cualquiera y quién puede contestar; `voices/` tiene lo propio de cada personaje, por oficio (`base.js`) y por modo; `director.js` decide si vale romper el silencio y en qué segundo, y `dialogue.js` los une. `js/app/talker.js` lo conecta con la mesa y con la voz de Luisa.
+  - Para agregar una frase, una escena o un personaje se escribe en `scenes.js` o en `voices/`: el motor no se toca. La cadencia se ajusta en `CADENCE` (`director.js`).
+  - Las pruebas revisan que cada frase sea cierta cuando sale, que no se repita y que no se hable de más, pero no si suena bien: conviene leer partidas completas con `node tools/dialogos.js <semilla> <modo> <personajes>`. `node tools/dialogos.js medir` dice cuánto se habla.
 - Rondas y reglas: `js/engine/rules.js`. Puntos por carta y modos: `js/engine/scoring.js`. Por dentro los modos se llaman `clasica`, `torneo` (la Copa), `invertido` (la Copa invertida) y `eliminatoria` (el Torneo).
 - Torneo: 16 jugadores, duelos al mejor de 3 rondas. En el inicio se elige sólo al primer rival; los demás salen al azar. El cuadro y sus sorteos están en `js/engine/tournament.js`, las rondas de cada fase en `STAGES` (`rules.js`), el recorrido completo en `js/app/tournament-run.js` y las pantallas en `js/ui/bracket.js` y `js/ui/duel-end.js`.
 - **Antes de subir cambios: `npm run sellar`.** Calcula la versión en `sw.js` y sube el número que se ve en el inicio (1.1, 1.2…); así los equipos detectan la actualización. Una prueba avisa si falta, o si un archivo nuevo no está en `FILES`.
