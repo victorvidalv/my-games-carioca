@@ -1,35 +1,15 @@
-// Naipe inglés dibujado en SVG. Cada carta se genera una vez y se guarda como data URI.
-import { rankLabel, cardKey, colorOf } from '../engine/cards.js';
+// Imagen de cada carta. El naipe inglés se dibuja aquí en SVG; los mazos especiales, en deck-styles.js, con sus figuras en img/decks.
+// Cada carta se genera una vez y se guarda como data URI.
+import { rankLabel, cardKey, colorOf, keyToCard } from '../engine/cards.js';
 import { INK, courtHalf, jokerArt } from './figures.js';
+import { SUIT, PIPS, twoWay } from './pips.js';
+import { STYLES, styledNumber } from './deck-styles.js';
 
 const { red: RED, black: BLACK, blue: BLUE, line: LINE } = INK;
 
-// Pintas en una caja de 100×100
-const SUIT = [
-  '<path d="M50 3C76 33 96 46 96 65c0 13-10 20-20 20-9 0-17-5-21-13 1 12 5 19 13 25H32c8-6 12-13 13-25-4 8-12 13-21 13C14 85 4 78 4 65 4 46 24 33 50 3Z"/>',
-  '<path d="M50 95C20 63 4 47 4 28 4 13 15 5 27 5c11 0 19 7 23 17C54 12 62 5 73 5c12 0 23 8 23 23 0 19-16 35-46 67Z"/>',
-  '<path d="M50 4a22 22 0 0 1 18 35 22 22 0 1 1-13 32c1 12 5 20 13 26H32c8-6 12-14 13-26a22 22 0 1 1-13-32A22 22 0 0 1 50 4Z"/>',
-  '<path d="M50 2c10 18 22 34 37 48-15 14-27 30-37 48C40 80 28 64 13 50 28 36 40 20 50 2Z"/>',
-];
 const ink = (suit) => (colorOf(suit) === 'red' ? RED : BLACK);
 const pip = (suit, x, y, size, flip) =>
   `<g fill="${ink(suit)}" transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''} scale(${size / 100}) translate(-50 -50)">${SUIT[suit]}</g>`;
-
-const L = 82, C = 125, R = 168;
-const both = (...ys) => ys.flatMap((y) => [[L, y], [R, y]]);
-const PIPS = {
-  2: [[C, 0], [C, 1]],
-  3: [[C, 0], [C, .5], [C, 1]],
-  4: both(0, 1),
-  5: [...both(0, 1), [C, .5]],
-  6: both(0, .5, 1),
-  7: [...both(0, .5, 1), [C, .25]],
-  8: [...both(0, .5, 1), [C, .25], [C, .75]],
-  9: [...both(0, 1 / 3, 2 / 3, 1), [C, .5]],
-  10: [...both(0, 1 / 3, 2 / 3, 1), [C, 1 / 6], [C, 5 / 6]],
-};
-
-const twoWay = (half) => `${half}<g transform="rotate(180 125 175)">${half}</g>`;
 
 function court(rank, suit) {
   const { defs, art } = courtHalf(rank, suit);
@@ -97,13 +77,33 @@ function faceArt(card) {
   return body + twoWay(corner);
 }
 
-const cache = new Map();
-const uri = (art) => 'data:image/svg+xml,' + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`);
+const encode = (svg) => 'data:image/svg+xml,' + encodeURIComponent(svg);
+const plain = (art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`;
 
-/** Imagen de una carta; null = reverso. */
-export function cardImage(card) {
-  const key = card ? cardKey(card) : inkOfBack;
-  if (!cache.has(key)) cache.set(key, uri(card ? faceArt(card) : back(inkOfBack)));
+let deck = 'clasico';
+const special = (id) => Object.hasOwn(STYLES, id);
+/** Las que llevan ilustración: ases, figuras, comodín y reverso. */
+const drawn = (card) => !card || card.joker || card.rank === 1 || card.rank > 10;
+const fileOf = (id, card) => `img/decks/${id}/${card ? cardKey(card) : 'back'}.webp`;
+
+const cache = new Map();
+/** Imagen de una carta; null = reverso. id: el mazo, si no es el que está en uso. */
+export function cardImage(card, id = deck) {
+  if (special(id) && drawn(card)) return fileOf(id, card);
+  const key = `${id} ${card ? cardKey(card) : inkOfBack}`;
+  if (!cache.has(key)) cache.set(key, encode(special(id) ? styledNumber(id, card) : plain(card ? faceArt(card) : back(inkOfBack))));
   return cache.get(key);
+}
+
+let ready = []; // las ilustraciones del mazo en uso quedan en memoria, para que ninguna carta aparezca en blanco
+/** Cambia el mazo con que se juega y trae sus ilustraciones. */
+export function setDeck(id) {
+  if (id === deck) return;
+  deck = id;
+  ready = special(id) ? [null, ...Array.from({ length: 53 }, (_, key) => keyToCard(key))].filter(drawn).map((card) => {
+    const img = new Image();
+    img.src = fileOf(id, card);
+    img.decode?.().catch(() => {});
+    return img;
+  }) : [];
 }

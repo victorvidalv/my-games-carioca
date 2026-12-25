@@ -9,10 +9,11 @@ import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
 import { nextIn } from '../app/unlocks.js';
-import { countStars, isMastered, reachStars, TOTAL_STARS, WON } from '../app/stars.js';
+import { countStars, isMastered, reachStars, totalStars, TOTAL_STARS, WON } from '../app/stars.js';
 import { firstRival, setupOf } from '../app/setups.js';
 import { modeButton } from './game-mode.js';
 import { profileButton } from './profile.js';
+import { deckButton } from './deck-picker.js';
 import { musicButton } from './music-player.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { CHARACTERS, getAvatar, getCharacter, portrait } from '../app/characters.js';
@@ -91,14 +92,20 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
 
   s.avatar = getAvatar(s.avatar).id;
 
+  // El abanico de la portada muestra el mazo elegido.
+  const fan = h('div.fan', { 'aria-hidden': 'true' });
+  const paintFan = () => fan.replaceChildren(...[9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k))));
+  paintFan();
+  const deck = deckButton(s, totalStars(stars, reach), (patch) => { update(patch); paintFan(); });
+
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
     h('div.cover', {},
-      h('div.fan', { 'aria-hidden': 'true' }, [9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k)))),
+      fan,
       h('h1', {}, 'Carioca'),
       mode,
       go,
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, title, tally), chairs),
-      h('div.duo', {}, profileButton(s, update), musicButton(s, update)))), picker.element);
+      h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update)))), picker.element);
 }

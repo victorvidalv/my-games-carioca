@@ -5,7 +5,8 @@ import { cardName, SUITS, rankLabel } from '../engine/cards.js';
 import { posToRank, jokerSpots, jokerStands } from '../engine/melds.js';
 import { getCharacter, headshot } from '../app/characters.js';
 
-export const picture = (card) => h('img', { src: cardImage(card), alt: card ? cardName(card) : '', draggable: false });
+/** deck: el mazo, si no es el que está en uso. */
+export const picture = (card, deck) => h('img', { src: cardImage(card, deck), alt: card ? cardName(card) : '', draggable: false });
 
 /** Carta de la mano: se arrastra o se toca. */
 export function handCard(card, { selected, fresh, useful = null, note = null }) {

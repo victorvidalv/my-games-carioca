@@ -1,0 +1,46 @@
+/* Mazo: el botón del inicio y la ventana para elegirlo */
+.duo:has(.deck) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.deck { padding-left: 14px; } .deck strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pair-cards, .tile-cards { position: relative; flex: none; width: calc(var(--k) * 1.55); height: calc(var(--k) * 1.4); --k: 30px; }
+:is(.pair-cards, .tile-cards) img { position: absolute; top: 0; left: 0; width: var(--k); border-radius: 6%; box-shadow: 0 1px 4px #0008; transform: rotate(-7deg); transform-origin: 50% 90%; } :is(.pair-cards, .tile-cards) img + img { left: calc(var(--k) * .5); transform: rotate(8deg); }
+
+.dlg-options.decks { width: min(760px, 94vw); } .decks[open] { gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.decks { --star: #ffd766; } /* la suma de todos los modos es dorada en cualquiera */
+/* Arriba, el mazo que se mira: el reverso y seis cartas; al lado, si está en uso o cuánto falta */
+.deck-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 18px 16px; border-radius: 22px; background: var(--well, linear-gradient(#0000003d, #00000024)); box-shadow: inset 0 0 0 1px #ffffff12, inset 0 2px 6px #00000038; }
+.deck-show { --k: min(106px, 12.8vw); display: flex; justify-content: center; height: calc(var(--k) * 1.4); }
+.deck-show img { width: var(--k); height: calc(var(--k) * 1.4); flex: none; border-radius: 6%; box-shadow: 0 0 0 .5px #0000004d, -2px 3px 9px #0006; animation: deal-in .3s cubic-bezier(.2, .8, .25, 1) backwards; }
+.deck-show img + img { margin-left: calc(var(--k) * -.2); } .deck-show img:nth-child(2) { margin-left: 10px; }
+.deck-show img:nth-child(2) { animation-delay: .03s; } .deck-show img:nth-child(3) { animation-delay: .06s; } .deck-show img:nth-child(4) { animation-delay: .09s; } .deck-show img:nth-child(5) { animation-delay: .12s; } .deck-show img:nth-child(6) { animation-delay: .15s; } .deck-show img:nth-child(7) { animation-delay: .18s; }
+@keyframes deal-in { from { transform: translateY(12%); opacity: 0; } }
+.deck-info { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 58px; text-align: left; } .deck-info > div:first-child { display: grid; gap: 2px; } .deck-info strong { font: 700 25px/1.15 var(--serif); } .deck-info span { font-size: 17px; color: var(--muted); }
+.deck-state { flex: none; display: grid; gap: 5px; justify-items: end; } .deck-state p { min-height: 0; display: flex; align-items: center; gap: 6px; font-size: 18px; } .deck-state b { font-size: 21px; } .deck-state small { font-size: 15px; color: var(--muted); }
+.deck-state .icon { width: 21px; height: 21px; color: var(--star); } .deck-state .in-use { font-weight: 700; color: var(--gold); } .deck-state .in-use .icon { color: inherit; }
+.deck-bar { width: 170px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffe08f, #e9b744) 0 / var(--v) 100% no-repeat #ffffff26; }
+/* Abajo, los cinco: con contorno el que se mira, con visto el que está en uso */
+.deck-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.deck-tile { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 13px 4px 9px; border-radius: 18px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff1f; transition: background .2s, box-shadow .2s, transform .18s var(--spring); }
+.deck-tile:active { transform: scale(.96); } .deck-tile[aria-pressed="true"] { background: #ffffff24; box-shadow: inset 0 0 0 3px var(--gold); }
+.deck-tile strong { font-size: 17px; line-height: 1.2; } .deck-tile small { display: flex; align-items: center; gap: 4px; min-height: 22px; font-size: 16px; font-weight: 700; color: var(--gold); } .deck-tile small .icon { width: 17px; height: 17px; } .shut small { color: var(--text); } .shut small .icon:last-of-type { color: var(--star); }
+.tile-cards { --k: 58px; margin-bottom: 5px; } .shut .tile-cards { opacity: .6; }
+.dlg-options .deck-total { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 0; color: var(--muted); } .deck-total .icon { width: 19px; height: 19px; color: var(--star); } .deck-total b { color: var(--text); }
+
+/* Premio: el mazo recién abierto, dentro de la ventana de premios */
+.prizes li > .prize-deck { inset: 0; z-index: 0; display: block; padding: 0; background: none; } .prize-deck img { position: absolute; top: 9%; left: 13%; width: 58%; height: auto; border-radius: 6%; box-shadow: 0 4px 12px #0008; transform: rotate(-8deg); } .prize-deck img + img { left: auto; right: 13%; top: 11%; transform: rotate(8deg); }
+
+/* Medianoche es de cartas oscuras: canto dorado en el mazo, y las marcas sobre la carta van claras */
+[data-deck="medianoche"] .layer { background: #c79c48; } [data-deck="medianoche"] .stands-for { background: #f7f3e8; color: #10153a; } [data-deck="medianoche"] .card .stands-for .icon { color: #8a5b00; }
+[data-deck="austral"] .layer { background: #e3cfa6; } [data-deck="gala"] .layer { background: #d9bb78; }
+
+@media (min-width: 700px) and (min-height: 700px) { .dlg-options.decks { width: min(760px, 94vw); } .duo .pair-cards { --k: 34px; } }
+@media (min-width: 700px) and (max-width: 1240px) and (min-height: 700px) and (min-aspect-ratio: 1/1) { .duo:has(.deck) { gap: 10px; } .duo:has(.deck) .opener { gap: 9px; padding: 0 13px 0 9px; font-size: 18px; } }
+@media (min-width: 561px) and (max-width: 1100px) and (min-aspect-ratio: 1/1) { .duo:has(.deck) .opener { padding: 0 9px; font-size: 17px; } .duo:has(.deck) .opener::after { content: none; } }
+@media (max-width: 560px) {
+  .duo:has(.deck) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .duo:has(.deck) .profile { grid-column: 1 / -1; } .duo:has(.deck) .opener { padding: 0 13px 0 9px; gap: 9px; font-size: 17px; }
+  .prize-deck + div strong { font-size: 15px; } .dlg-options.decks { padding: 20px 14px; } .deck-stage { padding: 14px 10px 12px; } .deck-show { --k: 12.6vw; } .deck-info { flex-direction: column; align-items: stretch; gap: 10px; } .deck-state { justify-items: start; } .deck-bar { width: 100%; }
+  .deck-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .deck-tile { grid-column: span 2; } .deck-tile:nth-child(n + 4) { grid-column: span 3; } .deck-tile strong { font-size: 16px; } .tile-cards { --k: 44px; }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .duo .pair-cards { --k: 24px; } .duo:has(.deck) { gap: 8px; } .duo:has(.deck) .opener { gap: 7px; padding: 0 7px; font-size: 14.500px; border-radius: 16px; } .duo:has(.deck) :is(.avatar, .disc) { --size: 32px; } .dlg-options.decks { width: min(760px, 96vw); } .deck-stage { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 6px 12px; gap: 14px; } .deck-show { --k: 48px; } .decks .btn.big { min-height: 44px; }
+  .deck-info { min-height: 0; flex-direction: column; align-items: flex-start; gap: 4px; } .deck-info strong { font-size: 20px; } .deck-info span { font-size: 15px; } .deck-state { justify-items: start; gap: 3px; } .deck-state p { font-size: 16px; } .deck-tile { padding: 6px 4px 3px; gap: 1px; } .tile-cards { --k: 30px; margin-bottom: 1px; } .deck-tile strong { font-size: 15px; } .deck-total { display: none !important; }
+}
