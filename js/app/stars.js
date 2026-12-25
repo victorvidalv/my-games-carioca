@@ -1,4 +1,4 @@
-// Estrellas: una por rival y nivel. Se gana terminando la partida en primer lugar, con ese rival detrás.
+// Estrellas: una por rival y nivel, en dos colecciones aparte: doradas en la puntuación clásica y celestes en torneo. Se gana terminando la partida en primer lugar, con ese rival detrás.
 import { LEVELS } from '../ai/levels.js';
 import { CHARACTERS, getCharacter } from './characters.js';
 
@@ -11,11 +11,11 @@ export const cleanStars = (saved) => Object.fromEntries(CHARACTERS.map(({ id }) 
 export const countStars = (stars) => Object.values(stars).reduce((n, levels) => n + levels.length, 0);
 export const isMastered = (stars, id) => stars[id].length === LEVEL_IDS.length;
 
-/** Estrellas que esta partida agrega a las que ya había: [{ id, name, level, levelName, mastered }]. La persona es el jugador 0. */
-export function newStars(stars, { players }, totals) {
-  if (totals.some((t) => t < totals[0])) return [];
+/** Estrellas que esta partida agrega a las que ya había: [{ id, name, level, levelName, mastered }]. places: lugar de cada uno; la persona es el jugador 0. */
+export function newStars(stars, { players }, places) {
+  if (places.some((t) => t < places[0])) return [];
   return players.flatMap((p, i) => {
-    if (!p.cpu || totals[i] <= totals[0] || !LEVELS[p.level] || !stars[p.character] || stars[p.character].includes(p.level)) return [];
+    if (!p.cpu || places[i] <= places[0] || !LEVELS[p.level] || !stars[p.character] || stars[p.character].includes(p.level)) return [];
     return [{ id: p.character, name: getCharacter(p.character).name, level: p.level, levelName: LEVELS[p.level].name, mastered: stars[p.character].length === LEVEL_IDS.length - 1 }];
   });
 }

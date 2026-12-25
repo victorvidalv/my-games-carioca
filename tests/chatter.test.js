@@ -76,7 +76,7 @@ test('los recuerdos nunca inventan: calzan con las partidas guardadas', () => {
   const seen = {};
   for (let i = 0; i < 12000; i++) {
     let past = [];
-    for (let g = int(6); g > 0; g--) { const r = pickRivals(); past = addGame(past, { rounds: Array(2 + int(2)), players: [{}, ...r.map((c) => ({ character: c.id }))] }, [0, ...r].map(() => 60 + int(9) * 20)); }
+    for (let g = int(6); g > 0; g--) { const r = pickRivals(); past = addGame(past, { rounds: Array(2 + int(2)), players: [{}, ...r.map((c) => ({ character: c.id }))] }, [0, ...r].map((_, player) => ({ player, total: 60 + int(9) * 20, cup: null }))); }
     assert.ok(past.length <= 3);
     const now = pickRivals(), last = i % 3 === 0, n = now.length + 1;
     const s = { players: [{ name: 'Ana' }, ...now.map((c) => ({ name: c.name, character: c.id }))], rounds: ['2t', '3t'], roundIndex: last ? 1 : 0, scores: last ? [Array(n).fill(9)] : [], downTurn: Array(n).fill(null), hands: Array(n).fill([]), rules: {} };
@@ -185,4 +185,23 @@ test('no repite una frase hasta agotar las del momento, ni al empezar otra parti
 test('una memoria dañada o vieja no rompe nada', () => {
   for (const bad of [null, 5, 'x', {}, ['no existe', 3, null]]) assert.deepEqual(cleanMemory(bad), []);
   assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 'vieja', 'Veamos…']), ['Mmm…', 'Veamos…']);
+});
+
+test('en torneo los recuerdos y los comentarios siguen a quien ganó el torneo, no a quien sumó menos cartas', () => {
+  const [a, b] = CHARACTERS, players = [{ name: 'Ana' }, { name: a.name, character: a.id }, { name: b.name, character: b.id }];
+  // Ana gana el torneo con más puntos de cartas que los demás.
+  const past = addGame([], { rounds: Array(8), players }, [{ player: 0, total: 180, cup: 3 }, { player: 1, total: 90, cup: 1 }, { player: 2, total: 150, cup: 0 }]);
+  assert.deepEqual(past[0].cups, [3, 1, 0]);
+  assert.deepEqual(cleanHistory(JSON.parse(JSON.stringify(past))), past);
+  assert.equal(cleanHistory([{ ...past[0], cups: [1] }])[0].cups, undefined);
+  let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), seen = new Set(), leads = new Set();
+  const base = { players, rounds: Array(8).fill('2t'), scoring: 'torneo', downTurn: [null, null, null], hands: [[], [], []], rules: {} };
+  for (let i = 0; i < 3000; i++) {
+    seen.add(new Chatter({ rng, past }).react({ ...base, roundIndex: 0, scores: [] }, { type: 'start' })?.id);
+    // Va ganando Ana: 2 copas menos 1; en cartas va mejor el tercero.
+    leads.add(new Chatter({ rng }).react({ ...base, roundIndex: 3, scores: [[0, 40, 20], [0, 110, 30], [110, 0, 25]] }, { type: 'start' })?.id);
+  }
+  assert.ok(seen.has('pastBeatMe'));
+  for (const id of ['pastIWon', 'pastLow', 'pastPoints', 'heardPoints', 'pastDrought']) assert.ok(!seen.has(id), id);
+  assert.ok(leads.has('youLead') && !leads.has('meLead') && !leads.has('theyLead'));
 });

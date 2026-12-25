@@ -26,7 +26,15 @@
 .segmented :checked + span { color: var(--ink); } .segmented :checked + span strong { font-weight: 700; } .segmented :checked + span small { color: var(--accent); }
 .segmented label:active span { transform: scale(.95); }
 .segmented :focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
-.length { width: min(330px, 100%); }
+/* Modo y jugador: un solo botón con lo elegido; las opciones se abren al centro */
+.opener { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 0 18px; border-radius: 20px; background: color-mix(in srgb, var(--felt-1) 60%, transparent); box-shadow: inset 0 0 0 1.5px #ffffff24, inset 0 2px 8px #0005; font-size: 18px; transition: transform .18s var(--spring); }
+.opener:active { transform: scale(.97); } .opener:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.opener strong { font-weight: 700; } .mode { max-width: 330px; } .mode span { flex: 1; text-align: left; color: var(--muted); } .mode > .icon { width: 23px; height: 23px; color: var(--star); }
+.opener::after { content: ""; width: 9px; height: 9px; margin: -4px 2px 0 0; border: solid currentColor; border-width: 0 2.5px 2.5px 0; border-radius: 1px; opacity: .8; transform: rotate(45deg); }
+.dlg-options { width: min(480px, 92vw); padding: 26px; text-align: center; color: var(--text); background: linear-gradient(var(--bg-light), var(--felt-3)); box-shadow: 0 0 0 1.5px #ffffff2b, 0 30px 70px #000a; } .dlg-options[open] { gap: 14px; }
+.dlg-options h2 { font-size: 27px; } .dlg-options p { min-height: 2.7em; font-size: 16px; line-height: 1.35; text-wrap: balance; }
+.scoring span { min-height: 74px; gap: 4px; } .scoring .icon { width: 26px; height: 26px; } .scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; }
+.scoring label:nth-child(1) :checked + span .icon { color: #b07d08; } .scoring label:nth-child(2) :checked + span .icon { color: #1c74a8; }
 /* Nivel: cuántas barras se encienden dice cuánto cuesta */
 .level span { gap: 7px; min-height: 68px; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; } .bars b { width: 7px; border-radius: 3px; background: #ffffff30; transition: background .2s; }
@@ -37,7 +45,7 @@
 .setup h2 { font: 700 24px/1.1 var(--serif); color: var(--text); }
 /* Los tres puestos de la mesa */
 .chairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.chair, .rival { position: relative; overflow: hidden; border-radius: 20px; text-align: left; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 2px #ffffff45, 0 10px 24px #0007; transition: transform .2s var(--spring), box-shadow .2s, opacity .2s; }
+.chair, .rival { position: relative; overflow: hidden; border-radius: 20px; text-align: left; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 3px var(--star), 0 10px 24px #0007; transition: transform .2s var(--spring), box-shadow .3s, opacity .2s; }
 .chair { height: clamp(210px, min(37vh, 26vw), 390px); }
 .chair:active, .rival:active:not(:disabled) { transform: scale(.97); }
 .chair img, .rival img { position: absolute; left: 50%; bottom: 0; height: 92%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 0 1px #000a) drop-shadow(0 4px 8px #0006); }
@@ -48,11 +56,11 @@
 .chair.free { display: grid; place-content: center; justify-items: center; gap: 8px; background: color-mix(in srgb, var(--felt-1) 40%, transparent); box-shadow: none; outline: 2px dashed #ffffff4d; outline-offset: -2px; color: var(--muted); }
 .chair.free::after { content: none; } .chair.free strong { position: static; text-shadow: none; } .chair.free .icon { width: 34px; height: 34px; }
 .chair:focus-visible, .rival:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-/* Estrella: vacía, sólo el contorno; ganada, dorada. La del nivel elegido se ve más clara */
+/* Estrella: vacía, sólo el contorno; ganada, dorada; en torneo, celeste. La del nivel elegido se ve más clara */
 .stars { display: flex; align-items: center; gap: 3px; } .stars i { display: grid; }
-.stars .icon { width: 20px; height: 20px; color: #ffffffb0; stroke-width: 1.7; } .stars .icon path { fill: #0000004d; }
-.stars .won .icon { color: #ffd766; filter: drop-shadow(0 0 5px #ffcf4a99); } .stars .won .icon path { fill: currentColor; }
-.stars i:not(.won) .icon { opacity: .75; } .stars .now:not(.won) .icon { opacity: 1; color: #ffe08f; stroke-width: 2.3; }
+.stars .icon { width: 20px; height: 20px; color: color-mix(in srgb, var(--star) 65%, #fff); stroke-width: 1.7; } .stars .icon path { fill: #0000004d; }
+.stars .won .icon { color: var(--star); filter: drop-shadow(0 0 5px var(--star-glow)); } .stars .won .icon path { fill: currentColor; }
+.stars i:not(.won) .icon { opacity: .75; } .stars .now:not(.won) .icon { opacity: 1; color: var(--star-next); stroke-width: 2.3; }
 .stars .fresh .icon { animation: star-in .9s .5s var(--spring) both; } @keyframes star-in { from { transform: scale(3.4) rotate(-90deg); opacity: 0; } }
 
 /* Pantalla para elegir: los 18 a la vista */
@@ -63,32 +71,24 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 .rival strong { left: 11px; bottom: 31px; font-size: 19px; } .rival .stars { left: 9px; bottom: 9px; } .rival .stars .icon { width: 17px; height: 17px; }
 .rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
 .rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:disabled em { display: block; }
-.rival.current { box-shadow: 0 0 0 4px var(--gold), 0 10px 24px #0008; }
+.rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }
 @media (max-aspect-ratio: 1/1) { .rival-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); } }
 /* Rival vencido en todos los niveles */
-.mastery { position: absolute; left: 9px; top: 9px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(#ffe294, #e0ac3a); color: #4b3405; box-shadow: 0 2px 8px #0007; pointer-events: none; } .mastery .icon { width: 21px; height: 21px; }
+.mastery { position: absolute; left: 9px; top: 9px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(color-mix(in srgb, var(--star) 70%, #fff), var(--star)); color: #3b2c0a; box-shadow: 0 2px 8px #0007; pointer-events: none; } .mastery .icon { width: 21px; height: 21px; }
 .roster-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
-.star-count { display: flex; align-items: center; gap: 5px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums; } .star-count b { color: var(--text); font-size: 18px; } .star-count .icon { width: 19px; height: 19px; color: #ffd766; }
-.profile { scroll-margin-bottom: 22px; padding: 0 14px 0 9px; border-radius: 20px; background: color-mix(in srgb, var(--felt-1) 60%, transparent); box-shadow: inset 0 0 0 1.5px #ffffff24; }
-.profile summary { cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: 12px; list-style: none; font-size: 18px; } .profile summary strong { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile summary .avatar { --size: 44px; box-shadow: 0 0 0 2px #ffffff45; }
-.profile summary::-webkit-details-marker { display: none; }
-.profile summary::after { content: ""; width: 9px; height: 9px; margin: -4px 7px 0 0; border: solid currentColor; border-width: 0 2.5px 2.5px 0; border-radius: 1px; opacity: .8; transform: rotate(45deg); transition: transform .2s; }
-.profile[open] summary::after { transform: translateY(5px) rotate(-135deg); }
-/* Tu jugador: el avatar elegido, tu nombre y los demás avatares */
-.you { margin: 6px 0 14px 5px; display: grid; grid-template-columns: clamp(112px, 24%, 150px) minmax(0, 1fr); gap: 14px; align-items: stretch; }
-.you-bust { position: relative; min-height: 118px; border-radius: 20px; overflow: hidden; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 3px var(--gold); transition: background .25s; }
-.you-bust img { position: absolute; left: 50%; bottom: 0; height: 94%; width: auto; max-width: none; transform: translateX(-50%); }
-.you-form { display: grid; gap: 10px; align-content: space-between; }
-.avatars { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
-.avatars label { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--c); cursor: pointer; opacity: .82; transition: opacity .2s, box-shadow .2s, transform .2s var(--spring); }
-.avatars label:active { transform: scale(.93); } .avatars label:has(:checked) { opacity: 1; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--gold); } .avatars label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; }
+.star-counts { display: flex; gap: 6px; }
+.star-count { display: flex; align-items: center; gap: 5px; padding: 4px 12px 4px 9px; border-radius: 99px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: .72; transition: opacity .25s, box-shadow .25s; } .star-count b { color: var(--text); font-size: 18px; } .star-count .icon { width: 19px; height: 19px; color: #ffd766; } .star-count.torneo .icon { color: #86d6ff; }
+.star-count.on { opacity: 1; background: color-mix(in srgb, var(--felt-1) 60%, transparent); box-shadow: inset 0 0 0 1.5px var(--star); }
+.profile { gap: 12px; padding-left: 9px; } .profile strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .profile .avatar { --size: 44px; box-shadow: 0 0 0 2px #ffffff45; }
+/* Tu jugador: el avatar elegido, tu nombre y los nueve avatares */
+.you { display: grid; grid-template: auto auto / 158px minmax(0, 1fr); gap: 14px 18px; padding: 3px; }
+.you-bust { grid-row: 1 / 3; position: relative; border-radius: 20px; overflow: hidden; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 3px var(--gold); }
+.you-bust img { position: absolute; left: 50%; bottom: 0; height: 90%; width: auto; max-width: none; transform: translateX(-50%); }
+.avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 72px)); justify-content: space-between; gap: 12px; padding: 4px; }
+.avatars label { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--c); cursor: pointer; opacity: .85; transition: opacity .2s, box-shadow .2s, transform .2s var(--spring); }
+.avatars label:active { transform: scale(.93); } .avatars label:has(:checked) { opacity: 1; box-shadow: 0 0 0 3px var(--felt-3), 0 0 0 6px var(--gold); } .avatars label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; }
 .avatars input { position: absolute; inset: 0; opacity: 0; margin: 0; } .avatars img { display: block; width: 100%; height: 100%; }
-@media (max-width: 1180px) { .avatars { grid-template-columns: repeat(5, 48px); justify-content: space-between; gap: 8px; } }
-@media (max-width: 560px) {
-  .you { grid-template-columns: 104px minmax(0, 1fr); } .you-bust { min-height: 104px; } .you-form { display: contents; } .you-form .text { align-self: center; }
-  .avatars { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 58px)); gap: 10px; }
-}
+@media (max-width: 560px) { .you { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; } .avatars { gap: 9px; } }
 .text { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #ffffff1c; font-size: 18px; font-weight: 600; user-select: text; -webkit-user-select: text; }
 
 /* Lugar para el botón de música cuando la columna llega hasta arriba */

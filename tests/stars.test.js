@@ -1,3 +1,5 @@
+import { SCORING } from '../js/engine/scoring.js';
+import { BACKS, setBack, cardImage } from '../js/ui/deck.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -58,11 +60,23 @@ test('los puestos quedan como en la última partida', () => {
   assert.deepEqual(seatCast(['daisy', null, null], ['vivian', 'daisy', 'arthur']), ['vivian', 'daisy', 'arthur']);
 });
 
-test('cada nivel tiene su color de mesa, completo, y la barra del sistema usa el mismo', () => {
+test('cada nivel tiene su color de mesa en clásica y en torneo, ninguno repetido, y la barra del sistema usa el mismo', () => {
   const css = readFileSync('css/base.css', 'utf8'), app = readFileSync('js/app/app.js', 'utf8');
   const vars = (block) => [...block.matchAll(/--([\w-]+): (#\w{6})/g)].map((m) => m[1]);
-  const rows = Object.keys(LEVELS).filter((id) => id !== 'normal').map((id) => css.match(new RegExp(`\\[data-level="${id}"\\] \\{([^}]*)\\}`))?.[1]);
-  assert.ok(rows.every(Boolean));
-  for (const r of rows) assert.deepEqual(vars(r), vars(rows[0]));
-  Object.keys(LEVELS).filter((id) => id !== 'normal').forEach((id, i) => assert.ok(app.includes(`${id}: '${rows[i].match(/--bg: (#\w{6})/)[1]}'`), id));
+  const seen = [];
+  for (const mode of Object.keys(SCORING)) for (const id of Object.keys(LEVELS)) {
+    const row = css.match(new RegExp(mode === 'torneo' ? `\\[data-scoring="torneo"\\]\\[data-level="${id}"\\] \\{([^}]*)\\}` : id === 'normal' ? '^:root \\{([^}]*)\\}' : `^\\[data-level="${id}"\\] \\{([^}]*)\\}`, 'm'))?.[1];
+    assert.ok(row, `${mode} ${id}`);
+    if (id !== 'normal' || mode === 'torneo') assert.equal(vars(row).length, 12);
+    const bg = row.match(/--bg: (#\w{6})/)[1];
+    assert.ok(app.match(new RegExp(`${mode}: \\{[^}]*${id}: '${bg}'`)), `${mode} ${id}`);
+    seen.push(bg);
+  }
+  assert.equal(new Set(seen).size, 8);
+});
+
+test('el reverso de las cartas sigue el color de la mesa', () => {
+  const seen = Object.keys(SCORING).flatMap((mode) => Object.keys(LEVELS).map((id) => { setBack(id, mode); assert.ok(cardImage(null).includes(encodeURIComponent(BACKS[mode][id])), id); return cardImage(null); }));
+  assert.equal(new Set(seen).size, 8);
+  setBack('normal', 'clasica');
 });

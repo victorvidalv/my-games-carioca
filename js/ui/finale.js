@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { showFinalScores } from './dialogs.js';
-import { standings } from '../engine/scoring.js';
+import { count, cup, spoken, tied, signed } from './points.js';
 import { getRound } from '../engine/rules.js';
 import { getCharacter, portrait } from '../app/characters.js';
 
@@ -19,26 +19,30 @@ export function confetti(amount) {
   }));
 }
 
-function step({ player, total, place }, players) {
+function step(row, players, table) {
+  const { player, total, place } = row;
   const p = players[player], c = getCharacter(p.character);
-  return h('li', { class: `p${place}`, style: `--c:${c?.color ?? '#b98a1d'}`, 'aria-label': `${place}º lugar: ${p.name}, ${total} puntos` },
+  return h('li', { class: `p${place}`, style: `--c:${c?.color ?? '#b98a1d'}`, 'aria-label': `${place}º lugar: ${p.name}, ${spoken(row)}` },
     h('div.bust', {}, place === 1 && icon('crown'),
       c ? h('img', { src: portrait(c.id), alt: '' }) : h('span.medal', { 'aria-hidden': 'true' }, p.name.trim().charAt(0).toUpperCase())),
-    h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), h('span', {}, `${total} pts`)));
+    h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`)));
 }
 
 /** stars: estrellas recién ganadas. Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
 export function showFinale(game, stars, onReveal) {
   const { players, rounds, scores } = game.state;
+  const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = tie ? '¡Empate!' : won ? '¡Ganaste la partida!' : `Gana ${players[winners[0]].name}`;
-  const table = standings(game.totals), mine = table.find((x) => x.player === 0);
+  const title = tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : '¡Ganaste el torneo!' : `Gana ${players[winners[0]].name}`;
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
-  const ahead = second && `${second.total - table[0].total} ${second.total - table[0].total === 1 ? 'punto' : 'puntos'}`;
+  // En torneo la distancia se mide en puntos de torneo; si ahí van iguales, decidieron los de cartas.
+  const gap = (x) => (table[0].cup > x.cup ? count(table[0].cup - x.cup, ' de torneo') : count(x.total - table[0].total));
+  const byCards = (rival, verb, x) => `Empate a ${signed(x.cup)} con ${players[rival].name}. ${verb} por las cartas: ${table[0].total} contra ${count(x.total)}`;
+  const level = (x) => x.cup !== null && x.cup === table[0].cup;
   const line = tie ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)} comparten el primer lugar`
-    : won ? `Le sacaste ${ahead} de ventaja a ${players[second.player].name}`
-      : `Quedaste en ${mine.place}º lugar, a ${mine.total - table[0].total} ${mine.total - table[0].total === 1 ? 'punto' : 'puntos'}`;
+    : won ? (level(second) ? byCards(second.player, 'Ganas', second) : `Le sacaste ${gap(second)} de ventaja a ${players[second.player].name}`)
+      : level(mine) ? byCards(winners[0], 'Gana', mine) : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
   const closer = scores.at(-1).indexOf(0);
   const last = `Última ronda, ${getRound(rounds.at(-1)).name.toLowerCase()}: ${closer < 0 ? 'nadie cerró' : closer ? `cerró ${players[closer].name}` : 'cerraste tú'}`;
   // En el podio el primero va al centro: 2º, 1º, 3º y 4º.
@@ -50,7 +54,7 @@ export function showFinale(game, stars, onReveal) {
       h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line),
         stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'),
           stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)))),
-      h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players))),
+      h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players, table))),
       h('p.finale-last', {}, last),
       h('div.finale-actions', {},
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('rematch') } }, 'Revancha'),

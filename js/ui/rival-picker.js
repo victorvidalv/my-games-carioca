@@ -5,17 +5,26 @@ import { LEVELS } from '../ai/levels.js';
 import { isMastered } from '../app/stars.js';
 import { CHARACTERS, portrait } from '../app/characters.js';
 
-/** Una estrella por nivel: dorada si ya le ganaste ahí. */
+/** Una estrella por nivel: encendida si ya le ganaste ahí. */
 export const starRow = (won, mark = () => '') => h('span.stars', { 'aria-label': `${won.length} de ${Object.keys(LEVELS).length} estrellas` },
   Object.keys(LEVELS).map((id) => h('i', { class: `${won.includes(id) ? 'won' : ''} ${mark(id)}` }, icon('star'))));
 export const crown = () => h('span.mastery', { title: 'Le ganaste en todos los niveles' }, icon('crown'));
 
 /** Se crea una vez con el inicio, así los retratos ya están listos al abrirla. */
-export function rivalPicker({ stars }) {
+export function rivalPicker() {
   let settle = null, seated = [], seat = 0;
   const done = (choice) => { const go = settle; settle = null; dlg.close(); go?.(choice); };
   const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', style: `--c:${c.color}`, on: { click: () => done(c.id) } },
-    h('img', { src: portrait(c.id), alt: '' }), h('strong', {}, c.name), starRow(stars[c.id]), isMastered(stars, c.id) && crown(), h('em', {}, 'En la mesa')));
+    h('img', { src: portrait(c.id), alt: '' }), h('strong', {}, c.name), h('em', {}, 'En la mesa')));
+  let shown = null;
+  const award = (stars) => {
+    if (shown === stars) return;
+    shown = stars;
+    CHARACTERS.forEach((c, i) => {
+      tiles[i].querySelectorAll('.stars, .mastery').forEach((x) => x.remove());
+      tiles[i].append(starRow(stars[c.id]), ...(isMastered(stars, c.id) ? [crown()] : []));
+    });
+  };
   const nobody = h('button.btn.soft.nobody', { type: 'button', on: { click: () => done(null) } }, 'Nadie');
   const dlg = h('dialog.rivals', { 'aria-label': 'Elige un rival' },
     h('header', {}, h('h2', {}, 'Elige un rival'), nobody,
@@ -25,7 +34,8 @@ export function rivalPicker({ stars }) {
   return {
     element: dlg,
     /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. */
-    ask(cast, index) {
+    ask(cast, index, stars) {
+      award(stars);
       [seated, seat] = [cast, index];
       CHARACTERS.forEach((c, i) => {
         const at = seated.indexOf(c.id);

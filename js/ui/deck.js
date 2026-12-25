@@ -57,15 +57,23 @@ function joker() {
   return twoWay(corner) + jokerArt();
 }
 
-function back() {
-  const c = '#a3172b', w = '#fffaf0';
+/** Tinta del reverso: la del paño de cada nivel, más viva para que el mazo se distinga de la mesa. */
+export const BACKS = {
+  clasica: { facil: '#1f5a96', normal: '#0f6b45', dificil: '#6d3a88', experto: '#a62b36' },
+  torneo: { facil: '#0b7480', normal: '#66701a', dificil: '#444aa3', experto: '#955115' },
+};
+let inkOfBack = BACKS.clasica.normal;
+export const setBack = (level, scoring) => { inkOfBack = BACKS[scoring]?.[level] ?? BACKS.clasica.normal; };
+
+function back(c) {
+  const w = '#fffaf0';
   const petals = (n, d) => Array.from({ length: n }, (_, i) => `<path d="${d}" transform="rotate(${i * 360 / n} 125 175)"/>`).join('');
   const corner = `<path d="M31 31h44c-3 26-18 41-44 44Z" fill="${c}" stroke="${w}" stroke-width="2.5"/><path d="M37 37l22 9-13 13Z" fill="${w}"/><path d="M38 64q17-6 26-26" fill="none" stroke="${w}" stroke-width="2"/>`;
   return `<defs><pattern id="p" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(4 10)">
-      <path d="M11 0L22 11 11 22 0 11Z" fill="none" stroke="${w}" stroke-width="1.7"/><g fill="${w}"><circle cx="11" cy="7.300" r="2.300"/><circle cx="11" cy="14.700" r="2.300"/><circle cx="7.300" cy="11" r="2.300"/><circle cx="14.700" cy="11" r="2.300"/><circle r="2.200"/><circle cx="22" r="2.200"/><circle cy="22" r="2.200"/><circle cx="22" cy="22" r="2.200"/></g></pattern></defs>
+      <path d="M11 0L22 11 11 22 0 11Z" fill="none" stroke="${w}" stroke-width="1.3"/><g fill="${w}"><circle cx="11" cy="7.300" r="1.8"/><circle cx="11" cy="14.700" r="1.8"/><circle cx="7.300" cy="11" r="1.8"/><circle cx="14.700" cy="11" r="1.8"/><circle r="1.7"/><circle cx="22" r="1.7"/><circle cy="22" r="1.7"/><circle cx="22" cy="22" r="1.7"/></g></pattern></defs>
     <rect x="14" y="14" width="222" height="322" rx="9" fill="${c}"/>
     <rect x="21" y="21" width="208" height="308" rx="5" fill="none" stroke="${w}" stroke-width="1.6"/>
-    <rect x="29" y="29" width="192" height="292" rx="3" fill="url(#p)" stroke="${w}" stroke-width="3"/>
+    <rect x="29" y="29" width="192" height="292" rx="3" fill="url(#p)" stroke="${w}" stroke-width="4"/>
     ${twoWay(`${corner}<g transform="translate(250 0) scale(-1 1)">${corner}</g>`)}
     <circle cx="125" cy="175" r="63" fill="${c}" stroke="${w}" stroke-width="3"/>
     <g fill="none" stroke="${w}" stroke-width="2">${petals(16, 'M113 121q12-16 24 0')}</g>
@@ -93,7 +101,7 @@ const uri = (art) => 'data:image/svg+xml,' + encodeURIComponent(
 
 /** Imagen de una carta; null = reverso. */
 export function cardImage(card) {
-  const key = card ? cardKey(card) : 'back';
-  if (!cache.has(key)) cache.set(key, uri(card ? faceArt(card) : back()));
+  const key = card ? cardKey(card) : inkOfBack;
+  if (!cache.has(key)) cache.set(key, uri(card ? faceArt(card) : back(inkOfBack)));
   return cache.get(key);
 }

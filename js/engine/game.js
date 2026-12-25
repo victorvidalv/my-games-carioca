@@ -4,14 +4,14 @@ import { createDeck, cardName } from './cards.js';
 import { createRng, shuffle } from './rng.js';
 import { DEFAULT_RULES, GROUP_NAMES, getRound } from './rules.js';
 import { analyzeOpening, extendMeld } from './melds.js';
-import { handPoints, totals, winners } from './scoring.js';
+import { handPoints, ranking, scoringOf, totals } from './scoring.js';
 
 const VERSION = 1;
 
 export class Game {
   constructor(state) { this.state = state; }
 
-  static create({ players, rounds, rules = {}, seed = Date.now() }) {
+  static create({ players, rounds, scoring, rules = {}, seed = Date.now() }) {
     if (players.length < 2 || players.length > 4) throw new Error('Se juega de 2 a 4 jugadores');
     if (!rounds.length || !rounds.every(getRound)) throw new Error('Rondas inválidas');
     const rng = createRng(seed);
@@ -19,6 +19,7 @@ export class Game {
     const game = new Game({
       version: VERSION,
       players, rounds,
+      scoring: scoringOf(scoring),
       rules: { ...DEFAULT_RULES, ...rules },
       rng: rng.getState(),
       roundIndex: 0,
@@ -36,7 +37,11 @@ export class Game {
 
   get round() { return getRound(this.state.rounds[this.state.roundIndex]); }
   get totals() { return totals(this.state.scores, this.state.players.length); }
-  get winners() { return winners(this.totals); }
+  /** Posiciones según la puntuación de esta partida; las guardadas antes de la 1.22 son clásicas. */
+  get ranking() { return ranking(this.state.scores, this.state.players.length, this.state.scoring); }
+  /** Lugar de cada jugador, en el orden de la mesa. */
+  get places() { return this.ranking.sort((a, b) => a.player - b.player).map((x) => x.place); }
+  get winners() { return this.ranking.filter((x) => x.place === 1).map((x) => x.player); }
 
   canLayOff(p) {
     const s = this.state;

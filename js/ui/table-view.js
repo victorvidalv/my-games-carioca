@@ -1,6 +1,7 @@
 // Dibuja la mesa a partir de un modelo; no toma decisiones de juego.
 import { h, $ } from './dom.js';
 import { icon } from './icons.js';
+import { cup, spoken } from './points.js';
 import { GROUP_NAMES } from '../engine/rules.js';
 import { cardName } from '../engine/cards.js';
 import { picture, handCard, jokerNote, meldCards, backFan, avatar } from './card-view.js';
@@ -92,14 +93,14 @@ export class TableView {
 
   #card(c, m, { note = null, useful = null } = {}) { return handCard(c, { note, useful, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
-  #top({ state, round, totals, me, thinking }) {
+  #top({ state, round, ranking, me, thinking }) {
     this.el.round.replaceChildren(h('small', {}, `Ronda ${state.roundIndex + 1}/${state.rounds.length}`, icon('scores')), h('strong', {}, round.name));
     this.el.seats.replaceChildren(...state.players.flatMap((p, i) => {
       if (i === me) return [];
-      const n = state.hands[i].length;
-      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${thinking === i ? 'thinks' : ''}`, 'aria-label': `${p.name}: ${n} cartas, ${totals[i]} puntos` },
+      const n = state.hands[i].length, row = ranking.find((x) => x.player === i);
+      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${thinking === i ? 'thinks' : ''}`, 'aria-label': `${p.name}: ${n} cartas, ${spoken(row)}` },
         h('div.face', {}, avatar(p), h('b', {}, String(n)), thinking === i && h('span.thinking', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))),
-        h('div.hand', {}, backFan(n), h('div.who', {}, h('strong', {}, p.name), h('small', {}, `${totals[i]} pts`))))];
+        h('div.hand', {}, backFan(n), h('div.who', {}, h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('small', {}, `${row.total} pts`))))];
     }));
   }
 
@@ -166,12 +167,13 @@ export class TableView {
           btn('soft', 'back', null, this.on.clear, { 'aria-label': 'Devolver cartas al atril', title: 'Devolver al atril', disabled: !slots.some((s) => s.cards.length) }))));
   }
 
-  #bar({ prompt, state, totals, me, canDiscard }) {
+  #bar({ prompt, state, ranking, me, canDiscard }) {
     const e = this.el;
-    const key = `${state.players[me].character} ${state.players[me].name} ${totals[me]}`;
+    const row = ranking.find((x) => x.player === me);
+    const key = `${state.players[me].character} ${state.players[me].name} ${row.total} ${row.cup}`;
     if (e.me.dataset.key !== key) {
       e.me.dataset.key = key;
-      e.me.replaceChildren(avatar(state.players[me]) ?? '', h('div', {}, h('strong', {}, state.players[me].name), h('small', {}, `${totals[me]} pts`)));
+      e.me.replaceChildren(avatar(state.players[me]) ?? '', h('div', {}, h('strong', {}, state.players[me].name), h('div.my-points', {}, row.cup !== null && cup(row.cup), h('small', {}, `${row.total} pts`))));
     }
     e.me.classList.toggle('active', state.turn === me);
     e.discard.hidden = !canDiscard;

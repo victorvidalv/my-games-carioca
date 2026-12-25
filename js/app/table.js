@@ -8,10 +8,11 @@ import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
 import { showScores } from '../ui/dialogs.js';
+import { tied } from '../ui/points.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { play, playVoice, hushVoice } from '../audio/index.js';
-import { roundLines, endLines, firstDownLines, pickLine } from '../audio/voice.js';
+import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, pickLine } from '../audio/voice.js';
 import { lastVoice, rememberVoice, loadPhrases, savePhrases, loadHistory } from './storage.js';
 import { gameRounds, lengthOf } from '../engine/rules.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
@@ -392,7 +393,7 @@ export class TableController {
   announceRound() {
     const { rounds, roundIndex: i } = this.s, id = rounds[i];
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
-    if (rounds.join() === gameRounds(lengthOf(rounds)).join()) this.announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length));
+    if (rounds.join() === gameRounds(lengthOf(rounds)).join()) this.announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
   }
 
   /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
@@ -507,11 +508,13 @@ export class TableController {
     if (over) {
       const stars = this.opts.onFinish();
       this.opts.onSave(null);
-      const choice = await showFinale(this.game, stars, () => this.celebrate());
+      const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length));
       hushVoice();
       if (!this.alive) return;
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
     }
+    const { winner } = this.s.result;
+    if (this.s.scoring === 'torneo' && winner !== null) this.announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME));
     await showRoundEnd(this.game, play);
     if (!this.alive) return;
     this.game.dispatch(ME, { type: 'nextRound' });
@@ -522,11 +525,13 @@ export class TableController {
     this.openRound();
   }
 
-  celebrate() {
-    const { winners } = this.game, won = winners.includes(ME);
+  celebrate(stars) {
+    const { winners, ranking } = this.game, won = winners.includes(ME);
     const how = winners.length > 1 ? 'tie' : won ? 'win' : 'lose';
     play(won ? 'finale' : 'lose');
-    this.announce(`final-${how}`, endLines(how));
+    const mine = ranking.find((r) => r.player === ME);
+    const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
+    this.announce(`final-${how}`, this.s.scoring === 'torneo' ? cupEndLines(how, { stars, tiebreak }) : endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────
@@ -585,7 +590,7 @@ export class TableController {
       canAdd,
       state: this.s,
       round: this.game.round,
-      totals: this.game.totals,
+      ranking: this.game.ranking,
       me: ME,
       myTurn: this.myTurn,
       thinking: this.thinking,

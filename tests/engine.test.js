@@ -4,7 +4,7 @@ import { createDeck } from '../js/engine/cards.js';
 import { analyze, extendMeld, tidy, jokerSpots, jokerStands, layOffCards } from '../js/engine/melds.js';
 import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
 import { solve, readyGroups } from '../js/engine/solver.js';
-import { cardPoints, standings } from '../js/engine/scoring.js';
+import { cardPoints, cups, rank, ranking } from '../js/engine/scoring.js';
 import { Game } from '../js/engine/game.js';
 import { playGame } from './simulate.js';
 
@@ -186,8 +186,8 @@ test('el joker queda donde se pone: tríos libres y escalas en la punta elegida'
 });
 
 test('las posiciones incluyen a todos y los empates comparten lugar', () => {
-  assert.deepEqual(standings([40, 0, 25]).map((x) => [x.player, x.place, x.total]), [[1, 1, 0], [2, 2, 25], [0, 3, 40]]);
-  assert.deepEqual(standings([10, 5, 5, 30]).map((x) => [x.player, x.place]), [[1, 1], [2, 1], [0, 3], [3, 4]]);
+  assert.deepEqual(ranking([[40, 0, 25]], 3).map((x) => [x.player, x.place, x.total]), [[1, 1, 0], [2, 2, 25], [0, 3, 40]]);
+  assert.deepEqual(ranking([[10, 5, 5, 30]], 4).map((x) => [x.player, x.place]), [[1, 1], [2, 1], [0, 3], [3, 4]]);
 });
 
 test('el joker ofrece sólo lugares que sirven, también a medio armar', () => {
@@ -224,4 +224,24 @@ test('marca lo que calza en tríos y escalas, y nada más', () => {
   assert.deepEqual(show('*'), ['*'], 'cabe en el trío, que no tiene joker');
   assert.deepEqual(layOffCards(hand('* 4h'), melds.slice(1), R).map((x) => x.rank), [4]);
   assert.deepEqual(layOffCards(hand('4h'), [], R), []);
+});
+
+test('torneo: 1 por ronda ganada, -1 por cada 100 puntos acumulados y desempate por menos puntos', () => {
+  assert.deepEqual(cups([[0, 99, 100, 250]], 4), [1, 0, -1, -2]);
+  assert.deepEqual(cups([[0, 60], [60, 0], [40, 45]], 2), [0, 0]); // 100 justos cuestan 1; 105 también
+  const scores = [[0, 90, 30], [95, 0, 30], [0, 5, 30]]; // copas 2, 1 y 0; en cartas gana el tercero
+  assert.deepEqual(ranking(scores, 3, 'torneo').map((x) => [x.player, x.cup, x.total, x.place]), [[0, 2, 95, 1], [1, 1, 95, 2], [2, 0, 90, 3]]);
+  assert.deepEqual(ranking(scores, 3, 'clasica').map((x) => [x.player, x.cup, x.place]), [[2, null, 1], [0, null, 2], [1, null, 2]]);
+  assert.deepEqual(rank([{ total: 80, cup: 2 }, { total: 30, cup: 2 }, { total: 30, cup: 2 }, { total: 0, cup: -1 }]).map((x) => [x.total, x.place]), [[30, 1], [30, 1], [80, 3], [0, 4]]);
+});
+
+test('una partida guarda su puntuación; las antiguas y las desconocidas son clásicas', () => {
+  const make = (scoring) => Game.create({ players: [{}, {}], rounds: ['2t'], seed: 3, scoring });
+  assert.equal(make('torneo').state.scoring, 'torneo');
+  for (const odd of [undefined, 'toString', 'x']) assert.equal(make(odd).state.scoring, 'clasica');
+  const old = make('clasica').state;
+  delete old.scoring;
+  old.scores.push([120, 0]);
+  const g = Game.restore(JSON.parse(JSON.stringify(old)));
+  assert.deepEqual([g.winners, g.places, g.ranking[0].cup], [[1], [2, 1], null]);
 });

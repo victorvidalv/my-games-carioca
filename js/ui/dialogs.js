@@ -3,7 +3,8 @@ import { getRound } from '../engine/rules.js';
 import { musicControls } from './music-controls.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
-import { standings } from '../engine/scoring.js';
+import { SCORING, scoringOf } from '../engine/scoring.js';
+import { count, cup, tied } from './points.js';
 import { picture, avatar } from './card-view.js';
 
 function open(cls, title, body, button) {
@@ -20,35 +21,37 @@ function open(cls, title, body, button) {
 /** Última ronda, posiciones de todos y la tabla de rondas. La persona es siempre el jugador 0. */
 function scoreTable(game, hands = null) {
   const { players, scores, rounds, phase } = game.state;
-  const total = game.totals, best = scores.length ? game.winners : [];
+  const total = game.totals, best = scores.length ? game.winners : [], cups = game.ranking[0].cup === null ? null : game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup);
+  const foot = (label, cells, mark) => h('tr', { class: mark ? 'decides' : '' }, h('th', {}, label), cells.map((t, p) => h('td', { class: mark && best.includes(p) ? 'best' : '' }, mark && best.includes(p) && icon('crown'), t)));
+  const table = game.ranking, byCards = best.length === 1 && tied(table[0], table) ? ', por menos puntos' : '';
   const last = scores.length - 1, closer = scores[last]?.indexOf(0) ?? -1, over = phase === 'gameEnd';
   const tag = best.length > 1 ? (over ? 'Empate' : 'Van empatados') : best[0] === 0 ? (over ? '¡Ganaste!' : 'Vas ganando') : over ? 'Ganó la partida' : 'Va ganando';
   const summary = last >= 0 && h('div.summary', {},
     h('p.last-round', {}, h('span', {}, `Última ronda: ${getRound(rounds[last]).name}`),
       closer < 0 ? h('strong', {}, 'Nadie cerró') : h('strong', {}, icon('crown'), closer ? `${players[closer].name} cerró` : 'Cerraste tú')),
-    h('ol.standings', {}, standings(total).map(({ player: i, total: t, place }) => h('li', { class: `${place === 1 ? 'first' : ''} ${over ? 'final' : ''}` },
+    h('ol.standings', {}, table.map((row) => { const { player: i, total: t, cup: c, place } = row; return h('li', { class: `${place === 1 ? 'first' : ''} ${over ? 'final' : ''}` },
       h('b.place', {}, `${place}º`),
       avatar(players[i]) ?? h('span.avatar.initial', { 'aria-hidden': 'true' }, players[i].name.trim().charAt(0).toUpperCase()),
-      h('div.name', {}, h('strong', {}, players[i].name), place === 1 && h('small', {}, tag)),
+      h('div.name', {}, h('strong', {}, players[i].name), place === 1 && h('small', {}, tag + byCards)),
       h('div.left-cards', {}, hands?.[i].length ? sortCards(hands[i]).map((c) => picture(c)) : ''),
       h('span.round-points', {}, `+${scores[last][i]}`, h('small', {}, 'esta ronda')),
-      h('span.total', {}, String(t), h('small', {}, 'en total'))))));
+      c === null ? h('span.total', {}, String(t), h('small', {}, 'en total')) : h('span.total', {}, cup(c), h('small', { class: tied(row, table) ? 'breaks' : '' }, `${t} pts`))); })));
   return h('div', {}, summary, h('div.scroll', {}, h('table.scores', {},
     h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), players.map((p) => h('th', {}, avatar(p), p.name)))),
     h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
       h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')), players.map((_, p) => h('td', { class: scores[r]?.[p] === 0 ? 'zero' : '' }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))),
-    h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), total.map((t, p) => h('td', { class: best.includes(p) ? 'best' : '' }, best.includes(p) && icon('crown'), String(t))))))));
+    h('tfoot', {}, foot('Total', total.map(String), !cups), cups && foot('Torneo', cups.map(cup), true)))));
 }
 
-export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, 'Gana quien termina con menos puntos.')], 'Volver a la mesa');
+export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, SCORING[scoringOf(game.state.scoring)].rule)], 'Volver a la mesa');
 
 export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la partida', scoreTable(game, game.state.hands), 'Volver');
 
 /** Antes de borrar una partida guardada. Devuelve 'resume', 'new' o null si se arrepiente. */
 export function askNewGame(game) {
   const { roundIndex, rounds } = game.state;
-  const mine = standings(game.totals).find((x) => x.player === 0);
-  const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.total} ${mine.total === 1 ? 'punto' : 'puntos'}` : 'recién empezando';
+  const mine = game.ranking.find((x) => x.player === 0);
+  const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de torneo')}` : 'recién empezando';
   return new Promise((resolve) => {
     let choice = null;
     const pick = (what) => () => { choice = what; dlg.close(); };

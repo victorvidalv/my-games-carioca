@@ -1,8 +1,10 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
 import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
+import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar } from './characters.js';
+import { setBack } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { askNewGame } from '../ui/dialogs.js';
@@ -19,18 +21,23 @@ const DEFAULTS = {
   cast: null,  // un personaje o null (nadie) por puesto
   level: null, // el mismo para todos los rivales
   length: null, // corta, normal o larga
+  scoring: null, // clasica o torneo
   music: 'salon',
   volume: .5,
 };
 
-/** La mesa toma el color del nivel (css/base.css); la barra del sistema, el mismo. */
-function dress(level) {
+/** La mesa toma el color del nivel, y el torneo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
+function dress({ level, scoring }) {
   const root = document.documentElement;
-  if (root.dataset.level === level) return;
-  root.dataset.level = level;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', FELT[level]);
+  if (root.dataset.level === level && root.dataset.scoring === scoring) return;
+  Object.assign(root.dataset, { level, scoring });
+  setBack(level, scoring);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', FELT[scoring][level]);
 }
-const FELT = { facil: '#1c3348', normal: '#0e3b2a', dificil: '#3b2940', experto: '#482425' };
+const FELT = {
+  clasica: { facil: '#1c3348', normal: '#0e3b2a', dificil: '#3b2940', experto: '#482425' },
+  torneo: { facil: '#0d383c', normal: '#2f341b', dificil: '#2d2d4b', experto: '#422b19' },
+};
 
 export class App {
   constructor(root) {
@@ -39,16 +46,17 @@ export class App {
     // La versión 1.12 guardaba sólo si se jugaba la escala real.
     if (!Object.hasOwn(LENGTHS, this.settings.length)) this.settings.length = this.settings.real ? 'larga' : 'corta';
     delete this.settings.real;
+    this.settings.scoring = scoringOf(this.settings.scoring);
     // Hasta la 1.19 cada rival tenía su nivel: queda el del primero que estaba elegido.
     const { settings: st } = this;
     st.cast = cleanCast(st.cast);
     if (!Object.hasOwn(LEVELS, st.level)) st.level = st.castLevels?.[st.cast.find(Boolean)];
     if (!Object.hasOwn(LEVELS, st.level)) st.level = 'normal';
     delete st.castLevels;
-    this.stars = cleanStars(loadStars());
+    this.stars = Object.fromEntries(Object.keys(SCORING).map((id) => [id, cleanStars(loadStars(id))]));
     this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);
-    dress(this.settings.level);
+    dress(this.settings);
   }
 
   showMenu() {
@@ -61,7 +69,7 @@ export class App {
       canResume: !!saved,
       stars: this.stars,
       fresh: this.fresh,
-      onChange: (s) => { saveSettings(s); setAudio(s); dress(s.level); },
+      onChange: (s) => { saveSettings(s); setAudio(s); dress(s); },
       onStart: () => this.#askStart(saved),
       onResume: () => this.#resume(saved),
     });
@@ -71,12 +79,12 @@ export class App {
 
   /** Partida terminada: guarda el resultado y las estrellas nuevas, y las devuelve para celebrarlas. */
   #award(game) {
-    saveHistory(addGame(cleanHistory(loadHistory()), game.state, game.totals));
-    const won = newStars(this.stars, game.state, game.totals);
+    saveHistory(addGame(cleanHistory(loadHistory()), game.state, game.ranking));
+    const id = scoringOf(game.state.scoring), won = newStars(this.stars[id], game.state, game.places);
     if (won.length) {
-      this.stars = addStars(this.stars, won);
-      this.fresh.push(...won);
-      saveStars(this.stars);
+      this.stars[id] = addStars(this.stars[id], won);
+      this.fresh.push(...won.map((w) => ({ ...w, scoring: id })));
+      saveStars(id, this.stars[id]);
     }
     return won;
   }
@@ -91,11 +99,11 @@ export class App {
     else if (choice === 'resume') this.#resume(saved);
   }
 
-  /** Otra partida con los mismos rivales, niveles y rondas. */
+  /** Otra partida con los mismos rivales, niveles, rondas y puntuación. */
   #rematch({ state }) {
     this.table.destroy();
     this.#open(Game.create({
-      players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds)),
+      players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds)), scoring: state.scoring,
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
@@ -114,6 +122,7 @@ export class App {
     const game = Game.create({
       players,
       rounds: gameRounds(s.length),
+      scoring: s.scoring,
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     });
     this.#open(game);
@@ -132,14 +141,15 @@ export class App {
     catch { clearGame(); this.showMenu(); }
   }
 
-  /** El inicio recuerda lo último que se jugó, también si era una partida guardada: rivales, nivel y largo. */
-  #remember({ players, rounds }) {
+  /** El inicio recuerda lo último que se jugó, también si era una partida guardada: rivales, nivel, largo y puntuación. */
+  #remember({ players, rounds, scoring }) {
     const rivals = players.filter((p) => p.cpu), s = this.settings;
     s.cast = seatCast(s.cast, rivals.map((p) => p.character));
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
     s.length = lengthOf(rounds);
+    s.scoring = scoringOf(scoring);
     saveSettings(s);
-    dress(s.level);
+    dress(s);
   }
 
   #open(game, ui) {

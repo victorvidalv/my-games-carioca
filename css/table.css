@@ -29,6 +29,9 @@
 .back img { width: var(--back); flex: none; align-self: flex-start; border-radius: 6%; box-shadow: -1px 1px 2px #0006; transform: translateY(var(--y)) rotate(var(--a)); }
 .hand { min-width: calc(var(--back) * 3.6); }
 .who { display: flex; justify-content: center; align-items: baseline; gap: 7px; line-height: 1.2; white-space: nowrap; }
+/* Copa: puntos de torneo */
+.cup { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; } .cup .icon { width: 1.05em; height: 1.05em; color: var(--star); } .cup b { font-weight: 700; }
+.who .cup { font-size: 17px; color: #fff; align-self: center; } .my-points { display: flex; align-items: center; gap: 8px; } .my-points .cup { font-size: 19px; }
 .who strong { font-size: 15px; } .who small { font-size: 14px; color: var(--muted); }
 .face { position: relative; --size: calc(var(--back) * 1.7); }
 .face b { position: absolute; right: -5px; bottom: -3px; min-width: 25px; height: 25px; padding: 0 5px; display: grid; place-items: center; border-radius: 13px; background: var(--tint); color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -230,7 +233,7 @@ dialog:is(.finale, .round-end) { width: 100vw; height: 100dvh; max-width: none; 
 .plinth { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: calc(var(--u) * 15); padding: 10px 4px; border-radius: 14px 14px 0 0; background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 45%, var(--felt-1))); box-shadow: inset 0 2px 0 #ffffff40; }
 .p1 .plinth { min-height: calc(var(--u) * 27); box-shadow: inset 0 0 0 2.5px #f0c75e; } .p2 .plinth { min-height: calc(var(--u) * 21); } .p3 .plinth { min-height: calc(var(--u) * 17); }
 .plinth b { font: 700 clamp(24px, calc(var(--u) * 5), 40px)/1 var(--serif); color: #f7dd8f; } .plinth strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 700 clamp(16px, 2.2vw, 22px)/1.2 var(--serif); } .plinth span { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.won-stars { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; } .won-stars b { margin-right: 4px; color: #f7dd8f; } .won-stars span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 10px; border-radius: 99px; background: #f0c75e2e; box-shadow: inset 0 0 0 1.5px #f0c75e; font-size: 17px; font-weight: 600; } .won-stars .icon { width: 19px; height: 19px; color: #ffd766; } .shown .won-stars span { animation: panel-in .5s .5s var(--spring) both; }
+.won-stars { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; } .won-stars b { margin-right: 4px; color: var(--star); } .won-stars span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--star) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--star); font-size: 17px; font-weight: 600; } .won-stars .icon { width: 19px; height: 19px; color: var(--star); } .shown .won-stars span { animation: panel-in .5s .5s var(--spring) both; }
 .finale-last { font-size: 16px; color: var(--tint); }
 .finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .finale-actions .solid { min-width: 190px; }
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .confetti i { position: absolute; top: -50px; font-style: normal; font-size: var(--s); line-height: 1; opacity: 0; animation: confetti var(--t) var(--d) linear 2; } .confetti .red { color: #ff8d80; } .confetti .white { color: #fff; } .confetti .gold { color: #f0c75e; }
@@ -255,10 +258,14 @@ dialog.round-end { flex-direction: row; justify-content: center; padding-inline:
 .tally .name strong { display: block; font: 700 21px/1.15 var(--serif); } .tally .name small { display: block; font-size: 14px; font-weight: 600; color: #f7dd8f; }
 .meter { position: relative; height: 48px; } .sum-cards { position: absolute; inset: 0; display: flex; padding-right: 24px; transition: opacity .3s; }
 .bar-line { position: absolute; left: 0; right: 0; top: 50%; height: 22px; margin-top: -11px; display: flex; border-radius: 7px; overflow: hidden; background: #0000002e; opacity: 0; transition: opacity .3s; } .bar-line i { height: 100%; flex: none; } .old { min-width: 4px; background: color-mix(in srgb, var(--c) 82%, #fff); } .added { background: #ffb9a8; }
+/* Con las mismas copas deciden los puntos de cartas: se destacan */
+.tally .total .breaks, .plinth .cup ~ .breaks { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 99px; background: #f7dd8f; color: var(--ink); opacity: 1; } .plinth .cup ~ .breaks { font-size: 16px; }
+.hundreds::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hundred) - 2px), #fffc calc(var(--hundred) - 2px) var(--hundred)); }
 .charting .bar-line { opacity: 1; } .charting .sum-cards { opacity: 0; }
 .who-leads { position: relative; display: grid; } .who-leads .icon { position: absolute; z-index: 1; left: 50%; top: -27px; width: 36px; height: 36px; margin-left: -18px; color: #6b4a08; opacity: 0; } .who-leads .icon path { fill: #ffd95e; stroke-width: 1.5; } .settled .first .who-leads .icon { opacity: 1; animation: crown-in .6s .3s var(--spring) both; } .sum-cards i { flex: 0 1 34px; min-width: 0; opacity: 0; transform: translateY(16px) scale(.7); } .sum-cards i.in { opacity: 1; transform: none; transition: opacity .12s, transform .22s var(--spring); } .sum-cards img { width: 34px; border-radius: 3px; box-shadow: -1px 1px 3px #0006; }
 .sum { text-align: right; font-size: 24px; font-weight: 700; color: #ffb9a8; } .tally .closed .sum { color: #9fe3bd; } .summed .sum { animation: pop .35s var(--spring); }
-.tally .total { font-size: 32px; font-weight: 700; } .tally .growing { color: #f7dd8f; }
+.tally .total { font-size: 32px; font-weight: 700; } .total .cup { gap: 5px; } .total .cup .icon { width: .75em; height: .75em; } .tally .total small { display: block; font-size: 14px; font-weight: 600; color: var(--tint); } .plinth .cup { font-size: 23px; } .plinth .cup b { font: inherit; font-weight: 700; color: #fff; } .plinth .cup ~ span { font-size: 15px; }
+.tally .growing { color: #f7dd8f; }
 .tally .first { background: #f0c75e2e; box-shadow: 0 0 0 2.5px #f0c75e; }
 @keyframes closer-in { from { opacity: 0; transform: translateY(40px) scale(.8); } }
 @keyframes crown-in { from { opacity: 0; transform: translateY(-46px) rotate(-24deg); } }
