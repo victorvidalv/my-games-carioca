@@ -16,8 +16,8 @@ const levels = Object.keys(LEVELS);
 /** Cuántas barras se encienden dice cuánto cuesta. */
 const bars = (level) => h('i.bars', { 'aria-hidden': 'true' }, levels.map((_, i) => h('b', { class: i <= levels.indexOf(level) ? 'on' : '' })));
 
-/** Botón con lo elegido. onPick recibe { scoring }, { length } o { level }; al cambiar de modo, los ajustes pasan a lo último elegido en él. */
-export function modeButton(settings, onPick) {
+/** Botón con lo elegido. onPick recibe { scoring }, { length } o { level }; al cambiar de modo, los ajustes pasan a lo último elegido en él. stars(modo): cuántas estrellas hay ganadas ahí. */
+export function modeButton(settings, onPick, stars) {
   const button = h('button.opener.mode', { type: 'button', on: { click: () => ask() } });
   const paint = () => button.replaceChildren(icon(MARK[settings.scoring]),
     h('span', {}, h('strong', {}, SCORING[settings.scoring].name), h('small', {}, `${roundsOf(settings.length, settings.scoring)} · ${LEVELS[settings.level].name}`)), bars(settings.level));
@@ -35,7 +35,7 @@ export function modeButton(settings, onPick) {
     };
     show();
     optionDialog('Modo de juego', button,
-      segmented('scoring', 'Modo', settings.scoring, Object.entries(SCORING).map(([id, s]) => ({ id, body: [icon(MARK[id]), h('strong', {}, s.name)] })), (scoring) => { pick({ scoring }); show(); }),
+      segmented('scoring', 'Modo', settings.scoring, Object.entries(SCORING).map(([id, s]) => ({ id, body: [icon(MARK[id]), h('strong', {}, s.name), h('small', { 'aria-label': `${stars(id)} estrellas` }, icon('star'), String(stars(id)))] })), (scoring) => { pick({ scoring }); show(); }),
       rule, rounds, level);
   }
   paint();

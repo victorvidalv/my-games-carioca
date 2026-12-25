@@ -41,11 +41,11 @@
 .segmented.scoring { grid-template-columns: repeat(2, minmax(0, 1fr)); } .segmented.scoring::before { width: calc((100% - 2 * var(--pad)) / 2); height: calc((100% - 2 * var(--pad)) / 2); bottom: auto; transform: translate(calc(100% * var(--x, 0)), calc(100% * var(--y, 0))); }
 .scoring:has(label:nth-child(even) :checked) { --x: 1; } .scoring:has(label:nth-child(n + 3) :checked) { --y: 1; }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .segmented.scoring { grid-template-columns: repeat(4, minmax(0, 1fr)); } .segmented.scoring::before { width: calc((100% - 2 * var(--pad)) / 4); height: calc(100% - 2 * var(--pad)); transform: translateX(calc(100% * var(--i))); } }
-.scoring span { min-height: 74px; gap: 4px; } .scoring .icon { width: 26px; height: 26px; } .scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; } .scoring label:nth-child(3) .icon { color: #84e291; } .scoring label:nth-child(4) .icon { color: #c9a2ff; }
+.scoring span { min-height: 86px; gap: 4px; } .scoring .icon { width: 26px; height: 26px; } .scoring small { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; } .scoring small .icon { width: 14px; height: 14px; } .scoring small .icon path { fill: currentColor; } .scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; } .scoring label:nth-child(3) .icon { color: #84e291; } .scoring label:nth-child(4) .icon { color: #c9a2ff; }
 .scoring label:nth-child(1) :checked + span .icon { color: #b07d08; } .scoring label:nth-child(2) :checked + span .icon { color: #1c74a8; } .scoring label:nth-child(3) :checked + span .icon { color: #1d7a3c; } .scoring label:nth-child(4) :checked + span .icon { color: #6a3fb0; }
 .dlg-options .locked { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 64px; border-radius: 20px; font-size: 17px; color: var(--muted); background: color-mix(in srgb, var(--felt-1) 35%, transparent); box-shadow: inset 0 0 0 1.5px #ffffff17; } .locked .icon { width: 20px; height: 20px; }
 /* Teléfono acostado: todo más bajo, para que «Listo» quede a la vista */
-@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .dlg-options { padding: 14px 20px; } .dlg-options[open] { gap: 8px; } .dlg-options h2 { font-size: 22px; } .dlg-options p { min-height: 0; font-size: 15px; } .dlg-options :is(.scoring, .length, .level) span { min-height: 48px; gap: 2px; } .dlg-options .locked { min-height: 58px; } .dlg-options .scoring .icon { width: 20px; height: 20px; } .dlg-options:has(.scoring) { width: min(620px, 92vw); } .dlg-options .big { min-height: 46px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .dlg-options { padding: 14px 20px; } .dlg-options[open] { gap: 8px; } .dlg-options h2 { font-size: 22px; } .dlg-options p { min-height: 0; font-size: 15px; } .dlg-options :is(.scoring, .length, .level) span { min-height: 48px; gap: 2px; } .dlg-options .locked { min-height: 58px; } .dlg-options .scoring span > .icon { width: 20px; height: 20px; } .dlg-options .scoring small { display: none; } .dlg-options:has(.scoring) { width: min(620px, 92vw); } .dlg-options .big { min-height: 46px; } }
 /* Nivel: cuántas barras se encienden dice cuánto cuesta */
 .level span { gap: 7px; min-height: 68px; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; } .bars b { width: 7px; border-radius: 3px; background: #ffffff30; transition: background .2s; }
@@ -87,11 +87,9 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 /* Rival vencido en todos los niveles */
 .mastery { position: absolute; left: 9px; top: 9px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(color-mix(in srgb, var(--star) 70%, #fff), var(--star)); color: #3b2c0a; box-shadow: 0 2px 8px #0007; pointer-events: none; } .mastery .icon { width: 21px; height: 21px; }
 .roster-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
-.star-counts { display: flex; gap: 6px; }
-.star-count { display: flex; align-items: center; gap: 5px; padding: 4px 12px 4px 9px; border-radius: 99px; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: .72; transition: opacity .25s, box-shadow .25s; } .star-count b { color: var(--text); font-size: 18px; } .star-count .icon { width: 19px; height: 19px; color: #ffd766; } .star-count.torneo .icon { color: #86d6ff; } .star-count.invertido .icon { color: #84e291; } .star-count.eliminatoria .icon { color: #c9a2ff; }
-.star-count { white-space: nowrap; } @media (max-width: 1000px) { .star-count { padding-inline: 7px 9px; } .star-count:not(.on) span { display: none; } }
-@media (max-width: 420px) { .roster-head h2 { font-size: 21px; } .star-counts { gap: 1px; } .star-count.on span { display: none; } }
-.star-count.on { opacity: 1; background: color-mix(in srgb, var(--felt-1) 60%, transparent); box-shadow: inset 0 0 0 1.5px var(--star); }
+.star-count { display: flex; align-items: center; gap: 5px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .star-count b { color: var(--text); font-size: 18px; } .star-count .icon { width: 19px; height: 19px; color: var(--star); } .star-count .icon path { fill: currentColor; }
+/* Señal de que el puesto se puede cambiar */
+.change { position: absolute; z-index: 1; right: 9px; top: 9px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; background: #0000004d; box-shadow: inset 0 0 0 1.5px #ffffff47; } .change .icon { width: 18px; height: 18px; }
 .profile { gap: 12px; padding-left: 9px; } .profile strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .profile .avatar { --size: 44px; box-shadow: 0 0 0 2px #ffffff45; }
 /* Tu jugador: el avatar elegido, tu nombre y los nueve avatares */
 .you { display: grid; grid-template: auto auto / 158px minmax(0, 1fr); gap: 14px 18px; padding: 3px; }
@@ -111,4 +109,10 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (max-width: 900px) and (min-aspect-ratio: 1/1) { .mode .bars { display: none; } }
 @media (max-width: 560px) { .dlg-options:has(.level) { padding: 22px 16px; } .level strong { font-size: 15px; }
   .chairs, .rival-grid { gap: 8px; } .chair { height: 178px; } .chair strong { left: 10px; font-size: 18px; } .chair .stars { left: 8px; gap: 1px; } .rival strong { font-size: 16px; } }
+/* Teléfono acostado: el inicio entero cabe sin deslizar */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .menu { padding: 12px clamp(20px, 5vw, 60px); gap: clamp(20px, 5vw, 60px); } .cover { gap: 9px; } .cover h1 { font-size: 42px; } .fan { width: 58px; margin: 12px 0 10px; } .menu:has(.resume) .fan { width: 42px; margin: 6px 0; }
+  .mode, .go .btn { min-height: 54px; } .go { gap: 8px; } .go .soft { min-height: 44px; } .setup { gap: 10px; } .setup h2 { font-size: 21px; } .roster-head { margin-bottom: 8px; } .chairs { gap: 10px; } .duo .opener { min-height: 52px; } .duo .avatar, .duo .disc { --size: 38px; }
+  .chair { height: clamp(150px, 52vh, 230px); } .one .chair { height: clamp(130px, 39vh, 190px); }
+}
 .version { font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }

@@ -193,7 +193,7 @@ test('una memoria dañada o vieja no rompe nada', () => {
 test('en torneo los recuerdos y los comentarios siguen a quien ganó el torneo, no a quien sumó menos cartas', () => {
   const [a, b] = CHARACTERS, players = [{ name: 'Ana' }, { name: a.name, character: a.id }, { name: b.name, character: b.id }];
   // Ana gana el torneo con más puntos de cartas que los demás.
-  const past = addGame([], { rounds: Array(8), players }, [{ player: 0, total: 180, cup: 3 }, { player: 1, total: 90, cup: 1 }, { player: 2, total: 150, cup: 0 }]);
+  const past = addGame([], { rounds: Array(8), scoring: 'torneo', players }, [{ player: 0, total: 180, cup: 3 }, { player: 1, total: 90, cup: 1 }, { player: 2, total: 150, cup: 0 }]);
   assert.deepEqual(past[0].cups, [3, 1, 0]);
   assert.deepEqual(cleanHistory(JSON.parse(JSON.stringify(past))), past);
   assert.equal(cleanHistory([{ ...past[0], cups: [1] }])[0].cups, undefined);

@@ -9,11 +9,15 @@ const VERSION = 1;
 export const ME = 'yo'; // la persona, entre los ids de los rivales
 export const SIZE = 2 ** STAGES.length;
 
-/** ids: todos los rivales posibles; juegan 15 al azar y cada uno cae en cualquier lugar del cuadro. */
-export function createTournament({ ids, level, seed }) {
-  const rng = createRng(seed);
-  const slots = shuffle([ME, ...shuffle(ids, rng).slice(0, SIZE - 1)], rng);
+/** ids: todos los rivales posibles; juegan 15 al azar y cada uno cae en cualquier lugar del cuadro. first: con quién se parte, si se eligió. */
+export function createTournament({ ids, level, seed, first = null }) {
+  const rng = createRng(seed), chosen = ids.includes(first) ? [first] : [];
+  const slots = shuffle([ME, ...chosen, ...shuffle(ids.filter((id) => !chosen.includes(id)), rng)].slice(0, SIZE), rng);
   if (slots.length !== SIZE) throw new Error('Faltan rivales');
+  if (chosen.length) {
+    const seat = slots.indexOf(ME) ^ 1, at = slots.indexOf(first);
+    [slots[seat], slots[at]] = [slots[at], slots[seat]];
+  }
   return { version: VERSION, level, rng: rng.getState(), slots: [slots], scores: [] };
 }
 

@@ -1,4 +1,4 @@
-// Pantalla de inicio: el modo (con sus rondas y su nivel), los tres puestos de rivales, quien juega y la música.
+// Pantalla de inicio: el modo (con sus rondas y su nivel), los rivales, quien juega y la música.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
@@ -9,12 +9,12 @@ import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
 import { countStars, isMastered, reachStars, TOTAL_STARS, WON } from '../app/stars.js';
-import { setupOf } from '../app/setups.js';
+import { firstRival, setupOf } from '../app/setups.js';
 import { modeButton } from './game-mode.js';
 import { profileButton } from './profile.js';
 import { musicButton } from './music-player.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
-import { CHARACTERS, getAvatar, getCharacter, headshot, portrait } from '../app/characters.js';
+import { CHARACTERS, getAvatar, getCharacter, portrait } from '../app/characters.js';
 
 /** stars: estrellas de cada modo por rival. reach: hasta dónde se llegó en el torneo, por nivel. saves: lo guardado de cada modo, { label, faces } o null. */
 export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onChange, onStart, onResume }) {
@@ -33,59 +33,60 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
   };
   paintGo();
 
-  // Rivales: tres puestos. Tocar uno abre la pantalla con todos; nunca se repiten.
-  const won = () => stars[s.scoring];
+  // Rivales: tres puestos. Tocar uno abre la pantalla con todos; nunca se repiten. Todo sale del modo elegido: los rivales, su color y sus estrellas.
+  const won = () => stars[s.scoring] ?? null;
+  const isFresh = (star) => fresh.some((w) => w.scoring === s.scoring && Object.entries(star).every(([k, v]) => w[k] === v));
   const picker = rivalPicker();
-  const chairs = h('div.chairs');
-  // En el torneo no se eligen: se ve que son al azar y hasta dónde se ha llegado en cada nivel.
-  const title = h('h2');
-  const paintDraw = () => {
-    title.textContent = 'El torneo';
-    chairs.replaceChildren(h('div.draw', {},
-      h('div.crowd', { 'aria-hidden': 'true' }, CHARACTERS.map((c) => h('span.avatar', { style: `--c:${c.color}` }, h('img', { src: headshot(c.id), alt: '' })))),
-      h('p.locked', {}, icon('lock'), h('strong', {}, `${SIZE - 1} rivales al azar`)),
-      h('ol.reached', {}, Object.keys(LEVELS).map((id) => {
-        const n = reach[id], won = n === WON;
-        return h('li', { class: `${id === s.level ? 'now' : ''} ${won ? 'won' : ''} ${fresh.some((w) => w.level === id && w.scoring === s.scoring) ? 'fresh' : ''}`, 'aria-label': `${LEVELS[id].name}: ${won ? 'torneo ganado' : n ? `llegaste a ${STAGES[n - 1].at}` : 'sin jugar'}` },
-          icon('star'), h('strong', {}, LEVELS[id].name), h('small', {}, won ? '¡Ganado!' : n ? STAGES[n - 1].name : 'Sin jugar'));
-      }))));
+  const title = h('h2'), tally = h('p.star-count'), chairs = h('div.chairs');
+  const chair = (id, i, just, ...extra) => {
+    const c = id && getCharacter(id), open = { type: 'button', 'aria-label': c ? `${c.name}. Cambiar rival` : 'Nadie. Elegir rival', on: { click: () => change(i) } };
+    if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
+    return h('button.chair', { ...open, style: `--c:${c.color}`, class: just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name), extra);
   };
+  /** Torneo: se elige con quién se parte; los demás salen al azar. Abajo, su estrella en cada nivel y hasta dónde se ha llegado. */
+  const paintDuel = (just) => {
+    const first = firstRival(s);
+    chairs.replaceChildren(chair(first, s.cast.indexOf(first), just !== null),
+      h('div.draw', {},
+        h('div.crowd', { 'aria-hidden': 'true' }, CHARACTERS.filter((c) => c.id !== first).slice(0, SIZE - 2).map(({ id }) => avatar({ character: id }))),
+        h('p', {}, icon('lock'), h('strong', {}, `Y otros ${SIZE - 2} al azar`))),
+      h('ol.reached', {}, Object.keys(LEVELS).map((level) => {
+        const n = reach[level], done = n === WON;
+        return h('li', { class: `${level === s.level ? 'now' : ''} ${done ? 'won' : ''} ${isFresh({ level }) ? 'fresh' : ''}`, 'aria-label': `${LEVELS[level].name}: ${done ? 'torneo ganado' : n ? `llegaste a ${STAGES[n - 1].at}` : 'sin jugar'}` },
+          icon('star'), h('strong', {}, LEVELS[level].name), h('small', {}, done ? 'Ganado' : n ? STAGES[n - 1].name.replace(' ronda', '') : 'Sin jugar'));
+      })));
+  };
+  /** just: puesto recién cambiado, que entra con una animación. */
   const paint = (just = null) => {
-    chairs.classList.toggle('one', byDuel(s.scoring));
-    if (byDuel(s.scoring)) return paintDraw();
-    title.textContent = 'Tus rivales';
-    chairs.replaceChildren(...s.cast.map((id, i) => {
-      const c = id && getCharacter(id), open = { type: 'button', 'aria-label': c ? `${c.name}. Cambiar rival` : 'Nadie. Elegir rival', on: { click: () => change(i) } };
-      if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
-      return h('button.chair', { ...open, style: `--c:${c.color}`, class: i === just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }),
-        isMastered(won(), id) && crown(), h('strong', {}, c.name),
-        starRow(won()[id], (level) => `${level === s.level ? 'now' : ''} ${fresh.some((w) => w.id === id && w.level === level && w.scoring === s.scoring) ? 'fresh' : ''}`));
-    }));
+    const duel = byDuel(s.scoring);
+    chairs.classList.toggle('one', duel);
+    title.textContent = duel ? 'Tu primer rival' : 'Tus rivales';
+    tally.hidden = duel; // las del torneo ya se ven una por una
+    if (duel) return paintDuel(just);
+    const n = countStars(won());
+    tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas`);
+    tally.replaceChildren(icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
+    chairs.replaceChildren(...s.cast.map((id, i) => chair(id, i, i === just, id && [isMastered(won(), id) && crown(),
+      starRow(won()[id], (level) => `${level === s.level ? 'now' : ''} ${isFresh({ id, level }) ? 'fresh' : ''}`)])));
   };
   const change = async (i) => {
-    const id = await picker.ask(s.cast, i, won());
+    const duel = byDuel(s.scoring), id = await picker.ask(duel ? s.cast.map((x, at) => (at === i ? x : null)) : s.cast, i, won());
     if (id === undefined) return;
     fresh = [];
-    update({ cast: s.cast.map((x, at) => (at === i ? id : x)) });
+    update({ cast: duel ? [id, null, null] : s.cast.map((x, at) => (at === i ? id : x)) });
     paint(i);
-    chairs.children[i].focus({ preventScroll: true, focusVisible: false });
+    chairs.children[duel ? 0 : i].focus({ preventScroll: true, focusVisible: false });
   };
   paint();
 
-  // Modo: puntuación, largo de la partida y nivel de toda la mesa. Cada puntuación tiene sus estrellas y recuerda lo que se eligió en ella.
-  const counters = h('div.star-counts');
-  const count = () => counters.replaceChildren(...Object.keys(SCORING).map((id) => {
-    const [n, all] = byDuel(id) ? [reachStars(reach), Object.keys(LEVELS).length] : [countStars(stars[id]), TOTAL_STARS];
-    return h(`p.star-count.${id}`, { class: id === s.scoring ? 'on' : '', 'aria-label': `${SCORING[id].name}: ${n} de ${all} estrellas ganadas` }, icon('star'), h('b', {}, String(n)), h('span', {}, ` de ${all}`));
-  }));
-  count();
+  // Modo: puntuación, largo de la partida y nivel de toda la mesa. Cada uno tiene sus estrellas y recuerda lo que se eligió en él.
   const mode = modeButton(s, (patch) => {
     update(patch.scoring ? setupOf(s, patch.scoring) : patch);
     if (patch.length) return;
     fresh = [];
     paint();
-    if (patch.scoring) { count(); paintGo(); }
-  });
+    if (patch.scoring) { picker.paint(); paintGo(); }
+  }, (id) => (byDuel(id) ? reachStars(reach) : countStars(stars[id])));
 
   s.avatar = getAvatar(s.avatar).id;
 
@@ -97,7 +98,6 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
       go,
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
-      h('section', {}, h('div.roster-head', {}, title,
-        counters), chairs),
+      h('section', {}, h('div.roster-head', {}, title, tally), chairs),
       h('div.duo', {}, profileButton(s, update), musicButton(s, update)))), picker.element);
 }

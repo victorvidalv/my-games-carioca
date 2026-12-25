@@ -1,5 +1,8 @@
 // Personajes que pueden sentarse a la mesa. Imágenes en img/characters:
 //   <id>.webp = busto con fondo transparente · <id>-head.webp = ícono cuadrado
+// Estos son los de la Clásica. En los demás modos cada id es otra persona (skins.js).
+import { SKINS } from './skins.js';
+
 export const CHARACTERS = [
   { id: 'vincent', name: 'Vincent', color: '#8a5a3c' },
   { id: 'scarlett', name: 'Scarlett', color: '#2f8a62' },
@@ -51,8 +54,21 @@ export const AVATARS = [
 ];
 export const getAvatar = (id) => AVATARS.find((a) => a.id === id) ?? AVATARS[0];
 
-/** Quien se sienta a la mesa, sea rival o la persona. */
-export const getCharacter = (id) => CHARACTERS.find((c) => c.id === id) ?? AVATARS.find((a) => a.id === id);
-const file = (id, end) => `img/${AVATARS.some((a) => a.id === id) ? 'players' : 'characters'}/${id}${end}.webp`;
-export const portrait = (id) => file(id, '');
-export const headshot = (id) => file(id, '-head');
+// Modo que se ve en pantalla: decide quién es cada rival cuando no se pide uno en particular.
+let shown = 'clasica';
+export const showMode = (scoring) => { shown = scoring; };
+const skinOf = (id, scoring) => (Object.hasOwn(SKINS, scoring) ? SKINS[scoring][id] : undefined);
+
+/** Quien se sienta a la mesa, sea rival o la persona. El nombre y el color de un rival dependen del modo. */
+export const getCharacter = (id, scoring = shown) => {
+  const c = CHARACTERS.find((x) => x.id === id) ?? AVATARS.find((a) => a.id === id);
+  return c && { ...c, ...skinOf(id, scoring) };
+};
+const file = (id, end, scoring) => `img/${AVATARS.some((a) => a.id === id) ? 'players' : 'characters'}/${skinOf(id, scoring) ? `${scoring}/` : ''}${id}${end}.webp`;
+export const portrait = (id, scoring = shown) => file(id, '', scoring);
+export const headshot = (id, scoring = shown) => file(id, '-head', scoring);
+
+/** Una partida guardada trae los nombres de cuando se empezó: les pone los de su modo. */
+export function nameRivals({ players, scoring }) {
+  for (const p of players) if (p.cpu && p.character) p.name = getCharacter(p.character, scoring)?.name ?? p.name;
+}

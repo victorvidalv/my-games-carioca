@@ -16,7 +16,7 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 | `js/audio` | Efectos de cartas sintetizados, voz y música. La lista de temas está en `songs.js`; `library.js` los descarga y guarda. |
 | `js/app` | Une todo: turnos, guardado, personajes. |
 
-- Personajes: `js/app/characters.js` e `img/characters`.
+- Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres y colores en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él la forma de jugar, las frases y las estrellas.
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).
 - Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar.
 - Frases de los rivales: `js/app/chatter.js` (casos y textos).

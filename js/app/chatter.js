@@ -143,25 +143,25 @@ function clockCases(when) {
 /** Los puntos que hizo la persona en la última partida, visto por quien estuvo o por quien se enteró. Sólo entre partidas clásicas del mismo largo: en los otros modos importa otra cuenta. */
 function pointsMemory(id, seat, past, s) {
   const last = past.at(-1);
-  return last?.you > 1 && !last.cups && scoringOf(s.scoring) === 'clasica' && last.rounds === s.rounds.length ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
+  return last?.you > 1 && !last.cups && scoringOf(s.scoring) === 'clasica' && last.rounds === s.rounds.length ? [{ id: readGame(last).has(id, s.scoring) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
 }
 
-const lastMeeting = (id, past) => past.map(readGame).findLast((g) => g.has(id));
+const lastMeeting = (id, past, scoring) => past.map(readGame).findLast((g) => g.has(id, scoring));
 
 /** Un recuerdo cierto, al azar entre los que calzan con quien habla. about: nombre del rival aludido. */
 function memories(id, seat, past, any, s) {
   if (!past.length) return [];
-  const games = past.map(readGame), last = games.at(-1), met = lastMeeting(id, past), found = [];
+  const games = past.map(readGame), last = games.at(-1), met = lastMeeting(id, past, s.scoring), here = last.has(id, s.scoring), found = [];
   const add = (caseId, about = null, dos = null) => found.push({ id: caseId, seat, about, dos });
   if (met?.won) add('pastBeatMe');
   if (met?.lostTo === id) add('pastIWon');
-  if (last.has(id) && last.size > 2 && last.place === 2 && last.close) add('pastClose');
-  if (last.has(id) && last.size > 2 && last.place === last.size) add('pastLow');
-  if (!last.has(id) && last.won) {
-    const names = past.at(-1).rivals.map((r) => getCharacter(r.id).name);
+  if (here && last.size > 2 && last.place === 2 && last.close) add('pastClose');
+  if (here && last.size > 2 && last.place === last.size) add('pastLow');
+  if (!here && last.won) {
+    const names = past.at(-1).rivals.map((r) => getCharacter(r.id, last.scoring).name);
     add('heardWin', any(names), names.length > 1 ? `${names[0]} y ${names[1]}` : null);
   }
-  if (!last.has(id) && last.lostTo) add('heardLoss', getCharacter(last.lostTo).name);
+  if (!here && last.lostTo) add('heardLoss', getCharacter(last.lostTo, last.scoring).name);
   if (games.length > 1 && games.slice(-2).every((g) => g.won)) add('pastStreak');
   if (games.length === 3 && games.every((g) => g.place > 1)) add('pastDrought');
   // El puntaje es un dato más frío: sale si no hay nada mejor que recordar, o una de cada cuatro veces.
@@ -194,7 +194,7 @@ export function occasions(s, e, rng = Math.random) {
       return [...special, ...say(byDuel(s.scoring) ? 'startDuel' : 'startFirst', seat)];
     }
     if (s.roundIndex === s.rounds.length - 1) {
-      const met = lastMeeting(s.players[seat].character, past);
+      const met = lastMeeting(s.players[seat].character, past, s.scoring);
       return [...(rng() < .5 && met ? met.won ? say('pastRevenge', seat) : met.lostTo === s.players[seat].character ? say('pastDefend', seat) : [] : []), ...say('startLast', seat)];
     }
     const plain = say('startNext', any(rivals));

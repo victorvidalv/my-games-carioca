@@ -191,3 +191,18 @@ test('torneos completos: cada duelo se juega entero y con cartas de verdad', () 
     assert.ok(reachOf(t) >= 1 && championOf(t));
   }
 });
+
+test('el primer rival se puede elegir: parte siempre contra la persona y los demás siguen al azar', () => {
+  const ids = CHARACTERS.map((c) => c.id), seats = new Set(), others = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const first = ids[seed % ids.length], t = createTournament({ ids, level: 'normal', seed, first });
+    assert.equal(myDuel(t).rival, first);
+    assert.equal(new Set(t.slots[0]).size, SIZE);
+    assert.ok(restoreTournament(JSON.parse(JSON.stringify(t)), ids, ['normal']));
+    seats.add(t.slots[0].indexOf(ME));
+    t.slots[0].forEach((id) => others.add(id));
+  }
+  assert.equal(seats.size, SIZE);
+  assert.equal(others.size, ids.length + 1);
+  assert.equal(new Set(createTournament({ ids, level: 'normal', seed: 3, first: 'nadie' }).slots[0]).size, SIZE);
+});

@@ -4,7 +4,7 @@ import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
 import { byDuel, SCORING, scoringOf } from '../engine/scoring.js';
 import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
-import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar } from './characters.js';
+import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, showMode } from './characters.js';
 import { setBack } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
@@ -13,7 +13,7 @@ import { askNewGame, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
 import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars } from './stars.js';
 import { addGame, cleanHistory } from './history.js';
-import { cleanSetups, keepSetup, setupOf } from './setups.js';
+import { cleanSetups, firstRival, keepSetup, setupOf } from './setups.js';
 import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { setAudio, onSong } from '../audio/index.js';
@@ -33,8 +33,9 @@ const DEFAULTS = {
   volume: .5,
 };
 
-/** La mesa toma el color del nivel, y cada modo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
+/** Los rivales son los del modo. La mesa toma el color del nivel, y cada modo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
 function dress({ level, scoring }) {
+  showMode(scoring);
   const root = document.documentElement;
   if (root.dataset.level === level && root.dataset.scoring === scoring) return;
   Object.assign(root.dataset, { level, scoring });
@@ -45,7 +46,7 @@ const FELT = {
   clasica: { facil: '#1c3348', normal: '#0e3b2a', dificil: '#3b2940', experto: '#482425' },
   torneo: { facil: '#0d383c', normal: '#2f341b', dificil: '#2d2d4b', experto: '#422b19' },
   invertido: { facil: '#29343f', normal: '#3a3027', dificil: '#3a2d39', experto: '#48242f' },
-  eliminatoria: { facil: '#012d4f', normal: '#122552', dificil: '#1e204f', experto: '#271a49' },
+  eliminatoria: { facil: '#0c2d4a', normal: '#182748', dificil: '#202245', experto: '#261d41' },
 };
 const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0];
 
@@ -156,7 +157,7 @@ export class App {
     const s = this.settings;
     const players = [{ ...this.#me(), cpu: false }];
     for (const id of s.cast.filter(Boolean)) {
-      players.push({ name: getCharacter(id).name, cpu: true, level: s.level, character: id });
+      players.push({ name: getCharacter(id, s.scoring).name, cpu: true, level: s.level, character: id });
     }
     const game = Game.create({
       players,
@@ -169,7 +170,7 @@ export class App {
 
   #newTournament() {
     this.table?.destroy();
-    this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, seed: newSeed() }) });
+    this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, first: firstRival(this.settings), seed: newSeed() }) });
   }
 
   #openTournament({ tournament, game, ui }) {
@@ -178,7 +179,7 @@ export class App {
     keepSetup(s);
     saveSettings(s);
     dress(s);
-    if (game) game.state.players.forEach((p, i) => Object.assign(p, i ? { name: getCharacter(p.character).name } : me)); // pudieron cambiar desde el inicio
+    if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
     this.table = new TournamentRun(this.root, tournament, me, {
       save: (data) => (data ? saveGame(TOURNAMENT, data) : clearGame(TOURNAMENT)),
       duel: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
@@ -206,8 +207,9 @@ export class App {
     try {
       // Partidas guardadas antes de que hubiera personajes: se les asigna uno a cada rival.
       game.state.players.filter((p) => p.cpu).forEach((p, i) => {
-        if (!p.character) Object.assign(p, { character: CHARACTERS[i].id, name: CHARACTERS[i].name });
+        if (!p.character) p.character = CHARACTERS[i].id;
       });
+      nameRivals(game.state);
       Object.assign(game.state.players[0], this.#me()); // pudo cambiarlos desde el inicio
       this.#open(game, ui);
     }
