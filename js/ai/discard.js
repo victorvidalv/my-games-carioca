@@ -5,6 +5,7 @@ import { cardPoints } from '../engine/scoring.js';
 import { costOf, tally } from '../engine/cost.js';
 import { affinity } from '../engine/solver.js';
 import { fits } from './layoff.js';
+import { chanceItHelps, trail } from './clues.js';
 import { unseen } from './memory.js';
 import { turnsToGo, expectedLoss } from './outlook.js';
 import { hazard, wanted } from './reader.js';
@@ -90,13 +91,16 @@ function byOutlook(options, view, mind, without) {
   const pool = options.filter((o) => o.cost === min);
   const ending = view.players.some((p) => p.down) && danger > skill.breaks * mind.style.nerve;
   if (!mind.holding && ending) pool.push(...options.filter((o) => o.cost > min).sort((a, b) => cardPoints(b.card) - cardPoints(a.card)).slice(0, 3));
+  // Mientras el siguiente arma su juego: no soltarle nada parecido a lo que recogió y, además, deducir qué le sirve.
+  const seen = view.players[(view.me + 1) % view.players.length].down ? null : trail(view, skill.recalls);
+  const helps = (card) => wanted(card, view) + (seen ? 40 * chanceItHelps(card, view, deck.left, seen) : 0);
   const pick = least(pool, (o) => {
     const turns = without(o.card, (n) => turnsToGo(n, view, deck, o.cost));
     return expectedLoss(o.rest, turns, danger, { pace: skill.pace, caution })
       + o.link * skill.link
       - cardPoints(o.card) * skill.shed * caution
       + (skill.keeps && fits(o.card, view) ? skill.keeps : 0)
-      + wanted(o.card, view) * block
+      + helps(o.card) * block
       + gift(o.card);
   });
   // Rompió su juego para soltar puntos: ya no vuelve a juntar, sólo toma del pozo lo que lo deja bajarse.

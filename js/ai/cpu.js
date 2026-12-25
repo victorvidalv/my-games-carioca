@@ -3,7 +3,8 @@
 //   memory.js  qué cartas ha visto pasar        draw.js     pozo o mazo
 //   reader.js  qué junta el siguiente y cuánto  laydown.js  bajarse o esperar
 //              falta para que alguien cierre    layoff.js   agregar a la mesa
-//   outlook.js cuánto vale una mano             discard.js  qué botar
+//   clues.js   qué le sirve al siguiente        discard.js  qué botar
+//   outlook.js cuánto vale una mano
 import { chooseDiscard } from './discard.js';
 import { wantsDiscard } from './draw.js';
 import { planLayDown, shouldWait } from './laydown.js';

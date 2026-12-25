@@ -9,6 +9,7 @@
 //  outs        calcula cuántas cartas vivas mejoran su mano y cuántos turnos le faltan
 //              (y con eso, sus descuidos nunca son botar algo que necesita)
 //  memory      cuántas cartas tapadas del pozo recuerda
+//  recalls     cuántas cartas recuerda de las que el siguiente tomó, botó y dejó pasar, para deducir qué junta
 //  chooses     compara todas las formas de bajarse y elige la que deja la mano más liviana
 //  picks       toma del pozo si le ahorra al menos esos turnos, aunque no le complete nada
 //  guards      no le regala al siguiente la carta con que puede cerrar
@@ -20,8 +21,8 @@
 export const LEVELS = {
   facil: { name: 'Fácil', mistake: .35, missMeld: .2, missLayOff: .4, missTake: .45, block: 0, caution: 1, waits: { 6: 0 } },
   normal: { name: 'Normal', mistake: .16, missMeld: 0, missLayOff: .15, missTake: .15, block: .1, caution: 1, waits: { 6: 0, 5: 0 }, guards: true },
-  dificil: { name: 'Difícil', mistake: .12, missMeld: 0, missLayOff: 0, missTake: .2, block: .2, caution: 2.5, waits: { 6: 2, 5: 0 },
-    outs: true, guards: true, memory: 8, chooses: true, pace: 3, link: .3, shed: .2 },
-  experto: { name: 'Experto', mistake: 0, missMeld: 0, missLayOff: 0, missTake: 0, block: .3, caution: 1.8, waits: { 6: 4, 5: 2, 4: 1 },
-    outs: true, guards: true, memory: Infinity, chooses: true, picks: 1.6, reads: true, breaks: .25, chains: true, pace: 4, link: .3, shed: .2, keeps: 20 },
+  dificil: { name: 'Difícil', mistake: .1, missMeld: 0, missLayOff: 0, missTake: .12, block: .25, caution: 2.5, waits: { 6: 2, 5: 0 },
+    outs: true, guards: true, memory: 8, recalls: 5, chooses: true, pace: 3, link: .3, shed: .2 },
+  experto: { name: 'Experto', mistake: 0, missMeld: 0, missLayOff: 0, missTake: 0, block: .3, caution: 3, waits: { 6: 4, 5: 2, 4: 1 },
+    outs: true, guards: true, memory: Infinity, recalls: Infinity, chooses: true, picks: 1.6, reads: true, breaks: .15, chains: true, pace: 4, link: .3, shed: .2, keeps: 20 },
 };

@@ -14,6 +14,8 @@ import { LEVELS } from '../js/ai/levels.js';
 import { STYLES } from '../js/ai/styles.js';
 import { bestLayOffs } from '../js/ai/layoff.js';
 import { hazard, wanted } from '../js/ai/reader.js';
+import { chanceItHelps, trail } from '../js/ai/clues.js';
+import { unseen } from '../js/ai/memory.js';
 import { playGame } from './simulate.js';
 
 const deck = createDeck(), jokers = deck.filter((c) => c.joker);
@@ -135,7 +137,8 @@ test('los niveles siguen ordenados', () => {
   const rounds = FULL_GAME.slice(0, 9), ids = Object.keys(LEVELS);
   for (let i = 1; i < ids.length; i++) {
     let edge = 0;
-    for (let g = 0; g < 40; g++) {
+    const games = ids[i] === 'experto' ? 120 : 40; // los dos de arriba están más parejos: hace falta más muestra
+    for (let g = 0; g < games; g++) {
       const t = playGame({ levels: [0, 1, 2, 3].map((p) => ids[(p + g) % 2 ? i : i - 1]), rounds, seed: 100 + (g >> 1) }).game.totals;
       edge += t.reduce((n, x, p) => n + ((p + g) % 2 ? x : -x), 0);
     }
@@ -173,4 +176,22 @@ test('Difícil y Experto no hacen tonterías a la vista', () => {
       assert.ok(game.dispatch(p, a).ok);
     }
   }
+});
+
+test('lee la mesa: sube lo que el siguiente recoge y baja lo que bota o deja pasar', () => {
+  const [k1, k2, seven, nine] = hand('Ks Kh 7c 9d'), other = hand('2s')[0];
+  const base = [{ type: 'discard', player: -1, card: other }];
+  const chance = (history, card, needs = ['trio', 'trio', 'trio']) => {
+    const v = view('Kd 7d 9s 4c 5h 6s 8c Jh Qc 2d 3c As', { needs, history });
+    return chanceItHelps(card, v, unseen(v, Infinity).left, trail(v));
+  };
+  const king = hand('Kd')[0], sevenD = hand('7d')[0], nineS = hand('9s')[0], plain = chance(base, king);
+  assert.ok(chance([...base, { type: 'take', player: 0, card: other }, { type: 'discard', player: 0, card: k1 }, { type: 'take', player: 1, card: k1 }, { type: 'discard', player: 1, card: other }], king) > plain + .05, 'recogió un rey');
+  assert.ok(chance([...base, { type: 'discard', player: 1, card: seven }], sevenD) < chance(base, sevenD), 'botó un siete');
+  assert.ok(chance([...base, { type: 'discard', player: 0, card: nine }, { type: 'discard', player: 1, card: other }], nineS) < chance(base, nineS), 'dejó pasar un nueve');
+  // Cada nivel recuerda distinto, y nunca recibe la mano de nadie.
+  assert.ok(LEVELS.dificil.recalls > 0 && LEVELS.experto.recalls > LEVELS.dificil.recalls && !LEVELS.normal.recalls && !LEVELS.facil.recalls);
+  const long = Array.from({ length: 24 }, (_, i) => ({ type: 'discard', player: i % 3, card: deck[i] }));
+  assert.equal(trail(view('Kd', { history: long }), 5).dropped.length, 5);
+  assert.equal(trail(view('Kd', { history: long })).dropped.length, 8);
 });
