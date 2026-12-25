@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
 import { LEVELS } from '../ai/levels.js';
 import { SCORING } from '../engine/scoring.js';
-import { picture } from './card-view.js';
+import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
 import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
 import { modeButton } from './game-mode.js';
@@ -14,9 +14,21 @@ import { segmented } from './segmented.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-export function renderMenu(root, { settings: s, stars, fresh, canResume, onChange, onStart, onResume }) {
+export function renderMenu(root, { settings: s, stars, fresh, saves, onChange, onStart, onResume }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
-  const start = h(`button.btn.big.${canResume ? 'soft' : 'solid'}`, { type: 'submit' }, canResume ? 'Partida nueva' : 'Jugar');
+
+  // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
+  const go = h('div.go');
+  const paintGo = () => {
+    const state = saves[s.scoring]?.game.state;
+    if (!state) return go.replaceChildren(h('button.btn.solid.big', { type: 'submit' }, 'Jugar'));
+    go.replaceChildren(
+      h('button.btn.solid.big.resume', { type: 'button', on: { click: onResume } },
+        h('span', {}, h('strong', {}, 'Continuar'), h('small', {}, `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`)),
+        h('span.faces', { 'aria-hidden': 'true' }, state.players.filter((p) => p.cpu).map((p) => avatar(p) ?? ''))),
+      h('button.btn.soft.big', { type: 'submit' }, 'Nueva partida'));
+  };
+  paintGo();
 
   // Rivales: tres puestos. Tocar uno abre la pantalla con todos; nunca se repiten.
   const won = () => stars[s.scoring];
@@ -51,7 +63,7 @@ export function renderMenu(root, { settings: s, stars, fresh, canResume, onChang
     return h(`p.star-count.${id}`, { class: id === s.scoring ? 'on' : '', 'aria-label': `${SCORING[id].name}: ${n} de ${TOTAL_STARS} estrellas ganadas` }, icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
   }));
   count();
-  const mode = modeButton(s, (patch) => { update(patch); if (patch.scoring) { fresh = []; paint(); count(); } });
+  const mode = modeButton(s, (patch) => { update(patch); if (patch.scoring) { fresh = []; paint(); count(); paintGo(); } });
 
   s.avatar = getAvatar(s.avatar).id;
 
@@ -60,7 +72,7 @@ export function renderMenu(root, { settings: s, stars, fresh, canResume, onChang
       h('div.fan', { 'aria-hidden': 'true' }, [9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k)))),
       h('h1', {}, 'Carioca'),
       mode,
-      h('div.go', {}, canResume && h('button.btn.solid.big', { type: 'button', on: { click: onResume } }, 'Continuar'), start),
+      go,
       h('p.version', {}, `Versión ${RELEASE}`)),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, h('h2', {}, 'Tus rivales'),

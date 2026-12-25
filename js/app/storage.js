@@ -4,16 +4,25 @@ const read = (key, fallback) => {
 const write = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado o sin espacio */ }
 };
-export const loadGame = () => read('carioca.partida', null);
-export const saveGame = (data) => write('carioca.partida', data);
-export const clearGame = () => { try { localStorage.removeItem('carioca.partida'); } catch { /* idem */ } };
+/** Cada modo tiene lo suyo aparte. Lo de la clásica conserva el nombre que tenía cuando era la única. */
+const keyOf = (name, scoring) => (scoring === 'clasica' ? name : `${name}.${scoring}`);
+const gameKey = (scoring) => keyOf('carioca.partida', scoring);
+export const loadGame = (scoring) => read(gameKey(scoring), null);
+export const saveGame = (scoring, data) => write(gameKey(scoring), data);
+export const clearGame = (scoring) => { try { localStorage.removeItem(gameKey(scoring)); } catch { /* idem */ } };
+/** Hasta la 1.25 había una sola partida guardada para todos los modos: pasa al suyo. */
+export function sortSavedGame(scoringOf) {
+  const data = loadGame('clasica'), scoring = scoringOf(data?.state?.scoring);
+  if (!data || scoring === 'clasica') return;
+  if (!loadGame(scoring)) saveGame(scoring, data);
+  if (loadGame(scoring)) clearGame('clasica');
+}
 export const loadSettings = (defaults) => ({ ...defaults, ...read('carioca.ajustes', {}) });
 export const saveSettings = (s) => write('carioca.ajustes', s);
 /** Última frase de voz usada en cada ocasión, para no repetirla en la próxima partida. */
 export const lastVoice = (key) => read('carioca.voz', {})[key];
 export const rememberVoice = (key, file) => write('carioca.voz', { ...read('carioca.voz', {}), [key]: file });
-/** Las de la clásica conservan el nombre que tenían cuando era la única. */
-const starsKey = (scoring) => (scoring === 'clasica' ? 'carioca.estrellas' : `carioca.estrellas.${scoring}`);
+const starsKey = (scoring) => keyOf('carioca.estrellas', scoring);
 export const loadStars = (scoring) => read(starsKey(scoring), null);
 export const saveStars = (scoring, stars) => write(starsKey(scoring), stars);
 /** Frases que los rivales ya dijeron, de la más antigua a la más reciente. */

@@ -11,7 +11,7 @@ import { askNewGame } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
 import { cleanStars, newStars, addStars } from './stars.js';
 import { addGame, cleanHistory } from './history.js';
-import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
+import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { setAudio, onSong } from '../audio/index.js';
 import { getTheme } from '../audio/songs.js';
@@ -60,6 +60,7 @@ export class App {
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (!getTheme(st.music)) Object.assign(st, { paused: st.music === 'off', music: DEFAULTS.music });
     onSong((music) => { st.music = music; saveSettings(st); });
+    sortSavedGame(scoringOf);
     this.stars = Object.fromEntries(Object.keys(SCORING).map((id) => [id, cleanStars(loadStars(id))]));
     this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);
@@ -70,15 +71,16 @@ export class App {
     this.table?.destroy();
     this.table = null;
     stayAwake(false);
-    const saved = loadGame();
+    const saves = Object.fromEntries(Object.keys(SCORING).map((id) => [id, this.#saved(id)]));
+    const current = () => saves[this.settings.scoring];
     renderMenu(this.root, {
       settings: this.settings,
-      canResume: !!saved,
+      saves,
       stars: this.stars,
       fresh: this.fresh,
       onChange: (s) => { saveSettings(s); setAudio(s); dress(s); },
-      onStart: () => this.#askStart(saved),
-      onResume: () => this.#resume(saved),
+      onStart: () => this.#askStart(current()),
+      onResume: () => this.#resume(current()),
     });
     this.fresh = [];
     this.onMenu?.(); // buen momento para instalar una versión nueva
@@ -96,12 +98,16 @@ export class App {
     return won;
   }
 
-  /** Empezar otra borra la guardada: primero se pregunta. */
+  /** La partida a medias de un modo: { game, ui }, o null si no hay o no se puede leer. */
+  #saved(scoring) {
+    const data = loadGame(scoring);
+    try { return data && { game: Game.restore(data.state), ui: data.ui }; } catch { return null; }
+  }
+
+  /** Empezar otra borra la guardada de ese modo: primero se pregunta. */
   async #askStart(saved) {
-    let game = null;
-    try { game = saved && Game.restore(saved.state); } catch { /* ilegible: no hay nada que perder */ }
-    if (!game || game.state.phase === 'gameEnd') return this.#start();
-    const choice = await askNewGame(game);
+    if (!saved || saved.game.state.phase === 'gameEnd') return this.#start();
+    const choice = await askNewGame(saved.game);
     if (choice === 'new') this.#start();
     else if (choice === 'resume') this.#resume(saved);
   }
@@ -135,17 +141,16 @@ export class App {
     this.#open(game);
   }
 
-  #resume(saved) {
+  #resume({ game, ui }) {
     try {
-      const game = Game.restore(saved.state);
       // Partidas guardadas antes de que hubiera personajes: se les asigna uno a cada rival.
       game.state.players.filter((p) => p.cpu).forEach((p, i) => {
         if (!p.character) Object.assign(p, { character: CHARACTERS[i].id, name: CHARACTERS[i].name });
       });
       Object.assign(game.state.players[0], this.#me()); // pudo cambiarlos desde el inicio
-      this.#open(game, saved.ui);
+      this.#open(game, ui);
     }
-    catch { clearGame(); this.showMenu(); }
+    catch { clearGame(scoringOf(game.state.scoring)); this.showMenu(); }
   }
 
   /** El inicio recuerda lo último que se jugó, también si era una partida guardada: rivales, nivel, largo y puntuación. */
@@ -161,9 +166,10 @@ export class App {
 
   #open(game, ui) {
     this.#remember(game.state);
+    const mode = scoringOf(game.state.scoring);
     this.table = new TableController(this.root, game, {
       ui,
-      onSave: (data) => (data ? saveGame(data) : clearGame()),
+      onSave: (data) => (data ? saveGame(mode, data) : clearGame(mode)),
       onFinish: () => this.#award(game),
       onExit: (saved) => { this.showMenu(); if (saved) toast('Partida guardada', 2200); },
       onRematch: () => this.#rematch(game),

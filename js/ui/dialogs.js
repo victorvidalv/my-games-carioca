@@ -48,7 +48,7 @@ export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la parti
 
 /** Antes de borrar una partida guardada. Devuelve 'resume', 'new' o null si se arrepiente. */
 export function askNewGame(game) {
-  const { roundIndex, rounds } = game.state;
+  const { roundIndex, rounds, scoring } = game.state;
   const mine = game.ranking.find((x) => x.player === 0);
   const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de copa')}` : 'recién empezando';
   return new Promise((resolve) => {
@@ -56,7 +56,7 @@ export function askNewGame(game) {
     const pick = (what) => () => { choice = what; dlg.close(); };
     const dlg = h('dialog.dlg-ask', { 'aria-label': '¿Borrar la partida guardada?' },
       h('h2', {}, '¿Borrar la partida guardada?'),
-      h('p', {}, `Estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`),
+      h('p', {}, `En ${SCORING[scoringOf(scoring)].name} estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`),
       h('div.ask-actions', {},
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('resume') } }, 'Seguir la guardada'),
         h('button.btn.danger.big', { type: 'button', on: { click: pick('new') } }, 'Borrar y empezar otra')));
