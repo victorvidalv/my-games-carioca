@@ -57,6 +57,8 @@ function riffle(c, o, t) {
 
 export const FX = {
   lift: (c, o, t) => slide(c, o, t, .2, .06),
+  /** La carta entra a un lugar donde se puede soltar: apenas un roce. */
+  enter: (c, o, t) => tap(c, o, t, .12, 260),
   draw: (c, o, t) => { slide(c, o, t, .55, .13); tap(c, o, t + .12, .18, 210); },
   flip: (c, o, t) => { slide(c, o, t, .4, .1); tap(c, o, t + .11, .42, 190); },
   place: (c, o, t) => { slide(c, o, t, .22, .05); tap(c, o, t + .03, .4, 170); },

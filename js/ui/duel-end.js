@@ -43,7 +43,7 @@ export function showDuelRound(game, stage) {
     : over ? `${versus(wins[winner], wins[1 - winner])} en ${STAGES[stage].at}` : `${winner ? 'Cerró' : 'Cerraste'} ${round.toLowerCase()}`;
   return new Promise((resolve) => {
     const dlg = h('dialog.round-end.duel-end', { 'aria-label': title },
-      winnerPanel(game, { title, line }),
+      winnerPanel(game, { title, line, star: true }),
       h('div.duel-box', {}, scoreboard(s), roundList(s), leftovers(s),
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, over ? 'Ver el cuadro' : 'Siguiente ronda')));
     dlg.addEventListener('close', () => { dlg.remove(); resolve(); });

@@ -62,12 +62,10 @@ export function fly(from, to, card, ms = 380) {
     { duration: ms, easing: EASE }).finished.catch(() => {}).then(() => el.remove());
 }
 
-/** Reparto: los abanicos de los rivales se abren carta a carta. */
-export function dealFans(cards, from) {
+/** Reparto: unas cartas tapadas vuelan del mazo a cada rival, por turnos. */
+export function dealTo(places, from) {
   if (off() || !from) return;
-  cards.forEach((el, i) => {
-    const r = el.getBoundingClientRect();
-    el.animate([{ translate: `${from.left - r.left}px ${from.top - r.top}px`, opacity: 0 }, { opacity: 1, offset: .2 }, { translate: '0 0' }],
-      { duration: 380, delay: (i % 12) * 45, easing: EASE, fill: 'backwards' });
+  for (let k = 0; k < 5; k++) places.forEach((el, i) => {
+    setTimeout(() => { if (el.isConnected) fly(from, el.getBoundingClientRect(), null, 380); }, (k * places.length + i) * 40);
   });
 }

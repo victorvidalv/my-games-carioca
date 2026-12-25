@@ -1,9 +1,8 @@
-/* Torneo: el cuadro, el cierre de cada duelo y los bordes dorados de la mesa. */
+/* Torneo: el cuadro, el cierre de cada duelo y los marco dorado de la mesa. */
 
-/* La mesa de noche: un marco dorado alrededor y el mismo filo en cada zona */
-[data-scoring="eliminatoria"] .table { position: relative; --well-edge: inset 0 0 0 1.5px #e3bd6399, inset 0 2px 8px #0006, 0 1px 0 #ffffff14; }
+/* La mesa de noche: un marco dorado alrededor. Adentro no hay más filos dorados, para que el dorado siga diciendo qué se puede tocar */
+[data-scoring="eliminatoria"] .table { position: relative; }
 [data-scoring="eliminatoria"] .table::after { content: ""; position: absolute; z-index: 60; inset: 0; pointer-events: none; border: 3px solid; border-image: linear-gradient(135deg, #f6dc98, #b98a34 30%, #f0cd7c 52%, #9c7228 74%, #f3d58c) 1; box-shadow: inset 0 0 26px #0007; }
-[data-scoring="eliminatoria"] .owner.mine { box-shadow: inset 0 0 0 2px #f0cd7c, 0 1px 0 #ffffff14; }
 
 /* Rondas ganadas: dos luces */
 .pips { display: inline-flex; gap: 5px; align-self: center; } .pips i { width: 13px; height: 13px; border-radius: 50%; background: #0000004d; box-shadow: inset 0 0 0 1.5px #ffffff80; } .pips .on { background: var(--gold); box-shadow: 0 0 8px #f0c75e8c; }

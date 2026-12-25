@@ -1,4 +1,4 @@
-// Globo de diálogo: uno a la vez, junto al retrato. Tapa sólo el abanico del rival y no recibe toques.
+// Globo de diálogo: uno a la vez, junto al retrato. Mientras se lee tapa sólo lo de ese rival y no recibe toques.
 import { h, $ } from './dom.js';
 
 const READ_MS = 1800; // lo mínimo que se ve una frase antes de que otra la reemplace
@@ -14,11 +14,13 @@ export function speak(seat, text) {
 }
 
 function show(seat, text) {
-  const face = $(`[data-seat="${seat}"] .face`)?.getBoundingClientRect();
-  if (!face || $('dialog[open], .round-sign')) return;
+  const place = $(`[data-seat="${seat}"]`), face = $('.face', place ?? undefined)?.getBoundingClientRect();
+  if (!place || !face || $('dialog[open], .round-sign')) return;
   hush();
   const el = h('p.speech', { role: 'status' }, text);
   document.body.append(el);
+  // En pantallas anchas no pasa de su propio puesto, para no tapar al rival de al lado.
+  if (innerWidth > 900) el.style.maxWidth = `${Math.max(210, place.getBoundingClientRect().right - face.right - 16)}px`;
   // Con dos líneas parejas sobra ancho: el globo se ciñe al texto.
   const range = document.createRange();
   range.selectNodeContents(el);

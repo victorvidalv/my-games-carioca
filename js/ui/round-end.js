@@ -1,7 +1,7 @@
 // Cierre de ronda: quién la ganó, cuánto sumó cada uno y cómo van. Nada más.
 // La suma se cuenta carta por carta y después pasa al total y a su barra: la más corta va ganando.
 // En torneo la barra lleva una marca cada 100 puntos: al cruzarla se pierde una copa, y quien cerró gana una.
-// La estrella es de quien ganó la ronda; la corona, de quien va ganando la partida. Un toque adelanta todo.
+// El cartel es de quien ganó la ronda; la corona, de quien va ganando la partida. La fila propia va en claro. Un toque adelanta todo.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { picture, avatar } from './card-view.js';
@@ -20,13 +20,13 @@ const EASE = 'cubic-bezier(.2,.8,.25,1)';
 
 const initial = (p) => p.name.trim().charAt(0).toUpperCase();
 
-/** title y line: lo que dice el cartel, si no es lo de siempre. */
-export function winnerPanel(game, { title, line } = {}) {
+/** title y line: lo que dice el cartel, si no es lo de siempre. star: una estrella sobre quien ganó. */
+export function winnerPanel(game, { title, line, star = false } = {}) {
   const { players, result: { winner }, roundIndex, rounds } = game.state;
   const p = players[winner], c = p && getCharacter(p.character);
   const face = !p ? h('div.no-winner', {}, picture(null)) : c ? h('img', { src: portrait(c.id), alt: '' }) : h('span.medal', { 'aria-hidden': 'true' }, initial(p));
   return h('div.closer', { style: `--c:${c?.color ?? '#b98a1d'}` },
-    h('div.bust', {}, p && icon('star'), face),
+    h('div.bust', {}, p && star && icon('star'), face),
     h('div.closer-name', {},
       h('h2', {}, title ?? (!p ? 'Nadie cerró' : winner === 0 ? '¡Ganaste la ronda!' : `${p.name} ganó la ronda`)),
       h('p', {}, line ?? (!p ? 'Se acabó el mazo: todos suman' : `Ronda ${roundIndex + 1} de ${rounds.length}: ${getRound(rounds[roundIndex]).name}`))));
@@ -58,7 +58,7 @@ export function showRoundEnd(game, sound) {
       value.textContent = text;
       el.cup.animate?.([{}, { transform: 'scale(1.35)' }, {}], { duration: 350, easing: 'ease-out' });
     };
-    el.row = h('li', { class: i === winner ? 'closed' : '', style: `--c:${getCharacter(p.character)?.color ?? '#d9a93a'}` }, el.place,
+    el.row = h('li', { class: `${i === winner ? 'closed' : ''} ${i === 0 ? 'you' : ''}`, style: `--c:${getCharacter(p.character)?.color ?? '#d9a93a'}` }, el.place,
       h('div.who-leads', {}, icon('crown'), avatar(p) ?? h('span.avatar.initial', { 'aria-hidden': 'true' }, initial(p))),
       h('div.name', {}, h('strong', {}, p.name), el.tag),
       h('div.meter', { 'aria-hidden': 'true' }, h('div.sum-cards', {}, el.cards), h('div.bar-line', { class: isCup ? 'hundreds' : '', style: isCup ? `--hundred:${part(100)}` : '' }, el.old, el.added)), el.sum, el.total);
@@ -73,7 +73,7 @@ export function showRoundEnd(game, sound) {
     const next = h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Siguiente ronda');
     const dlg = h('dialog.round-end', { 'aria-label': 'Fin de la ronda' },
       winnerPanel(game),
-      h('div.tally-box', {}, h('div.tally-head', { 'aria-hidden': 'true' }, h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Copa' : 'Total')), list, next));
+      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana quien tiene más copas' : 'Gana quien tiene menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Copa' : 'Total')), list, next));
     dlg.addEventListener('click', (e) => { if (e.target !== next) skip(); });
     dlg.addEventListener('close', () => { open = false; wake?.(); dlg.remove(); resolve(); });
     if (winner !== null && !skipped) dlg.prepend(confetti(winner === 0 ? 40 : 14));
