@@ -1,6 +1,6 @@
 // Quién es cada rival en los modos que no son la Clásica: otra persona, con otro nombre, otro color y otra imagen
 // (img/characters/<modo>/<id>.webp y <id>-head.webp). Conserva el oficio del personaje de base, porque el id manda
-// en lo demás: cómo juega (js/ai/styles.js), qué dice (OWN, en chatter.js) y qué estrellas se le ganan.
+// en lo demás: cómo juega (js/ai/styles.js), lo que dice por su oficio (js/talk/voices/base.js) y qué estrellas se le ganan.
 // Los nombres son ingleses y no se repiten en ningún modo.
 export const SKINS = {
   // Copa: a bordo de un transatlántico de los años veinte.

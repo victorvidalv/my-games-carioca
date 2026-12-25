@@ -1,0 +1,74 @@
+// Juega una partida completa sin pantalla, con los tiempos de la mesa (js/app/table.js), y le cuenta cada momento a quien escuche.
+// La usan las pruebas de los diálogos y tools/dialogos.js.
+import { Game } from '../js/engine/game.js';
+import { Cpu } from '../js/ai/cpu.js';
+import { createRng } from '../js/engine/rng.js';
+import { byCups } from '../js/engine/scoring.js';
+import { gameRounds, STAGES } from '../js/engine/rules.js';
+import { CHARACTERS, getCharacter } from '../js/app/characters.js';
+
+// De table.js y round-intro.js: letrero de ronda, barajar, repartir y dar vuelta; letrero de turno; pensar; vuelo; bajada; cierre y resumen.
+const PACE = { open: 6300, sign: 1100, think: 1000, fly: 520, meld: 1500, close: 500, panel: 9000 };
+// Cuánto demora la persona. No está medido en partidas reales: es un supuesto.
+const HUMAN = { draw: [1500, 4500], play: [2500, 9000], more: [1200, 3000], slow: 30000 };
+const VOICE = { round: 3500, down: 1900, point: 2500 }; // lo que duran los audios de Luisa, en promedio
+
+const MODES = ['clasica', 'torneo', 'invertido', 'eliminatoria'];
+/** Mesas variadas: los cuatro modos, de 1 a 3 rivales y los 18 personajes. */
+export const mixed = (g) => { const scoring = MODES[g % 4]; return { scoring, stage: Math.floor(g / 4) % 4, seed: 4000 + g, cast: Array.from({ length: scoring === 'eliminatoria' ? 1 : 1 + Math.floor(g / 4) % 3 }, (_, i) => CHARACTERS[(g * 5 + i * 7) % CHARACTERS.length].id) }; };
+
+/**
+ * on(event, state, t): lo mismo que recibe Dialogue.on, con 'luisa' ({ until }) incluida. mute: sin la voz de Luisa. slow: cada tanto la persona se queda pensando.
+ * Devuelve { game, ms }.
+ */
+export function playMatch({ cast, scoring = 'clasica', rounds, stage = 0, seed, name = 'Ana', level = 'normal', mute = false, slow = false }, on) {
+  const players = [{ name, character: 'risa' }, ...cast.map((character) => ({ name: getCharacter(character, scoring).name, character, cpu: true, level }))];
+  const duel = scoring === 'eliminatoria', final = duel && stage === STAGES.length - 1;
+  const game = Game.create({ players, scoring, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : gameRounds('corta', scoring)), seed });
+  const rng = createRng(seed * 7 + 1), pace = createRng(seed * 13 + 5); // los tiempos no tocan la suerte de la partida
+  const cpus = players.map((p) => new Cpu(level, rng, p.character));
+  const between = ([a, b]) => a + pace() * (b - a), ponder = () => PACE.think * (.7 + pace() * .8);
+  let t = 0;
+  const tell = (e) => on({ ...e, final }, game.state, t);
+  const luisa = (ms) => { if (!mute) tell({ type: 'luisa', until: t + ms }); };
+  const open = () => { tell({ type: 'deal' }); luisa(VOICE.round); t += PACE.open; tell({ type: 'start' }); t += 300; };
+  open();
+  let turn = null, acted = 0;
+  while (true) {
+    const s = game.state, ended = s.phase === 'roundEnd' || s.phase === 'gameEnd';
+    if (ended) {
+      t += PACE.close;
+      const over = s.phase === 'gameEnd';
+      if (byCups(scoring) && s.result.winner !== null && !over) luisa(VOICE.point);
+      tell({ type: over && !duel ? 'gameEnd' : 'roundEnd' });
+      t += PACE.panel;
+      tell({ type: 'pause' });
+      if (over) return { game, ms: t };
+      game.dispatch(0, { type: 'nextRound' });
+      turn = null;
+      open();
+      continue;
+    }
+    const p = s.turn;
+    if (turn !== p) { turn = p; acted = 0; if (p) t += PACE.sign; tell({ type: 'turn', player: p }); }
+    if (!p && !acted && slow && pace() < .1) { t += HUMAN.slow; tell({ type: 'slow' }); }
+    t += p ? ponder() : between(acted === 0 ? HUMAN.draw : acted === 1 ? HUMAN.play : HUMAN.more);
+    acted++;
+    const giver = s.history.findLast((x) => x.type !== 'reshuffle').player, first = s.downTurn.every((x) => x === null);
+    const res = game.dispatch(p, cpus[p].next(game.view(p)));
+    if (!res.ok) throw new Error(res.error);
+    const e = res.events[0], over = s.phase === 'roundEnd' || s.phase === 'gameEnd';
+    if (e.type === 'laidDown' && first && !over) luisa(VOICE.down);
+    tell({ ...e, player: p, giver, owner: s.melds.find((m) => m.id === e.meld)?.owner, reshuffled: res.events.some((x) => x.type === 'reshuffled'), over });
+    if (p && e.type !== 'drew') t += e.type === 'laidDown' ? PACE.meld : PACE.fly;
+  }
+}
+
+/** Pone una conversación a comentar una partida, mirando el reloj entre jugada y jugada como lo hace la mesa. watch(e, s, t): después de cada momento. */
+export function follow(dialogue, setup, watch = () => {}) {
+  return playMatch(setup, (e, s, t) => {
+    for (let at = dialogue.nextAt; at !== null && at < t; at = dialogue.nextAt) dialogue.tick(at);
+    dialogue.on(e, s, t);
+    watch(e, s, t);
+  });
+}

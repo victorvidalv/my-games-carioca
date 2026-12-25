@@ -1,0 +1,111 @@
+// La conversación de la mesa. Con cada jugada: la memoria (chronicle.js) dice qué pasó, se busca la escena que mejor lo cuenta
+// (scenes.js), quien habla le pone su voz (voices/) y el director (director.js) decide si vale la pena y en qué momento.
+import { cleanHistory } from '../app/history.js';
+import { Chronicle } from './chronicle.js';
+import { Director } from './director.js';
+import { SCENES } from './scenes.js';
+import { BASE, VOICES } from './voices/index.js';
+import { clock, recall } from './past.js';
+import { cleanMemory, fill, pick } from './phrases.js';
+
+const FAMILY_REST = 150000; // una misma clase de comentario cansa aunque cambien las palabras
+const YOURS = 1800; // lo que dura el letrero «Tu turno»: después sólo juega la persona
+const MAX = 2; // veces que una escena puede salir en una partida
+const LUCK = 14; // cuánto puede el azar
+const OWN = 5; // tener algo propio que decir anima a hablar
+
+const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : typeof want === 'boolean' ? !!f[k] === want : f[k] === want));
+
+export class Dialogue {
+  /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? */
+  constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, cadence } = {}) {
+    Object.assign(this, { rng, onUse, today, free, scenes, base, voices, used: cleanMemory(used), past: cleanHistory(past) });
+    this.memory = new Chronicle(); this.director = new Director(cadence); this.families = new Map(); this.times = {};
+  }
+  get said() { return this.director.said; }
+
+  /** Se le cuenta cada momento de la partida; t en ms. Devuelve los globos que salen ahora. */
+  on(e, s, t) {
+    const d = this.director, out = this.tick(t), f = this.memory.on(e, s);
+    if (e.type === 'luisa') d.luisa(e.until, t);
+    if (e.type === 'deal' || e.type === 'roundEnd' || e.type === 'gameEnd') d.cut(t);
+    if (e.player === 0 && e.type !== 'turn') d.drop((x) => x.yours); // la persona siguió jugando: sólo queda en pie lo que era sobre su jugada
+    if (e.type === 'turn' && e.player === 0) d.drop((x) => x.at < t + YOURS); // en su turno sólo termina lo que ya estaba saliendo
+    if (e.type === 'laidDown' || e.over) d.drop();
+    if (f && !d.waiting.length) this.#consider(f, s, t);
+    return out;
+  }
+
+  /** Lo que ya toca mostrar. Recién ahora cuenta como dicho. */
+  tick(t) {
+    const out = this.director.tick(t, this.free());
+    for (const x of out) {
+      this.used = [...this.used.filter((u) => u !== x.line), x.line];
+      this.onUse(this.used);
+      if (x.re !== null) continue;
+      this.families.set(x.family, t);
+      for (const id of new Set([x.scene, x.family])) this.times[id] = (this.times[id] ?? 0) + 1;
+      if (x.note) this.memory.note(x.seat, x.note);
+    }
+    return out;
+  }
+
+  /** Cuándo hay que volver a mirar, o null si no hay nada esperando. */
+  get nextAt() { return this.director.waiting[0]?.at ?? null; }
+
+  /** Quien habla: lo suyo en este modo y, debajo, lo de su oficio. */
+  #voice(s, seat) {
+    const id = s.players[seat].character, mode = Object.hasOwn(this.voices, s.scoring) ? this.voices[s.scoring] : null, base = this.base[id] ?? {}, skin = mode?.cast[id] ?? {};
+    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(base.lines?.[scene] ?? [])], common: (scene) => mode?.common?.[scene] ?? [] };
+  }
+
+  #consider(f, s, t) {
+    const found = [], chats = (Object.hasOwn(this.voices, s.scoring) && this.voices[s.scoring].chats) || [], now = f.on === 'start' ? clock(this.today()) : {};
+    for (let seat = 1; seat < s.players.length; seat++) {
+      const id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {};
+      const seen = { ...this.memory.seenBy(seat, f), ...now, ...before }, voice = this.#voice(s, seat);
+      for (const scene of [...this.scenes, ...chats]) {
+        const family = scene.family ?? scene.id;
+        if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
+        if ((this.times[scene.id] ?? 0) >= (scene.max ?? MAX) || (scene.familyMax && (this.times[family] ?? 0) >= scene.familyMax)) continue;
+        const score = scene.weight + (voice.own(scene.id).length ? OWN : 0) + voice.talk + (voice.likes[family] ?? 0) + this.rng() * LUCK
+          - (t - (this.families.get(family) ?? -Infinity) > FAMILY_REST ? 0 : 24) - (this.said.at(-1)?.seat === seat ? 9 : 0);
+        found.push({ scene, family, seat, seen, voice, score });
+      }
+    }
+    const ending = f.on === 'roundEnd', need = this.director.need(t, ending || f.on === 'start');
+    for (const x of found.sort((a, b) => b.score - a.score)) {
+      if (x.score < need) return; // mejor callar
+      const line = this.#line(x.scene.id, x.scene, x, s);
+      if (!line) continue;
+      const yours = f.seats.actor === 0, answer = x.scene.answers && this.director.mayAnswer(t) ? this.#answer(x, line, f, s) : null;
+      Object.assign(line, { yours, family: x.family, note: x.scene.note, score: Math.round(x.score), need: Math.round(need) });
+      this.director.book(answer ? [line, { ...answer, yours }] : [line], t, x.voice.react, ending ? this.director.c.closing : undefined);
+      return;
+    }
+  }
+
+  /** Quien contesta puede ser el aludido (by: 'giver', 'actor', 'won') o cualquiera de los otros. */
+  #answer(x, line, f, s) {
+    for (const a of x.scene.answers) {
+      const seats = a.by ? [f.seats[a.by]] : s.players.map((_, i) => [this.rng(), i]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+      for (const seat of seats) {
+        if (!(seat > 0) || seat === x.seat || (a.as && a.as !== s.players[seat].character)) continue;
+        const said = this.#line(`${x.scene.id}:re`, a, { seat, seen: this.memory.seenBy(seat, f), voice: this.#voice(s, seat), asker: x.seat }, s, [line.line]);
+        if (said) return said;
+      }
+    }
+    return null;
+  }
+
+  #line(id, { lines = [], also, when }, { seat, seen, voice, asker }, s, taken = []) {
+    const you = s.players[0].name.trim(), wide = [also ?? []].flat();
+    // {otro}: a quien se contesta o, si la escena lo nombra, el jugador que en ella aparece como 'other'.
+    const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? null;
+    const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos };
+    const general = (scene) => this.scenes.find((x) => x.id === scene)?.lines ?? [];
+    const line = pick({ own: voice.own(id), common: [...lines, ...voice.common(id)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },
+      names, { used: [...this.used, ...taken], crowd: seen.crowd, rng: this.rng });
+    return line && { seat, line, text: fill(line, names), scene: id, about, re: asker ?? null };
+  }
+}

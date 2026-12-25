@@ -1,40 +1,46 @@
-// Globo de diálogo: uno a la vez, junto al retrato. Mientras se lee tapa sólo lo de ese rival y no recibe toques.
+// Globos de los rivales: uno a la vez. En la mesa va sobre el nombre de quien habla: deja a la vista su cara, lo que hizo y cuántas cartas
+// le quedan. Al terminar la ronda, junto a quien la ganó, y ahí se quedan. Nunca reciben toques.
 import { h, $ } from './dom.js';
+import { avatar } from './card-view.js';
 
-const READ_MS = 1800; // lo mínimo que se ve una frase antes de que otra la reemplace
-let timer = null, next = null, since = 0;
+let timer = null;
 
-export function hush() { clearTimeout(timer); clearTimeout(next); $('.speech')?.remove(); }
+/** ¿Hay dónde mostrar un globo? No con el letrero de la ronda ni con algo abierto encima de la mesa. */
+export const canSpeak = () => !document.hidden && !$('.round-sign') && !$('dialog[open]:not(.round-end)');
 
-export function speak(seat, text) {
-  const left = $('.speech.on') ? since + READ_MS - performance.now() : 0;
-  clearTimeout(next);
-  if (left > 0) next = setTimeout(() => show(seat, text), left);
-  else show(seat, text);
+export function hush() {
+  clearTimeout(timer);
+  $('body > .speech')?.remove();
 }
 
-function show(seat, text) {
+/** player: quien habla · ms: cuánto se ve, si no es sobre el resumen de la ronda. */
+export function speak(seat, player, text, ms) {
+  const remarks = $('dialog.round-end[open] .remarks');
+  if (remarks) return remark(remarks, player, text);
   const place = $(`[data-seat="${seat}"]`), face = $('.face', place ?? undefined)?.getBoundingClientRect();
-  if (!place || !face || $('dialog[open], .round-sign')) return;
+  if (!face) return;
   hush();
   const el = h('p.speech', { role: 'status' }, text);
   document.body.append(el);
-  // En pantallas anchas no pasa de su propio puesto, para no tapar al rival de al lado.
-  if (innerWidth > 900) el.style.maxWidth = `${Math.max(210, place.getBoundingClientRect().right - face.right - 16)}px`;
+  const did = $('.did', place)?.getBoundingClientRect(), count = $('.count', place)?.getBoundingClientRect();
+  // Ocupa el lugar del nombre: hasta el contador de cartas a lo ancho, y sin bajar de lo que hizo.
+  const room = (count?.left ?? innerWidth - 8) - face.right - 12;
+  if (room > 90) el.style.maxWidth = `${room}px`;
+  if (el.offsetHeight > 48) el.classList.add('long'); // a lo más dos líneas
   // Con dos líneas parejas sobra ancho: el globo se ciñe al texto.
   const range = document.createRange();
   range.selectNodeContents(el);
-  const pad = parseFloat(getComputedStyle(el).paddingLeft) * 2;
-  el.style.width = `${Math.ceil(range.getBoundingClientRect().width + pad) + 1}px`;
+  el.style.width = `${Math.ceil(range.getBoundingClientRect().width + parseFloat(getComputedStyle(el).paddingLeft) * 2) + 1}px`;
   const { width, height } = el.getBoundingClientRect();
-  const flip = face.right + 12 + width > innerWidth - 8; // sin espacio a la derecha, sale hacia el otro lado
-  el.classList.toggle('left', flip);
-  el.style.left = `${Math.max(8, flip ? face.left - 12 - width : face.right + 12)}px`;
-  el.style.top = `${Math.max(6, face.top + face.height * .42 - height / 2)}px`;
+  el.style.left = `${Math.max(4, Math.min(face.right + 9, innerWidth - width - 4))}px`;
+  el.style.top = `${Math.max(2, (did ? did.top - 1 : face.top + face.height * .6) - height)}px`;
   el.classList.add('on');
-  since = performance.now();
   timer = setTimeout(() => {
     el.classList.add('off');
     timer = setTimeout(() => el.remove(), 250);
-  }, 2000 + text.length * 75); // más texto, más tiempo para leer
+  }, ms);
+}
+
+function remark(list, player, text) {
+  list.append(h('p.remark', { role: 'status' }, avatar(player), h('span', {}, text)));
 }

@@ -66,14 +66,15 @@ export function play(name, options) {
 let speech = 0, speaking = null; // turno de palabra: lo último que se pide reemplaza a lo anterior
 const LATE_MS = 1500; // si el audio tarda más que esto, ya no viene al caso
 
+/** Devuelve cuánto va a durar, en ms, o 0 si no sonó. */
 export async function playVoice(file) {
   hushVoice();
   const mine = speech, asked = performance.now();
   try {
     const data = await (await fetch(file)).arrayBuffer();
-    if (!ctx || mine !== speech) return false;
+    if (!ctx || mine !== speech) return 0;
     const buffer = await ctx.decodeAudioData(data);
-    if (mine !== speech || ctx.state !== 'running' || performance.now() - asked > LATE_MS) return false;
+    if (mine !== speech || ctx.state !== 'running' || performance.now() - asked > LATE_MS) return 0;
     const node = ctx.createBufferSource(), t = ctx.currentTime;
     node.buffer = buffer;
     node.connect(mix.voice);
@@ -81,8 +82,8 @@ export async function playVoice(file) {
     node.onended = () => { if (speaking === node) endVoice(); };
     speaking = node;
     node.start(t + .1);
-    return true;
-  } catch { return false; /* sin el audio, el letrero ya dice lo mismo */ }
+    return (buffer.duration + .1) * 1000;
+  } catch { return 0; /* sin el audio, el letrero ya dice lo mismo */ }
 }
 
 function endVoice() {

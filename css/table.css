@@ -236,12 +236,16 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 @media (max-width: 700px) { .round-panel { padding-inline: 18px; } .examples { --ew: 56px; gap: 18px 44px; } .examples.many { --ew: 46px; gap: 16px 40px; } .example[style*="13"] { --ew: 48px; } .example[style*="13"] img + img { margin-left: calc(var(--ew) * -.62); } }
 @media (max-height: 520px) { .round-panel { gap: 10px; padding: 16px 26px; } .round-panel h2 { margin-top: -6px; font-size: 32px; } .examples, .examples.many { --ew: 46px; padding: 2px 0; } .go-on { min-height: 48px; } }
 
-/* Frases de los rivales */
-.speech { position: fixed; z-index: 78; width: max-content; max-width: min(290px, 60vw); padding: 10px 18px; border-radius: 20px; background: #fffdf4; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.2; text-wrap: balance; box-shadow: 0 5px 18px #0009; pointer-events: none; transform-origin: 0 50%; }
-.speech::before { content: ""; position: absolute; left: -7px; top: 50%; width: 16px; height: 16px; background: inherit; border-radius: 0 0 0 5px; transform: translateY(-50%) rotate(45deg); z-index: -1; }
-.speech.left { transform-origin: 100% 50%; } .speech.left::before { left: auto; right: -7px; }
-.speech.on { animation: think-in .28s var(--spring) both; } .speech.off { opacity: 0; transition: opacity .22s; }
-@media (max-width: 700px), (max-height: 520px) { .speech { padding: 7px 13px; font-size: 17px; } }
+/* Frases de los rivales: sobre el nombre de quien habla, sin tapar qué hizo ni cuántas cartas le quedan (ui/speech.js) */
+.speech { position: fixed; z-index: 78; width: max-content; max-width: min(250px, 60vw); padding: 3px 10px; border-radius: 14px; background: #fffdf4; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.12; text-wrap: balance; box-shadow: 0 4px 14px #0008; pointer-events: none; transform-origin: 0 80%; }
+.speech::before { content: ""; position: absolute; left: -5px; bottom: 7px; width: 12px; height: 12px; background: inherit; border-radius: 0 0 0 4px; transform: rotate(45deg); z-index: -1; }
+.speech.long { font-size: 13.5px; letter-spacing: -.01em; } .speech.on { animation: think-in .28s var(--spring) both; } .speech.off { opacity: 0; transition: opacity .22s; }
+@media (max-width: 700px), (max-height: 520px) { .speech { padding: 3px 8px; font-size: 14.5px; } }
+/* Al terminar la ronda, bajo quien la ganó: como una conversación */
+.closer { position: relative; } .remarks { position: absolute; top: calc(100% + 14px); left: 0; right: 0; display: grid; gap: 8px; justify-items: start; text-align: left; }
+.remark { display: flex; align-items: center; gap: 12px; animation: think-in .3s var(--spring) both; transform-origin: 0 50%; } .remark .avatar { flex: none; --size: 42px; }
+.remark span:last-child { position: relative; padding: 7px 13px; border-radius: 16px; background: #fffdf4; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+.remark span:last-child::before { content: ""; position: absolute; left: -5px; top: calc(50% - 6px); width: 12px; height: 12px; background: inherit; border-radius: 0 0 0 4px; transform: rotate(45deg); z-index: -1; }
 
 /* Final de la partida */
 dialog:is(.finale, .round-end) { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; overflow: hidden; align-items: center; justify-content: space-evenly; gap: 10px; padding: 18px var(--pad, 16px) calc(18px + env(safe-area-inset-bottom)); color: #fff; text-align: center; background: radial-gradient(circle at 50% 45%, var(--felt-8), var(--felt-3) 72%); animation: fade-in .35s both; }
@@ -299,7 +303,11 @@ dialog.round-end { flex-direction: row; justify-content: center; padding-inline:
   dialog.round-end { flex-direction: column; justify-content: center; gap: 18px; }
   .closer { flex: none; width: min(420px, 100%); gap: 8px; } .closer .bust { height: calc(var(--u) * 34); } .closer .bust img { max-height: calc(var(--u) * 27); } .closer .medal { width: calc(var(--u) * 23); font-size: calc(var(--u) * 13); }
   .tally-box { flex: none; width: min(600px, 100%); }
+  .remarks { position: static; min-height: 92px; align-content: start; justify-self: start; margin: 6px 0 0 14px; }
 }
+@media (min-width: 761px) and (min-height: 521px) and (min-aspect-ratio: 1/1) { .closer { margin-bottom: 64px; } } /* se corre un poco para que quepan dos frases */
+/* En pantallas chicas queda la última frase, arriba, donde no hay nada que leer */
+@media (max-width: 700px), (max-height: 520px) { .remarks { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; min-height: 0; margin: 0; justify-items: center; } .remark:not(:last-child) { display: none; } .remark { gap: 9px; } .remark .avatar { --size: 32px; } .remark span:last-child { font-size: 16px; } }
 @media (max-width: 700px) {
   .tally-head { padding-right: 12px; } .tally-head span { width: 78px; }
   .tally { gap: 11px; } .tally li { grid-template-columns: 24px 36px minmax(0, 1fr) 62px 66px; gap: 3px 8px; min-height: 56px; padding: 6px 12px 6px 9px; } .tally .avatar { --size: 36px; } .tally .name strong { font-size: 18px; }
