@@ -5,14 +5,14 @@
 import { CHARACTERS } from './characters.js';
 import { rank, scoringOf } from '../engine/scoring.js';
 
-const KEEP = 3;
+const KEEP = 3; // por modo
 const known = (id) => CHARACTERS.some((c) => c.id === id);
 
 export const cleanHistory = (saved) => (Array.isArray(saved) ? saved : [])
   .filter((g) => Number.isFinite(g?.you) && Array.isArray(g.rivals) && g.rivals.length && g.rivals.every((r) => known(r?.id) && Number.isFinite(r.total)))
   .map((g) => ({ ...g, scoring: scoringOf(g.scoring) }))
   .map(({ cups, ...g }) => (Array.isArray(cups) && cups.length === g.rivals.length + 1 && cups.every(Number.isFinite) ? { ...g, cups } : g))
-  .slice(-KEEP);
+  .filter((g, i, all) => all.slice(i + 1).filter((x) => x.scoring === g.scoring).length < KEEP);
 
 /** results: la tabla de posiciones de la partida (Game.ranking). */
 export function addGame(history, { players, rounds, scoring }, results) {
@@ -31,7 +31,6 @@ export function readGame(game) {
     size: table.length,
     close: game.cups ? first.cup - mine.cup <= 1 : mine.total - first.total <= 40,
     scoring: game.scoring,
-    /** ¿Estuvo esta persona? El mismo id en otro modo es alguien distinto. */
-    has: (id, scoring) => scoringOf(scoring) === scoringOf(game.scoring) && game.rivals.some((r) => r.id === id),
+    has: (id) => game.rivals.some((r) => r.id === id),
   };
 }
