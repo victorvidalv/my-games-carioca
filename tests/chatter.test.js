@@ -220,6 +220,19 @@ test('de a dos no se le habla a una mesa llena, y siempre queda qué decir', () 
   assert.ok(late.size > 5 && ![...late].some((t) => /todos|Nosotros/.test(t)), [...late].join(' · '));
 });
 
+test('de a dos nadie habla en plural ni le avisa a un tercero, y en la final no se promete pasar de ronda', () => {
+  let clock = 0, k = 9; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
+  const said = (s, e) => new Set(Array.from({ length: 500 }, () => new Chatter({ rng, now: () => (clock += 60000), today: () => null }).react(s, e)?.line).filter(Boolean));
+  for (const id of ['vincent', 'charlie', 'naomi']) {
+    const state = { players: [{ name: 'Ana' }, { name: 'Alguien', character: id }], scoring: 'eliminatoria', rounds: ['2t', '3e', '3t'], roundIndex: 0, scores: [], downTurn: [null, null], hands: [[1], [1]], rules: {}, turnCount: 0 };
+    const start = said(state, { type: 'start' }), last = said(state, { type: 'start', final: true });
+    assert.ok(start.has('Vengo a pasar de ronda') && last.size > 8, id);
+    for (const t of last) assert.ok(!/pasar de ronda|y sigo|sigue en el torneo|temprano|presto el paso/.test(t), t);
+    const low = said(state, { type: 'discarded', player: 0, card: {} }), mine = said(state, { type: 'discarded', player: 1, card: {} });
+    for (const t of [...low, ...mine, ...said({ ...state, downTurn: [null, 0] }, { type: 'laidDown', player: 1 })]) assert.ok(!/(miren|adivinen|dejen|hagan|botan|vieron|tienen dónde)(?!\p{L})/iu.test(t), t);
+  }
+});
+
 test('una memoria dañada o vieja no rompe nada', () => {
   for (const bad of [null, 5, 'x', {}, ['no existe', 3, null]]) assert.deepEqual(cleanMemory(bad), []);
   assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 'vieja', 'Veamos…']), ['Mmm…', 'Veamos…']);

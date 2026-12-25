@@ -35,16 +35,21 @@ export async function savedSongs() {
 }
 
 let working = false;
-/** Guarda de a uno los temas que falten y bota los que ya no se usan. Si se corta la red, se sigue en la próxima. */
+const AGAIN = 30000;
+let again = null;
+/** Guarda de a uno los temas que falten y bota los que ya no se usan. Si alguno falla o se corta la red, vuelve a intentarlo en un rato. */
 export async function keepSongs() {
   if (working) return;
   working = true;
+  clearTimeout(again);
+  let missing = false;
   try {
     const cache = await store();
     if (!cache) return;
     const wanted = new Set(THEMES.map((t) => new URL(urlOf(t), location.href).href));
     for (const r of await cache.keys()) if (!wanted.has(r.url)) await cache.delete(r);
     const saved = new Set(await savedSongs());
-    for (const t of THEMES) if (!saved.has(t.id)) await songData(t);
-  } catch { /* sin conexión: más tarde */ } finally { working = false; }
+    for (const t of THEMES) if (!saved.has(t.id)) await songData(t).catch(() => { missing = true; });
+  } catch { missing = true; } finally { working = false; }
+  if (missing) again = setTimeout(keepSongs, AGAIN);
 }

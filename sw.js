@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-9add722001d8';
+const VERSION = 'carioca-f499c212eb8b';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/music.css', 'css/table.css', 'css/tournament.css', 'css/decks.css',
@@ -20,7 +20,7 @@ const FILES = [
   'voice/k1.m4a', 'voice/k2.m4a', 'voice/k3.m4a', 'voice/k4.m4a', 'voice/t1-a.m4a', 'voice/t1-b.m4a', 'voice/t10-a.m4a', 'voice/t10-b.m4a', 'voice/t2-a.m4a', 'voice/t2-b.m4a', 'voice/t3-a.m4a', 'voice/t3-b.m4a', 'voice/t4-a.m4a', 'voice/t4-b.m4a', 'voice/t5-a.m4a', 'voice/t5-b.m4a', 'voice/t6-a.m4a', 'voice/t6-b.m4a', 'voice/t7-a.m4a', 'voice/t7-b.m4a', 'voice/t8-a.m4a', 'voice/t8-b.m4a', 'voice/t9-a.m4a', 'voice/t9-b.m4a', 'voice/t9-c.m4a', 'voice/t9-d.m4a', 'voice/v1-a.m4a', 'voice/v1-b.m4a', 'voice/v2-a.m4a', 'voice/v2-b.m4a', 'voice/v3-a.m4a', 'voice/v3-b.m4a', 'voice/v4-a.m4a', 'voice/v4-b.m4a', 'voice/v5-a.m4a', 'voice/v5-b.m4a', 'voice/vg1.m4a', 'voice/vg2.m4a', 'voice/vg3.m4a', 'voice/vg4.m4a', 'voice/vp1.m4a', 'voice/vp2.m4a', 'voice/te1.m4a', 'voice/tg1.m4a', 'voice/tg2.m4a', 'voice/tg3.m4a', 'voice/tg4.m4a', 'voice/tg5.m4a', 'voice/tp1.m4a', 'voice/tp2.m4a', 'voice/tp3.m4a',
   'voice/d11.m4a', 'voice/d12.m4a', 'voice/d13.m4a', 'voice/d14.m4a', 'voice/d21.m4a', 'voice/d22.m4a', 'voice/d23.m4a', 'voice/d24.m4a', 'voice/d31.m4a', 'voice/d32.m4a', 'voice/d33.m4a', 'voice/d34.m4a', 'voice/d41.m4a', 'voice/d42.m4a', 'voice/d43.m4a', 'voice/d44.m4a', 'voice/de1.m4a', 'voice/df1.m4a', 'voice/df2.m4a', 'voice/dg1.m4a', 'voice/dg2.m4a', 'voice/dg3.m4a', 'voice/di1.m4a', 'voice/di2.m4a', 'voice/di3.m4a', 'voice/di4.m4a', 'voice/dp1.m4a', 'voice/dp2.m4a', 'voice/dp3.m4a', 'voice/dp4.m4a',
   'js/main.js',
-  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/decks.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js', 'js/app/announcer.js', 'js/app/tournament-run.js', 'js/app/setups.js', 'js/app/skins.js', 'js/app/skin-lines.js',
+  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/decks.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/offline.js', 'js/app/release.js', 'js/app/announcer.js', 'js/app/tournament-run.js', 'js/app/setups.js', 'js/app/skins.js', 'js/app/skin-lines.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/library.js', 'js/audio/songs.js', 'js/audio/voice.js', 'js/audio/playlist.js',
   'js/ai/clues.js', 'js/ai/cpu.js', 'js/ai/discard.js', 'js/ai/draw.js', 'js/ai/laydown.js', 'js/ai/layoff.js', 'js/ai/levels.js', 'js/ai/memory.js', 'js/ai/outlook.js', 'js/ai/reader.js', 'js/ai/styles.js',
   'js/engine/cards.js', 'js/engine/cost.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js', 'js/engine/tournament.js',
@@ -34,20 +34,23 @@ const OWN = new Set(FILES.map((f) => new URL(f, location.href).href));
 const sha = (data) => crypto.subtle.digest('SHA-256', data).then((b) => new Uint8Array(b));
 
 async function install() {
-  const responses = await Promise.all(FILES.map(async (f) => {
+  const cache = await caches.open(VERSION);
+  // Cada archivo se guarda apenas llega: si la descarga se corta, la próxima vez sigue donde iba.
+  const got = await Promise.allSettled(FILES.map(async (f) => {
+    if (!DEV && await cache.match(f)) return;
     const res = await fetch(f, { cache: 'reload' });
     if (!res.ok) throw new Error(`${f}: ${res.status}`);
-    return res;
+    await cache.put(f, res);
   }));
+  const failed = got.find((x) => x.status === 'rejected');
+  if (failed) throw failed.reason;
   if (!DEV) {
-    // Si el servidor aún está publicando y entrega archivos viejos, falla y se reintenta después.
-    const hashes = await Promise.all(responses.map(async (r) => sha(await r.clone().arrayBuffer())));
+    // Si el servidor aún está publicando y entrega archivos viejos, se bota todo y se reintenta después.
+    const hashes = await Promise.all(FILES.map(async (f) => sha(await (await cache.match(f)).arrayBuffer())));
     const all = await sha(await new Blob(hashes).arrayBuffer());
     const id = [...all].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
-    if (VERSION !== `carioca-${id}`) throw new Error('Versión incompleta');
+    if (VERSION !== `carioca-${id}`) { await caches.delete(VERSION); throw new Error('Versión incompleta'); }
   }
-  const cache = await caches.open(VERSION);
-  await Promise.all(FILES.map((f, i) => cache.put(f, responses[i])));
 }
 
 self.addEventListener('install', (e) => e.waitUntil(install()));

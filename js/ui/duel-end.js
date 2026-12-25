@@ -40,7 +40,7 @@ export function showDuelRound(game, stage) {
   const name = winner === null ? '' : s.players[winner].name, round = getRound(s.rounds[s.roundIndex]).name;
   const title = winner === null ? 'Empate' : over ? (winner ? `${name} ganó el duelo` : '¡Ganaste el duelo!') : winner ? `${name} ganó la ronda` : '¡Ganaste la ronda!';
   const line = winner === null ? 'Nadie cerró y quedaron iguales: se repite la ronda' : !closed ? `Nadie cerró ${round.toLowerCase()}: gana quien quedó con menos puntos`
-    : over ? `${versus(wins[winner], wins[1 - winner])} en ${STAGES[stage].at}` : `Cerró ${round.toLowerCase()}`;
+    : over ? `${versus(wins[winner], wins[1 - winner])} en ${STAGES[stage].at}` : `${winner ? 'Cerró' : 'Cerraste'} ${round.toLowerCase()}`;
   return new Promise((resolve) => {
     const dlg = h('dialog.round-end.duel-end', { 'aria-label': title },
       winnerPanel(game, { title, line }),

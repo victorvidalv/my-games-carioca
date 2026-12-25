@@ -60,7 +60,7 @@ export class TableController {
       layDown: () => this.layDown(),
       discard: () => this.discard([...this.selected][0]),
       scores: () => (this.game.duel ? showDuelScores(this.game, opts.stage, opts.board) : showScores(this.game)),
-      exit: () => { this.save(); this.opts.onExit(true); },
+      exit: () => { if (this.s.phase === 'gameEnd') return; this.save(); this.opts.onExit(true); }, // terminada, falta sólo mostrar el final
     });
     current = this;
     dnd ??= createDnd({
@@ -421,7 +421,7 @@ export class TableController {
   /** Un rival comenta lo que acaba de pasar, si corresponde. */
   talk(event) {
     if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') return;
-    const said = this.chatter.react(this.s, event);
+    const said = this.chatter.react(this.s, { ...event, final: this.opts.stage === STAGES.length - 1 });
     if (said) speak(said.seat, said.text);
   }
 
