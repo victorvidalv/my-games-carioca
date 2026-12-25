@@ -67,6 +67,7 @@ export class TableController {
       lift: (el) => current?.lift(el),
       accepts: (item, zone) => current.accepts(item, zone.dataset.drop),
       drop: (item, zone, info) => current.drop(item, zone.dataset.drop, info),
+      enter: (zone) => { if (zone.dataset.drop !== 'hand') play('enter'); },
       cancel: () => { play('place'); current?.render(); },
     });
   }
@@ -97,7 +98,7 @@ export class TableController {
     else this.runCpus();
   }
 
-  /** Apertura: letrero de lo que toca, barajar, repartir y dar vuelta la primera carta. */
+  /** Apertura: letrero de lo que toca, barajar, repartir y dar vuelta la primera carta. Un toque cierra el letrero y otro salta el resto. */
   async openRound() {
     const { view, s } = this;
     this.opening = true;
@@ -109,17 +110,23 @@ export class TableController {
     this.announceRound();
     await showRound({ round: this.game.round, label: this.label }, ROUND_MS);
     if (!this.alive) return;
-    await shuffleShow(view.rect('stock'), () => play('shuffle'));
+    let hurried = false;
+    const hurry = new Promise((r) => { this.hurry = () => { hurried = true; clearIntro(); r(); }; });
+    document.addEventListener('pointerdown', this.hurry, { once: true });
+    await Promise.race([hurry, shuffleShow(view.rect('stock'), () => { if (!hurried) play('shuffle'); })]);
     if (!this.alive) return;
     view.stage('unflipped');
-    this.motion.deal = true;
+    this.motion.deal = !hurried;
     play('deal');
     this.render();
-    await wait(DEAL_MS);
+    if (!hurried) await Promise.race([hurry, wait(DEAL_MS)]);
     if (!this.alive) return;
-    play('flip');
-    await flipToDiscard(view.rect('stock'), view.rect('discard'), s.discard.at(-1));
-    if (!this.alive) return;
+    if (!hurried) {
+      play('flip');
+      await Promise.race([hurry, flipToDiscard(view.rect('stock'), view.rect('discard'), s.discard.at(-1))]);
+      if (!this.alive) return;
+    }
+    document.removeEventListener('pointerdown', this.hurry);
     view.stage();
     this.opening = false;
     this.render();
@@ -130,6 +137,7 @@ export class TableController {
 
   destroy() {
     this.alive = false;
+    document.removeEventListener('pointerdown', this.hurry);
     clearTimeout(this.slowTimer);
     hush();
     hushVoice();
@@ -446,6 +454,7 @@ export class TableController {
     if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
     else {
       play('turn');
+      this.notice = null; // empieza el turno: la guía manda
       this.render();
       if (this.myTurn) {
         showTurn(this.s.players[0], SIGN_MS, true);
@@ -555,7 +564,7 @@ export class TableController {
 
   /** Aviso sin repintar: lo muestra el próximo render. */
   tell(text, bad = false) {
-    this.notice = { text, bad };
+    this.notice = { notice: text, bad };
     clearTimeout(this.noticeTimer);
     this.noticeTimer = setTimeout(() => { this.notice = null; if (this.alive) this.render(); }, 2400);
   }
@@ -572,17 +581,21 @@ export class TableController {
     this.render();
   }
 
-  get prompt() {
-    if (this.notice) return this.notice;
+  /** Qué paso del turno toca y cómo se dice; un aviso reemplaza el texto, no el paso. */
+  get prompt() { return { ...this.guide, ...this.notice }; }
+
+  get guide() {
+    const { phase, turn, players } = this.s;
     if (this.opening) return { text: 'Repartiendo…' };
-    if (!this.myTurn) return { text: this.s.phase === 'draw' || this.s.phase === 'play' ? `${this.s.players[this.s.turn].name} ${this.thinking === this.s.turn ? 'está pensando…' : 'juega'}` : 'Fin de la ronda' };
-    if (this.s.phase === 'draw') return { text: 'Saca una carta', mine: true };
-    if (this.slotsReady) return { text: '¡Puedes bajarte!', mine: true };
-    if (this.game.canLayOff(ME)) {
-      const n = layOffCards(this.s.hands[ME], this.s.melds, this.s.rules).length;
-      return { text: !n ? 'Nada calza en la mesa: bota una carta' : `${n === 1 ? '1 carta calza' : `${n} cartas calzan`} en la mesa. Agrega o bota`, mine: true };
-    }
-    return { text: 'Bota una carta al pozo', mine: true };
+    if (phase !== 'draw' && phase !== 'play') return { text: 'Fin de la ronda' };
+    if (!this.myTurn) return { who: turn, text: `${players[turn].name} ${this.thinking === turn ? 'está pensando…' : 'juega'}` };
+    if (phase === 'draw') return { step: 0, text: 'Saca del mazo o del pozo' };
+    if (this.slotsReady) return { step: 1, text: '¡Ya puedes bajarte!' };
+    const throwing = this.selected.size === 1 ? 'Bota la carta elegida' : 'Bota una carta';
+    if (!this.game.canLayOff(ME)) return { step: 2, text: throwing, skip: !this.down };
+    const n = layOffCards(this.s.hands[ME], this.s.melds, this.s.rules).length;
+    if (!n) return { step: 2, text: throwing };
+    return { step: 1, text: n === 1 ? 'Agrega la que calza o bota' : `Agrega las ${n} que calzan o bota` };
   }
 
   /** Con una carta en la mano no se redibuja nada debajo del dedo. */

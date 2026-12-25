@@ -14,7 +14,7 @@ export function handCard(card, { selected, fresh, useful = null, note = null }) 
     h('button.card', {
       type: 'button', 'data-card': card.id, 'data-cid': card.id, 'data-drag': 'card', 'aria-label': note ? `${cardName(card)}, ${note.label}` : useful ? `${cardName(card)}, ${useful === 'now' ? 'calza en la mesa' : 'calzará en la mesa cuando puedas agregar'}` : cardName(card),
       'aria-pressed': String(selected), class: `${selected ? 'selected' : ''} ${fresh ? 'fresh' : ''}`,
-    }, picture(card), note && h('span.stands-for', { 'aria-hidden': 'true' }, note.movable && icon('swap'), note.text), useful && h('span.fits-mark', { 'aria-hidden': 'true', class: useful }, icon('table'))));
+    }, picture(card), note && h('span.stands-for', { 'aria-hidden': 'true' }, note.movable && icon('swap'), note.text), useful && h('span.fits-mark', { 'aria-hidden': 'true', class: useful }, useful === 'now' && [icon('up'), h('b', {}, 'Calza')])));
 }
 
 /** Etiqueta del joker en armado: qué carta reemplaza y si se puede mover con un toque. */
@@ -40,13 +40,4 @@ export function meldCards(meld) {
 export function avatar(player) {
   const c = getCharacter(player.character);
   return c ? h('span.avatar', { style: `--c:${c.color}`, 'aria-hidden': 'true' }, h('img', { src: headshot(c.id), alt: '' })) : null;
-}
-
-/** Abanico tapado: una carta por cada carta que tiene el rival. */
-export function backFan(count) {
-  const mid = (count - 1) / 2, spread = Math.min(5, 46 / Math.max(count, 1));
-  return h('div.fan-backs', { 'aria-hidden': 'true', style: `--n:${count}` }, Array.from({ length: count }, (_, i) => {
-    const a = (i - mid) * spread;
-    return h('div.back', { style: `--a:${a.toFixed(1)}deg;--y:${(a * a * .012).toFixed(1)}px` }, picture(null));
-  }));
 }

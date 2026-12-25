@@ -1,6 +1,8 @@
 // Arrastrar y soltar con Pointer Events (dedo, lápiz y mouse).
 // No sabe de cartas: los orígenes llevan [data-drag] y los destinos [data-drop].
 const THRESHOLD = 5;
+const MAGNET = 18; // px alrededor de cada destino donde todavía cuenta
+const COVER = .25; // cuánto de la carta tiene que estar sobre el destino, con ese margen
 const buzz = (ms) => navigator.vibrate?.(ms);
 
 /**
@@ -8,6 +10,7 @@ const buzz = (ms) => navigator.vibrate?.(ms);
  *  lift(el)                → { ghost, elements, ...datos } o null si no se puede arrastrar
  *  accepts(item, zone)     → bool, para iluminar destinos
  *  drop(item, zone, info)  info = { index, side, rects }  (debe repintar)
+ *  enter(zone)             → la carta entró a un destino
  *  cancel()                → se soltó fuera; repintar
  */
 export function createDnd(hooks) {
@@ -18,8 +21,24 @@ export function createDnd(hooks) {
       const zone = el.closest('[data-drop]');
       if (zone && drag.zones.has(zone)) return zone;
     }
-    return null;
+    return nearest(x, y);
   };
+
+  /** Con el dedo fuera de todo destino manda lo que se ve: el que la carta cubre más. Tener el dedo casi encima también suma. */
+  function nearest(x, y) {
+    let best = null, most = COVER;
+    const cards = [...drag.item.ghost.children].map((el) => el.getBoundingClientRect());
+    const left = Math.min(...cards.map((r) => r.left)), right = Math.max(...cards.map((r) => r.right));
+    const top = Math.min(...cards.map((r) => r.top)), bottom = Math.max(...cards.map((r) => r.bottom));
+    for (const [zone, r] of drag.boxes) {
+      const w = Math.min(right, r.right + MAGNET) - Math.max(left, r.left - MAGNET), t = Math.min(bottom, r.bottom + MAGNET) - Math.max(top, r.top - MAGNET);
+      if (w <= 0 || t <= 0) continue;
+      const close = x > r.left - MAGNET && x < r.right + MAGNET && y > r.top - MAGNET && y < r.bottom + MAGNET;
+      const share = w * t / ((right - left) * (bottom - top)) + (close ? COVER : 0);
+      if (share > most) { most = share; best = zone; }
+    }
+    return best;
+  }
 
   function begin(e) {
     const item = hooks.lift(press.el);
@@ -28,6 +47,7 @@ export function createDnd(hooks) {
     drag = { item, origin, zones: new Set(), zone: null, index: null, lastX: e.clientX, tilt: 0 };
     for (const z of document.querySelectorAll('[data-drop]'))
       if (hooks.accepts(item, z)) { drag.zones.add(z); z.classList.add('can-drop'); }
+    drag.boxes = [...drag.zones].map((z) => [z, z.getBoundingClientRect()]);
     item.elements.forEach((el) => el.classList.add('lifted'));
     // Posiciones fijas al partir: así el hueco que se abre no hace saltar el cálculo.
     drag.slots = [...document.querySelectorAll('[data-sortable] > [data-item]:not(.lifted)')].map((el) => {
@@ -60,7 +80,7 @@ export function createDnd(hooks) {
     if (zone !== drag.zone) {
       drag.zone?.classList.remove('over');
       zone?.classList.add('over');
-      if (zone) buzz(4);
+      if (zone) { buzz(4); hooks.enter?.(zone); }
       drag.zone = zone;
     }
     const sortable = zone?.querySelector('[data-sortable]');
@@ -68,7 +88,8 @@ export function createDnd(hooks) {
     drag.index = null;
     if (sortable) {
       const row = drag.slots.filter((s) => s.el.parentElement === sortable);
-      const i = row.findIndex((s) => (e.clientY < s.bottom && e.clientX < s.mid) || e.clientY < s.top);
+      const y = Math.min(Math.max(e.clientY, row[0]?.top ?? 0), (row.at(-1)?.bottom ?? 0) - 1); // por encima o por debajo de las filas cuenta la más cercana
+      const i = row.findIndex((s) => (y < s.bottom && e.clientX < s.mid) || y < s.top);
       drag.index = i < 0 ? row.length : i;
       gap = row[i]?.el ?? null;
     }

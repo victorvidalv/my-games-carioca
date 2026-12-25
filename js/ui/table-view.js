@@ -3,11 +3,26 @@ import { h, $ } from './dom.js';
 import { icon } from './icons.js';
 import { spoken, standing } from './points.js';
 import { GROUP_NAMES } from '../engine/rules.js';
-import { cardName } from '../engine/cards.js';
-import { picture, handCard, jokerNote, meldCards, backFan, avatar } from './card-view.js';
-import { snapshot, travel, turnOver, dealFans } from './anim.js';
+import { cardName, rankLabel, SUITS } from '../engine/cards.js';
+import { picture, handCard, jokerNote, meldCards, avatar } from './card-view.js';
+import { snapshot, travel, turnOver, dealTo } from './anim.js';
 
 const btn = (cls, ic, label, fn, props = {}) => h(`button.btn.${cls}`, { type: 'button', on: { click: fn }, ...props }, ic && icon(ic), label);
+
+/** Los tres pasos de cada turno. */
+const STEPS = ['Saca', 'Baja', 'Bota'];
+/** Una carta escrita, para contar jugadas en poco espacio. */
+const tiny = (c) => (c.joker ? h('b.tiny', {}, 'Joker') : h('b.tiny', { class: SUITS[c.suit].color }, rankLabel(c.rank) + SUITS[c.suit].symbol));
+const written = (c) => (c.joker ? 'joker' : cardName(c));
+/** Cartas que caben en un grupo al bajarse. */
+const sizeOf = (type) => ({ trio: 3, escala: 4 }[type] ?? 13);
+/** Lo que se ha visto hacer a un jugador: si se bajó y qué tomó y botó en su último turno. last: nadie ha jugado después. */
+function whatDid({ history, downTurn }, player) {
+  const moves = history.filter((x) => x.type !== 'reshuffle'), his = moves.filter((x) => x.player === player);
+  const threw = his.at(-1)?.type === 'discard' ? his.at(-1) : null, took = his.at(threw ? -2 : -1); // sin botar todavía, va a medio turno
+  return { down: downTurn[player] !== null, threw: threw?.card, took: took?.type === 'take' ? took.card : null, last: moves.at(-1)?.player === player };
+}
+const dots = () => h('span.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
 export class TableView {
   constructor(root, on) {
@@ -29,12 +44,12 @@ export class TableView {
       e.builder,
       h('div.bar', {}, e.me, e.prompt,
         h('div.bar-tools', {}, e.discard,
-          h('div.sorter', { role: 'group', 'aria-label': 'Ordenar tu mano' },
+          h('div.sorter', { role: 'group', 'aria-label': 'Ordenar tu mano' }, h('small', { 'aria-hidden': 'true' }, 'Ordenar'),
             h('button', { type: 'button', on: { click: () => on.sort('suit') }, 'aria-label': 'Ordenar por pinta' }, '♠\uFE0E ', h('i', {}, '♥\uFE0E')),
             h('button', { type: 'button', on: { click: () => on.sort('rank') }, 'aria-label': 'Ordenar por número' }, '1 2 3')))),
       e.rack);
     root.replaceChildren(this.root);
-    this.resize = new ResizeObserver(() => this.#fit());
+    this.resize = new ResizeObserver(() => this.#fit(true));
     this.resize.observe(e.felt);
 
     this.root.addEventListener('click', (ev) => {
@@ -61,8 +76,7 @@ export class TableView {
   /** Rectángulo en pantalla de 'stock', 'discard' o 'seat:n'. */
   rect(ref) {
     const [kind, id] = ref.split(':');
-    const el = kind === 'seat' ? $(`[data-seat="${id}"] .back:nth-child(${Math.ceil(($(`[data-seat="${id}"] .fan-backs`, this.root)?.childElementCount || 1) / 2)})`, this.root) ?? $(`[data-seat="${id}"]`, this.root)
-      : $(`.pile-${kind}`, this.root);
+    const el = $(kind === 'seat' ? `[data-seat="${id}"] .count` : `.pile-${kind}`, this.root);
     return el?.getBoundingClientRect() ?? null;
   }
   elementsOf(ids) { return ids.map((id) => $(`[data-card="${id}"]`, this.root)?.parentElement).filter(Boolean); }
@@ -85,7 +99,7 @@ export class TableView {
     if (motion.deal) {
       const stock = this.rect('stock');
       m.rack.forEach((c, i) => { origins.set(c.id, stock); delays.set(c.id, i * 45); });
-      dealFans([...this.root.querySelectorAll('.back')], stock);
+      dealTo([...this.root.querySelectorAll('.count')], stock);
     }
     travel(this.root, before, origins, delays);
     if (motion.reveal !== null) turnOver($(`[data-card="${motion.reveal}"] img`, this.root));
@@ -98,16 +112,32 @@ export class TableView {
     this.el.seats.replaceChildren(...state.players.flatMap((p, i) => {
       if (i === me) return [];
       const n = state.hands[i].length, row = ranking.find((x) => x.player === i);
-      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${thinking === i ? 'thinks' : ''}`, 'aria-label': `${p.name}: ${n} cartas, ${spoken(row)}` },
-        h('div.face', {}, avatar(p), h('b', {}, String(n)), thinking === i && h('span.thinking', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))),
-        h('div.hand', {}, backFan(n), h('div.who', {}, h('strong', {}, p.name), standing(row))))];
+      const { down, took, threw, last } = whatDid(state, i), busy = thinking === i;
+      const heard = [`${n} ${n === 1 ? 'carta' : 'cartas'}`, spoken(row), down && 'se bajó', took && `tomó ${written(took)} del pozo`, threw && `botó ${written(threw)}`];
+      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${busy ? 'thinks' : ''} ${last ? 'last' : ''}`, 'aria-label': `${p.name}: ${heard.filter(Boolean).join(', ')}` },
+        h('div.face', {}, avatar(p)),
+        h('div.info', {}, h('div.who', {}, h('strong', {}, p.name), standing(row)),
+          h('div.did', { class: down ? 'is-down' : '' }, down && h('span.down-chip', {}, icon('check'), 'Se bajó'),
+            busy ? h('span.move', {}, took && !threw ? ['Tomó ', tiny(took)] : !down && 'Pensando', dots())
+              : threw && h('span.move', {}, took && !down && h('span.took', {}, 'Tomó ', tiny(took), ', '), h('span.threw', {}, took && !down ? 'botó ' : 'Botó '), tiny(threw)))),
+        h('div.count', {}, h('b', {}, String(n)), h('small', {}, n === 1 ? 'carta' : 'cartas')))];
     }));
   }
 
-  #piles({ state, myTurn }) {
+  /** Bajo el pozo: de quién es la carta o, con una elegida, que ahí se bota. */
+  #pozoLine({ state, me, myTurn, canDiscard }) {
+    if (canDiscard) return h('b.here', {}, 'Botar aquí');
+    const { player = -1 } = state.history.findLast((x) => x.type === 'discard') ?? {};
+    if (!state.discard.length || player < 0 || (myTurn && state.phase === 'play')) return 'Pozo';
+    return player === me ? 'La botaste tú' : ['De ', h('b', {}, state.players[player].name)];
+  }
+
+  #piles(m) {
+    const { state, myTurn, canDiscard } = m;
     const top = state.discard.at(-1), under = state.discard.slice(-3, -1);
     const depth = Math.ceil(state.stock.length / 18);
     this.el.piles.classList.toggle('drawing', myTurn && state.phase === 'draw');
+    this.el.piles.classList.toggle('dropping', canDiscard);
     this.el.piles.replaceChildren(
       h('div.pile-box', {},
         h('button.pile.pile-stock', { type: 'button', 'data-drag': 'stock', 'data-tap': 'stock', 'aria-label': `Mazo, ${state.stock.length} cartas`, style: `--d:${depth}` },
@@ -117,7 +147,7 @@ export class TableView {
         h('button.pile.pile-discard', { type: 'button', 'data-drag': 'discard', 'data-tap': 'discard', 'aria-label': top ? `Pozo: ${cardName(top)}` : 'Pozo vacío' },
           under.map((c, i) => h('i.under', { style: `--r:${(c.id * 47) % 17 - 8}deg` }, picture(c))),
           top && h('div.top-card', { 'data-cid': top.id }, picture(top))),
-        h('span', {}, 'Pozo')));
+        h('span', {}, this.#pozoLine(m))));
   }
 
   #felt({ state, layOffIds, me }) {
@@ -125,43 +155,55 @@ export class TableView {
     this.el.felt.classList.toggle('empty', !owners.length);
     this.el.felt.replaceChildren(...(owners.length
       ? owners.map(({ p, i, melds }) => h('div.owner', { class: i === me ? 'mine' : '' },
-          h('h3', {}, avatar(p), i === me ? 'Tus bajadas' : p.name),
+          h('h3', {}, avatar(p), i === me ? 'Tú' : p.name),
           h('div.melds', {}, melds.map((m) => h('div.meld', {
             'data-drop': `meld:${m.id}`, 'data-tap': `meld:${m.id}`, tabindex: 0, role: 'button',
             'aria-label': `${GROUP_NAMES[m.type]} de ${p.name}`, class: layOffIds.includes(m.id) ? 'fits' : '',
           }, meldCards(m))))))
-      : [h('p', {}, 'Bajadas')]));
+      : [h('p', {}, 'Nadie se ha bajado todavía')]));
   }
 
-  /** Agranda las bajadas todo lo posible sin que ninguna quede fuera de vista. */
-  #fit() {
-    const f = this.el.felt;
-    for (let k = .92; k >= .31; k -= .04) {
-      f.style.setProperty('--mw', `calc(var(--cw) * ${k.toFixed(2)})`);
-      if (f.scrollHeight <= f.clientHeight + 1 && f.scrollWidth <= f.clientWidth + 1) break;
-    }
+  /** Agranda las bajadas todo lo posible sin que ninguna quede fuera de vista y después las separa con lo que sobre de ancho. */
+  #fit(resized = false) {
+    const f = this.el.felt, set = (name, value) => f.style.setProperty(name, value);
+    // Sin bajadas nuevas ni cambio de tamaño, la medida anterior sigue sirviendo.
+    const key = `${f.clientWidth}×${f.clientHeight} ${[...f.querySelectorAll('.melds')].map((o) => [...o.children].map((m) => m.childElementCount)).join('|')}`;
+    if (!resized && key === this.fitted) return;
+    this.fitted = key;
+    const owners = [...f.querySelectorAll('.owner')];
+    const fits = () => f.scrollHeight <= f.clientHeight + 1 && f.scrollWidth <= f.clientWidth + 1 && owners.every((o) => o.scrollWidth <= o.clientWidth + 1);
+    const grow = (wrap, least) => {
+      set('--wrap', wrap);
+      for (let k = 92; k >= least; k -= 4) { set('--mw', `calc(var(--cw) * ${k / 100})`); if (fits()) return true; }
+      return false;
+    };
+    f.classList.remove('scrolls');
+    set('--over', '.64');
+    if (grow('nowrap', 40) || grow('wrap', 32)) for (let o = 22; o <= 64; o += 6) { set('--over', o / 100); if (fits()) break; }
     f.classList.toggle('scrolls', f.scrollHeight > f.clientHeight + 1);
   }
 
   #builder(m) {
-    const { slots, round, down, canLayDown } = m;
+    const { slots, round, down, canLayDown } = m, slotsReady = slots.every((s) => s.status.ok);
     const el = this.el.builder;
+    const lack = slots.reduce((n, { cards, status }, i) => n + (status.ok ? 0 : Math.max(0, sizeOf(round.needs[i]) - cards.length)), 0);
+    const missing = !lack ? 'Revisa los grupos' : lack === 1 ? 'Falta 1 carta' : `Faltan ${lack} cartas`;
     el.hidden = down;
     if (down) return el.replaceChildren();
     el.replaceChildren(
       h('div.slots', {}, slots.map(({ cards, status }, i) => {
         const type = round.needs[i];
-        const size = { trio: 3, escala: 4 }[type] ?? 13;
+        const size = sizeOf(type);
         const holes = Math.max(0, size - cards.length);
         return h('div.slot', {
           'data-drop': `slot:${i}`, 'data-tap': `slot:${i}`, tabindex: 0, role: 'group', 'aria-label': `${GROUP_NAMES[type]} en armado`,
           class: `${status.ok ? 'ok' : ''} ${cards.length && !status.ok && !/^Falta/.test(status.reason) ? 'bad' : ''}`, style: `--size:${size}`,
         },
-          h('div.slot-head', {}, h('strong', {}, GROUP_NAMES[type]), h('small', {}, status.ok ? 'Lista' : status.reason)),
+          h('div.slot-head', {}, h('strong', {}, GROUP_NAMES[type]), h('small', {}, status.ok ? [icon('check'), 'Listo'] : status.reason)),
           h('div.slot-cards', { 'data-sortable': '' }, cards.map((c) => this.#card(c, m, { note: c.joker ? jokerNote(type, cards, m.state.rules) : null })), Array.from({ length: holes }, () => h('div.hole'))));
       })),
       h('div.actions', {},
-        btn('solid.big', null, 'Bajarme', this.on.layDown, { disabled: !canLayDown, 'data-drag': 'laydown' }),
+        btn('solid.big', null, slotsReady ? 'Bajarme' : h('span', {}, 'Bajarme', h('small', {}, missing)), this.on.layDown, { disabled: !canLayDown, 'data-drag': 'laydown' }),
         h('div.pair', {},
           btn('soft', 'idea', 'Sugerir', this.on.suggest),
           btn('soft', 'back', null, this.on.clear, { 'aria-label': 'Devolver cartas al atril', title: 'Devolver al atril', disabled: !slots.some((s) => s.cards.length) }))));
@@ -177,10 +219,23 @@ export class TableView {
     }
     e.me.classList.toggle('active', state.turn === me);
     e.discard.hidden = !canDiscard;
-    if (e.prompt.textContent !== prompt.text) {
-      e.prompt.textContent = prompt.text;
+    const now = JSON.stringify(prompt);
+    if (e.prompt.dataset.key !== now) {
+      e.prompt.dataset.key = now;
+      e.prompt.replaceChildren(...this.#guide(prompt, state.players));
       e.prompt.animate?.([{ opacity: 0, transform: 'translateY(5px)' }, {}], { duration: 180, easing: 'ease-out' });
     }
-    e.prompt.className = `prompt ${prompt.mine ? 'mine' : ''} ${prompt.bad ? 'bad' : ''}`;
+    e.prompt.className = `prompt ${prompt.notice ? 'brief' : ''} ${prompt.bad ? 'bad' : ''}`;
+  }
+
+  /** En tu turno, los tres pasos con el de ahora escrito completo; un aviso deja sólo el número del paso. En el de otro, quién juega. */
+  #guide({ step, text, notice, who, skip }, players) {
+    const number = (i) => h('i', { 'aria-hidden': 'true' }, String(i + 1));
+    if (step === undefined) return [who !== undefined && avatar(players[who]), h('span.say', {}, notice ?? text)].filter(Boolean);
+    if (notice) return [h('span.step.now', {}, number(step)), h('span.say', {}, notice)];
+    return STEPS.map((name, i) => {
+      const skipped = skip && i === 1, done = i < step && !skipped;
+      return h('span.step', { class: i === step ? 'now' : skipped ? 'skipped' : '', 'aria-hidden': i === step ? null : 'true' }, done ? icon('check') : number(i), h('b', {}, i === step ? text : name));
+    });
   }
 }
