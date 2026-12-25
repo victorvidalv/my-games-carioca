@@ -2,20 +2,49 @@
 import { createMixer } from './mixer.js';
 import { FX } from './fx.js';
 import { Player } from './music.js';
-import { THEMES } from './themes.js';
+import { getTheme, neighbour } from './songs.js';
+import { savedSongs, songData } from './library.js';
 
 let ctx = null, mix = null, player = null;
-let prefs = { music: 'off', volume: .5 };
+let prefs = { music: null, paused: true, queue: 'estilo', volume: .5 };
+const listeners = new Set();
 
 function apply() {
   if (!ctx) return;
   mix.music.gain.setTargetAtTime(prefs.volume ** 1.6, ctx.currentTime, .05);
-  player.play(THEMES.find((t) => t.id === prefs.music) ?? null);
+  if (prefs.paused) player.pause();
+  else player.play(getTheme(prefs.music));
 }
 
-export function setAudio({ music, volume }) {
-  prefs = { music, volume };
+/** queue: qué suena al terminar un tema: 'tema' (el mismo), 'estilo' o 'todos'. */
+export function setAudio({ music, paused, queue, volume }) {
+  prefs = { music, paused, queue, volume };
   apply();
+}
+
+/** Avisa cuando la música cambia sola de tema: fn(id). Devuelve cómo dejar de escuchar. */
+export function onSong(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Por dónde va el tema elegido, en segundos. */
+export const songTime = () => ({ at: player?.theme?.id === prefs.music ? player.position : 0, total: getTheme(prefs.music).seconds });
+export function seekSong(seconds) {
+  if (!ctx) return;
+  if (prefs.paused) player.cue(getTheme(prefs.music), seconds);
+  else player.play(getTheme(prefs.music), seconds);
+}
+
+function change(id) {
+  prefs.music = id;
+  apply();
+  listeners.forEach((fn) => fn(id));
+}
+/** Sin internet y con un tema que todavía no se guarda: sigue con el próximo que sí esté. */
+async function skipMissing() {
+  const saved = await savedSongs(), from = prefs.music;
+  for (let id = neighbour(from, 'todos', 1); id !== from; id = neighbour(id, 'todos', 1)) if (saved.includes(id)) return change(id);
 }
 
 export function play(name, options) {
@@ -65,7 +94,12 @@ function unlock() {
     if (!ctx) {
       ctx = new AudioContext();
       mix = createMixer(ctx);
-      player = new Player(ctx, mix.duck);
+      player = new Player(ctx, mix.duck, {
+        load: songData,
+        loop: () => prefs.queue === 'tema',
+        onEnd: () => change(neighbour(prefs.music, prefs.queue, 1)),
+        onMissing: skipMissing,
+      });
       apply();
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume();
@@ -73,5 +107,6 @@ function unlock() {
 }
 if (typeof document !== 'undefined') {
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
+  addEventListener('online', apply); // si la música esperaba conexión, parte sola
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 }

@@ -13,11 +13,12 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 | `js/engine` | Motor puro: cartas, combinaciones, rondas, puntaje, solucionador y máquina de estados. No conoce la pantalla. |
 | `js/ai` | CPU. Sólo recibe `game.view(p)`, así que no puede ver manos ajenas. Separada en partes: memoria, lectura de la mesa, robar, bajarse o esperar, agregar y botar. Qué tan bien piensa se ajusta en `levels.js`; la personalidad de cada personaje, en `styles.js`. |
 | `js/ui` | Naipe en SVG, mesa, arrastre, menús y animaciones. |
-| `js/audio` | Efectos de cartas y cinco temas originales, sintetizados. Las melodías están en `themes.js`. |
+| `js/audio` | Efectos de cartas sintetizados, voz y música. La lista de temas está en `songs.js`; `library.js` los descarga y guarda. |
 | `js/app` | Une todo: turnos, guardado, personajes. |
 
 - Personajes: `js/app/characters.js` e `img/characters`.
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).
+- Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar.
 - Frases de los rivales: `js/app/chatter.js` (casos y textos).
 - Rondas y reglas: `js/engine/rules.js`. Puntos por carta: `js/engine/scoring.js`.
 - **Antes de subir cambios: `npm run sellar`.** Calcula la versión en `sw.js` y sube el número que se ve en el inicio (1.1, 1.2…); así los equipos detectan la actualización. Una prueba avisa si falta, o si un archivo nuevo no está en `FILES`.

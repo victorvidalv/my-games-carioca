@@ -1,61 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THEMES, parseBar, parseChord, barEvents } from '../js/audio/themes.js';
-import { renderNote, isSampled } from '../js/audio/instruments.js';
+import { readdirSync } from 'node:fs';
+import { THEMES, STYLES, neighbour } from '../js/audio/songs.js';
+import { songInfo } from '../tools/version.js';
 
-test('diez temas bien escritos: compases completos y acordes conocidos', () => {
-  assert.equal(THEMES.length, 10);
-  assert.equal(new Set(THEMES.map((t) => t.id)).size, 10);
-  assert.ok(THEMES.filter((t) => t.kind.startsWith('Bossa')).length >= 4);
-  for (const t of THEMES) for (const part of [t.A, t.B]) {
-    assert.equal(part.melody.length, 8, t.id);
-    part.melody.forEach((bar, i) => assert.equal(parseBar(bar).beats, t.beats, `${t.id} compás ${i + 1}`));
-    const chords = part.chords.split(' ');
-    assert.equal(chords.length, 8, t.id);
-    chords.forEach((c) => assert.ok(parseChord(c).tones, `${t.id}: ${c}`));
+test('veinticinco temas, cinco por estilo, cada uno con su grabación al día (si falla: npm run sellar)', () => {
+  for (const key of ['id', 'name', 'v']) assert.equal(new Set(THEMES.map((t) => t[key])).size, 25);
+  assert.deepEqual(THEMES.map((t) => t.style), Object.keys(STYLES).flatMap((s) => Array(5).fill(s)));
+  assert.deepEqual(readdirSync('music').sort(), THEMES.map((t) => `${t.id}.m4a`).sort());
+  for (const { id, seconds, v } of THEMES) {
+    assert.deepEqual({ seconds, v }, songInfo(id), id);
+    assert.ok(seconds > 90, id);
   }
 });
 
-test('las notas largas de la melodía calzan con el acorde que suena', () => {
-  const bad = [];
-  for (const t of THEMES) for (const s of ['A', 'B']) {
-    const chords = t[s].chords.split(' ');
-    t[s].melody.forEach((bar, i) => {
-      const { root, scale } = parseChord(chords[i]);
-      for (const n of parseBar(bar).notes)
-        if (n.beats >= 1 && !scale.includes((n.midi - root + 120) % 12)) bad.push(`${t.id} ${s}${i + 1} ${chords[i]}: ${bar} (${n.midi})`);
-    });
-  }
-  assert.deepEqual(bad, []);
-});
-
-test('todas las notas caen dentro del compás y en un registro agradable', () => {
-  const range = { bass: [28, 43], comp: [43, 69], lead: [67, 84] };
-  for (const t of THEMES) for (let i = 0; i < 96; i++) for (const e of barEvents(t, i)) {
-    assert.ok(e.at >= 0 && e.at < t.beats, t.id);
-    if (!e.midi) continue;
-    const kind = e.lead ? 'lead' : e.voice === 'bass' ? 'bass' : 'comp', [low, high] = range[kind];
-    assert.ok(e.midi >= low && e.midi <= high, `${t.id} ${kind} ${e.midi}`);
-  }
-});
-
-test('las tres vueltas de un tema suenan distinto', () => {
-  for (const t of THEMES) {
-    const voices = [0, 32, 64].map((bar) => barEvents(t, bar + 1).find((e) => e.lead)?.voice);
-    assert.deepEqual(voices, [t.lead, t.reply, undefined], t.id);
-  }
-});
-
-test('cada instrumento queda afinado y no se satura', () => {
-  const sr = 44100;
-  for (const name of ['guitar', 'bass', 'piano', 'rhodes', 'vibes']) for (const midi of name === 'bass' ? [28, 36, 43] : [47, 60, 72, 84]) {
-    assert.ok(isSampled(name));
-    const d = renderNote(name, midi, sr), f = 440 * 2 ** ((midi - 69) / 12);
-    assert.ok(d.every((v) => Math.abs(v) <= 1.0001), name);
-    // Busca el tono real cerca del esperado, en medio segundo de sonido.
-    const power = (freq) => { let a = 0, b = 0; for (let i = 0; i < sr * .8; i++) { const w = 2 * Math.PI * freq * i / sr, v = d[i + 2000] * (.5 - .5 * Math.cos(2 * Math.PI * i / (sr * .8))); a += v * Math.cos(w); b += v * Math.sin(w); } return a * a + b * b; };
-    let best = 0, cents = 0;
-    for (let c = -40; c <= 40; c += 2) { const p = power(f * 2 ** (c / 1200)); if (p > best) { best = p; cents = c; } }
-    assert.ok(Math.abs(cents) <= 6, `${name} ${midi}: ${cents} centésimas`);
+test('al avanzar se da la vuelta: dentro del estilo, o por los veinticinco', () => {
+  for (const [queue, count] of [['estilo', 5], ['tema', 5], ['todos', 25]]) for (const { id, style } of THEMES) {
+    const seen = new Set();
+    let at = id;
+    for (let i = 0; i < count; i++) { seen.add(at); assert.equal(neighbour(neighbour(at, queue, 1), queue, -1), at); at = neighbour(at, queue, 1); }
+    assert.equal(at, id);
+    assert.equal(seen.size, count);
+    if (count === 5) assert.ok([...seen].every((x) => THEMES.find((t) => t.id === x).style === style));
   }
 });

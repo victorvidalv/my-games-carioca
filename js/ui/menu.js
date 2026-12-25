@@ -1,8 +1,7 @@
-// Pantalla de inicio: los tres puestos de rivales, el nivel de la mesa, el modo y quien juega.
+// Pantalla de inicio: los tres puestos de rivales, el nivel de la mesa, el modo, quien juega y la música.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
-import { showMusic } from './dialogs.js';
 import { LEVELS } from '../ai/levels.js';
 import { SCORING } from '../engine/scoring.js';
 import { picture } from './card-view.js';
@@ -10,6 +9,7 @@ import { keyToCard } from '../engine/cards.js';
 import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
 import { modeButton } from './game-mode.js';
 import { profileButton } from './profile.js';
+import { musicButton } from './music-player.js';
 import { segmented } from './segmented.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
@@ -56,7 +56,6 @@ export function renderMenu(root, { settings: s, stars, fresh, canResume, onChang
   s.avatar = getAvatar(s.avatar).id;
 
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
-    h('button.btn.round-btn.sound-btn', { type: 'button', 'aria-label': 'Música', on: { click: () => showMusic(s, onChange) } }, icon('music')),
     h('div.cover', {},
       h('div.fan', { 'aria-hidden': 'true' }, [9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k)))),
       h('h1', {}, 'Carioca'),
@@ -67,5 +66,5 @@ export function renderMenu(root, { settings: s, stars, fresh, canResume, onChang
       h('section', {}, h('div.roster-head', {}, h('h2', {}, 'Tus rivales'),
         counters), chairs),
       levels,
-      profileButton(s, update))), picker.element);
+      h('div.duo', {}, profileButton(s, update), musicButton(s, update)))), picker.element);
 }

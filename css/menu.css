@@ -92,12 +92,9 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (max-width: 560px) { .you { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; } .avatars { gap: 9px; } }
 .text { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #ffffff1c; font-size: 18px; font-weight: 600; user-select: text; -webkit-user-select: text; }
 
-/* Lugar para el botón de música cuando la columna llega hasta arriba */
-@media (min-aspect-ratio: 1/1) { .menu { padding-block: 66px; } }
 @media (max-aspect-ratio: 1/1) {
   .menu { grid-template-columns: minmax(0, 620px); justify-content: center; align-content: safe center; gap: 26px; padding: 14px 20px; }
   .cover { gap: 14px; } .fan { margin: 16px 0 14px; }
 }
 @media (max-width: 560px) { .chairs, .rival-grid { gap: 8px; } .chair { height: 178px; } .chair strong { left: 10px; font-size: 18px; } .chair .stars { left: 8px; gap: 1px; } .rival strong { font-size: 16px; } }
-.sound-btn { position: absolute; right: 20px; top: 18px; z-index: 2; background: color-mix(in srgb, var(--felt-1) 50%, transparent); box-shadow: inset 0 0 0 1.5px #ffffff3d; }
 .version { font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }

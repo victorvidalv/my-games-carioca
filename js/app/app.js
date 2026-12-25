@@ -13,7 +13,8 @@ import { cleanStars, newStars, addStars } from './stars.js';
 import { addGame, cleanHistory } from './history.js';
 import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
-import { setAudio } from '../audio/index.js';
+import { setAudio, onSong } from '../audio/index.js';
+import { getTheme } from '../audio/songs.js';
 
 const DEFAULTS = {
   name: 'Tú',
@@ -22,7 +23,9 @@ const DEFAULTS = {
   level: null, // el mismo para todos los rivales
   length: null, // corta, normal o larga
   scoring: null, // clasica, torneo o invertido
-  music: 'salon',
+  music: 'brisa',
+  paused: false,
+  queue: 'estilo', // al terminar un tema: tema, estilo o todos
   volume: .5,
 };
 
@@ -54,6 +57,9 @@ export class App {
     if (!Object.hasOwn(LEVELS, st.level)) st.level = st.castLevels?.[st.cast.find(Boolean)];
     if (!Object.hasOwn(LEVELS, st.level)) st.level = 'normal';
     delete st.castLevels;
+    // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
+    if (!getTheme(st.music)) Object.assign(st, { paused: st.music === 'off', music: DEFAULTS.music });
+    onSong((music) => { st.music = music; saveSettings(st); });
     this.stars = Object.fromEntries(Object.keys(SCORING).map((id) => [id, cleanStars(loadStars(id))]));
     this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);

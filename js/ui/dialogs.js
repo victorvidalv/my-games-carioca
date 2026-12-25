@@ -1,6 +1,5 @@
 import { h } from './dom.js';
 import { getRound } from '../engine/rules.js';
-import { musicControls } from './music-controls.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
 import { SCORING, scoringOf } from '../engine/scoring.js';
@@ -66,15 +65,4 @@ export function askNewGame(game) {
     document.body.append(dlg);
     dlg.showModal();
   });
-}
-
-/** Hoja de música: sólo en la pantalla de inicio. */
-export function showMusic(settings, onChange) {
-  const dlg = h('dialog.sheet', { 'aria-label': 'Música' },
-    h('div.sheet-head', {}, h('h2', {}, 'Música'), h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: () => dlg.close() } }, icon('close'))),
-    musicControls(settings, onChange));
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
 }
