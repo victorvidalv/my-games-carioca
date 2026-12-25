@@ -37,9 +37,3 @@ export const THEMES = [
   { id: 'farol', style: 'salsa', name: 'Farol', kind: 'Piano y guitarra', seconds: 97.1, v: '4bd25041cd' },
 ];
 export const getTheme = (id) => THEMES.find((t) => t.id === id);
-
-/** El tema que sigue (step 1) o el anterior (-1). queue: 'todos' recorre los veinticinco; si no, da la vuelta dentro de su estilo. */
-export function neighbour(id, queue, step) {
-  const { style } = getTheme(id), list = queue === 'todos' ? THEMES : THEMES.filter((t) => t.style === style);
-  return list[(list.findIndex((t) => t.id === id) + step + list.length) % list.length].id;
-}

@@ -1,0 +1,65 @@
+// Qué suena después. Se reparte como un mazo: el grupo se baraja, cada tema sale una vez y sólo al
+// agotarse se vuelve a barajar. El grupo son los veinticinco temas o, si se elige, un estilo.
+// Todo va en los ajustes: `music`, el tema actual; `queue`, qué sigue al terminar ('todos', 'estilo' o
+// 'tema', el mismo), y `round`: { left: lo que falta por oír en cada grupo, past: lo ya oído }.
+// Aquí nada se modifica: cada función devuelve lo que cambia en los ajustes, o null si no hay a qué pasar.
+import { shuffle } from '../engine/rng.js';
+import { STYLES, THEMES, getTheme } from './songs.js';
+
+export const QUEUES = ['todos', 'estilo', 'tema'];
+const ALL = 'todos', PAST = 30;
+const songsOf = (group) => THEMES.filter((t) => group === ALL || t.style === group).map((t) => t.id);
+const groupOf = ({ music, queue }) => (queue === 'estilo' && getTheme(music)?.style) || ALL;
+
+/** Baraja un grupo. Lo último que se oyó no abre la vuelta nueva: con veinticinco temas, seis quedan para más adelante; con cinco, uno. */
+function deal(group, heard, random) {
+  const songs = songsOf(group), few = Math.floor(songs.length / 4);
+  const recent = heard.filter((id) => songs.includes(id)).slice(-few);
+  const fresh = shuffle(songs.filter((id) => !recent.includes(id)), random);
+  return [...fresh.slice(0, few), ...shuffle([...fresh.slice(few), ...new Set(recent)], random)];
+}
+
+const heardBy = ({ music, round }) => [...round?.past ?? [], music].filter(getTheme);
+/** Lo que falta de un grupo. Si recién se elige, parte una vuelta que cuenta el tema que está sonando. */
+const leftOf = (s, group, random) => s.round?.left[group] ?? deal(group, heardBy(s), random).filter((id) => id !== s.music);
+
+/** Pone un tema: sale de todos los grupos en que faltaba, y el grupo que se agota se baraja de nuevo. */
+function put(s, id, past, random) {
+  const heard = [...past, id], groups = new Set([...Object.keys(s.round?.left ?? {}), groupOf(s)]);
+  const left = Object.fromEntries([...groups].map((group) => {
+    const rest = leftOf(s, group, random).filter((x) => x !== id);
+    return [group, rest.length ? rest : deal(group, heard, random)];
+  }));
+  return { music: id, at: 0, round: { left, past: past.slice(-PAST) } };
+}
+
+export const choose = (s, id, random = Math.random) => put(s, id, heardBy(s), random);
+
+/** El siguiente. can: qué temas se pueden tocar; sin internet, sólo los guardados. Los que no, siguen pendientes. */
+export function forward(s, { can = () => true, random = Math.random } = {}) {
+  const ok = (id) => id !== s.music && can(id), group = groupOf(s);
+  const id = leftOf(s, group, random).find(ok) ?? deal(group, heardBy(s), random).find(ok) ?? deal(ALL, heardBy(s), random).find(ok);
+  return id ? choose(s, id, random) : null;
+}
+
+/** El anterior que sonó. El actual queda primero en la fila, para volver a él. */
+export function back(s, random = Math.random) {
+  const past = s.round?.past ?? [], id = past.at(-1);
+  if (!id) return null;
+  const patch = put(s, id, past.slice(0, -1), random), { left } = patch.round;
+  for (const group of Object.keys(left)) if (songsOf(group).includes(s.music)) left[group] = [s.music, ...left[group].filter((x) => x !== s.music)];
+  return patch;
+}
+
+/** Al abrir: revisa lo guardado y, si no hay un tema, sortea el primero. */
+export function cleanMusic(s, random = Math.random) {
+  // Hasta la 1.30 se partía dentro de un estilo sin haberlo elegido: ahora, si no se pide otra cosa, suenan todos.
+  const old = !s.round && s.queue === 'estilo';
+  if (old || !QUEUES.includes(s.queue)) s.queue = ALL;
+  const known = (list) => [...new Set(Array.isArray(list) ? list.filter(getTheme) : [])];
+  const left = Object.entries(s.round?.left ?? {}).filter(([group]) => group === ALL || Object.hasOwn(STYLES, group))
+    .map(([group, list]) => [group, known(list).filter((id) => songsOf(group).includes(id))]).filter(([, list]) => list.length);
+  s.round = { left: Object.fromEntries(left), past: Array.isArray(s.round?.past) ? s.round.past.filter(getTheme) : [] };
+  s.at = Number.isFinite(s.at) ? s.at : 0;
+  if (old || !getTheme(s.music)) Object.assign(s, forward(s, { random }));
+}
