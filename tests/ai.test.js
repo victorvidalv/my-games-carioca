@@ -142,3 +142,35 @@ test('los niveles siguen ordenados', () => {
     assert.ok(edge < 0, `${ids[i]} juega mejor que ${ids[i - 1]}`);
   }
 });
+
+test('en la escala sucia bota el joker que sobra y no devuelve la carta que tomó', () => {
+  const needs = ['sucia'], [ace] = hand('Ad');
+  const cpu = new Cpu('experto', steady, 'winston');
+  assert.equal(cpu.next(view('9d * Qc Ks 3s 6c 10c 8s 5h 4c * Jd', { needs, phase: 'draw', discardTop: ace })).type, 'drawDiscard');
+  assert.ok(deck[cpu.next(view('9d * Qc Ks 3s 6c 10c 8s 5h 4c * Jd Ad', { needs })).card].joker);
+  assert.equal(new Cpu('experto', steady).next(view('9d Qc Ks 3s 6c 10c 8s 5h 4c * Jd', { needs, phase: 'draw', discardTop: jokers[3] })).type, 'drawStock', 'otro joker no le sirve');
+});
+
+test('Difícil y Experto no hacen tonterías a la vista', () => {
+  const ids = Object.keys(STYLES);
+  for (const level of ['dificil', 'experto']) for (let g = 0; g < 18; g++) {
+    const n = 2 + (g % 3), rng = createRng(900 + g), game = Game.create({ players: Array(n).fill({}), rounds: FULL_GAME, seed: 900 + g }), s = game.state;
+    const cpus = Array.from({ length: n }, (_, i) => new Cpu(level, rng, ids[(g + i) % 6]));
+    while (s.phase !== 'gameEnd') {
+      if (s.phase === 'roundEnd') { game.dispatch(0, { type: 'nextRound' }); continue; }
+      assert.ok(s.turnCount < 1500, 'ronda eterna');
+      const p = s.turn, v = game.view(p), a = cpus[p].next(v), fitsTable = (c) => bestLayOffs([c], v).cards > 0;
+      if (a.type === 'drawStock' && v.canLayOff && v.discardTop) assert.ok(!fitsTable(v.discardTop), `${level}: deja en el pozo una carta que calza`);
+      if (a.type === 'discard') {
+        const card = v.hand.find((c) => c.id === a.card), next = v.players[(p + 1) % n];
+        if (v.canLayOff) assert.ok(!v.hand.some(fitsTable), `${level}: olvida agregar una carta`);
+        if (!v.down && solve(v.hand, v.needs, R).cost === 0) {
+          assert.ok(!v.players.some((x) => x.down), `${level}: tiene todo, otro ya se bajó y sigue esperando`);
+          assert.equal(solve(v.hand.filter((c) => c !== card), v.needs, R).cost, 0, `${level}: desarma su juego listo`);
+        }
+        if (v.down && next.down && next.count === 1 && !v.hand.every(fitsTable)) assert.ok(!fitsTable(card), `${level}: regala el cierre`);
+      }
+      assert.ok(game.dispatch(p, a).ok);
+    }
+  }
+});

@@ -7,19 +7,21 @@
 //  caution     cuánto le pesan los puntos que tiene en la mano
 //  waits       {cartas que le sobrarían: turnos} que se guarda la jugada mientras nadie se baja
 //  outs        calcula cuántas cartas vivas mejoran su mano y cuántos turnos le faltan
+//              (y con eso, sus descuidos nunca son botar algo que necesita)
 //  memory      cuántas cartas tapadas del pozo recuerda
 //  chooses     compara todas las formas de bajarse y elige la que deja la mano más liviana
 //  picks       toma del pozo si le ahorra al menos esos turnos, aunque no le complete nada
-//  reads       mide el peligro de que otro cierre y evita regalarle la carta que le falta
+//  guards      no le regala al siguiente la carta con que puede cerrar
+//  reads       mide el peligro de que otro cierre
 //  breaks      con ese peligro o más, cambia de plan: rompe su juego para no quedar con tantos puntos
 //  chains      encadena cartas al agregar (el 8 y luego el 9) y usa el comodín de puente
 //  pace, link, shed, keeps   pesos: demorarse, soltar cartas que combinan, soltar puntos, guardar lo que ya calza
 // Después de cambiar algo, `npm run torneo` muestra si los niveles siguen ordenados y si los estilos se notan.
 export const LEVELS = {
   facil: { name: 'Fácil', mistake: .35, missMeld: .2, missLayOff: .4, missTake: .45, block: 0, caution: 1, waits: { 6: 0 } },
-  normal: { name: 'Normal', mistake: .16, missMeld: 0, missLayOff: .15, missTake: .15, block: .1, caution: 1, waits: { 6: 0, 5: 0 } },
-  dificil: { name: 'Difícil', mistake: .08, missMeld: 0, missLayOff: .1, missTake: .12, block: .2, caution: 2.5, waits: { 6: 2, 5: 0 },
-    outs: true, memory: 8, chooses: true, pace: 3, link: .3, shed: .2 },
+  normal: { name: 'Normal', mistake: .16, missMeld: 0, missLayOff: .15, missTake: .15, block: .1, caution: 1, waits: { 6: 0, 5: 0 }, guards: true },
+  dificil: { name: 'Difícil', mistake: .12, missMeld: 0, missLayOff: 0, missTake: .2, block: .2, caution: 2.5, waits: { 6: 2, 5: 0 },
+    outs: true, guards: true, memory: 8, chooses: true, pace: 3, link: .3, shed: .2 },
   experto: { name: 'Experto', mistake: 0, missMeld: 0, missLayOff: 0, missTake: 0, block: .3, caution: 1.8, waits: { 6: 4, 5: 2, 4: 1 },
-    outs: true, memory: Infinity, chooses: true, picks: 1.6, reads: true, breaks: .25, chains: true, pace: 4, link: .3, shed: .2, keeps: 20 },
+    outs: true, guards: true, memory: Infinity, chooses: true, picks: 1.6, reads: true, breaks: .25, chains: true, pace: 4, link: .3, shed: .2, keeps: 20 },
 };

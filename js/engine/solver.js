@@ -169,7 +169,9 @@ export function affinity(card, hand, needs) {
   if (card.joker) return 100;
   const type = needs[0];
   if (isFull(type)) {
-    if (type === 'sucia') return 0;
+    // En las escalas de 13 cada número va una sola vez: la repetida es la que sobra.
+    if (hand.some((c) => c !== card && !c.joker && c.rank === card.rank && (type === 'sucia' || c.suit === card.suit))) return 0;
+    if (type === 'sucia') return 1;
     const same = (c) => (type === 'real' ? c.suit === card.suit : colorOf(c.suit) === colorOf(card.suit));
     return hand.filter((c) => !c.joker && c !== card && same(c)).length;
   }

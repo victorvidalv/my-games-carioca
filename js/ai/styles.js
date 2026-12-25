@@ -13,6 +13,6 @@ export const STYLES = {
   winston: { waits: 3, waitsFrom: 3 },                         // paciente: se guarda la jugada y baja cuando otro abre
   ruby: { waits: -9, block: 0, caution: 1.5, curious: .5 },    // impulsiva: se baja apenas puede
   charlie: { curious: 1, block: .5 },                          // curioso: se tienta con el pozo
-  vivian: { caution: 4, nerve: .4 },                           // calculadora: suelta puntos y cambia de plan a tiempo
+  vivian: { caution: 4, nerve: .5 },                           // calculadora: suelta puntos y cambia de plan a tiempo
 };
 export const getStyle = (id) => ({ ...PLAIN, ...STYLES[id] });

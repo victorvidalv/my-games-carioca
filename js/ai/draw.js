@@ -5,18 +5,19 @@ import { affinity } from '../engine/solver.js';
 import { fits, bestLayOffs } from './layoff.js';
 import { unseen } from './memory.js';
 import { turnsToGo } from './outlook.js';
-import { usesJokers } from './discard.js';
+import { jokerRoom } from './discard.js';
 
 export function wantsDiscard(view, mind) {
   const top = view.discardTop, { skill, style } = mind;
-  if (!top || mind.slip('missTake')) return false;
+  if (!top) return false;
+  if (top.joker && !view.down) return view.hand.filter((c) => c.joker).length < jokerRoom(view); // un comodín lo ve cualquiera
+  if ((mind.slip('missTake') && !(view.down && skill.outs))) return false; // con nivel, lo que calza en la mesa no se le pasa
   // Ya bajado: tomar algo que se puede agregar a la mesa equivale a botar una carta extra.
   if (view.down) {
     if (!view.canLayOff) return false;
     if (fits(top, view)) return true;
     return skill.chains && bestLayOffs([...view.hand, top], view).cards > bestLayOffs(view.hand, view).cards;
   }
-  if (top.joker) return usesJokers(view);
   const { hand, needs, rules } = view;
   const count = tally(hand), now = costOf(count, needs, rules);
   count[cardKey(top)]++;

@@ -14,6 +14,7 @@ import { getStyle } from './styles.js';
 export class Cpu {
   memo = {}; // lo que recuerda de un turno a otro
   blind = {}; // lo que no ve este turno
+  holding = false; // se está guardando la jugada
 
   constructor(level, rng = Math.random, style = 'neutral') {
     this.skill = LEVELS[level] ?? LEVELS.normal;
@@ -28,7 +29,7 @@ export class Cpu {
   /** Notas de esta ronda; al repartir de nuevo parten en blanco. */
   round(view) {
     const deal = view.history[0]?.card.id, seen = view.history.length;
-    if (this.memo.deal !== deal || seen < this.memo.seen) this.memo = { deal, waited: 0, letGo: false, whim: false };
+    if (this.memo.deal !== deal || seen < this.memo.seen) this.memo = { deal, waited: 0, letGo: false, whim: false, took: null };
     this.memo.seen = seen;
     return this.memo;
   }
@@ -36,12 +37,17 @@ export class Cpu {
   /** Próxima acción válida. Se llama repetidamente hasta que descarta. */
   next(view) {
     if (view.phase === 'draw') {
-      this.blind = { meld: this.slip('missMeld'), layOff: this.slip('missLayOff') };
-      return { type: wantsDiscard(view, this) ? 'drawDiscard' : 'drawStock' };
+      this.blind = { meld: !view.players.some((p) => p.down) && this.slip('missMeld'), layOff: this.slip('missLayOff') };
+      this.holding = false;
+      const take = wantsDiscard(view, this);
+      this.round(view).took = take ? view.discardTop.id : null;
+      if (take && view.down) this.blind.layOff = false; // la tomó para agregarla
+      return { type: take ? 'drawDiscard' : 'drawStock' };
     }
     if (!view.down && !this.blind.meld) {
       const plan = planLayDown(view, this);
-      if (plan && !shouldWait(view, plan, this)) return { type: 'layDown', groups: plan.groups };
+      this.holding = !!plan && shouldWait(view, plan, this);
+      if (plan && !this.holding) return { type: 'layDown', groups: plan.groups };
     }
     if (view.canLayOff && !this.blind.layOff) {
       const move = this.skill.chains ? bestLayOffs(view.hand, view).moves[0] : firstLayOff(view.hand, view);
