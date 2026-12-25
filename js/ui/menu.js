@@ -2,6 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
+import { showOffline } from '../app/offline.js';
 import { LEVELS } from '../ai/levels.js';
 import { byDuel, SCORING } from '../engine/scoring.js';
 import { SIZE } from '../engine/tournament.js';
@@ -98,14 +99,16 @@ export function renderMenu(root, { settings: s, stars, reach, kept, fresh, saves
   paintFan();
   const deck = deckButton(s, totalStars(stars, reach), kept.mazos, (patch) => { update(patch); paintFan(); });
 
+  const offline = h('span');
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
     h('div.cover', {},
       fan,
       h('h1', {}, 'Carioca'),
       mode,
       go,
-      h('p.version', {}, `Versión ${RELEASE}`)),
+      h('p.version', {}, `Versión ${RELEASE}`, offline)),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, title, tally), chairs),
       h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update)))), picker.element);
+  showOffline(offline);
 }

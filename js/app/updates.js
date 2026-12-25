@@ -3,6 +3,7 @@
 import { RELEASE } from './release.js';
 
 const EVERY = 30 * 60 * 1000;
+const AGAIN = 60 * 1000; // si la primera descarga se cortó
 const NOTE = 'carioca.actualizado';
 
 export function watchUpdates({ canReload, say }) {
@@ -21,26 +22,29 @@ export function watchUpdates({ canReload, say }) {
     if (changed) { sessionStorage.setItem(NOTE, '1'); location.reload(); }
     else if (installed) reg?.waiting?.postMessage('activar');
   };
-  const check = () => reg?.update().catch(() => {}); // sin conexión: se intenta más tarde
+  const follow = (worker) => worker?.addEventListener('statechange', () => { if (worker.state === 'installed') apply(); });
+  const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    if (r === reg) return;
+    reg = r;
+    follow(reg.installing);
+    reg.addEventListener('updatefound', () => follow(reg.installing));
+    apply();
+  }).catch(() => {});
+  // Si la primera descarga se corta, el navegador olvida el registro: hay que hacerlo de nuevo. Sin conexión, se intenta más tarde.
+  const check = () => (reg?.active || reg?.waiting || reg?.installing ? reg.update().catch(() => {}) : register());
 
   if (sessionStorage.getItem(NOTE)) { sessionStorage.removeItem(NOTE); say(`Juego actualizado a la versión ${RELEASE}`); }
 
   sw.addEventListener('controllerchange', () => {
-    if (!installed) { installed = true; say('Listo para jugar sin conexión'); return; }
+    if (!installed) { installed = true; return; } // el inicio dice cuándo está todo guardado (offline.js)
     changed = true;
     apply();
   });
-  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
-    reg = r;
-    const follow = (worker) => worker?.addEventListener('statechange', () => { if (worker.state === 'installed') apply(); });
-    follow(reg.installing);
-    reg.addEventListener('updatefound', () => follow(reg.installing));
-    apply();
-    check();
-  }).catch(() => {});
+  register().then(check);
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   addEventListener('online', check);
   setInterval(check, EVERY);
+  const first = setInterval(() => { if (reg?.active) clearInterval(first); else check(); }, AGAIN);
   return { apply };
 }
