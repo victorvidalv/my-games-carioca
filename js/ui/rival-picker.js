@@ -19,12 +19,12 @@ export function rivalPicker() {
   const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', on: { click: () => done(c.id) } },
     h('img', { alt: '' }), h('strong'), h('em', {}, 'En la mesa')));
   const tileOf = (id) => tiles[CHARACTERS.findIndex((c) => c.id === id)];
-  let stars = null, scoring = null;
-  const locked = (id) => !!stars && !isOpen(id, scoring, stars);
-  /** Todo lo que depende del modo: quién es cada uno, en qué orden se abren y qué se les ha ganado. won: null si ahí no se ganan por rival. fresh: los recién abiertos. */
-  const paint = (mode, won, fresh = []) => {
-    [scoring, stars] = [mode, won];
-    const road = ROAD[mode] ?? CHARACTERS.map((c) => c.id), order = [...road.filter((id) => !locked(id)), ...road.filter(locked)], next = stars && nextIn(mode, stars);
+  let stars = null, scoring = null, kept = {};
+  const locked = (id) => !!stars && !isOpen(id, scoring, stars, kept);
+  /** Todo lo que depende del modo: quién es cada uno, en qué orden se abren y qué se les ha ganado. won: null si ahí no se ganan por rival. was: lo que ya se abrió. fresh: los recién abiertos. */
+  const paint = (mode, won, was, fresh = []) => {
+    [scoring, stars, kept] = [mode, won, was];
+    const road = ROAD[mode] ?? CHARACTERS.map((c) => c.id), order = [...road.filter((id) => !locked(id)), ...road.filter(locked)], next = stars && nextIn(mode, stars, kept);
     grid.replaceChildren(...order.map(tileOf));
     for (const id of order) {
       const c = getCharacter(id), tile = tileOf(id), [img, name] = tile.children, shut = locked(id);
