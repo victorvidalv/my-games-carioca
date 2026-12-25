@@ -1,5 +1,5 @@
 // Naipe inglés dibujado en SVG. Cada carta se genera una vez y se guarda como data URI.
-// J, Q, K y jokers llevan ilustración: van ya armados en img/cards (los hace tools/naipes.mjs con este mismo marco).
+// Ases, J, Q, K y jokers llevan ilustración: van ya armados en img/cards (los hace tools/naipes.mjs con este mismo marco).
 import { rankLabel, cardKey, colorOf, createDeck } from '../engine/cards.js';
 
 export const RED = '#c3142d', BLACK = '#16161a';
@@ -31,16 +31,6 @@ const PIPS = {
 
 export const twoWay = (half) => `${half}<g transform="rotate(180 125 175)">${half}</g>`;
 
-/** As de picas ornamentado, como manda la tradición. */
-function aceOfSpades() {
-  const spade = (size, paint) => `<g transform="translate(125 175) scale(${size / 100}) translate(-50 -50)" ${paint}>${SUIT[0]}</g>`;
-  const leaf = '<path d="M125 166c-9-7-12-16-8-24 7 3 10 13 8 24Z"/>';
-  return `${spade(168, `fill="${BLACK}"`)}${spade(144, 'fill="none" stroke="#fff" stroke-width="1.5"')}
-    <g fill="#fff"><g transform="translate(0 9)">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<g transform="rotate(${a} 125 170)">${leaf}</g>`).join('')}</g></g>
-    <circle cx="125" cy="179" r="10" fill="${BLACK}" stroke="#fff" stroke-width="1.8"/><g fill="#fff" transform="translate(125 179) scale(.11) translate(-50 -50)">${SUIT[0]}</g>
-    <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M125 140v-16M125 130q-8-1-9-9M125 130q8-1 9-9M92 192q-13-2-13-14 8-1 10 6M158 192q13-2 13-14-8-1-10 6"/></g>`;
-}
-
 export const jokerCorner = () => `<g font-family="Georgia,'Times New Roman',serif" font-weight="700" fill="${RED}">${[...'JOKER'].map((ch, i) => `<text x="25" y="${48 + i * 27}" font-size="27" text-anchor="middle">${ch}</text>`).join('')}</g>`;
 
 function back() {
@@ -67,8 +57,7 @@ export function corner(rank, suit) {
 }
 
 function faceArt({ rank, suit }) {
-  const body = rank > 1 ? PIPS[rank].map(([x, y]) => pip(suit, x, 62 + y * 226, 50, y > .5)).join('')
-    : suit === 0 ? aceOfSpades() : pip(suit, 125, 175, 108);
+  const body = PIPS[rank].map(([x, y]) => pip(suit, x, 62 + y * 226, 50, y > .5)).join('');
   return body + twoWay(corner(rank, suit));
 }
 
@@ -79,7 +68,7 @@ export const cardSvg = (art) =>
 export const JOKERS = ['arlequina', 'carmesi', 'esmeralda', 'luna'];
 const JOKER_IDS = createDeck().filter((c) => c.joker).map((c) => c.id);
 const picture = (name) => `img/cards/${name}.webp`;
-const pictureOf = (card) => (card.joker ? picture(`joker-${JOKERS[Math.max(0, JOKER_IDS.indexOf(card.id))]}`) : card.rank > 10 ? picture(`${rankLabel(card.rank)}${'shcd'[card.suit]}`) : null);
+const pictureOf = (card) => (card.joker ? picture(`joker-${JOKERS[Math.max(0, JOKER_IDS.indexOf(card.id))]}`) : card.rank > 10 || card.rank === 1 ? picture(`${rankLabel(card.rank)}${'shcd'[card.suit]}`) : null);
 
 const cache = new Map();
 const uri = (art) => 'data:image/svg+xml,' + encodeURIComponent(cardSvg(art));
