@@ -1,4 +1,4 @@
-// Pantalla de inicio: los tres puestos de rivales, el nivel de la mesa, el modo, quien juega y la música.
+// Pantalla de inicio: el modo (con sus rondas y su nivel), los tres puestos de rivales, quien juega y la música.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
@@ -9,10 +9,10 @@ import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
 import { countStars, isMastered, reachStars, TOTAL_STARS, WON } from '../app/stars.js';
+import { setupOf } from '../app/setups.js';
 import { modeButton } from './game-mode.js';
 import { profileButton } from './profile.js';
 import { musicButton } from './music-player.js';
-import { segmented } from './segmented.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { CHARACTERS, getAvatar, getCharacter, headshot, portrait } from '../app/characters.js';
 
@@ -72,17 +72,20 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
   };
   paint();
 
-  // Nivel de toda la mesa, y modo: largo de la partida y puntuación. Cada puntuación tiene sus estrellas.
-  const ids = Object.keys(LEVELS);
-  const levels = segmented('level', 'Nivel de los rivales', s.level, ids.map((id, n) => ({ id, body: [h('i.bars', { 'aria-hidden': 'true' }, ids.map((_, k) => h('b', { class: k <= n ? 'on' : '' }))), h('strong', {}, LEVELS[id].name)] })),
-    (id) => { fresh = []; update({ level: id }); paint(); });
+  // Modo: puntuación, largo de la partida y nivel de toda la mesa. Cada puntuación tiene sus estrellas y recuerda lo que se eligió en ella.
   const counters = h('div.star-counts');
   const count = () => counters.replaceChildren(...Object.keys(SCORING).map((id) => {
     const [n, all] = byDuel(id) ? [reachStars(reach), Object.keys(LEVELS).length] : [countStars(stars[id]), TOTAL_STARS];
     return h(`p.star-count.${id}`, { class: id === s.scoring ? 'on' : '', 'aria-label': `${SCORING[id].name}: ${n} de ${all} estrellas ganadas` }, icon('star'), h('b', {}, String(n)), h('span', {}, ` de ${all}`));
   }));
   count();
-  const mode = modeButton(s, (patch) => { update(patch); if (patch.scoring) { fresh = []; paint(); count(); paintGo(); } });
+  const mode = modeButton(s, (patch) => {
+    update(patch.scoring ? setupOf(s, patch.scoring) : patch);
+    if (patch.length) return;
+    fresh = [];
+    paint();
+    if (patch.scoring) { count(); paintGo(); }
+  });
 
   s.avatar = getAvatar(s.avatar).id;
 
@@ -96,6 +99,5 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, title,
         counters), chairs),
-      levels,
       h('div.duo', {}, profileButton(s, update), musicButton(s, update)))), picker.element);
 }
