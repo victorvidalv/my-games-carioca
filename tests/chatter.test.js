@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chatter, CASES, OWN, MAX_LENGTH, cleanMemory } from '../js/app/chatter.js';
 import { addGame, cleanHistory } from '../js/app/history.js';
-import { CHARACTERS } from '../js/app/characters.js';
+import { CHARACTERS, getCharacter } from '../js/app/characters.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
-import { STAGES } from '../js/engine/rules.js';
+import { FULL_GAME, STAGES } from '../js/engine/rules.js';
 import { duelWins } from '../js/engine/scoring.js';
 
 test('frases cortas, sin duplicados dentro de un caso y con casos que existen', () => {
@@ -35,6 +35,7 @@ const CLOCK = { timeLate: hours(0, 6), timeMorning: hours(6, 12), timeAfternoon:
 
 // Qué tiene que ser cierto en la mesa para cada caso, escrito aparte de la lógica que los elige.
 const down = (s, i) => s.downTurn[i] !== null;
+const lap = (s) => Math.floor(s.downTurn.find((t) => t !== null) / s.players.length) + 1; // en qué vuelta cayó la primera bajada
 const TRUE = {
   startFirst: (s) => !s.scores.length && s.scoring !== 'eliminatoria', startDuel: (s) => !s.scores.length && s.scoring === 'eliminatoria', startNext: (s) => s.scores.length > 0, startLast: (s) => s.scores.length === s.rounds.length - 1,
   youWonRound: (s) => s.scores.at(-1)[0] === 0,
@@ -48,7 +49,10 @@ const TRUE = {
   youTake: (s, x, e) => e.from === 'discard' && e.player === 0, youTakeMine: (s, x, e) => e.from === 'discard' && e.player === 0 && e.giver === x.seat,
   youDropJoker: (s, x, e) => e.card.joker && e.player === 0 && s.discard.at(-1).joker,
   meDown: (s, x, e) => e.player === x.seat && down(s, x.seat), meDownFirst: (s, x) => s.players.every((_, i) => down(s, i) === (i === x.seat)), meDownLast: (s, x, e) => e.player === x.seat && s.players.every((_, i) => down(s, i)),
-  youDown: (s, x, e) => e.player === 0 && down(s, 0), youDownFirst: (s) => s.players.every((_, i) => down(s, i) === (i === 0)), theyDown: (s, x, e) => e.player === x.about && down(s, x.about),
+  youDown: (s, x, e) => e.player === 0 && down(s, 0), youDownFirst: (s) => s.players.every((_, i) => down(s, i) === (i === 0)),
+  youDownFast: (s) => TRUE.youDownFirst(s) && lap(s) <= 2, youDownSlow: (s) => TRUE.youDownFirst(s) && lap(s) >= 7, meDownFast: (s, x) => TRUE.meDownFirst(s, x) && lap(s) <= 2, meDownSlow: (s, x) => TRUE.meDownFirst(s, x) && lap(s) >= 7,
+  ...Object.fromEntries(FULL_GAME.slice(1, -1).map((id) => [`round${id}`, (s) => s.scores.length > 0 && s.rounds[s.roundIndex] === id])),
+  theyDown: (s, x, e) => e.player === x.about && down(s, x.about),
   youLate: (s) => s.players.every((_, i) => down(s, i) === (i !== 0)),
   meAdd: (s, x, e) => e.player === x.seat, meAddYours: (s, x, e) => e.player === x.seat && e.owner === 0, youAdd: (s, x, e) => e.player === 0, youAddMine: (s, x, e) => e.player === 0 && e.owner === x.seat,
   meLow1: (s, x) => s.hands[x.seat].length === 1, meLow2: (s, x) => s.hands[x.seat].length === 2, youLow1: (s) => s.hands[0].length === 1, youLow2: (s) => s.hands[0].length === 2, theyLow: (s, x) => s.hands[x.about].length <= 2,
@@ -98,7 +102,6 @@ test('los recuerdos nunca inventan: calzan con las partidas guardadas', () => {
   }
   assert.deepEqual(Object.keys(REMEMBERED).filter((id) => !(seen[id] > 20)), [], 'todos los recuerdos llegan a salir');
   assert.deepEqual(Object.keys(CLOCK).filter((id) => !(seen[id] > 20)), [], 'todas las horas y los días llegan a salir');
-  if (process.env.VER) console.log(seen);
 });
 
 test('la hora y los puntos pasados se comentan a lo más una vez por partida', () => {
@@ -128,11 +131,11 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
   assert.deepEqual(Object.keys({ ...TRUE, ...REMEMBERED }).sort(), Object.keys(CASES).sort());
   const seen = {}, everything = new Set(), spoke = new Set(), named = new Set();
   let clock = 0, moves = 0, spoken = 0;
-  for (let g = 0; g < 90; g++) {
+  for (let g = 0; g < 240; g++) {
     const n = 2 + (g % 3), name = g % 2 ? 'Tú' : 'Ana';
     const players = [{ name }, ...Array.from({ length: n - 1 }, (_, i) => CHARACTERS[(g * 5 + i * 7) % CHARACTERS.length]).map((c) => ({ name: c.name, character: c.id, cpu: true }))];
     const duel = g % 6 === 0; // un duelo del torneo, siempre de a dos
-    const game = Game.create({ players, ...(duel ? { rounds: [...STAGES[g / 6 % 4].rounds], scoring: 'eliminatoria' } : { rounds: ['2t', '1t1e', '2e', '3t', '2t1e', '4t', 'real'] }), seed: 70 + g });
+    const game = Game.create({ players, ...(duel ? { rounds: [...STAGES[g / 6 % 4].rounds], scoring: 'eliminatoria' } : { rounds: g % 3 === 1 ? ['4t', '3e', '1t2e', 'sucia', '2t1e'] : ['2t', '1t1e', '2e', '3t', '2t1e', '4t', 'real'] }), seed: 70 + g });
     let k = 9 + g; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
     const cpus = players.map(() => new Cpu('normal', rng)), when = new Date(2026, 0, 1 + g, (g * 5) % 24, 30), chat = new Chatter({ rng, now: () => clock, today: () => when });
     const said = [];
@@ -170,19 +173,51 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
   if (process.env.VER) console.log({ moves, spoken, distintas: everything.size, seen });
 });
 
-test('no repite una frase hasta agotar las del momento, ni al empezar otra partida', () => {
+test('no repite una frase hasta agotar las del momento, ni al empezar otra partida, y si no han descansado se calla', () => {
   let clock = 0, saved = [], k = 5;
   const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
-  const state = { players: [{ name: 'Ana' }, { name: 'Ruby', character: 'ruby' }], rounds: ['2t', '3t'], roundIndex: 0, scores: [], downTurn: [null, null], hands: [[], []], rules: {} };
-  const total = CASES.startFirst.lines.length + OWN.ruby.startFirst.length, heard = [];
-  while (heard.length < total + 3) {
-    // Cada vuelta es una partida nueva que sólo conoce lo guardado.
-    const x = new Chatter({ rng, now: () => (clock += 60000), today: () => null, used: JSON.parse(JSON.stringify(saved)), onUse: (u) => { saved = u; } }).react(state, { type: 'start' });
-    if (x) heard.push(x.line);
+  const state = { players: [{ name: 'Ana' }, { name: 'Ruby', character: 'ruby' }, { name: 'Grace', character: 'grace' }], rounds: ['2t', '3t'], roundIndex: 0, scores: [], downTurn: [null, null, null], hands: [[], [], []], rules: {} };
+  // Cada vuelta es una partida nueva que sólo conoce lo guardado.
+  const greet = (n) => Array.from({ length: n }, () => new Chatter({ rng, now: () => (clock += 60000), today: () => null, used: JSON.parse(JSON.stringify(saved)), onUse: (u) => { saved = u; } }).react(state, { type: 'start' })?.line).filter(Boolean);
+  const mine = [...OWN.ruby.startFirst, ...OWN.grace.startFirst], total = CASES.startFirst.lines.length + mine.length, heard = greet(400);
+  assert.equal(new Set(heard).size, total, 'salen todas');
+  assert.equal(heard.length, total, 'ninguna vuelve mientras no se oigan muchas otras');
+  assert.ok(mine.some((t) => heard.slice(0, total / 2).includes(t)), 'las propias no quedan para el final');
+  // Después de oír muchas otras vuelven, y empiezan por las que llevan más tiempo calladas.
+  saved = [...heard, ...Object.values(CASES).flatMap((c) => c.lines).filter((t) => !heard.includes(t)).slice(0, 200)];
+  const [again] = greet(5);
+  assert.ok(heard.indexOf(again) >= 0 && heard.indexOf(again) < total / 2, `vuelve una antigua: ${again}`);
+});
+
+test('quien juega seguido oye frases nuevas: nada se repite antes de unas cuatro partidas', () => {
+  // Doce partidas con los mismos rivales, el caso más difícil: la memoria pasa de una a otra.
+  let clock = 0, used = [], past = [], k = 21; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), heard = [];
+  for (let g = 0; g < 12; g++) {
+    const players = [{ name: 'Ana' }, ...['scarlett', 'charlie'].map((character) => ({ name: getCharacter(character, 'torneo').name, character, cpu: true }))];
+    const game = Game.create({ players, rounds: ['2t', '1t1e', '2e', '3t', '4t'], scoring: 'torneo', seed: 300 + g }), cpus = players.map(() => new Cpu('normal', rng));
+    const chat = new Chatter({ rng, past, now: () => clock, today: () => new Date(2026, 3, 1 + g, 17), used, onUse: (u) => { used = JSON.parse(JSON.stringify(u)); } });
+    const talk = (e) => { const x = /End$/.test(game.state.phase) ? null : chat.react(game.state, e); if (x) heard.push(x.line); };
+    talk({ type: 'start' });
+    while (game.state.phase !== 'gameEnd') {
+      const s = game.state, p = s.turn;
+      if (s.phase === 'roundEnd') { game.dispatch(0, { type: 'nextRound' }); chat.newRound(); clock += 9000; talk({ type: 'start' }); continue; }
+      const giver = s.history.findLast((h) => h.type !== 'reshuffle').player, res = game.dispatch(p, cpus[p].next(game.view(p))), e = res.events[0];
+      clock += 2500; talk({ ...e, player: p, giver, owner: s.melds.find((m) => m.id === e.meld)?.owner, reshuffled: res.events.some((x) => x.type === 'reshuffled') });
+    }
+    past = addGame(past, game.state, game.ranking);
   }
-  assert.equal(new Set(heard.slice(0, total)).size, total, 'salen todas antes de repetir');
-  assert.deepEqual(heard.slice(total), heard.slice(0, 3), 'vuelven las más antiguas');
-  assert.ok(heard.slice(0, total).some((t) => OWN.ruby.startFirst.includes(t)));
+  assert.ok(heard.length > 150, `${heard.length} frases`);
+  heard.forEach((t, i) => assert.ok(!heard.slice(Math.max(0, i - 120), i).includes(t), `"${t}" se oyó hace poco`));
+  assert.ok(new Set(heard).size / heard.length > .9, `${new Set(heard).size} distintas de ${heard.length}`);
+});
+
+test('de a dos no se le habla a una mesa llena, y siempre queda qué decir', () => {
+  const state = { players: [{ name: 'Tú' }, { name: 'Ruby', character: 'ruby' }], rounds: ['2t', '3t'], roundIndex: 0, scores: [], downTurn: [null, null], hands: [[], []], rules: {} };
+  let clock = 0, k = 9; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), said = (s, e) => new Set(Array.from({ length: 900 }, () => new Chatter({ rng, now: () => (clock += 60000), today: () => null }).react(s, e)?.line).filter(Boolean));
+  const two = said(state, { type: 'start' }), three = said({ ...state, players: [...state.players, { name: 'Grace', character: 'grace' }], downTurn: [null, null, null], hands: [[], [], []] }, { type: 'start' });
+  assert.ok(!two.has('Suerte a todos') && three.has('Suerte a todos') && two.size > 8);
+  const late = said({ ...state, downTurn: [null, 4], turnCount: 5 }, { type: 'turn', player: 0 });
+  assert.ok(late.size > 5 && ![...late].some((t) => /todos|Nosotros/.test(t)), [...late].join(' · '));
 });
 
 test('una memoria dañada o vieja no rompe nada', () => {
