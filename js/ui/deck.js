@@ -1,7 +1,7 @@
-// Naipe inglés dibujado en SVG. Los mazos especiales son este mismo dibujo con otros colores (deck-styles.js). Cada carta se genera una vez y se guarda como data URI.
-import { rankLabel, cardKey, colorOf } from '../engine/cards.js';
+// Naipe inglés dibujado en SVG. Cada carta se genera una vez y se guarda como data URI. Los mazos especiales son este mismo naipe con otras figuras (deck-styles.js).
+import { rankLabel, cardKey, colorOf, keyToCard } from '../engine/cards.js';
 import { INK, courtHalf, jokerArt } from './figures.js';
-import { STYLES, trimOf, restyle, styledBack } from './deck-styles.js';
+import { SPECIAL, styledBack } from './deck-styles.js';
 
 const { red: RED, black: BLACK, blue: BLUE, line: LINE } = INK;
 
@@ -32,8 +32,8 @@ const PIPS = {
 
 const twoWay = (half) => `${half}<g transform="rotate(180 125 175)">${half}</g>`;
 
-function court(rank, suit) {
-  const { defs, art } = courtHalf(rank, suit);
+function court(rank, suit, figure) {
+  const { defs, art } = figure ? { defs: '', art: figure } : courtHalf(rank, suit);
   const half = `<g clip-path="url(#h)" stroke="${LINE}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${art}</g>${pip(suit, 69, 47, 29)}`;
   return `${defs}<clipPath id="h"><path d="M51 27h148v148H51Z"/></clipPath>
     <rect x="51" y="27" width="148" height="296" fill="#fffdf6"/>
@@ -52,10 +52,10 @@ function aceOfSpades() {
     <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M125 140v-16M125 130q-8-1-9-9M125 130q8-1 9-9M92 192q-13-2-13-14 8-1 10 6M158 192q13-2 13-14-8-1-10 6"/></g>`;
 }
 
-function joker() {
+function joker(figure) {
   const word = [...'JOKER'].map((ch, i) => `<text x="25" y="${48 + i * 27}" font-size="27" text-anchor="middle">${ch}</text>`).join('');
   const corner = `<g font-family="Georgia,'Times New Roman',serif" font-weight="700" fill="${RED}">${word}</g>`;
-  return twoWay(corner) + jokerArt();
+  return twoWay(corner) + (figure ?? jokerArt());
 }
 
 /** Tinta del reverso: la del paño de cada nivel, más viva para que el mazo se distinga de la mesa. */
@@ -86,32 +86,46 @@ function back(c) {
     ${[0, 1, 2, 3].map((n) => `<g fill="${c}" transform="rotate(${n * 90} 125 175) translate(125 168.5) scale(.08) translate(-50 -50)">${SUIT[n]}</g>`).join('')}`;
 }
 
-function faceArt(card) {
-  if (card.joker) return joker();
+/** figure: ilustración que reemplaza a la de siempre; media figura en J, Q y K. */
+function faceArt(card, figure) {
+  if (card.joker) return joker(figure);
   const { rank, suit } = card;
   const label = rankLabel(rank);
   const corner = `<text x="${rank > 11 ? 26 : 28}" y="51" text-anchor="middle" font-size="${label === '10' ? 48 : rank > 11 ? 50 : 54}" ${label === '10' ? 'letter-spacing="-5"' : ''} font-weight="700" font-family="'Times New Roman',Times,serif" fill="${ink(suit)}">${label}</text>${pip(suit, 28, 74, 30)}`;
   let body;
   if (rank === 1) body = suit === 0 ? aceOfSpades() : pip(suit, 125, 175, 108);
-  else if (rank > 10) body = court(rank, suit);
+  else if (rank > 10) body = court(rank, suit, figure);
   else body = PIPS[rank].map(([x, y]) => pip(suit, x, 62 + y * 226, 50, y > .5)).join('');
   return body + twoWay(corner);
 }
 
+const sheet = (art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`;
+export const drawCard = (card, figure) => sheet(faceArt(card, figure));
+
 let deck = 'clasico';
-/** Cambia el mazo con que se juega. */
-export const setDeck = (id) => { deck = id; };
+const special = (id) => SPECIAL.includes(id);
+const hasFigure = (card) => card.joker || card.rank > 10;
+const fileOf = (id, card) => `img/decks/${id}/${cardKey(card)}.webp`;
 
 const cache = new Map();
-const sheet = (art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`;
-const draw = (card, id) => {
-  if (!Object.hasOwn(STYLES, id)) return sheet(card ? faceArt(card) : back(inkOfBack));
-  return restyle(id, sheet(card ? trimOf(id, card) + faceArt(card) : styledBack(id)));
-};
-
 /** Imagen de una carta; null = reverso. id: el mazo, si no es el que está en uso. */
 export function cardImage(card, id = deck) {
-  const key = `${id} ${card ? cardKey(card) : inkOfBack}`;
-  if (!cache.has(key)) cache.set(key, 'data:image/svg+xml,' + encodeURIComponent(draw(card, id)));
+  if (card && special(id) && hasFigure(card)) return fileOf(id, card);
+  const key = card ? cardKey(card) : `${special(id) ? id : ''} ${inkOfBack}`;
+  if (!cache.has(key)) cache.set(key, 'data:image/svg+xml,' + encodeURIComponent(card ? drawCard(card) : sheet(special(id) ? styledBack(id, inkOfBack) : back(inkOfBack))));
   return cache.get(key);
+}
+
+export const FIGURES = Array.from({ length: 53 }, (_, key) => keyToCard(key)).filter(hasFigure);
+let ready = []; // las figuras del mazo en uso quedan en memoria, para que ninguna carta aparezca en blanco
+/** Cambia el mazo con que se juega y trae sus figuras. */
+export function setDeck(id) {
+  if (id === deck) return;
+  deck = id;
+  ready = special(id) ? FIGURES.map((card) => {
+    const img = new Image();
+    img.src = fileOf(id, card);
+    img.decode?.().catch(() => {});
+    return img;
+  }) : [];
 }

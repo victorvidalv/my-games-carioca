@@ -1,11 +1,11 @@
 // Mazos: el clásico viene con el juego; los demás se abren con la suma de estrellas de todos los modos y sirven en cualquiera.
-// Sólo cambia cómo se ven las cartas. El dibujo de cada uno está en js/ui/deck-styles.js.
+// Sólo cambian las figuras y el reverso: js/ui/deck-styles.js.
 export const DECKS = [
   { id: 'clasico', name: 'Clásico', stars: 0, about: 'El naipe inglés de siempre', color: '#c3142d' },
-  { id: 'marfil', name: 'Marfil', stars: 8, about: 'Papel cálido, tinta café y reverso burdeos', color: '#7d2233' },
-  { id: 'indigo', name: 'Índigo', stars: 20, about: 'Papel celeste, tinta azul y toques de plata', color: '#1d3a78' },
-  { id: 'esmeralda', name: 'Esmeralda', stars: 40, about: 'Papel verde claro, tinta verde y filo dorado', color: '#0f5a41' },
-  { id: 'onix', name: 'Ónix', stars: 70, about: 'Papel blanco con borde negro y oro', color: '#8a6a24' },
+  { id: 'caballeros', name: 'Caballeros', stars: 8, about: 'Reyes de armadura, damas y escuderos', color: '#1f4b99' },
+  { id: 'nordicos', name: 'Nórdicos', stars: 20, about: 'La corte de los vikingos', color: '#5b6f86' },
+  { id: 'samurai', name: 'Samuráis', stars: 40, about: 'Sogunes, damas de la corte y guerreros', color: '#a5182b' },
+  { id: 'faraones', name: 'Faraones', stars: 70, about: 'Los reyes y reinas del antiguo Egipto', color: '#b9862a' },
 ];
 export const isOpen = (deck, total) => total >= deck.stars;
 /** El mazo pedido, o el clásico si no existe o todavía no se abre. */
