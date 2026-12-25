@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-0a3d6b543db8';
+const VERSION = 'carioca-0e6f9ccbac95';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/music.css', 'css/table.css', 'css/tournament.css',

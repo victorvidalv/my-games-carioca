@@ -80,6 +80,7 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 .nobody { min-width: 110px; font-size: 17px; } .nobody.current { box-shadow: 0 0 0 3px var(--gold); }
 .rival-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px; }
 .rival strong { left: 11px; bottom: 31px; font-size: 19px; } .rival .stars { left: 9px; bottom: 9px; } .rival .stars .icon { width: 17px; height: 17px; }
+.rival:not(:has(.stars)) strong { bottom: 11px; }
 .rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
 .rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:disabled em { display: block; }
 .rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }
@@ -109,6 +110,15 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (max-width: 900px) and (min-aspect-ratio: 1/1) { .mode .bars { display: none; } }
 @media (max-width: 560px) { .dlg-options:has(.level) { padding: 22px 16px; } .level strong { font-size: 15px; }
   .chairs, .rival-grid { gap: 8px; } .chair { height: 178px; } .chair strong { left: 10px; font-size: 18px; } .chair .stars { left: 8px; gap: 1px; } .rival strong { font-size: 16px; } }
+/* iPad, la pantalla principal: todo más grande, para llenarla y tocar con comodidad */
+@media (min-width: 700px) and (min-height: 700px) {
+  .opener, .go .soft { min-height: 68px; font-size: 20px; } .mode, .go, .mode small { max-width: 400px; } .go { width: min(400px, 100%); } .mode { min-height: 76px; } .mode small { font-size: 17px; } .go .btn { min-height: 70px; font-size: 23px; } .go .soft { min-height: 62px; font-size: 20px; }
+  .setup { gap: 18px; } .setup h2 { font-size: 28px; } .roster-head { margin-bottom: 16px; } .star-count { font-size: 18px; } .star-count b { font-size: 21px; } .chairs { gap: 14px; } .profile .avatar { --size: 50px; } .dlg-options { width: 540px; } .segmented strong { font-size: 19px; } .segmented small { font-size: 16px; } .dlg-options p { font-size: 18px; }
+  .chair strong { font-size: 26px; } .chairs:not(.one) .chair:not(.free) strong { bottom: 44px; } .chair .stars .icon { width: 24px; height: 24px; } .change { width: 38px; height: 38px; } .change .icon { width: 21px; height: 21px; }
+}
+@media (min-width: 700px) and (min-height: 700px) and (min-aspect-ratio: 1/1) { .menu { grid-template-columns: minmax(310px, 1fr) minmax(0, 2fr); gap: clamp(24px, 4.4vw, 90px); padding: 24px max(4vw, 50vw - 710px); } .chair { height: clamp(260px, min(46vh, 34vw), 460px); } }
+@media (min-width: 700px) and (min-height: 700px) and (max-width: 1100px) and (min-aspect-ratio: 1/1) { .duo .opener { padding: 0 14px 0 9px; font-size: 18px; } .mode small { font-size: 16px; } .mode .bars { display: none; } }
+@media (min-width: 700px) and (min-height: 700px) and (max-aspect-ratio: 1/1) { .menu { grid-template-columns: minmax(0, 760px); gap: 34px; padding: 20px 5vw; } .fan { width: 150px; } .cover h1 { font-size: 84px; } .chair { height: clamp(230px, 27vh, 360px); } }
 /* Teléfono acostado: el inicio entero cabe sin deslizar */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   .menu { padding: 12px clamp(20px, 5vw, 60px); gap: clamp(20px, 5vw, 60px); } .cover { gap: 9px; } .cover h1 { font-size: 42px; } .fan { width: 58px; margin: 12px 0 10px; } .menu:has(.resume) .fan { width: 42px; margin: 6px 0; }
