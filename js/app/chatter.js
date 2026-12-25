@@ -6,6 +6,7 @@
 import { readGame, cleanHistory } from './history.js';
 import { byDuel, ranking, scoringOf } from '../engine/scoring.js';
 import { getCharacter } from './characters.js';
+import { SKIN_LINES } from './skin-lines.js';
 
 export const MAX_LENGTH = 36;
 
@@ -14,15 +15,24 @@ export const MAX_LENGTH = 36;
 // Abrir la mesa, un joker o la última carta casi siempre se comentan; sacar o pensar, casi nunca.
 const talk = (chance, gap = 0, once = null) => ({ chance, gap, once });
 export const CASES = {
-  startFirst: { ...talk(.9), lines: ['Suerte a todos', 'Hola, {tu}. ¿Jugamos?', 'Partimos con calma', 'Buenas cartas para todos', 'Suerte, {tu}', 'A ver qué me tocó…', 'Que gane quien mejor juegue', 'Mesa lista, cartas listas', 'Un gusto verte, {tu}', '¿Empezamos?', 'Hoy vine con ganas', 'Muchas rondas por delante'] },
-  startDuel: { ...talk(.9), lines: ['Solo uno sigue en el torneo', 'Uno de los dos se va hoy', 'Vengo a pasar de ronda', 'Tú o yo, {tu}', 'De a dos se juega distinto', 'No vine a irme temprano', 'Aquí se queda uno, {tu}', 'Dos rondas y sigo'] },
-  startNext: { ...talk(.3), lines: ['Vamos con otra', 'Ronda nueva, suerte nueva', 'A ver qué me tocó…', 'Esta ronda es mía', 'Aquí vamos de nuevo', 'Barajen bien, ¿ya?', 'Borrón y cuenta nueva', 'Cartas nuevas, vida nueva', 'Sigamos, sigamos', 'A ver qué trae esta mano', 'Ahora sí viene la mía', 'Otra vuelta más'] },
-  startLast: { ...talk(1), lines: ['Última ronda, todo o nada', 'Aquí se define todo', 'La última, {tu}', 'Llegó la hora de la verdad', 'Una más y se acaba', 'Ahora no se perdona nada', 'Lo mejor queda para el final', 'La que vale, {tu}', 'Último esfuerzo'] },
+  startFirst: { ...talk(.9), lines: ['Suerte a todos', 'Hola, {tu}. ¿Jugamos?', 'Partimos con calma', 'Buenas cartas para todos', 'Suerte, {tu}', 'A ver qué me tocó…', 'Que gane quien mejor juegue', 'Mesa lista, cartas listas', 'Un gusto verte, {tu}', '¿Empezamos?', 'Hoy vine con ganas', 'Muchas rondas por delante', 'Dejen las penas en la puerta', '¿Agua, café, revancha?', 'Hoy el mazo me debe una', 'Prometo portarme bien', '¿Quién quiere perder primero?', 'Vengo de buen humor, aprovecha', 'Ya calenté las manos', 'Que las cartas nos quieran'] },
+  startDuel: { ...talk(.9), lines: ['Solo uno sigue en el torneo', 'Uno de los dos se va hoy', 'Vengo a pasar de ronda', 'Tú o yo, {tu}', 'De a dos se juega distinto', 'No vine a irme temprano', 'Aquí se queda uno, {tu}', 'Dos rondas y sigo', 'De este duelo sale uno', 'Solo tú, yo y el mazo', 'Sin nadie más a quien culpar', 'Que sea un duelo parejo', 'Un rival, una mesa, {tu}', 'Hoy no presto el paso'] },
+  startNext: { ...talk(.3), lines: ['Vamos con otra', 'Ronda nueva, suerte nueva', 'A ver qué me tocó…', 'Esta ronda es mía', 'Aquí vamos de nuevo', 'Barajen bien, ¿ya?', 'Borrón y cuenta nueva', 'Cartas nuevas, vida nueva', 'Sigamos, sigamos', 'A ver qué trae esta mano', 'Ahora sí viene la mía', 'Otra vuelta más', '¿Quién baraja mejor que esto?', 'Otra más, que voy entrando', 'Olvidemos la anterior', 'A ver si ahora se dejan ganar', 'Mesa limpia, mente limpia', 'Esta la siento buena', 'Vuelvo a creer en mi suerte'] },
+  // Al empezar una ronda, a veces se comenta lo que toca juntar. Los dos tríos y la escala real no están: son siempre la primera y la última, que tienen lo suyo.
+  round1t1e: { ...talk(.3), lines: ['Un trío y una escala: de todo', 'Hoy se junta y se ordena', 'Mitad trío, mitad escala'] },
+  round2e: { ...talk(.3), lines: ['Dos escalas, a ordenar pintas', 'Que nadie me corte la escala', 'Dos escalas piden paciencia'] },
+  round3t: { ...talk(.3), lines: ['Tres tríos, a coleccionar', 'Tres de tres, y tres veces', 'Los tríos me caen bien'] },
+  round2t1e: { ...talk(.3), lines: ['Dos tríos y una escala, uf', 'Aquí hay que juntar de todo', 'Esta ronda pide orden'] },
+  round1t2e: { ...talk(.3), lines: ['Dos escalas y un trío, calma', 'Un trío no basta esta vez', 'Esta ya cuesta un poco más'] },
+  round3e: { ...talk(.3), lines: ['Tres escalas, esto va largo', 'Tres escalas: respiren hondo', 'Traigan café: tres escalas'] },
+  round4t: { ...talk(.3), lines: ['Cuatro tríos, nada menos', 'Con cuatro tríos nadie sobra', 'Cuatro tríos y ni una más'] },
+  roundsucia: { ...talk(.3), lines: ['Del as al rey, sin perderse', 'La sucia acepta toda pinta', 'Trece en fila, qué paciencia'] },
+  startLast: { ...talk(1), lines: ['Última ronda, todo o nada', 'Aquí se define todo', 'La última, {tu}', 'Llegó la hora de la verdad', 'Una más y se acaba', 'Ahora no se perdona nada', 'Lo mejor queda para el final', 'La que vale, {tu}', 'Último esfuerzo', 'Última, y que duela lo justo', 'Se acabaron los ensayos', 'Guardé suerte para esta', 'Aquí nadie se levanta todavía', 'Todo lo anterior era práctica', 'La última siempre se recuerda'] },
   youWonRound: { ...talk(.6), lines: ['La anterior fue tuya, {tu}', 'Buen cierre el tuyo', 'Ahora quiero la revancha', 'No te confíes, ¿eh?', 'Cerraste muy bien, {tu}', 'Esa ronda te salió redonda', '¿Otra vez vas a cerrar?', 'Todavía me duele la anterior'] },
-  youLead: { ...talk(.6), lines: ['Vas ganando… por ahora', '{tu} va arriba, ojo', 'Hay que frenar a {tu}', 'Disfruta la ventaja', 'Qué cómoda ventaja, {tu}', 'Alguien tiene que alcanzarte', '{tu}, te estamos mirando', 'Vas muy bien, no lo niego', 'Esa ventaja no es eterna'] },
-  meLead: { ...talk(.6), lines: ['Voy ganando, qué lindo', 'Síganme si pueden', 'Hoy ando con suerte', '¿Me alcanzas, {tu}?', 'La tabla me sonríe', 'Voy arriba, sin apuro', 'Miren la tabla, miren', 'Arriba se ve todo mejor', 'No me quiten el puesto'] },
-  theyLead: { ...talk(.6), lines: ['Hay que frenar a {quien}', '{quien} va ganando, ojo', '¿Nadie detiene a {quien}?', 'Todos contra {quien}', '{quien} se nos arranca', 'A {quien} le salen todas', 'Hay que alcanzar a {quien}', '{quien} va muy bien, qué rabia', 'Cuidado, {quien} va arriba', 'No suelten a {quien}'] },
-  youStreak: { ...talk(.7), lines: ['Estás en racha, {tu}', 'Ya cerraste dos seguidas', 'Alguien corte esa racha', 'No te vamos a dejar otra', '¿Otra más? No, gracias'] },
+  youLead: { ...talk(.6), lines: ['Vas ganando… por ahora', '{tu} va arriba, ojo', 'Hay que frenar a {tu}', 'Disfruta la ventaja', 'Qué cómoda ventaja, {tu}', 'Alguien tiene que alcanzarte', '{tu}, te estamos mirando', 'Vas muy bien, no lo niego', 'Esa ventaja no es eterna', 'Qué bien se te da esto, {tu}', 'Desde abajo te vemos la suela', 'Alguien pídale la receta'] },
+  meLead: { ...talk(.6), lines: ['Voy ganando, qué lindo', 'Síganme si pueden', 'Hoy ando con suerte', '¿Me alcanzas, {tu}?', 'La tabla me sonríe', 'Voy arriba, sin apuro', 'Miren la tabla, miren', 'Arriba se ve todo mejor', 'No me quiten el puesto', 'La punta me acomoda', 'Todo va según lo soñado', 'Que nadie mueva la tabla'] },
+  theyLead: { ...talk(.6), lines: ['Hay que frenar a {quien}', '{quien} va ganando, ojo', '¿Nadie detiene a {quien}?', 'Todos contra {quien}', '{quien} se nos arranca', 'A {quien} le salen todas', 'Hay que alcanzar a {quien}', '{quien} va muy bien, qué rabia', 'Cuidado, {quien} va arriba', 'No suelten a {quien}', '¿Qué desayunó {quien}?', '{quien} no afloja', 'Algo hay que hacer con {quien}'] },
+  youStreak: { ...talk(.7), lines: ['Estás en racha, {tu}', 'Ya cerraste dos seguidas', 'Alguien corte esa racha', 'No te vamos a dejar otra', '¿Otra más? No, gracias', '¿Dos seguidas? Qué abuso', 'Déjanos algo, {tu}', 'La próxima la corto yo', 'Vas embalando, {tu}', 'Suerte no es: van dos'] },
   youHardRound: { ...talk(.45), lines: ['Ronda dura la tuya, {tu}', 'Te pillaron con la mano llena', 'Eso dolió, ¿no?', 'Ahora te recuperas', 'Esos puntos pesan, {tu}'] },
   meWonRound: { ...talk(.4), lines: ['La anterior la cerré yo', 'Voy por otra igual', 'Esa ronda me gustó', '¿Vieron cómo cerré?', 'Cerré una, quiero otra'] },
 
@@ -53,37 +63,42 @@ export const CASES = {
   daySaturday: { ...talk(1, 0, 'game:clock'), lines: ['Sábado y sin apuro', 'Un sábado como corresponde', 'Sábado de carioca, buen plan'] },
   daySunday: { ...talk(1, 0, 'game:clock'), lines: ['Disfrutando el domingo', 'Domingo de cartas, qué rico', 'Un domingo bien tranquilo', 'Así da gusto el domingo'] },
 
-  think: { ...talk(.03, 45000, 'idle'), lines: ['Mmm…', 'A ver, a ver…', 'Déjenme pensar…', '¿Mazo o pozo?', 'Veamos…', 'Hay que pensarlo bien', 'Un segundo…', 'Con calma…', 'Qué hago, qué hago…', 'Esto está difícil…', 'No me apuren…', 'Tengo dos ideas…', 'Si boto esta… no', 'Paso a paso…', 'A ver qué me conviene…', 'Mmm, me la juego…', 'Estoy contando cartas…', 'Ya casi lo tengo…', '¿Y si espero un poco?', 'Esto tiene solución…'] },
+  think: { ...talk(.03, 45000, 'idle'), lines: ['Mmm…', 'A ver, a ver…', 'Déjenme pensar…', '¿Mazo o pozo?', 'Veamos…', 'Hay que pensarlo bien', 'Un segundo…', 'Con calma…', 'Qué hago, qué hago…', 'Esto está difícil…', 'No me apuren…', 'Tengo dos ideas…', 'Si boto esta… no', 'Paso a paso…', 'A ver qué me conviene…', 'Mmm, me la juego…', 'Estoy contando cartas…', 'Ya casi lo tengo…', '¿Y si espero un poco?', 'Esto tiene solución…', 'Una de estas sobra…', 'Mi abuela botaría esta…', 'Estoy entre dos amores…', 'Cuento otra vez, por si acaso', 'Hay que sufrir un poquito…', 'Que no se me note la duda…', 'Lo barato sale caro…', 'La cabeza dice una, la mano otra', 'Vamos por partes…'] },
   // Puro teatro: sale al azar, sin mirar la carta.
-  meDraw: { ...talk(.03, 45000, 'idle'), lines: ['Uy, qué mala carta', 'Mmm, no era esa', 'Nada por aquí…', 'El mazo no me quiere', 'Peor es nada', 'Interesante…', 'Vaya, vaya…', 'Esto se va armando', '¿Y esta para qué?', 'Ay, mazo, mazo…', 'Podría ser peor', 'Esta la vi venir', 'Bueno, algo es algo', 'No es lo que pedí', 'A ver dónde te pongo…', 'Otra más a la colección', 'Justo esta tenía que salir', 'Mmm… puede servir', 'El mazo está caprichoso'] },
+  meDraw: { ...talk(.03, 45000, 'idle'), lines: ['Uy, qué mala carta', 'Mmm, no era esa', 'Nada por aquí…', 'El mazo no me quiere', 'Peor es nada', 'Interesante…', 'Vaya, vaya…', 'Esto se va armando', '¿Y esta para qué?', 'Ay, mazo, mazo…', 'Podría ser peor', 'Esta la vi venir', 'Bueno, algo es algo', 'No es lo que pedí', 'A ver dónde te pongo…', 'Otra más a la colección', 'Justo esta tenía que salir', 'Mmm… puede servir', 'El mazo está caprichoso', 'Esta no estaba invitada', 'Tanto esperar para esto', 'Ni fu ni fa', 'El mazo tiene sentido del humor', 'Ya le encontraré trabajo', 'No digo nada, pero…', 'Una más para la duda', 'Con esta no contaba', 'Al menos no es la peor', 'Mmm, déjenme disimular'] },
   meTake: { ...talk(.12, 30000, 'take'), lines: ['Esa me sirve', 'Me la llevo', 'Esta no la dejo pasar', 'Con permiso…', 'Buen pozo', 'Justo lo que buscaba', 'Esa carta es mía', 'No la iba a dejar ahí', 'Del pozo a mi mano', 'Miren qué bien', 'Con esta me arreglo'] },
-  meTakeYours: { ...talk(.25, 25000, 'take'), lines: ['Gracias por esa', 'Gracias, {tu}', 'Qué amable, {tu}', '¿No la querías? Yo sí', 'Bota otra así', 'Me la llevo, gracias', 'Qué buena carta botaste', 'Siempre tan amable, {tu}', 'Me hiciste un favor', 'Justo la que quería, {tu}', 'Te debo una, {tu}', '¿De verdad la soltaste?', 'Así da gusto jugar'] },
-  meTakeTheirs: { ...talk(.15, 30000, 'take'), lines: ['Gracias, {quien}', 'Esa me sirve, {quien}', 'Buen regalo, {quien}', 'Lo que {quien} bota, yo tomo', 'Te debo una, {quien}', '{quien}, sigue botando así', 'Esa la esperaba, {quien}', 'Me cuidas bien, {quien}', 'Con permiso, {quien}', '{quien} no sabe lo que botó', 'Mil gracias, {quien}'] },
-  meTakeJoker: { ...talk(1), lines: ['¡Un joker! Mío', '¿Quién bota un joker?', '¡Qué regalo!', 'Ven para acá, joker', 'Un joker gratis, no lo creo', 'Hoy es mi día'] },
-  youTake: { ...talk(.15, 30000, 'taken'), lines: ['Mmm, buena elección', 'Interesante…', 'Tomo nota', '¿Para qué será?', 'Te vi, {tu}', '¿Qué estás armando, {tu}?', 'Ojo con lo que toma {tu}', 'Algo estás tramando…', 'Esa carta decía algo', 'Ya voy entendiendo tu juego', 'Así que por ahí vas…'] },
-  youTakeMine: { ...talk(.3, 25000, 'taken'), lines: ['No debí botar esa', 'Así que esa querías…', 'De nada, {tu}', 'Uy, te ayudé', 'Buena elección, era mía', 'La próxima no te la doy', 'Ay, la boté muy pronto', 'Me arrepentí de botarla', '¿Esa te servía? Rayos', 'Te la dejé en bandeja', 'Que la disfrutes, {tu}', 'Ya sé qué no botar', 'Y yo que la creí inútil', 'Me debes una, {tu}'] },
-  youTakeJoker: { ...talk(1), lines: ['¡Se llevó el joker!', 'Qué suerte, {tu}', 'Ese joker lo quería yo', 'Ahí se fue el joker', '¡Ese joker vale oro!', 'Un joker para {tu}, ay'] },
-  youDropJoker: { ...talk(1), lines: ['¿¡Botaste un joker!?', '¿Seguro, {tu}? Es un joker', 'Un joker en el pozo, vaya', '¿No lo querías? ¡Un joker!', 'Eso sí que no lo vi venir', 'Qué valentía, {tu}'] },
+  meTakeYours: { ...talk(.25, 25000, 'take'), lines: ['Gracias por esa', 'Gracias, {tu}', 'Qué amable, {tu}', '¿No la querías? Yo sí', 'Bota otra así', 'Me la llevo, gracias', 'Qué buena carta botaste', 'Siempre tan amable, {tu}', 'Me hiciste un favor', 'Justo la que quería, {tu}', 'Te debo una, {tu}', '¿De verdad la soltaste?', 'Así da gusto jugar', 'Tú botas, yo guardo', 'Seguimos en contacto, {tu}', 'Qué lindo detalle', 'No te arrepientas ahora', 'Buen gesto, {tu}', 'Esa carta quería cambiar de mano', 'Sigue así y somos amigos'] },
+  meTakeTheirs: { ...talk(.15, 30000, 'take'), lines: ['Gracias, {quien}', 'Esa me sirve, {quien}', 'Buen regalo, {quien}', 'Lo que {quien} bota, yo tomo', 'Te debo una, {quien}', '{quien}, sigue botando así', 'Esa la esperaba, {quien}', 'Me cuidas bien, {quien}', 'Con permiso, {quien}', '{quien} no sabe lo que botó', 'Mil gracias, {quien}', '{quien}, eres un sol', 'Lo tuyo es mío, {quien}', '{quien} me lee la mente', 'Anotada tu ayuda, {quien}', 'A {quien} no se le dice que no'] },
+  meTakeJoker: { ...talk(1), lines: ['¡Un joker! Mío', '¿Quién bota un joker?', '¡Qué regalo!', 'Ven para acá, joker', 'Un joker gratis, no lo creo', 'Hoy es mi día', '¡Esto no pasa dos veces!', 'El pozo me sonríe', '¿Es en serio? Gracias'] },
+  youTake: { ...talk(.15, 30000, 'taken'), lines: ['Mmm, buena elección', 'Interesante…', 'Tomo nota', '¿Para qué será?', 'Te vi, {tu}', '¿Qué estás armando, {tu}?', 'Ojo con lo que toma {tu}', 'Algo estás tramando…', 'Esa carta decía algo', 'Ya voy entendiendo tu juego', 'Así que por ahí vas…', 'Buen provecho', 'Esa ya tiene dueño', 'Mmm, eso explica algo'] },
+  youTakeMine: { ...talk(.3, 25000, 'taken'), lines: ['No debí botar esa', 'Así que esa querías…', 'De nada, {tu}', 'Uy, te ayudé', 'Buena elección, era mía', 'La próxima no te la doy', 'Ay, la boté muy pronto', 'Me arrepentí de botarla', '¿Esa te servía? Rayos', 'Te la dejé en bandeja', 'Que la disfrutes, {tu}', 'Ya sé qué no botar', 'Y yo que la creí inútil', 'Me debes una, {tu}', 'Eso me pasa por generosidad', '¿Ves? Soy buena gente', 'Ya, que no se haga costumbre', 'Mi basura, tu tesoro', 'La vi volar hacia ti', 'Te estoy armando el juego', 'Qué ojo el mío para botar', 'Ya entendí qué coleccionas'] },
+  youTakeJoker: { ...talk(1), lines: ['¡Se llevó el joker!', 'Qué suerte, {tu}', 'Ese joker lo quería yo', 'Ahí se fue el joker', '¡Ese joker vale oro!', 'Un joker para {tu}, ay', 'Yo le tenía cariño a ese joker', 'Con ese joker, cualquiera', 'Se nos fue el mejor del mazo'] },
+  youDropJoker: { ...talk(1), lines: ['¿¡Botaste un joker!?', '¿Seguro, {tu}? Es un joker', 'Un joker en el pozo, vaya', '¿No lo querías? ¡Un joker!', 'Eso sí que no lo vi venir', 'Qué valentía, {tu}', 'Voy a mirar dos veces', 'Eso no se ve todos los días', '¿Te sobraba un joker?'] },
 
-  meDown: { ...talk(.55, 9000), lines: ['¡Me bajo!', 'Ahí van mis cartas', '¡Listo, abajo!', 'Permiso, me bajo', 'Cartas a la mesa', 'Yo también me bajo', 'Miren bien esta mesa', 'Aquí está mi juego', 'Costó juntarlas, pero salió', 'Todo calzó', 'Ya me tocaba', 'Con esto me bajo', 'Un lugar para mis cartas'] },
-  meDownFirst: { ...talk(1), lines: ['¡Abro la mesa!', 'Alguien tenía que empezar', 'Me bajo antes que nadie', 'La primera bajada es mía', 'Te gané la bajada, {tu}', 'Y se abre la mesa', 'Voy abriendo camino', 'Rapidito, me bajo', '¿Quién me sigue?', 'Parto yo', 'Primeras cartas a la mesa', 'Ahora les toca a ustedes', 'La mesa estaba muy vacía', 'Sin esperar a nadie', 'Abro yo, con permiso', 'Ahí tienen, para partir'] },
-  meDownLast: { ...talk(.8, 5000), lines: ['¡Por fin me bajo!', 'Más vale tarde que nunca', 'Ya, ahora sí', 'Costó, pero me bajé', 'Pensé que no salía más', 'Al fin salió', 'Ya no falta nadie abajo', 'Faltaba yo, y aquí estoy'] },
-  youDown: { ...talk(.75, 5000), lines: ['Uy, te bajaste', '¡Buena bajada!', 'Bien jugado, {tu}', 'Vas en serio, ¿eh?', 'Se puso buena la cosa', 'Bien ahí, {tu}', 'Así se juega, {tu}', 'Qué bien armado', 'Eso estuvo bueno', 'Ahora hay presión', 'Linda mesa, {tu}', 'Ya te bajaste, cuidado', 'Bien guardado lo tenías'] },
-  youDownFirst: { ...talk(1), lines: ['Uy, {tu} abrió la mesa', 'Te bajaste antes que nadie', 'Eso no lo esperaba', '¿Ya te bajaste?', 'Hay que apurarse…', 'Bien jugado, {tu}', 'Partiste rápido, {tu}', 'Qué apuro, {tu}', 'Abriste la mesa, bien', 'Nos ganaste la bajada', 'Así de rápido, ¿eh?', '{tu} no pierde el tiempo', 'A mí me falta y tú ya abajo', 'La mesa ya es tuya'] },
-  theyDown: { ...talk(.45, 9000), lines: ['Buena bajada, {quien}', 'Uy, {quien} se bajó', 'Bien ahí, {quien}', 'Ojo con {quien}', 'Eso, {quien}', '{quien} no anda con rodeos', 'Miren a {quien}', 'Qué bien armado, {quien}', '{quien} va en serio', 'Nada mal, {quien}', 'Linda bajada, {quien}', '{quien} ya está abajo'] },
-  youLate: { ...talk(.5, 12000, 'late'), lines: ['Solo faltas tú, {tu}', '¿Y tú, para cuándo?', 'Todos abajo menos tú', '¿Te dejamos arriba, {tu}?', 'Te estamos esperando', 'Falta tu bajada, {tu}', 'Ánimo, ya te sale'] },
+  meDown: { ...talk(.55, 9000), lines: ['¡Me bajo!', 'Ahí van mis cartas', '¡Listo, abajo!', 'Permiso, me bajo', 'Cartas a la mesa', 'Yo también me bajo', 'Miren bien esta mesa', 'Aquí está mi juego', 'Costó juntarlas, pero salió', 'Todo calzó', 'Ya me tocaba', 'Con esto me bajo', 'Un lugar para mis cartas', 'Y con esto respiro', 'Aquí las dejo', 'Ya no caben en la mano', 'Lo prometido', 'Ahora, a soltar lo demás', 'Hagan espacio, por favor', 'Me saco un peso de encima', 'Ni yo me lo creía'] },
+  meDownFirst: { ...talk(1), lines: ['¡Abro la mesa!', 'Alguien tenía que empezar', 'Me bajo antes que nadie', 'La primera bajada es mía', 'Te gané la bajada, {tu}', 'Y se abre la mesa', 'Voy abriendo camino', '¿Quién me sigue?', 'Parto yo', 'Primeras cartas a la mesa', 'Ahora les toca a ustedes', 'La mesa estaba muy vacía', 'Sin esperar a nadie', 'Abro yo, con permiso', 'Ahí tienen, para partir', 'Alguien prenda la luz: abro yo', 'Perdón, no pude esperar', 'Se acabó el silencio', 'Miren y aprendan', 'Rompo el hielo', '¿Dónde las pongo? Aquí mismo', 'La mesa pedía compañía', 'Yo pongo la primera piedra', 'No es magia, es carioca', 'Con esto arranca lo bueno', 'Me pesaban en la mano', 'Uno menos esperando', 'Aquí empieza la conversación', 'Ya tienen dónde agregar', 'Con permiso del mazo', 'Dejo esto por aquí', 'Abierto al público'] },
+  // La primera bajada de la ronda se comenta siempre: según cuándo cae, es temprana o tardía, y cada una tiene lo suyo.
+  meDownFast: { ...talk(1), lines: ['Rapidito, me bajo', 'Venían ordenadas de la casa', '¿Tan pronto? Pues sí', 'Ni alcancé a sentarme bien', 'Qué mano me dieron', 'Esto sí que fue rápido', 'Todavía está tibio el mazo', 'No me lo esperaba tan luego', 'Partir así da gusto', 'Hoy vengo con prisa'] },
+  meDownSlow: { ...talk(1), lines: ['Ya era hora de abrir', 'Costó abrir esta mesa', 'Tanto esperar valió la pena', 'Se hizo rogar, pero salió', 'Alguien tenía que terminar esto', 'Pensé que nadie se bajaba', 'Por fin una mesa con cartas', 'La espera se acabó', 'Vuelta tras vuelta, y aquí está', 'Al fin puedo soltar la mano'] },
+  youDownFast: { ...talk(1), lines: ['Partiste rápido, {tu}', 'Qué apuro, {tu}', 'Así de rápido, ¿eh?', '{tu} no pierde el tiempo', '¿Ya te bajaste?', 'Pero si recién empezamos', '¿Venías con todo armado?', 'Ni me acomodé en la silla', 'Eso fue un suspiro', 'Qué reparto te tocó, {tu}', 'Así no se vale, {tu}', 'Me pillaste ordenando', 'Vas como el viento'] },
+  youDownSlow: { ...talk(1), lines: ['Por fin alguien abre', 'Ya era hora, {tu}', 'Se hizo esperar esa bajada', 'La paciencia te dio la razón', 'Creí que no abría nadie', 'Costó, ¿verdad, {tu}?', 'Tantas vueltas para esto', 'Bien aguantado, {tu}', 'Ya me estaba durmiendo', 'Al fin se mueve la mesa'] },
+  meDownLast: { ...talk(.8, 5000), lines: ['¡Por fin me bajo!', 'Más vale tarde que nunca', 'Ya, ahora sí', 'Costó, pero me bajé', 'Pensé que no salía más', 'Al fin salió', 'Ya no falta nadie abajo', 'Faltaba yo, y aquí estoy', 'Llegué al final, pero llegué', '¿Me extrañaban en la mesa?', 'Mejor tarde y bien armado', 'Uf, qué alivio', 'La paciencia dio resultado', 'Ya me estaba preocupando', 'Ahora estamos todos', 'Cierro la fila', 'Último vagón, pero a bordo', 'Ya no me miren así', 'Un poco más y no llego', 'No me iba a quedar arriba', 'Tarde y sin disculpas', 'Mis cartas eran tímidas', 'El que espera, se baja'] },
+  youDown: { ...talk(.75, 5000), lines: ['Uy, te bajaste', '¡Buena bajada!', 'Bien jugado, {tu}', 'Vas en serio, ¿eh?', 'Se puso buena la cosa', 'Bien ahí, {tu}', 'Así se juega, {tu}', 'Qué bien armado', 'Eso estuvo bueno', 'Ahora hay presión', 'Linda mesa, {tu}', 'Ya te bajaste, cuidado', 'Bien guardado lo tenías', 'Muy prolijo, {tu}', 'Eso no se hace solo', 'Me gustó esa mesa', 'Bienvenido sea ese juego', 'Justo a tiempo, {tu}', 'Mira qué escondido lo tenías'] },
+  youDownFirst: { ...talk(1), lines: ['Uy, {tu} abrió la mesa', 'Te bajaste antes que nadie', 'Eso no lo esperaba', 'Hay que apurarse…', 'Bien jugado, {tu}', 'Abriste la mesa, bien', 'Nos ganaste la bajada', 'A mí me falta y tú ya abajo', 'La mesa ya es tuya', 'Ahí está, se rompió el hielo', 'Y yo que me sentía cerca', 'Buena apertura, {tu}', 'Ya hay dónde agregar', 'Tomo nota: {tu} vino en serio', 'Me ganaste el quién vive', 'Alguien tenía que ser', 'Eso cambia mis planes', 'Se acabó la calma', 'Ahora corremos los demás', 'Qué ganas de estar en tu lugar', 'Buen golpe de mesa, {tu}', 'Aplausos, pero cortitos', 'Me dejaste mirando, {tu}'] },
+  theyDown: { ...talk(.45, 9000), lines: ['Buena bajada, {quien}', 'Uy, {quien} se bajó', 'Bien ahí, {quien}', 'Ojo con {quien}', 'Eso, {quien}', '{quien} no anda con rodeos', 'Miren a {quien}', 'Qué bien armado, {quien}', '{quien} va en serio', 'Nada mal, {quien}', 'Linda bajada, {quien}', '{quien} ya está abajo', '{quien} lo tenía bien guardado', 'Otra mesa que se abre, {quien}', 'Eso, {quien}, con confianza', '{quien} soltó el juego completo', 'Y ahí va {quien}', 'No le perdí pista a {quien}', '{quien} encontró lo que buscaba', 'Suma y sigue, {quien}'] },
+  youLate: { ...talk(.5, 12000, 'late'), lines: ['Solo faltas tú, {tu}', '¿Y tú, para cuándo?', 'Todos abajo menos tú', '¿Te dejamos arriba, {tu}?', 'Te estamos esperando', 'Falta tu bajada, {tu}', 'Ánimo, ya te sale', 'Te guardamos un espacio, {tu}', '¿Qué carta te falta?', 'Ya llegará la tuya', 'Tu silla sigue calentita', 'No te rindas, {tu}', 'La mesa te echa de menos', 'Algo grande estás armando, ¿no?', 'Respira hondo, {tu}', 'Falta poco, seguro', 'El mazo te debe una buena', 'Nosotros aquí, tan tranquilos', '¿Nos cuentas qué esperas?', 'Hay lugar en la mesa, {tu}', 'Esa mano ya pesa, ¿no?', 'Aún hay tiempo, {tu}'] },
 
-  meAdd: { ...talk(.08, 30000, 'add'), lines: ['Esta va aquí', 'Una menos', 'Calza perfecto', 'Aquí queda bien', 'Y sigo agregando', 'Esta tenía su lugar', 'Menos peso en la mano', 'Justo ahí'] },
-  meAddYours: { ...talk(.2, 25000, 'add'), lines: ['Te dejo esta, {tu}', 'Gracias por el espacio', 'Tu juego me sirve, {tu}', 'Permiso, uso tu juego', 'Qué buen juego armaste', 'Le faltaba esta al tuyo', 'Aporto a tu juego, {tu}'] },
+  meAdd: { ...talk(.08, 30000, 'add'), lines: ['Esta va aquí', 'Una menos', 'Calza perfecto', 'Aquí queda bien', 'Y sigo agregando', 'Esta tenía su lugar', 'Menos peso en la mano', 'Justo ahí', 'Adiós, carta', 'Cada cosa en su sitio', 'Y otra que se va', 'Mano más liviana'] },
+  meAddYours: { ...talk(.2, 25000, 'add'), lines: ['Te dejo esta, {tu}', 'Gracias por el espacio', 'Tu juego me sirve, {tu}', 'Permiso, uso tu juego', 'Qué buen juego armaste', 'Le faltaba esta al tuyo', 'Aporto a tu juego, {tu}', 'Tu mesa tiene buen lugar', 'Le puse un adorno a tu juego', 'Vecindad se llama esto, {tu}', 'Aquí la van a cuidar bien'] },
   youAdd: { ...talk(.1, 30000, 'add'), lines: ['Bien pensado', 'Una menos para ti', 'Buen ojo, {tu}', 'Ahí calzaba justo', 'Qué bien la ubicaste', 'No se te escapa una', 'Vas soltando cartas…'] },
-  youAddMine: { ...talk(.25, 25000, 'add'), lines: ['¿En mi juego? Ya, bueno', 'Oye, ese juego es mío', 'De nada por el espacio', 'Usa nomás, {tu}', 'Mi juego, tu carta', 'Bueno, queda más bonito', 'Me lo adornaste, {tu}', 'Claro, pasa nomás'] },
+  youAddMine: { ...talk(.25, 25000, 'add'), lines: ['¿En mi juego? Ya, bueno', 'Oye, ese juego es mío', 'De nada por el espacio', 'Usa nomás, {tu}', 'Mi juego, tu carta', 'Bueno, queda más bonito', 'Me lo adornaste, {tu}', 'Claro, pasa nomás', 'Pasa, estás como en casa', 'Le vino bien a mi juego', 'Cobro arriendo, {tu}', 'Mira qué bien se ve ahí'] },
 
-  meLow1: { ...talk(.7, 7000, 'low'), lines: ['¡Me queda una!', 'Una carta y cierro', 'Última carta, atención', 'Una sola y me voy', 'Miren: una carta', 'Nada más que una', 'Estoy a un paso'] },
-  meLow2: { ...talk(.2, 15000, 'low'), lines: ['Me quedan dos…', 'Dos cartas y listo', 'Ya casi cierro…', 'Dos y se acaba', 'Cada vez más cerca', 'Me falta poquito'] },
-  youLow1: { ...talk(.8, 7000, 'low'), lines: ['¡Te queda una!', 'Ojo, a {tu} le queda una', '{tu} está por cerrar', 'Esto se pone tenso', 'Una carta, {tu}, una', 'No dejen cerrar a {tu}', 'Ay, te queda solo una', 'Estás a nada de cerrar'] },
-  youLow2: { ...talk(.25, 15000, 'low'), lines: ['Te quedan dos…', 'Ojo, que {tu} ya cierra', 'Te queda poquito', 'Dos cartas, qué peligro', 'Vas volando, {tu}', 'Esto se acaba pronto'] },
-  theyLow: { ...talk(.3, 12000, 'low'), lines: ['Ojo, {quien} casi cierra', 'A {quien} le queda poco', 'Cuidado con {quien}', '{quien} está por irse', 'Que no cierre {quien}', 'Miren la mano de {quien}', '{quien} va rápido, ojo'] },
-  reshuffle: { ...talk(.6, 10000, 'mix'), lines: ['Se acabó el mazo', 'A barajar de nuevo', 'Qué ronda más larga', 'El mazo da otra vuelta', 'Nadie cierra, qué ronda', 'Esto va para largo', 'A mezclar se ha dicho', 'Las mismas, en otro orden'] },
+  meLow1: { ...talk(.7, 7000, 'low'), lines: ['¡Me queda una!', 'Una carta y cierro', 'Última carta, atención', 'Una sola y me voy', 'Miren: una carta', 'Nada más que una', 'Estoy a un paso', 'Una carta, y es buena', 'Que nadie respire', 'Esta es la que decide', 'Una, y no pienso decir cuál', 'Ya casi me levanto', 'Adivinen qué estoy esperando', 'Con una mano me sobra mano', 'Falta nada, pero nada'] },
+  meLow2: { ...talk(.2, 15000, 'low'), lines: ['Me quedan dos…', 'Dos cartas y listo', 'Ya casi cierro…', 'Dos y se acaba', 'Cada vez más cerca', 'Me falta poquito', 'Una pareja muy unida', 'Dos, y contando hacia abajo', 'Me sobran dos', 'Ya huelo el cierre', 'Dos cartas y mucha fe'] },
+  youLow1: { ...talk(.8, 7000, 'low'), lines: ['¡Te queda una!', 'Ojo, a {tu} le queda una', '{tu} está por cerrar', 'Esto se pone tenso', 'Una carta, {tu}, una', 'No dejen cerrar a {tu}', 'Ay, te queda solo una', 'Estás a nada de cerrar', 'Una carta: ya nos vemos', 'Cuidado con lo que botan', 'Yo no le daría esa, ojo', 'Te brillan los ojos, {tu}', 'Una sola… y nosotros con tantas', 'Que alguien haga algo', 'Contengo la respiración', '{tu} ya guarda la silla', 'Hasta aquí llega mi calma', 'Una carta y mucha cara dura', 'No me asustes así, {tu}', 'Ya veo venir el final', '¿Cuál será, cuál será?', 'Me quedo sin tiempo'] },
+  youLow2: { ...talk(.25, 15000, 'low'), lines: ['Te quedan dos…', 'Ojo, que {tu} ya cierra', 'Te queda poquito', 'Dos cartas, qué peligro', 'Vas volando, {tu}', 'Esto se acaba pronto', 'Dos cartas… qué nervios', 'Se te está acabando la mano', '{tu} va por la recta final', 'Ya casi, ¿no?', 'Mejor me apuro yo también'] },
+  theyLow: { ...talk(.3, 12000, 'low'), lines: ['Ojo, {quien} casi cierra', 'A {quien} le queda poco', 'Cuidado con {quien}', '{quien} está por irse', 'Que no cierre {quien}', 'Miren la mano de {quien}', '{quien} va rápido, ojo', '{quien} ya casi no tiene cartas', 'A {quien} se le ve la sonrisa', 'Nada de regalos para {quien}', 'Vigilen a {quien}', 'Se nos escapa {quien}', '{quien} cuenta con los dedos', 'Pocas cartas le veo a {quien}', '{quien} huele la victoria', 'Apuren, que {quien} no espera', 'No me gusta cómo va {quien}', '{quien} tiene cara de cerrar', '¿Alguna idea contra {quien}?', '{quien} ya está en la puerta', 'Ojo con lo que sirve a {quien}', '{quien} juega con ventaja'] },
+  reshuffle: { ...talk(.6, 10000, 'mix'), lines: ['Se acabó el mazo', 'A barajar de nuevo', 'Qué ronda más larga', 'El mazo da otra vuelta', 'Nadie cierra, qué ronda', 'Esto va para largo', 'A mezclar se ha dicho', 'Las mismas, en otro orden', 'Otra vuelta al mismo mazo', 'Ya vimos todas estas cartas', 'Que el mazo descanse un poco'] },
   slow: { ...talk(1, 0, 'slow'), lines: ['Sin apuro, {tu}', 'Piénsalo con calma', 'Aquí te esperamos', '¿Sigues ahí?', 'Te toca, {tu}', 'El café se enfría, {tu}', 'Tómate tu tiempo', 'La mesa te espera, {tu}'] },
 };
 
@@ -102,6 +117,20 @@ export const MODE_LINES = {
 };
 const modeLines = (scoring, id) => (Object.hasOwn(MODE_LINES, scoring) ? MODE_LINES[scoring][id] : null) ?? [];
 
+// Las primeras bajadas tempranas y tardías también sirven para lo que cada personaje dice de cualquier primera bajada.
+const ALSO = { meDownFast: 'meDownFirst', meDownSlow: 'meDownFirst', youDownFast: 'youDownFirst', youDownSlow: 'youDownFirst' };
+/** Lo que sólo dice este personaje en ese momento: lo de su oficio y lo de quien es en este modo. */
+function ownLines(scoring, character, id) {
+  const sources = [OWN[character], Object.hasOwn(SKIN_LINES, scoring) ? SKIN_LINES[scoring][character] : null];
+  return sources.flatMap((x) => [...(x?.[id] ?? []), ...(x?.[ALSO[id]] ?? [])]);
+}
+
+// De a dos no hay a quién más hablarle: estas frases suponen una mesa con más gente.
+const CROWD = /(?<!\p{L})(todos|todas|ustedes|alguien|los demás|nosotros|que nadie|déjanos|nos ganaste|te (estamos|esperamos|vamos|vemos|guardamos)|vigilen)(?!\p{L})/iu;
+const REST = 120; // frases distintas que tienen que pasar antes de volver a oír una: unas cuatro partidas
+const NEAR = 8;   // entre las últimas, tampoco dos que partan igual
+const opening = (text) => text.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).slice(0, 2).join(' ');
+
 // Un toque propio de cada personaje, según su oficio, que es el mismo en todos los modos: Vincent investiga, Scarlett es elegante, Winston tiene
 // años de mesa, Ruby está de fiesta, Charlie anda en las nubes y Vivian calcula todo.
 // Salen mezcladas con las de siempre y en los mismos momentos: no hacen que hablen más.
@@ -116,34 +145,46 @@ export const OWN = {
     pastBeatMe: ['Perdí con estilo la otra vez', 'Me debes un baile, {tu}'], pastIWon: ['Ganar me sienta bien, ¿no?'], heardWin: ['Tu fama llegó antes que tú'] },
   winston: { think: ['Veamos las opciones…', 'La paciencia es clave', 'Esto ya lo viví…'], meDown: ['La experiencia paga', 'Como en los viejos tiempos'], youDown: ['Una jugada notable', 'Excelente, {tu}, lo admito'], youTake: ['Sabia elección'], meDraw: ['He visto cartas peores', 'Paciencia, ya vendrá'],
     startFirst: ['Que sea un juego limpio', 'He jugado esto toda la vida'], meTake: ['Nunca desprecio una carta así'], meDownLast: ['Sin apuro también se llega'], slow: ['A mi edad no hay apuro'], youDropJoker: ['En años no veía algo así'],
-    meDownFirst: ['Los años abren camino', 'Permítanme comenzar'], youDownFirst: ['Vaya rapidez, {tu}'], youTakeMine: ['Un descuido de mi parte', 'Úsala bien, {tu}'], reshuffle: ['Rondas largas, las mejores'], startLast: ['Las últimas son las buenas'], theyDown: ['Eso es saber jugar'], meTakeTheirs: ['Muy gentil de tu parte'],
+    meDownFirst: ['Los años abren camino', 'Permítanme comenzar'], youDownFast: ['Vaya rapidez, {tu}'], youTakeMine: ['Un descuido de mi parte', 'Úsala bien, {tu}'], reshuffle: ['Rondas largas, las mejores'], startLast: ['Las últimas son las buenas'], theyDown: ['Eso es saber jugar'], meTakeTheirs: ['Muy gentil de tu parte'],
     pastBeatMe: ['Rara vez pierdo dos veces', 'Buena lección la otra vez'], pastIWon: ['La experiencia pesó, {tu}'], heardWin: ['Se habla bien de tu juego'] },
   ruby: { think: ['Qué nervios…', '¡No me miren, pienso!', 'Ay, ay, ay…'], meDown: ['¡Toma ya!', '¡A bailar, cartas!'], youDown: ['¡No puede ser!', '¡Oye, {tu}, espérame!'], youTakeMine: ['¡Oye, esa era linda!', '¡Devuélvela! Es broma', '¡Pero si era mía!'], meDraw: ['¡Ay, no, esta no!', '¡Mazo, no seas así!'], meTakeYours: ['¡Te adoro, {tu}!'],
     startFirst: ['¡Que empiece la fiesta!', '¡Hoy se juega con ganas!'], meTake: ['¡Esta se viene conmigo!'], meLow1: ['¡Una más y celebro!'], youLow1: ['¡Que alguien pare a {tu}!'], youTakeJoker: ['¡Nooo, ese joker no!'],
-    meDownFirst: ['¡Se prendió la mesa!', '¡Yo abro el baile!'], youDownFirst: ['¡Qué rapidez, {tu}!'], reshuffle: ['¡Que siga la música!'], startLast: ['¡La última y con todo!'], theyDown: ['¡Eso, con ganas!'], meTakeTheirs: ['¡Un regalito para mí!'],
+    meDownFirst: ['¡Se prendió la mesa!', '¡Yo abro el baile!'], youDownFast: ['¡Qué rapidez, {tu}!'], reshuffle: ['¡Que siga la música!'], startLast: ['¡La última y con todo!'], theyDown: ['¡Eso, con ganas!'], meTakeTheirs: ['¡Un regalito para mí!'],
     pastBeatMe: ['¡Me ganaste, pero hoy no!', '¡Quiero mi revancha, ya!'], pastIWon: ['¡Todavía bailo por ganarte!'], heardWin: ['¡Me contaron que ganaste!'] },
   charlie: { think: ['Ay, no sé…', '¿Qué estaba haciendo?', 'Perdón, me distraje…', '¿Me tocaba a mí?'], meDown: ['¡Me resultó!', '¡Miren, me bajé!'], youDown: ['¿Cómo lo hiciste?', '¡Enséñame, {tu}!'], youTakeMine: ['Uy, la boté mal', '¿Y si yo la necesitaba?', 'Siempre boto la que no es'], meDraw: ['¿Esta es buena o mala?', 'Se me mezclaron las cartas'],
     startFirst: ['Hoy sí que gano… creo', '¿Alguien repasa las reglas?'], meTake: ['Creo que esta me sirve'], meDownLast: ['Llegué tarde, pero llegué'], meLow1: ['¿Una sola? ¡No lo creo!'], youDropJoker: ['¿Eso se puede botar?'],
-    meDownFirst: ['¿Abro yo? ¿En serio?', 'Me bajé sin darme cuenta'], youDownFirst: ['¿Ya? Yo recién ordenaba'], reshuffle: ['¿Se acabó? No me fijé'], startLast: ['¿Ya es la última?'], theyDown: ['¿Eso se podía hacer?'], meTakeTheirs: ['Por si acaso, la tomo'],
+    meDownFirst: ['¿Abro yo? ¿En serio?', 'Me bajé sin darme cuenta'], youDownFast: ['¿Ya? Yo recién ordenaba'], reshuffle: ['¿Se acabó? No me fijé'], startLast: ['¿Ya es la última?'], theyDown: ['¿Eso se podía hacer?'], meTakeTheirs: ['Por si acaso, la tomo'],
     pastBeatMe: ['¿Me ganaste tú? Ah, verdad', 'Esta vez leí las reglas'], pastIWon: ['¿Yo gané la otra? ¡Qué bueno!'], heardWin: ['Me dijeron que juegas bien'] },
   vivian: { think: ['Silencio, pienso…', 'Reviso mis números…', 'Descarto lo improbable…'], meDown: ['Según lo planeado', 'Era cosa de tiempo'], youDown: ['Lo veía venir', 'Admito que fue buena'], youTake: ['Lo tendré en cuenta'], meDraw: ['Tal como esperaba', 'Estaba dentro de lo posible'],
     startFirst: ['Ya tengo un plan', 'Que empiece la partida'], meTake: ['Entraba en mis cálculos'], meDownFirst: ['Siempre un paso adelante', 'Todo a la hora exacta', 'Primer movimiento, hecho'], meLow1: ['Me queda una. Sin sorpresas'], slow: ['Calcula bien, {tu}'],
-    youDownFirst: ['Antes de lo calculado'], youTakeMine: ['Un error de cálculo', 'Contaba con eso'], reshuffle: ['Las cuentas parten de cero'], startLast: ['Aquí se cierran las cuentas'], theyDown: ['Movimiento previsible'], meTakeTheirs: ['Un dato muy útil'],
+    youDownFast: ['Antes de lo calculado'], youTakeMine: ['Un error de cálculo', 'Contaba con eso'], reshuffle: ['Las cuentas parten de cero'], startLast: ['Aquí se cierran las cuentas'], theyDown: ['Movimiento previsible'], meTakeTheirs: ['Un dato muy útil'],
     pastBeatMe: ['Ya corregí lo de la otra vez', 'No cometo el mismo error'], pastIWon: ['El resultado anterior era lógico'], heardWin: ['Tengo tus números, {tu}'] },
 
-  // Los demás tienen pocas, sólo para dar variedad: el resto del tiempo usan las de siempre.
-  damian: { startFirst: ['El honor va primero, {tu}'], think: ['Mente en blanco…'], meDown: ['Un solo golpe, limpio'], youDown: ['Buen filo, {tu}'], meDraw: ['El viento cambia…'], meLow1: ['Un movimiento más'] },
-  naomi: { startFirst: ['No me vas a leer la cara'], think: ['¿Se me nota algo?'], meDown: ['Ahora sí las muestro'], youTake: ['Mis ojos lo ven todo'], youDown: ['Ni pestañeaste, {tu}'], meLow1: ['Adivinen cuál me queda'] },
-  rusty: { startFirst: ['Barajo yo, que me luce'], think: ['Tranqui, ya se me ocurre'], meDown: ['¡Qué buena onda, me bajo!'], meTake: ['Esta tiene ritmo'], youTakeMine: ['Todo se comparte, {tu}'], reshuffle: ['¡Mi parte favorita!'] },
-  morgan: { startFirst: ['Las cartas ya me hablaron'], think: ['Me calo el sombrero y pienso…'], meDown: ['Estaba escrito'], meDraw: ['Una señal…'], youLow1: ['Presiento un final'], meLow1: ['Mi última carta es un secreto'] },
-  marcus: { startFirst: ['Vengo a jugar en serio'], think: ['Nadie me apura'], meDown: ['Así, sin vueltas'], youTake: ['Eso lo vi, {tu}'], youDown: ['Respeto esa jugada'], meTakeYours: ['Eso no se regala, {tu}'] },
-  ginger: { startFirst: ['Con guantes se juega mejor'], think: ['Una carta a la vez…'], meDown: ['Voilà, mi juego'], meTake: ['Con la punta de los dedos'], youTakeMine: ['Esa la solté a propósito'], meLow1: ['Falta el toque final'] },
-  grace: { startFirst: ['Hagan juego, por favor'], think: ['La casa está pensando…'], meDown: ['La casa se baja'], meTake: ['Cortesía de la casa'], youDown: ['La casa te aplaude, {tu}'], reshuffle: ['Mazo nuevo en la mesa'] },
-  audrey: { startFirst: ['Me gusta mirar antes de jugar'], think: ['Ya sé lo que haría cualquiera'], meDown: ['Discreción ante todo'], youTake: ['Qué dato tan interesante'], youDown: ['Lo miraba de reojo, {tu}'], meDraw: ['Nadie supo qué me salió'] },
-  daisy: { startFirst: ['Hoy me río yo primero'], think: ['Tengo una idea traviesa…'], meDown: ['¡Sorpresa!'], youDown: ['¡Me encantó, {tu}!'], meTakeYours: ['Te guiño un ojo por esa'], meDownLast: ['Me hice esperar, lo sé'] },
-  johnny: { startFirst: ['Dejé la moto andando'], think: ['Frenada corta y sigo'], meDown: ['¡A toda velocidad!'], meDownFirst: ['Primero en la curva'], youDown: ['Buen motor, {tu}'], meLow1: ['Última curva'] },
-  arthur: { startFirst: ['Esto merece un buen libro'], think: ['Consultaré mis apuntes…'], meDown: ['Queda demostrado'], youTake: ['Lo escribo al margen'], youDown: ['Digna de estudio, {tu}'], reshuffle: ['Capítulo dos'] },
-  oliver: { startFirst: ['Limpié los lentes para esto'], think: ['¿Era trío o escala?'], meDown: ['¡Miren lo que armé!'], meTake: ['Esta la quiero ver de cerca'], youTakeMine: ['Debí mirarla mejor'], meDraw: ['Uh, ¿y esta qué hace?'] },
+  // Los demás tienen menos: el resto del tiempo usan las de siempre.
+  damian: { startFirst: ['El honor va primero, {tu}'], think: ['Mente en blanco…'], meDown: ['Un solo golpe, limpio'], youDown: ['Buen filo, {tu}'], meDraw: ['El viento cambia…'], meLow1: ['Un movimiento más'],
+    meDownFirst: ['La hoja sale primero'], youDownFirst: ['Golpe limpio, {tu}'], meTake: ['El momento justo'], youLow1: ['Siento tu último golpe, {tu}'], meDownLast: ['Quien espera, corta mejor'], slow: ['La calma también es ataque'] },
+  naomi: { startFirst: ['No me vas a leer la cara'], think: ['¿Se me nota algo?'], meDown: ['Ahora sí las muestro'], youTake: ['Mis ojos lo ven todo'], youDown: ['Ni pestañeaste, {tu}'], meLow1: ['Adivinen cuál me queda'],
+    meDownFirst: ['Ya pueden ver qué tenía'], youDownFirst: ['Tu cara no me avisó nada'], meDraw: ['Ustedes no vieron nada'], youLow1: ['Esa mirada te delata, {tu}'], meTakeYours: ['Vi que dudaste, {tu}'], meDownLast: ['Los hice dudar, ¿no?'] },
+  rusty: { startFirst: ['Barajo yo, que me luce'], think: ['Tranqui, ya se me ocurre'], meDown: ['¡Qué buena onda, me bajo!'], meTake: ['Esta tiene ritmo'], youTakeMine: ['Todo se comparte, {tu}'], reshuffle: ['¡Mi parte favorita!'],
+    meDownFirst: ['Yo pongo el ritmo'], youDownFirst: ['¡Qué buena vibra, {tu}!'], meDraw: ['Paz y amor, mala carta'], youDown: ['Eso tuvo ritmo, {tu}'], meLow1: ['Una y seguimos la fiesta'], slow: ['Sin apuro, fluye nomás'] },
+  morgan: { startFirst: ['Las cartas ya me hablaron'], think: ['Me calo el sombrero y pienso…'], meDown: ['Estaba escrito'], meDraw: ['Una señal…'], youLow1: ['Presiento un final'], meLow1: ['Mi última carta es un secreto'],
+    meDownFirst: ['Las cartas lo pidieron'], youDownFirst: ['Lo soñé tal como pasó'], youDown: ['Ya lo había visto, {tu}'], meTake: ['Esta me estaba llamando'], youTakeMine: ['Por algo la solté'], meDownLast: ['Todo llega cuando debe'] },
+  marcus: { startFirst: ['Vengo a jugar en serio'], think: ['Nadie me apura'], meDown: ['Así, sin vueltas'], youTake: ['Eso lo vi, {tu}'], youDown: ['Respeto esa jugada'], meTakeYours: ['Eso no se regala, {tu}'],
+    meDownFirst: ['Primero yo. Sigan'], youDownFirst: ['Bien. Muy bien'], meDraw: ['No me sirve. Sigo'], meLow1: ['Una. Y se acaba'], youLow1: ['No te voy a dar nada, {tu}'], meDownLast: ['Tarde, pero firme'] },
+  ginger: { startFirst: ['Con guantes se juega mejor'], think: ['Una carta a la vez…'], meDown: ['Voilà, mi juego'], meTake: ['Con la punta de los dedos'], youTakeMine: ['Esa la solté a propósito'], meLow1: ['Falta el toque final'],
+    meDownFirst: ['Con mucho cuidado… y listo'], youDownFirst: ['Qué manos, {tu}'], meDraw: ['Esta la tomo con pinzas'], youDown: ['Delicado trabajo, {tu}'], youLow1: ['Se te ve el último truco'], meDownLast: ['Lo fino toma su tiempo'] },
+  grace: { startFirst: ['Hagan juego, por favor'], think: ['La casa está pensando…'], meDown: ['La casa se baja'], meTake: ['Cortesía de la casa'], youDown: ['La casa te aplaude, {tu}'], reshuffle: ['Mazo nuevo en la mesa'],
+    meDownFirst: ['La casa abre la mesa'], youDownFirst: ['La casa reconoce tu juego'], meDraw: ['Hasta la casa pierde a veces'], meLow1: ['Última carta de la casa'], youLow1: ['La casa está en aprietos'], slow: ['La casa no tiene horario'] },
+  audrey: { startFirst: ['Me gusta mirar antes de jugar'], think: ['Ya sé lo que haría cualquiera'], meDown: ['Discreción ante todo'], youTake: ['Qué dato tan interesante'], youDown: ['Lo miraba de reojo, {tu}'], meDraw: ['Nadie supo qué me salió'],
+    meDownFirst: ['Nadie me vio venir, ¿no?'], youDownFirst: ['Eso no me lo contaron'], meTake: ['Disimulo y me la llevo'], meLow1: ['No miren: me queda una'], youLow1: ['Ya vi lo que escondes, {tu}'], meDownLast: ['Prefería mirar un rato más'] },
+  daisy: { startFirst: ['Hoy me río yo primero'], think: ['Tengo una idea traviesa…'], meDown: ['¡Sorpresa!'], youDown: ['¡Me encantó, {tu}!'], meTakeYours: ['Te guiño un ojo por esa'], meDownLast: ['Me hice esperar, lo sé'],
+    meDownFirst: ['¡La primera travesura es mía!'], youDownFirst: ['¡Me robaste la sorpresa!'], meDraw: ['Esta la cambio por un dulce'], meLow1: ['¡Ay, que me río y se me nota!'], youTakeMine: ['¿Y si te la pido de vuelta?'], slow: ['¿Te hago cosquillas, {tu}?'] },
+  johnny: { startFirst: ['Dejé la moto andando'], think: ['Frenada corta y sigo'], meDown: ['¡A toda velocidad!'], meDownFirst: ['Primero en la curva'], youDown: ['Buen motor, {tu}'], meLow1: ['Última curva'],
+    youDownFirst: ['Me adelantaste por dentro'], meDraw: ['Me quedé en neutro'], meTake: ['Esta le echa bencina a mi juego'], youLow1: ['Vas derecho a la meta, {tu}'], meDownLast: ['Pinché, pero llegué'], slow: ['Te espero con el motor andando'] },
+  arthur: { startFirst: ['Esto merece un buen libro'], think: ['Consultaré mis apuntes…'], meDown: ['Queda demostrado'], youTake: ['Lo escribo al margen'], youDown: ['Digna de estudio, {tu}'], reshuffle: ['Capítulo dos'],
+    meDownFirst: ['Capítulo uno: me bajo'], youDownFirst: ['Digno de una nota al pie'], meDraw: ['Una errata, sin duda'], meTake: ['Esta cita me faltaba'], meLow1: ['Llegué al epílogo'], youLow1: ['Leo tu final, {tu}'] },
+  oliver: { startFirst: ['Limpié los lentes para esto'], think: ['¿Era trío o escala?'], meDown: ['¡Miren lo que armé!'], meTake: ['Esta la quiero ver de cerca'], youTakeMine: ['Debí mirarla mejor'], meDraw: ['Uh, ¿y esta qué hace?'],
+    meDownFirst: ['¿Lo vieron? ¡Fui yo!'], youDownFirst: ['¿A ver, a ver? ¡Guau!'], youDown: ['¿Puedo mirar cómo lo armaste?'], meLow1: ['¡Se me empañan los lentes!'], youLow1: ['¿Una sola? ¿Cuál es?'], meDownLast: ['Es que me quedé mirando'] },
 };
 
 const DAYS = ['daySunday', 'dayMonday', 'dayTuesday', 'dayWednesday', 'dayThursday', 'dayFriday', 'daySaturday'];
@@ -213,7 +254,7 @@ export function occasions(s, e, rng = Math.random) {
       const met = lastMeeting(s.players[seat].character, past);
       return [...(rng() < .5 && met ? met.won ? say('pastRevenge', seat) : met.lostTo === s.players[seat].character ? say('pastDefend', seat) : [] : []), ...say('startLast', seat)];
     }
-    const plain = say('startNext', any(rivals));
+    const plain = say(rng() < .4 && CASES[`round${round}`] ? `round${round}` : 'startNext', any(rivals));
     const extra = rng(); // de vez en cuando, a mitad de partida, un comentario de la hora o de la partida pasada
     if (extra < .05) return [...aboutTime(), ...plain];
     if (extra < .1) return [...pointsMemory(s.players[seat].character, seat, past, s), ...plain];
@@ -246,9 +287,11 @@ export function occasions(s, e, rng = Math.random) {
   if (e.type === 'laidDown') {
     const rest = s.players.map((_, i) => i).filter((i) => i !== e.player);
     const first = !rest.some(down), last = rest.every(down);
-    if (!e.player) return say(first ? 'youDownFirst' : 'youDown', any(rivals));
+    const lap = Math.floor(s.turnCount / s.players.length) + 1; // cuántas veces ha jugado cada uno
+    const pace = rng() < .6 ? (lap <= 2 ? 'Fast' : lap >= 7 ? 'Slow' : 'First') : 'First';
+    if (!e.player) return say(first ? `youDown${pace}` : 'youDown', any(rivals));
     if (others.length && rng() < .35) return say('theyDown', any(others), e.player);
-    return say(first ? 'meDownFirst' : last ? 'meDownLast' : 'meDown', e.player);
+    return say(first ? `meDown${pace}` : last ? 'meDownLast' : 'meDown', e.player);
   }
   if (e.type === 'laidOff') {
     if (!e.player) return e.owner > 0 ? say('youAddMine', e.owner) : say('youAdd', any(rivals));
@@ -267,7 +310,7 @@ export function occasions(s, e, rng = Math.random) {
 
 /** Lo guardado puede traer frases que ya no existen: quedan sólo las vigentes, de la más antigua a la más reciente. */
 export function cleanMemory(saved) {
-  const valid = new Set([...Object.values(CASES).flatMap((c) => c.lines), ...[...Object.values(OWN), ...Object.values(MODE_LINES)].flatMap((own) => Object.values(own).flat())]);
+  const valid = new Set([...Object.values(CASES).flatMap((c) => c.lines), ...[...Object.values(OWN), ...Object.values(MODE_LINES), ...Object.values(SKIN_LINES).flatMap(Object.values)].flatMap((own) => Object.values(own).flat())]);
   return Array.isArray(saved) ? [...new Set(saved)].filter((t) => valid.has(t)) : [];
 }
 
@@ -286,7 +329,9 @@ export class Chatter {
       if ((once && this.said.has(once)) || this.now() - this.last < gap || this.rng() >= chance) continue;
       const you = state.players[0].name.trim();
       const names = { tu: you.toLowerCase() === 'tú' ? '' : you, quien: typeof about === 'string' ? about : state.players[about]?.name, dos, pts };
-      const line = this.#choose([...lines, ...modeLines(state.scoring, id)], OWN[state.players[seat].character]?.[id] ?? [], names);
+      const fits = state.players.length > 2 ? () => true : (t) => !CROWD.test(t);
+      const line = this.#choose([...lines, ...modeLines(state.scoring, id)].filter(fits), ownLines(state.scoring, state.players[seat].character, id).filter(fits), names);
+      if (!line) continue; // todo lo que calza se oyó hace poco: mejor callar que repetir
       if (once) this.said.add(once);
       this.last = this.now();
       this.used = [...this.used.filter((t) => t !== line), line];
@@ -298,16 +343,20 @@ export class Chatter {
   }
 
   /**
-   * Primero las que nunca se han dicho, propias o generales. Cuando se agotan las de ese momento,
-   * vuelve la que lleva más tiempo sin oírse.
+   * Primero las que nunca se han dicho, propias o generales. Cuando se agotan las de ese momento, vuelve una de las que
+   * llevan más tiempo sin oírse, al azar para que no salgan siempre en el mismo orden. null si todas se oyeron hace poco.
    */
   #choose(general, own, names) {
     // Una frase con un nombre o un número que no se sabe no se puede decir.
     const usable = (list) => list.filter((t) => [...t.matchAll(/\{(\w+)\}/g)].every((m) => names[m[1]]));
+    const near = new Set(this.used.slice(-NEAR).map(opening));
+    const vary = (list) => { const other = list.filter((t) => !near.has(opening(t))); return other.length ? other : list; };
+    const any = (list) => list[Math.floor(this.rng() * list.length)];
     const fresh = (list) => usable(list).filter((t) => !this.used.includes(t));
     const mine = fresh(own), common = fresh(general);
-    const pool = mine.length && (!common.length || this.rng() < .45) ? mine : common;
-    if (pool.length) return pool[Math.floor(this.rng() * pool.length)];
-    return usable([...general, ...own]).reduce((a, b) => (this.used.indexOf(b) < this.used.indexOf(a) ? b : a));
+    const pool = mine.length && (!common.length || this.rng() < .5) ? mine : common;
+    if (pool.length) return any(vary(pool));
+    const rested = usable([...general, ...own]).map((t) => [this.used.indexOf(t), t]).filter(([at]) => this.used.length - at > REST).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
+    return rested.length ? any(vary(rested.slice(0, Math.ceil(rested.length / 3)))) : null;
   }
 }
