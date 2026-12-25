@@ -2,10 +2,10 @@
 // Sólo cambia cómo se ven las cartas. El dibujo de cada uno está en js/ui/deck-styles.js.
 export const DECKS = [
   { id: 'clasico', name: 'Clásico', stars: 0, about: 'El naipe inglés de siempre', color: '#c3142d' },
-  { id: 'porcelana', name: 'Porcelana', stars: 8, about: 'Pintado a mano en azul cobalto', color: '#2f5cc0' },
-  { id: 'austral', name: 'Austral', stars: 20, about: 'La corte de los animales del sur', color: '#b5341a' },
-  { id: 'gala', name: 'Gran Gala', stars: 40, about: 'Lujo de los años veinte', color: '#0d5a41' },
-  { id: 'medianoche', name: 'Medianoche', stars: 70, about: 'Oro y estrellas sobre la noche', color: '#cda14a' },
+  { id: 'marfil', name: 'Marfil', stars: 8, about: 'Papel cálido y reverso burdeos', color: '#7d2233' },
+  { id: 'indigo', name: 'Índigo', stars: 20, about: 'Tinta azul marino y toques de plata', color: '#1d3a78' },
+  { id: 'esmeralda', name: 'Esmeralda', stars: 40, about: 'Tinta verde oscura y borde verde', color: '#0f5a41' },
+  { id: 'onix', name: 'Ónix', stars: 70, about: 'Negro y rojo intensos con borde dorado', color: '#8a6a24' },
 ];
 export const isOpen = (deck, total) => total >= deck.stars;
 /** El mazo pedido, o el clásico si no existe o todavía no se abre. */

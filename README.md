@@ -18,7 +18,7 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 
 - Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres y colores en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él la forma de jugar, las frases y las estrellas.
 - Rivales por descubrir: en la Clásica, la Copa y la Copa invertida se parte con seis y los demás se abren con las estrellas de ese modo; en el Torneo están todos. Quiénes, en qué orden y cuántas estrellas piden: `js/app/unlocks.js`. Se calcula de las estrellas guardadas, sin anotar nada aparte. Lo recién abierto se celebra en `js/ui/prizes.js`, al salir del final de la partida.
-- Mazos: nombres y estrellas que pide cada uno en `js/app/decks.js`. El clásico se dibuja en `js/ui/deck.js`; los otros cuatro, en `js/ui/deck-styles.js` (papel, tintas, pintas y adornos), con sus ases, figuras, comodín y reverso ya armados en `img/decks/<mazo>`. Si cambia ese dibujo hay que rearmarlos con `node tools/mazos.js <carpeta de ilustraciones>`.
+- Mazos: nombres y estrellas que pide cada uno en `js/app/decks.js`. Los cuatro especiales son el clásico (`js/ui/deck.js`) con otro papel, tintas, borde y reverso: `js/ui/deck-styles.js`.
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).
 - Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar.
 - Frases de los rivales: `js/app/chatter.js` (casos y textos).

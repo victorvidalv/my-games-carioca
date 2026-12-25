@@ -28,9 +28,8 @@
 /* Premio: el mazo recién abierto, dentro de la ventana de premios */
 .prizes li > .prize-deck { inset: 0; z-index: 0; display: block; padding: 0; background: none; } .prize-deck img { position: absolute; top: 9%; left: 13%; width: 58%; height: auto; border-radius: 6%; box-shadow: 0 4px 12px #0008; transform: rotate(-8deg); } .prize-deck img + img { left: auto; right: 13%; top: 11%; transform: rotate(8deg); }
 
-/* Medianoche es de cartas oscuras: canto dorado en el mazo, y las marcas sobre la carta van claras */
-[data-deck="medianoche"] .layer { background: #c79c48; } [data-deck="medianoche"] .stands-for { background: #f7f3e8; color: #10153a; } [data-deck="medianoche"] .card .stands-for .icon { color: #8a5b00; }
-[data-deck="austral"] .layer { background: #e3cfa6; } [data-deck="gala"] .layer { background: #d9bb78; }
+/* Canto del mazo en la mesa, del color del papel */
+[data-deck="marfil"] .layer { background: #e6d6b0; } [data-deck="onix"] .layer { background: #cdb47a; }
 
 @media (min-width: 700px) and (min-height: 700px) { .dlg-options.decks { width: min(760px, 94vw); } .duo .pair-cards { --k: 34px; } }
 @media (min-width: 700px) and (max-width: 1240px) and (min-height: 700px) and (min-aspect-ratio: 1/1) { .duo:has(.deck) { gap: 10px; } .duo:has(.deck) .opener { gap: 9px; padding: 0 13px 0 9px; font-size: 18px; } }
