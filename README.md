@@ -18,7 +18,7 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 
 - Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres y colores en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él la forma de jugar, las frases y las estrellas.
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).
-- Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar.
+- Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar. Suenan al azar, sin repetir ninguna hasta que pasen todas; el orden lo lleva `js/audio/playlist.js`.
 - Frases de los rivales: `js/app/chatter.js` (casos y textos).
 - Rondas y reglas: `js/engine/rules.js`. Puntos por carta y modos: `js/engine/scoring.js`. Por dentro los modos se llaman `clasica`, `torneo` (la Copa), `invertido` (la Copa invertida) y `eliminatoria` (el Torneo).
 - Torneo: 16 jugadores, duelos al mejor de 3 rondas. En el inicio se elige sólo al primer rival; los demás salen al azar. El cuadro y sus sorteos están en `js/engine/tournament.js`, las rondas de cada fase en `STAGES` (`rules.js`), el recorrido completo en `js/app/tournament-run.js` y las pantallas en `js/ui/bracket.js` y `js/ui/duel-end.js`.

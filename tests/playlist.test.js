@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { THEMES, STYLES, getTheme } from '../js/audio/songs.js';
+import { back, choose, cleanMusic, forward } from '../js/audio/playlist.js';
+import { createRng } from '../js/engine/rng.js';
+
+const ALL = THEMES.map((t) => t.id);
+const styleOf = (id) => getTheme(id).style;
+const open = (saved, random) => { const s = { music: null, queue: 'todos', ...structuredClone(saved) }; cleanMusic(s, random); return s; };
+const go = (s, patch) => { assert.ok(patch); return Object.assign(s, structuredClone(patch)); };
+/** Los temas que suenan, contando el actual. */
+const listen = (s, count, random) => Array.from({ length: count }, (_, i) => (i ? go(s, forward(s, { random })) : s).music);
+const seeds = (fn) => { for (let seed = 1; seed <= 60; seed++) fn(createRng(seed), seed); };
+
+test('suenan los veinticinco antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
+  const heard = listen(open({}, random), 100, random);
+  for (let i = 0; i < 100; i += 25) assert.deepEqual(heard.slice(i, i + 25).sort(), [...ALL].sort());
+  heard.forEach((id, i) => assert.ok(!heard.slice(Math.max(0, i - 6), i).includes(id), `${id} volvió demasiado pronto`));
+}));
+
+test('es al azar: cambian el primer tema y el orden', () => {
+  const firsts = new Set(), orders = new Set();
+  seeds((random) => { const heard = listen(open({}, random), 25, random); firsts.add(heard[0]); orders.add(heard.join()); });
+  assert.ok(firsts.size > 15);
+  assert.equal(orders.size, 60);
+});
+
+test('un estilo: sus cinco temas al azar, sin repetir hasta que pasen todos', () => seeds((random) => {
+  const s = open({ music: 'nieve', queue: 'estilo', round: { left: {}, past: [] } }, random);
+  const heard = listen(s, 20, random);
+  for (let i = 0; i < 20; i += 5) assert.deepEqual(heard.slice(i, i + 5).sort(), ALL.filter((id) => styleOf(id) === 'balada').sort());
+  heard.forEach((id, i) => assert.notEqual(id, heard[i - 1]));
+}));
+
+test('oír un estilo un rato no reinicia la vuelta de todos', () => seeds((random) => {
+  const s = open({}, random), heard = listen(s, 8, random);
+  s.queue = 'estilo';
+  const inStyle = listen(s, 3, random).slice(1);
+  assert.ok(inStyle.every((id) => styleOf(id) === styleOf(heard[7])));
+  s.queue = 'todos';
+  const known = new Set([...heard, ...inStyle]);
+  const rest = listen(s, 1 + 25 - known.size, random).slice(1);
+  assert.deepEqual([...known, ...rest].sort(), [...ALL].sort());
+}));
+
+test('elegir un tema a mano no hace perder ni repetir los que faltaban', () => seeds((random, seed) => {
+  const s = open({}, random), heard = listen(s, 10, random), pending = ALL.filter((id) => !heard.includes(id));
+  go(s, choose(s, pending[seed % pending.length], random));
+  assert.deepEqual(listen(s, 15, random).sort(), pending.sort());
+}));
+
+test('atrás vuelve a lo que sonó y adelante retoma la fila; sin nada antes, no hay a dónde ir', () => seeds((random) => {
+  const s = open({}, random);
+  s.round.past = [];
+  assert.equal(back(s, random), null);
+  const heard = listen(s, 24, random);
+  for (let i = 22; i >= 15; i--) assert.equal(go(s, back(s, random)).music, heard[i]);
+  assert.deepEqual(listen(s, 9, random), heard.slice(15));
+  assert.deepEqual([...heard, go(s, forward(s, { random })).music].sort(), [...ALL].sort());
+}));
+
+test('al cerrar y abrir la app la vuelta sigue', () => seeds((random) => {
+  let s = open({}, random);
+  const heard = [s.music];
+  while (heard.length < 25) { s = open(JSON.parse(JSON.stringify(s)), random); heard.push(go(s, forward(s, { random })).music); }
+  assert.deepEqual(heard.sort(), [...ALL].sort());
+}));
+
+test('sin internet tocan los guardados, y los demás siguen pendientes', () => seeds((random) => {
+  const s = open({}, random), saved = ['brisa', 'humo', 'farol', 'nieve'], can = (id) => saved.includes(id), first = s.music;
+  for (let i = 0; i < 12; i++) { const before = s.music; go(s, forward(s, { can, random })); assert.ok(can(s.music)); assert.notEqual(s.music, before); }
+  const rest = ALL.filter((id) => !saved.includes(id) && id !== first);
+  assert.deepEqual(listen(s, rest.length + 1, random).slice(1).sort(), rest.sort());
+  assert.equal(forward(s, { can: () => false, random }), null);
+}));
+
+test('los ajustes de antes pasan a todos al azar; repetir el tema se respeta', () => seeds((random) => {
+  const s = open({ music: 'brisa', queue: 'estilo' }, random);
+  assert.equal(s.queue, 'todos');
+  assert.notEqual(s.music, 'brisa');
+  assert.deepEqual((({ music, queue }) => [music, queue])(open({ music: 'neon', queue: 'tema' }, random)), ['neon', 'tema']);
+  for (const music of ['off', 'inexistente', undefined]) assert.ok(getTheme(open({ music }, random).music));
+  const odd = open({ music: 'neon', queue: 'x', at: 'y', round: { left: { todos: ['nada', 'luna', 'luna'], otro: ['luna'], jazz: ['luna'], blues: 3 }, past: 'z' } }, random);
+  assert.deepEqual(odd, { music: 'neon', queue: 'todos', at: 0, round: { left: { todos: ['luna'] }, past: [] } });
+}));
+
+test('cada estilo existe como grupo', () => assert.deepEqual([...new Set(THEMES.map((t) => t.style))], Object.keys(STYLES)));

@@ -2,9 +2,9 @@
 const LEAD = .5; // respiro antes de que parta un tema
 
 export class Player {
-  /** load(theme) entrega los bytes; onEnd avisa que el tema terminó; onMissing, que no se pudo cargar; loop() dice si se repite. */
-  constructor(ctx, out, { load, onEnd, onMissing, loop }) {
-    Object.assign(this, { ctx, out, load, onEnd, onMissing, loop, theme: null, buffer: null, node: null, loading: false, from: 0, turn: 0 });
+  /** load(theme) entrega los bytes; onStart avisa que empezó a sonar; onEnd, que terminó; onMissing, que no se pudo cargar; loop() dice si se repite. */
+  constructor(ctx, out, { load, onStart, onEnd, onMissing, loop }) {
+    Object.assign(this, { ctx, out, load, onStart, onEnd, onMissing, loop, theme: null, buffer: null, node: null, loading: false, from: 0, turn: 0 });
   }
 
   /** Segundos del tema que ya sonaron. */
@@ -58,6 +58,7 @@ export class Player {
     };
     node.start(this.at, this.from);
     Object.assign(this, { node, bus });
+    this.onStart();
   }
 
   /** Calla y recuerda por dónde iba. */
