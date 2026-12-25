@@ -69,7 +69,7 @@ test('el reverso clásico sigue al modo y al nivel; el de los mazos especiales e
   setBack('normal', 'clasica');
 });
 
-test('los mazos especiales conservan el dibujo del clásico: sólo cambian los colores y se suma el borde', () => {
-  const bare = (card, id) => decodeURIComponent(cardImage(card, id)).replace(/<rect x="5.500"[^>]*>/, '').replace(/#[0-9a-f]{6}/g, '#');
+test('los mazos especiales conservan el dibujo del clásico: sólo cambian los colores y se suman el borde y el anillo de los ases', () => {
+  const bare = (card, id) => decodeURIComponent(cardImage(card, id)).replace(/<g class="trim">.*?<\/g>/, '').replace(/#[0-9a-f]{6}/g, '#');
   for (const id of Object.keys(STYLES)) for (const card of faces) assert.equal(bare(card, id), bare(card, 'clasico'), `${id} ${cardKey(card)}`);
 });

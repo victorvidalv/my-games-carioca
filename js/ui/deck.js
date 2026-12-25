@@ -1,7 +1,7 @@
 // Naipe inglés dibujado en SVG. Los mazos especiales son este mismo dibujo con otros colores (deck-styles.js). Cada carta se genera una vez y se guarda como data URI.
 import { rankLabel, cardKey, colorOf } from '../engine/cards.js';
 import { INK, courtHalf, jokerArt } from './figures.js';
-import { STYLES, frameOf, restyle, styledBack } from './deck-styles.js';
+import { STYLES, trimOf, restyle, styledBack } from './deck-styles.js';
 
 const { red: RED, black: BLACK, blue: BLUE, line: LINE } = INK;
 
@@ -106,7 +106,7 @@ const cache = new Map();
 const sheet = (art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`;
 const draw = (card, id) => {
   if (!Object.hasOwn(STYLES, id)) return sheet(card ? faceArt(card) : back(inkOfBack));
-  return restyle(id, sheet(card ? frameOf(id) + faceArt(card) : styledBack(id)));
+  return restyle(id, sheet(card ? trimOf(id, card) + faceArt(card) : styledBack(id)));
 };
 
 /** Imagen de una carta; null = reverso. id: el mazo, si no es el que está en uso. */
