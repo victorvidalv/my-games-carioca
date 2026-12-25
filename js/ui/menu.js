@@ -64,7 +64,7 @@ export function renderMenu(root, { settings: s, stars, fresh, saves, onChange, o
     if (patch.length) return;
     fresh = [];
     paint();
-    if (patch.scoring) { count(); paintGo(); }
+    if (patch.scoring) { picker.paint(); count(); paintGo(); }
   });
 
   s.avatar = getAvatar(s.avatar).id;
