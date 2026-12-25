@@ -9,11 +9,11 @@ beforeEach(() => data.clear());
 const game = (scoring, n = 0) => ({ state: { scoring, roundIndex: n } });
 
 test('cada modo guarda su partida sin tocar las otras', () => {
-  const modes = ['clasica', 'torneo', 'invertido'];
+  const modes = ['clasica', 'torneo', 'invertido', 'eliminatoria'];
   modes.forEach((id, i) => saveGame(id, game(id, i)));
   modes.forEach((id, i) => assert.deepEqual(loadGame(id), game(id, i)));
   clearGame('torneo');
-  assert.deepEqual(modes.map((id) => !!loadGame(id)), [true, false, true]);
+  assert.deepEqual(modes.map((id) => !!loadGame(id)), [true, false, true, true]);
 });
 
 test('la partida guardada antes de separar los modos pasa al suyo', () => {

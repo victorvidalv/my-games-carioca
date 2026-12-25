@@ -5,6 +5,8 @@ import { addGame, cleanHistory } from '../js/app/history.js';
 import { CHARACTERS } from '../js/app/characters.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
+import { STAGES } from '../js/engine/rules.js';
+import { duelWins } from '../js/engine/scoring.js';
 
 test('frases cortas, sin duplicados dentro de un caso y con casos que existen', () => {
   for (const [id, c] of Object.entries(CASES)) {
@@ -34,7 +36,7 @@ const CLOCK = { timeLate: hours(0, 6), timeMorning: hours(6, 12), timeAfternoon:
 // Qué tiene que ser cierto en la mesa para cada caso, escrito aparte de la lógica que los elige.
 const down = (s, i) => s.downTurn[i] !== null;
 const TRUE = {
-  startFirst: (s) => !s.scores.length, startNext: (s) => s.scores.length > 0, startLast: (s) => s.scores.length === s.rounds.length - 1,
+  startFirst: (s) => !s.scores.length && s.scoring !== 'eliminatoria', startDuel: (s) => !s.scores.length && s.scoring === 'eliminatoria', startNext: (s) => s.scores.length > 0, startLast: (s) => s.scores.length === s.rounds.length - 1,
   youWonRound: (s) => s.scores.at(-1)[0] === 0,
   youLead: (s, x, e, t) => t.every((v, i) => !i || v > t[0]), meLead: (s, x, e, t) => t.every((v, i) => i === x.seat || v > t[x.seat]), theyLead: (s, x, e, t) => t.every((v, i) => i === x.about || v > t[x.about]),
   youStreak: (s) => s.scores.slice(-2).length === 2 && s.scores.slice(-2).every((r) => r[0] === 0), youHardRound: (s) => s.scores.at(-1)[0] >= 50 && s.scores.at(-1)[0] === Math.max(...s.scores.at(-1)), meWonRound: (s, x) => s.scores.at(-1)[x.seat] === 0,
@@ -129,7 +131,8 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
   for (let g = 0; g < 90; g++) {
     const n = 2 + (g % 3), name = g % 2 ? 'Tú' : 'Ana';
     const players = [{ name }, ...Array.from({ length: n - 1 }, (_, i) => CHARACTERS[(g * 5 + i * 7) % CHARACTERS.length]).map((c) => ({ name: c.name, character: c.id, cpu: true }))];
-    const game = Game.create({ players, rounds: ['2t', '1t1e', '2e', '3t', '2t1e', '4t', 'real'], seed: 70 + g });
+    const duel = g % 6 === 0; // un duelo del torneo, siempre de a dos
+    const game = Game.create({ players, ...(duel ? { rounds: [...STAGES[g / 6 % 4].rounds], scoring: 'eliminatoria' } : { rounds: ['2t', '1t1e', '2e', '3t', '2t1e', '4t', 'real'] }), seed: 70 + g });
     let k = 9 + g; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
     const cpus = players.map(() => new Cpu('normal', rng)), when = new Date(2026, 0, 1 + g, (g * 5) % 24, 30), chat = new Chatter({ rng, now: () => clock, today: () => when });
     const said = [];
@@ -139,7 +142,7 @@ test('toda frase calza con lo que de verdad pasó, sin repetirse ni atropellarse
       const x = chat.react(s, e);
       if (!x) return;
       spoken++;
-      assert.ok(TRUE[x.id](s, x, { ...e, when }, game.totals), `"${x.text}" (${x.id}) no calza`);
+      assert.ok(TRUE[x.id](s, x, { ...e, when }, duel ? duelWins(s.scores).map((w) => -w) : game.totals), `"${x.text}" (${x.id}) no calza`);
       assert.ok(x.seat > 0 && x.seat < n && x.seat !== x.about, 'habla un rival, y no de sí mismo');
       assert.ok(!/[{}]|undefined/.test(x.text), x.text);
       if (name === 'Tú') assert.ok(!x.line.includes('{tu}'));

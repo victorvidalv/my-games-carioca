@@ -4,7 +4,7 @@
 // Sólo usan lo que todos ven. {tu} es el nombre de la persona (si no puso nombre, esas frases
 // no salen), {quien} el del otro rival aludido, {dos} dos rivales vencidos y {pts} los puntos de la última partida. Las frases no deben suponer género.
 import { readGame, cleanHistory } from './history.js';
-import { byCups, ranking, scoringOf } from '../engine/scoring.js';
+import { byDuel, ranking, scoringOf } from '../engine/scoring.js';
 import { getCharacter } from './characters.js';
 
 export const MAX_LENGTH = 36;
@@ -15,6 +15,7 @@ export const MAX_LENGTH = 36;
 const talk = (chance, gap = 0, once = null) => ({ chance, gap, once });
 export const CASES = {
   startFirst: { ...talk(.9), lines: ['Suerte a todos', 'Hola, {tu}. ¿Jugamos?', 'Partimos con calma', 'Buenas cartas para todos', 'Suerte, {tu}', 'A ver qué me tocó…', 'Que gane quien mejor juegue', 'Mesa lista, cartas listas', 'Un gusto verte, {tu}', '¿Empezamos?', 'Hoy vine con ganas', 'Muchas rondas por delante'] },
+  startDuel: { ...talk(.9), lines: ['Solo uno sigue en el torneo', 'Uno de los dos se va hoy', 'Vengo a pasar de ronda', 'Tú o yo, {tu}', 'De a dos se juega distinto', 'No vine a irme temprano', 'Aquí se queda uno, {tu}', 'Dos rondas y sigo'] },
   startNext: { ...talk(.3), lines: ['Vamos con otra', 'Ronda nueva, suerte nueva', 'A ver qué me tocó…', 'Esta ronda es mía', 'Aquí vamos de nuevo', 'Barajen bien, ¿ya?', 'Borrón y cuenta nueva', 'Cartas nuevas, vida nueva', 'Sigamos, sigamos', 'A ver qué trae esta mano', 'Ahora sí viene la mía', 'Otra vuelta más'] },
   startLast: { ...talk(1), lines: ['Última ronda, todo o nada', 'Aquí se define todo', 'La última, {tu}', 'Llegó la hora de la verdad', 'Una más y se acaba', 'Ahora no se perdona nada', 'Lo mejor queda para el final', 'La que vale, {tu}', 'Último esfuerzo'] },
   youWonRound: { ...talk(.6), lines: ['La anterior fue tuya, {tu}', 'Buen cierre el tuyo', 'Ahora quiero la revancha', 'No te confíes, ¿eh?', 'Cerraste muy bien, {tu}', 'Esa ronda te salió redonda', '¿Otra vez vas a cerrar?', 'Todavía me duele la anterior'] },
@@ -154,10 +155,10 @@ function clockCases(when) {
   return [hour < 12 ? 'timeMorning' : hour < 20 ? 'timeAfternoon' : 'timeNight', DAYS[when.getDay()]];
 }
 
-/** Los puntos que hizo la persona en la última partida, visto por quien estuvo o por quien se enteró. Sólo entre partidas clásicas del mismo largo: en torneo importa otra cuenta. */
+/** Los puntos que hizo la persona en la última partida, visto por quien estuvo o por quien se enteró. Sólo entre partidas clásicas del mismo largo: en los otros modos importa otra cuenta. */
 function pointsMemory(id, seat, past, s) {
   const last = past.at(-1);
-  return last?.you > 1 && !last.cups && !byCups(s.scoring) && last.rounds === s.rounds.length ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
+  return last?.you > 1 && !last.cups && scoringOf(s.scoring) === 'clasica' && last.rounds === s.rounds.length ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
 }
 
 const lastMeeting = (id, past) => past.map(readGame).findLast((g) => g.has(id));
@@ -206,7 +207,7 @@ export function occasions(s, e, rng = Math.random) {
     if (s.roundIndex === 0) {
       const roll = rng();
       const special = roll < .55 ? memories(s.players[seat].character, seat, past, any, s) : roll < .8 ? aboutTime() : [];
-      return [...special, ...say('startFirst', seat)];
+      return [...special, ...say(byDuel(s.scoring) ? 'startDuel' : 'startFirst', seat)];
     }
     if (s.roundIndex === s.rounds.length - 1) {
       const met = lastMeeting(s.players[seat].character, past);
@@ -221,7 +222,7 @@ export function occasions(s, e, rng = Math.random) {
     const before = s.scores.at(-1), closer = before.indexOf(0);
     if (closer === 0 && s.scores.at(-2)?.[0] === 0) return say('youStreak', seat);
     if (closer === 0 && rng() < .5) return say('youWonRound', seat);
-    if (rng() < .4 && before[0] >= 50 && before.every((v, i) => !i || v < before[0])) return say('youHardRound', seat);
+    if (!byDuel(s.scoring) && rng() < .4 && before[0] >= 50 && before.every((v, i) => !i || v < before[0])) return say('youHardRound', seat);
     if (closer > 0 && rng() < .25) return say('meWonRound', closer);
     if (next.place === 1) return plain;
     if (leader === 0) return say('youLead', any(rivals));

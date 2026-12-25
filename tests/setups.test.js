@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanSetups, keepSetup, setupOf } from '../js/app/setups.js';
+import { cleanSetups, firstRival, keepSetup, setupOf } from '../js/app/setups.js';
 import { SCORING } from '../js/engine/scoring.js';
 
 const settings = (more) => ({ scoring: 'clasica', cast: ['ruby', null, null], level: 'normal', length: 'corta', ...more });
@@ -29,4 +29,17 @@ test('los ajustes de antes valen para todos los modos, y lo guardado que no sirv
   cleanSetups(odd);
   assert.deepEqual(Object.keys(odd.modes), Object.keys(SCORING));
   assert.deepEqual(odd.modes.torneo, { cast: [null, 'ruby', null], level: 'normal', length: 'corta' });
+});
+
+test('el torneo parte con el primer rival elegido, sin tocar a los de los otros modos', () => {
+  const s = settings({ cast: ['ruby', 'oliver', null] });
+  cleanSetups(s);
+  go(s, 'eliminatoria');
+  assert.equal(firstRival(s), 'ruby');
+  Object.assign(s, { cast: ['grace', null, null] });
+  keepSetup(s);
+  go(s, 'invertido');
+  assert.deepEqual(s.cast, ['ruby', 'oliver', null]);
+  go(s, 'eliminatoria');
+  assert.equal(firstRival(s), 'grace');
 });

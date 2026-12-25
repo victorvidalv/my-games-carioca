@@ -14,10 +14,11 @@
 [data-level="facil"] { --felt-0: #08111a; --felt-1: #0c1822; --felt-2: #142433; --felt-3: #182b3d; --bg: #1c3348; --felt-5: #223e57; --bg-light: #2e4f6e; --felt-7: #34597b; --felt-8: #436f97; --accent: #2b4c6b; --muted: #bac9d8; --tint: #d7e1eb; }
 [data-level="dificil"] { --felt-0: #140d17; --felt-1: #1b131e; --felt-2: #2a1d2d; --felt-3: #322336; --bg: #3b2940; --felt-5: #47324d; --bg-light: #5a4162; --felt-7: #65496e; --felt-8: #7e5c88; --accent: #573e5f; --muted: #cec2d2; --tint: #e4dde7; }
 [data-level="experto"] { --felt-0: #1a0a0b; --felt-1: #221010; --felt-2: #33191a; --felt-3: #3c1e1f; --bg: #482425; --felt-5: #562c2e; --bg-light: #6d3a3c; --felt-7: #7a4144; --felt-8: #975356; --accent: #6a3639; --muted: #d9bfbf; --tint: #ebdada; }
-/* Cada modo tiene sus paños y su color de estrella. Torneo: petróleo, oliva, índigo y bronce. Invertido: tonos de piedra: pizarra, moca, malva y frambuesa. */
+/* Cada modo tiene sus paños y su color de estrella. Copa: petróleo, oliva, índigo y bronce. Copa invertida: tonos de piedra: pizarra, moca, malva y frambuesa. Torneo: azul noche, del más claro al casi violeta. */
 :root { --star: #ffd766; --star-glow: #ffcf4a99; --star-next: #ffe08f; }
 [data-scoring="torneo"] { --star: #86d6ff; --star-glow: #5cc4ff99; --star-next: #b5e6ff; --cup-ink: #1c74a8; }
 [data-scoring="invertido"] { --star: #84e291; --star-glow: #55d86c99; --star-next: #b4f0bc; --cup-ink: #1d7a3c; }
+[data-scoring="eliminatoria"] { --star: #c9a2ff; --star-glow: #a566ff99; --star-next: #dfc9ff; --cup-ink: #6a3fb0; }
 [data-scoring="torneo"][data-level="facil"] { --felt-0: #041315; --felt-1: #071a1c; --felt-2: #0a272a; --felt-3: #0b2f33; --bg: #0d383c; --felt-5: #0e4348; --bg-light: #18565c; --felt-7: #1b6067; --felt-8: #267880; --accent: #125359; --muted: #b5cccf; --tint: #d4e3e5; }
 [data-scoring="torneo"][data-level="normal"] { --felt-0: #0f1107; --felt-1: #15180c; --felt-2: #212513; --felt-3: #282c17; --bg: #2f341b; --felt-5: #393f21; --bg-light: #49502c; --felt-7: #525a32; --felt-8: #677041; --accent: #464d29; --muted: #c5c9b9; --tint: #dfe1d7; }
 [data-scoring="torneo"][data-level="dificil"] { --felt-0: #0f0f1b; --felt-1: #151523; --felt-2: #202035; --felt-3: #26263f; --bg: #2d2d4b; --felt-5: #37375a; --bg-light: #474671; --felt-7: #504f7f; --felt-8: #64649d; --accent: #44446f; --muted: #c4c5da; --tint: #dedeec; }
@@ -26,6 +27,10 @@
 [data-scoring="invertido"][data-level="normal"] { --felt-0: #14100c; --felt-1: #1b1612; --felt-2: #29221c; --felt-3: #312821; --bg: #3a3027; --felt-5: #463a2f; --bg-light: #584a3e; --felt-7: #635346; --felt-8: #7b6858; --accent: #56473b; --muted: #cec7c1; --tint: #e5e0dc; }
 [data-scoring="invertido"][data-level="dificil"] { --felt-0: #150f14; --felt-1: #1c151b; --felt-2: #292029; --felt-3: #312631; --bg: #3a2d39; --felt-5: #463645; --bg-light: #594658; --felt-7: #644e63; --felt-8: #7c627a; --accent: #564355; --muted: #cec5ce; --tint: #e5dfe4; }
 [data-scoring="invertido"][data-level="experto"] { --felt-0: #1a0b0f; --felt-1: #221015; --felt-2: #331a21; --felt-3: #3d1f27; --bg: #48242f; --felt-5: #562c39; --bg-light: #6c3a49; --felt-7: #7a4252; --felt-8: #965367; --accent: #693746; --muted: #d9c0c5; --tint: #ecdbdf; }
+[data-scoring="eliminatoria"][data-level="facil"] { --felt-0: #030e1b; --felt-1: #031525; --felt-2: #062036; --felt-3: #082640; --bg: #0c2d4a; --felt-5: #133757; --bg-light: #1f476b; --felt-7: #265076; --felt-8: #346490; --accent: #1c4468; --muted: #b6cadd; --tint: #d4e1ee; }
+[data-scoring="eliminatoria"][data-level="normal"] { --felt-0: #050a19; --felt-1: #071023; --felt-2: #0e1a34; --felt-3: #13203e; --bg: #182748; --felt-5: #1f3155; --bg-light: #2c4069; --felt-7: #334975; --felt-8: #445c8f; --accent: #2a3d67; --muted: #bcc7de; --tint: #d8e0ef; }
+[data-scoring="eliminatoria"][data-level="dificil"] { --felt-0: #070817; --felt-1: #0b0d21; --felt-2: #141632; --felt-3: #1a1c3b; --bg: #202245; --felt-5: #282b53; --bg-light: #363a66; --felt-7: #3e4372; --felt-8: #50558b; --accent: #343764; --muted: #c1c5de; --tint: #dcdfef; }
+[data-scoring="eliminatoria"][data-level="experto"] { --felt-0: #090514; --felt-1: #0e091d; --felt-2: #19122e; --felt-3: #1f1737; --bg: #261d41; --felt-5: #30264e; --bg-light: #3f3461; --felt-7: #483c6c; --felt-8: #5b4f85; --accent: #3c325e; --muted: #c7c3dc; --tint: #e0ddee; }
 @property --felt-0 { syntax: "<color>"; inherits: true; initial-value: #0e3b2a; }
 @property --felt-1 { syntax: "<color>"; inherits: true; initial-value: #0e3b2a; }
 @property --felt-2 { syntax: "<color>"; inherits: true; initial-value: #0e3b2a; }

@@ -24,3 +24,6 @@ export function keepSetup(s) { s.modes[s.scoring] = setup(s); }
 
 /** Lo que cambia en los ajustes al pasar a otro modo. */
 export const setupOf = (s, scoring) => ({ scoring, ...s.modes[scoring] });
+
+/** Con quién se parte el torneo: es el único rival que se elige. */
+export const firstRival = (s) => s.cast.find(Boolean);

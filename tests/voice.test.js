@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine } from '../js/audio/voice.js';
-import { FULL_GAME, INVERTED, LENGTHS, gameRounds, lengthOf, getRound } from '../js/engine/rules.js';
+import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, DUEL_LINES } from '../js/audio/voice.js';
+import { FULL_GAME, INVERTED, LENGTHS, STAGES, gameRounds, lengthOf, getRound } from '../js/engine/rules.js';
 
 const MODES = ['clasica', 'torneo'];
 // En torneo la escala sucia dice otra cosa según sea o no la última: total cambia y con eso salen todas.
@@ -25,13 +25,25 @@ test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false)];
+  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines)];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => x.text)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 1_900_000, `${total} bytes`);
+  assert.ok(total < 2_500_000, `${total} bytes`);
+});
+
+test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {
+  assert.equal(Object.values(DUEL_LINES).flat().length, 30);
+  STAGES.forEach((stage, f) => {
+    assert.ok(duelLines(`fase-${f}`).length >= 2);
+    for (const id of stage.rounds) {
+      const lines = roundLines(id, 1, 3, 'eliminatoria');
+      assert.ok(lines.length, id);
+      for (const { text } of lines) assert.doesNotMatch(text, /primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|última|penúltima|final|copa/i);
+    }
+  });
 });
 
 test('no repite la última y no apura a quien se acaba de bajar', () => {

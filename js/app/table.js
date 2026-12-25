@@ -11,11 +11,13 @@ import { showScores } from '../ui/dialogs.js';
 import { tied } from '../ui/points.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
-import { play, playVoice, hushVoice } from '../audio/index.js';
-import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, pickLine } from '../audio/voice.js';
-import { lastVoice, rememberVoice, loadPhrases, savePhrases, loadHistory } from './storage.js';
-import { gameRounds, lengthOf } from '../engine/rules.js';
-import { byCups } from '../engine/scoring.js';
+import { showDuelRound, showDuelScores } from '../ui/duel-end.js';
+import { play, hushVoice } from '../audio/index.js';
+import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, duelLines } from '../audio/voice.js';
+import { announce } from './announcer.js';
+import { loadPhrases, savePhrases, loadHistory } from './storage.js';
+import { gameRounds, lengthOf, STAGES } from '../engine/rules.js';
+import { byCups, duelWinner, duelWins } from '../engine/scoring.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { speak, hush } from '../ui/speech.js';
 import { Chatter } from './chatter.js';
@@ -37,6 +39,7 @@ const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, 
 
 let dnd = null, current = null; // un solo juego de listeners para toda la app
 
+/** opts.stage: fase del torneo, si es un duelo. */
 export class TableController {
   constructor(root, game, opts) {
     this.game = game;
@@ -56,7 +59,7 @@ export class TableController {
       clear: () => this.clearSlots(),
       layDown: () => this.layDown(),
       discard: () => this.discard([...this.selected][0]),
-      scores: () => showScores(this.game),
+      scores: () => (this.game.duel ? showDuelScores(this.game, opts.stage, opts.board) : showScores(this.game)),
       exit: () => { this.save(); this.opts.onExit(true); },
     });
     current = this;
@@ -74,6 +77,16 @@ export class TableController {
   opening = false; // mientras se abre la ronda nadie juega
   get myTurn() { return !this.opening && this.s.turn === ME && (this.s.phase === 'draw' || this.s.phase === 'play'); }
   get down() { return this.s.downTurn[ME] !== null; }
+
+  /** En qué va: la ronda de la partida o, en un duelo, la fase y la ronda, que se repite si empataron. */
+  get label() {
+    const { roundIndex: i, rounds, scores } = this.s;
+    if (!this.game.duel) return `Ronda ${i + 1} de ${rounds.length}`;
+    // Con la ronda recién terminada, scores ya trae su resultado: sólo cuentan las anteriores.
+    const before = scores.slice(0, i), wins = duelWins(before);
+    const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins[0] && wins[1] ? 'Van 1–1' : `Ronda ${wins[0] + wins[1] + 1}`;
+    return `${STAGES[this.opts.stage].name} · ${which}`;
+  }
 
   start() {
     const over = this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd';
@@ -94,7 +107,7 @@ export class TableController {
     view.stage('undealt', 'unflipped');
     this.commit();
     this.announceRound();
-    await showRound({ round: this.game.round, number: s.roundIndex + 1, total: s.rounds.length }, ROUND_MS);
+    await showRound({ round: this.game.round, label: this.label }, ROUND_MS);
     if (!this.alive) return;
     await shuffleShow(view.rect('stock'), () => play('shuffle'));
     if (!this.alive) return;
@@ -383,25 +396,23 @@ export class TableController {
     if (moved) { play('add'); this.talk({ type: 'laidOff', player: ME, owner: this.s.melds.find((m) => m.id === meld)?.owner }); this.afterMove(); }
   }
 
-  /** La voz dice una de las frases, nunca la misma que la última vez. */
-  announce(key, lines) {
-    const line = pickLine(lines, lastVoice(key));
-    if (!line) return;
-    rememberVoice(key, line.file);
-    playVoice(line.file);
-  }
-
   announceRound() {
-    const { rounds, roundIndex: i } = this.s, id = rounds[i];
+    const { rounds, roundIndex: i, scores } = this.s, id = rounds[i];
+    if (this.game.duel) {
+      // El 1–1 se anuncia una vez: si la definición se repite, sólo se dice lo que toca.
+      if (duelWins(scores).every((n) => n === 1) && duelWinner(scores.at(-1)) !== null && announce('torneo-igual', duelLines('igual'))) return;
+      announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
+      return;
+    }
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
-    if (rounds.join() === gameRounds(lengthOf(rounds), this.s.scoring).join()) this.announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
+    if (rounds.join() === gameRounds(lengthOf(rounds), this.s.scoring).join()) announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
   }
 
   /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
   announceFirstDown(player) {
     const { phase, downTurn } = this.s;
     if (phase === 'roundEnd' || phase === 'gameEnd' || downTurn.filter((t) => t !== null).length !== 1) return;
-    this.announce('bajada', firstDownLines(player !== ME));
+    announce('bajada', firstDownLines(player !== ME));
   }
 
   /** Quién botó la carta que está arriba del pozo (-1: la puso el reparto). */
@@ -503,10 +514,11 @@ export class TableController {
     hush();
     const over = this.s.phase === 'gameEnd';
     this.commit();
-    if (!over) play(this.s.result.winner === ME ? 'win' : 'lose');
+    const duel = this.game.duel;
+    if (!over || duel) play(this.s.result.winner === ME ? 'win' : 'lose');
     await wait(500);
     if (!this.alive) return;
-    if (over) {
+    if (over && !duel) {
       const stars = this.opts.onFinish();
       this.opts.onSave(null);
       const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length));
@@ -515,9 +527,13 @@ export class TableController {
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
     }
     const { winner } = this.s.result;
-    if (byCups(this.s.scoring) && winner !== null) this.announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME));
-    await showRoundEnd(this.game, play);
+    if (byCups(this.s.scoring) && winner !== null) announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME));
+    if (duel) {
+      if (over) this.opts.onFinish(); // el resultado queda guardado antes de mostrarlo
+      await showDuelRound(this.game, this.opts.stage);
+    } else await showRoundEnd(this.game, play);
     if (!this.alive) return;
+    if (over) return this.opts.onDuelEnd();
     this.game.dispatch(ME, { type: 'nextRound' });
     this.finishing = false;
     this.fresh = null;
@@ -532,7 +548,7 @@ export class TableController {
     play(won ? 'finale' : 'lose');
     const mine = ranking.find((r) => r.player === ME);
     const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
-    this.announce(`final-${how}`, byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
+    announce(`final-${how}`, byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────
@@ -590,6 +606,7 @@ export class TableController {
       useful,
       canAdd,
       state: this.s,
+      label: this.game.duel ? this.label : null,
       round: this.game.round,
       ranking: this.game.ranking,
       me: ME,

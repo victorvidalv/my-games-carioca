@@ -20,15 +20,16 @@ const EASE = 'cubic-bezier(.2,.8,.25,1)';
 
 const initial = (p) => p.name.trim().charAt(0).toUpperCase();
 
-function winnerPanel(game) {
+/** title y line: lo que dice el cartel, si no es lo de siempre. */
+export function winnerPanel(game, { title, line } = {}) {
   const { players, result: { winner }, roundIndex, rounds } = game.state;
   const p = players[winner], c = p && getCharacter(p.character);
   const face = !p ? h('div.no-winner', {}, picture(null)) : c ? h('img', { src: portrait(c.id), alt: '' }) : h('span.medal', { 'aria-hidden': 'true' }, initial(p));
   return h('div.closer', { style: `--c:${c?.color ?? '#b98a1d'}` },
     h('div.bust', {}, p && icon('star'), face),
     h('div.closer-name', {},
-      h('h2', {}, !p ? 'Nadie cerró' : winner === 0 ? '¡Ganaste la ronda!' : `${p.name} ganó la ronda`),
-      h('p', {}, !p ? 'Se acabó el mazo: todos suman' : `Ronda ${roundIndex + 1} de ${rounds.length}: ${getRound(rounds[roundIndex]).name}`)));
+      h('h2', {}, title ?? (!p ? 'Nadie cerró' : winner === 0 ? '¡Ganaste la ronda!' : `${p.name} ganó la ronda`)),
+      h('p', {}, line ?? (!p ? 'Se acabó el mazo: todos suman' : `Ronda ${roundIndex + 1} de ${rounds.length}: ${getRound(rounds[roundIndex]).name}`))));
 }
 
 /** sound(nombre, opciones) suena si el sonido está activo. Se resuelve al pasar a la ronda siguiente. */

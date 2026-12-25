@@ -30,21 +30,24 @@ export function rivalPicker() {
     shown = stars;
     CHARACTERS.forEach((c, i) => {
       tiles[i].querySelectorAll('.stars, .mastery').forEach((x) => x.remove());
-      tiles[i].append(starRow(stars[c.id]), ...(isMastered(stars, c.id) ? [crown()] : []));
+      if (stars) tiles[i].append(starRow(stars[c.id]), ...(isMastered(stars, c.id) ? [crown()] : []));
     });
   };
   const nobody = h('button.btn.soft.nobody', { type: 'button', on: { click: () => done(null) } }, 'Nadie');
+  const title = h('h2');
   const dlg = h('dialog.rivals', { 'aria-label': 'Elige un rival' },
-    h('header', {}, h('h2', {}, 'Elige un rival'), nobody,
+    h('header', {}, title, nobody,
       h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: () => dlg.close() } }, icon('close'))),
     h('div.rival-grid', {}, tiles));
   dlg.addEventListener('close', () => { settle?.(undefined); settle = null; });
   return {
     element: dlg,
     paint,
-    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. */
+    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. stars: null si en el modo no se ganan por rival; ahí tampoco se puede dejar el puesto vacío. */
     ask(cast, index, stars) {
       award(stars);
+      title.textContent = stars ? 'Elige un rival' : 'Elige tu primer rival';
+      nobody.hidden = !stars;
       [seated, seat] = [cast, index];
       CHARACTERS.forEach((c, i) => {
         const at = seated.indexOf(c.id);
