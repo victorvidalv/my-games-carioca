@@ -58,7 +58,7 @@ test('ninguna frase nombra a un rival que no sea de su modo, escrita o hablada',
       const scoring = playable[int(playable.length)];
       past = addGame(past, { rounds: Array(8), scoring, players: [{}, ...table().map((character) => ({ character }))] }, [0, 1, 2, 3].map((player) => ({ player, total: 20 + int(200), cup: scoring === 'clasica' ? null : int(5) })));
     }
-    const scoring = playable[i % playable.length], here = ids.map((id) => getCharacter(id, scoring).name), last = i % 2, now = table();
+    const scoring = playable[i % playable.length], here = ids.map((id) => getCharacter(id, scoring).name), last = int(3) ? 0 : 1, now = table();
     const s = { players: [{ name: 'Tú' }, ...now.map((id) => ({ name: getCharacter(id, scoring).name, character: id }))], rounds: ['2t', '3t'], scoring, roundIndex: last, scores: last ? [Array(now.length + 1).fill(9)] : [], downTurn: Array(now.length + 1).fill(null), hands: Array(now.length + 1).fill([]), rules: {} };
     const x = new Chatter({ rng, past }).react(s, { type: 'start' }), said = x?.text.match(new RegExp(named, 'gu')) ?? [];
     for (const n of said) { assert.ok(here.includes(n), `"${x.text}" en ${scoring}`); heard[scoring].add(n); }
