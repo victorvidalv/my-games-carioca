@@ -84,6 +84,12 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 .rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
 .rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:disabled em { display: block; }
 .rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }
+/* Por descubrir: sólo la silueta y las estrellas que pide */
+.rivals header div { flex: 1; min-width: 0; } .rivals header p { margin-top: 3px; font-size: 16px; line-height: 1.25; color: var(--muted); }
+.rival.shut { background: radial-gradient(circle at 50% 34%, var(--felt-8), var(--felt-2) 80%); box-shadow: inset 0 0 0 1.5px #ffffff26; } .rival.shut img { filter: brightness(0); opacity: .5; } .rival.shut em { display: none; } .rival.shut::after { inset: 40% 0 0; }
+.need { position: absolute; z-index: 1; inset: auto 0 10px; display: grid; justify-items: center; gap: 1px; text-align: center; line-height: 1.2; } .need > .icon { width: 24px; height: 24px; opacity: .75; }
+.need b { display: flex; align-items: center; gap: 5px; font-size: 23px; font-variant-numeric: tabular-nums; } .need b .icon { width: 21px; height: 21px; color: var(--star); } .need small { font-size: 15px; color: var(--muted); }
+.new { position: absolute; z-index: 1; left: 9px; top: 9px; padding: 3px 11px; border-radius: 99px; background: var(--star); color: #1c1a14; font-size: 15px; font-weight: 700; }
 @media (max-aspect-ratio: 1/1) { .rival-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); } }
 /* Rival vencido en todos los niveles */
 .mastery { position: absolute; left: 9px; top: 9px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(color-mix(in srgb, var(--star) 70%, #fff), var(--star)); color: #3b2c0a; box-shadow: 0 2px 8px #0007; pointer-events: none; } .mastery .icon { width: 21px; height: 21px; }
@@ -126,3 +132,12 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
   .chair { height: clamp(150px, 52vh, 230px); }
 }
 .version { font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .rivals header p { font-size: 14px; } .nobody { min-width: 84px; } }
+/* Lo que se abrió con las estrellas */
+.prizes { width: min(720px, 94vw); overflow: hidden; align-items: center; text-align: center; color: var(--text); background: radial-gradient(circle at 50% 40%, var(--felt-8), var(--felt-3) 80%); box-shadow: 0 0 0 2px var(--star), 0 30px 70px #000a; }
+.prizes h2 { font-size: clamp(30px, 5vw, 44px); color: var(--star); } .prizes p { margin-top: -8px; font-size: 18px; } .prizes .btn { flex: none; min-width: 200px; }
+.prizes ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; flex: 0 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; width: 100%; margin: 0; padding: 4px; list-style: none; }
+.prizes li { position: relative; overflow: hidden; flex: 0 1 190px; min-width: 0; height: min(250px, 38vh); border-radius: 20px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 3px var(--star), 0 10px 24px #0007; animation: panel-in .5s calc(.15s + var(--i) * .16s) var(--spring) both; }
+.prizes li > img { position: absolute; left: 50%; bottom: 0; height: 92%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 4px 8px #0006); }
+.prizes li > div { position: absolute; z-index: 1; inset: auto 0 0; display: grid; padding: 40px 10px 12px; background: linear-gradient(transparent, color-mix(in srgb, var(--felt-0) 95%, transparent) 70%); } .prizes strong { font: 700 24px/1.2 var(--serif); } .prizes small { font-size: 15px; }
+@media (max-width: 560px) { .prizes li { flex-basis: 28%; height: 170px; } .prizes ul { gap: 9px; } .prizes strong { font-size: 18px; } }
