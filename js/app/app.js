@@ -1,15 +1,17 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
 import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
-import { SCORING, scoringOf } from '../engine/scoring.js';
+import { byDuel, SCORING, scoringOf } from '../engine/scoring.js';
+import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
 import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar } from './characters.js';
 import { setBack } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
-import { askNewGame } from '../ui/dialogs.js';
+import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
+import { askNewGame, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
-import { cleanStars, newStars, addStars } from './stars.js';
+import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars } from './stars.js';
 import { addGame, cleanHistory } from './history.js';
 import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
@@ -22,7 +24,7 @@ const DEFAULTS = {
   cast: null,  // un personaje o null (nadie) por puesto
   level: null, // el mismo para todos los rivales
   length: null, // corta, normal o larga
-  scoring: null, // clasica, torneo o invertido
+  scoring: null, // clasica, torneo (la copa), invertido (la copa invertida) o eliminatoria (el torneo)
   music: 'brisa',
   paused: false,
   queue: 'estilo', // al terminar un tema: tema, estilo o todos
@@ -41,7 +43,9 @@ const FELT = {
   clasica: { facil: '#1c3348', normal: '#0e3b2a', dificil: '#3b2940', experto: '#482425' },
   torneo: { facil: '#0d383c', normal: '#2f341b', dificil: '#2d2d4b', experto: '#422b19' },
   invertido: { facil: '#29343f', normal: '#3a3027', dificil: '#3a2d39', experto: '#48242f' },
+  eliminatoria: { facil: '#012d4f', normal: '#122552', dificil: '#1e204f', experto: '#271a49' },
 };
+const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0];
 
 export class App {
   constructor(root) {
@@ -61,7 +65,8 @@ export class App {
     if (!getTheme(st.music)) Object.assign(st, { paused: st.music === 'off', music: DEFAULTS.music });
     onSong((music) => { st.music = music; saveSettings(st); });
     sortSavedGame(scoringOf);
-    this.stars = Object.fromEntries(Object.keys(SCORING).map((id) => [id, cleanStars(loadStars(id))]));
+    this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
+    this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
     this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);
     dress(this.settings);
@@ -75,8 +80,9 @@ export class App {
     const current = () => saves[this.settings.scoring];
     renderMenu(this.root, {
       settings: this.settings,
-      saves,
+      saves: Object.fromEntries(Object.entries(saves).map(([id, save]) => [id, save && this.#summary(save)])),
       stars: this.stars,
+      reach: this.reach,
       fresh: this.fresh,
       onChange: (s) => { saveSettings(s); setAudio(s); dress(s); },
       onStart: () => this.#askStart(current()),
@@ -98,14 +104,31 @@ export class App {
     return won;
   }
 
-  /** La partida a medias de un modo: { game, ui }, o null si no hay o no se puede leer. */
+  /** Lo que el inicio dice de algo guardado. */
+  #summary(saved) {
+    if (saved.tournament) {
+      const { where, level, rival } = describe(saved);
+      return { label: `${where} · ${level}`, faces: [rival] };
+    }
+    const { roundIndex, rounds, players } = saved.game.state;
+    return { label: `Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
+  }
+
+  /** Lo que quedó a medias en un modo: { game, ui }, y en el torneo también tournament. null si no hay o no se puede leer. */
   #saved(scoring) {
     const data = loadGame(scoring);
+    if (byDuel(scoring)) return readSaved(data);
     try { return data && { game: Game.restore(data.state), ui: data.ui }; } catch { return null; }
   }
 
   /** Empezar otra borra la guardada de ese modo: primero se pregunta. */
   async #askStart(saved) {
+    if (byDuel(this.settings.scoring)) {
+      const choice = saved ? await askNewTournament(describe(saved)) : 'new';
+      if (choice === 'new') this.#newTournament();
+      else if (choice === 'resume') this.#resume(saved);
+      return;
+    }
     if (!saved || saved.game.state.phase === 'gameEnd') return this.#start();
     const choice = await askNewGame(saved.game);
     if (choice === 'new') this.#start();
@@ -117,7 +140,7 @@ export class App {
     this.table.destroy();
     this.#open(Game.create({
       players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds), state.scoring), scoring: state.scoring,
-      seed: crypto.getRandomValues(new Int32Array(1))[0],
+      seed: newSeed(),
     }));
   }
 
@@ -136,12 +159,46 @@ export class App {
       players,
       rounds: gameRounds(s.length, s.scoring),
       scoring: s.scoring,
-      seed: crypto.getRandomValues(new Int32Array(1))[0],
+      seed: newSeed(),
     });
     this.#open(game);
   }
 
-  #resume({ game, ui }) {
+  #newTournament() {
+    this.table?.destroy();
+    this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, seed: newSeed() }) });
+  }
+
+  #openTournament({ tournament, game, ui }) {
+    const { level } = tournament, s = this.settings, me = this.#me();
+    Object.assign(s, { scoring: TOURNAMENT, level });
+    saveSettings(s);
+    dress(s);
+    if (game) game.state.players.forEach((p, i) => Object.assign(p, i ? { name: getCharacter(p.character).name } : me)); // pudieron cambiar desde el inicio
+    this.table = new TournamentRun(this.root, tournament, me, {
+      save: (data) => (data ? saveGame(TOURNAMENT, data) : clearGame(TOURNAMENT)),
+      duel: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
+      reach: (n) => this.#reached(level, n),
+      exit: (saved) => { this.showMenu(); if (saved) toast('Torneo guardado', 2200); },
+      again: () => this.#newTournament(),
+    });
+    stayAwake(true);
+    this.table.start(game, ui);
+  }
+
+  /** Guarda el mejor avance del nivel. Devuelve si con esto se ganó su estrella. */
+  #reached(level, n) {
+    const before = reachStars(this.reach);
+    this.reach = addReach(this.reach, level, n);
+    saveStars(TOURNAMENT, this.reach);
+    const won = reachStars(this.reach) > before;
+    if (won) this.fresh.push({ level, scoring: TOURNAMENT });
+    return won;
+  }
+
+  #resume(saved) {
+    if (saved.tournament) return this.#openTournament(saved);
+    const { game, ui } = saved;
     try {
       // Partidas guardadas antes de que hubiera personajes: se les asigna uno a cada rival.
       game.state.players.filter((p) => p.cpu).forEach((p, i) => {

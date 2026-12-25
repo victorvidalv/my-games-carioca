@@ -51,15 +51,23 @@ export function askNewGame(game) {
   const { roundIndex, rounds, scoring } = game.state;
   const mine = game.ranking.find((x) => x.player === 0);
   const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de copa')}` : 'recién empezando';
+  return askErase('¿Borrar la partida guardada?', `En ${SCORING[scoringOf(scoring)].name} estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`, 'Seguir la guardada', 'Borrar y empezar otra');
+}
+
+/** Lo mismo con un torneo a medias. saved: { at, score, rival, level }. */
+export const askNewTournament = ({ at, score, rival, level }) => askErase('¿Borrar el torneo guardado?',
+  `Estás en ${at} del torneo ${level}, contra ${rival.name}${score ? ` y van ${score}` : ''}. Si empiezas otro, este se pierde.`, 'Seguir el guardado', 'Borrar y empezar otro');
+
+function askErase(title, text, resume, erase) {
   return new Promise((resolve) => {
     let choice = null;
     const pick = (what) => () => { choice = what; dlg.close(); };
-    const dlg = h('dialog.dlg-ask', { 'aria-label': '¿Borrar la partida guardada?' },
-      h('h2', {}, '¿Borrar la partida guardada?'),
-      h('p', {}, `En ${SCORING[scoringOf(scoring)].name} estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`),
+    const dlg = h('dialog.dlg-ask', { 'aria-label': title },
+      h('h2', {}, title),
+      h('p', {}, text),
       h('div.ask-actions', {},
-        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('resume') } }, 'Seguir la guardada'),
-        h('button.btn.danger.big', { type: 'button', on: { click: pick('new') } }, 'Borrar y empezar otra')));
+        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('resume') } }, resume),
+        h('button.btn.danger.big', { type: 'button', on: { click: pick('new') } }, erase)));
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', () => { dlg.remove(); resolve(choice); });
     document.body.append(dlg);

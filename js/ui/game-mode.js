@@ -4,10 +4,13 @@ import { icon } from './icons.js';
 import { optionDialog } from './option-dialog.js';
 import { segmented } from './segmented.js';
 import { gameRounds, LENGTHS } from '../engine/rules.js';
-import { SCORING } from '../engine/scoring.js';
+import { byDuel, SCORING } from '../engine/scoring.js';
+import { SIZE } from '../engine/tournament.js';
 
-const MARK = { clasica: 'star', torneo: 'cup', invertido: 'steps' };
-const roundsOf = (length, scoring) => `${gameRounds(length, scoring).length} rondas`;
+const MARK = { clasica: 'star', torneo: 'cup', invertido: 'steps', eliminatoria: 'bracket' };
+const roundsOf = (length, scoring) => (byDuel(scoring) ? `${SIZE} jugadores` : `${gameRounds(length, scoring).length} rondas`);
+/** Modos con sus rondas fijas: el largo no se elige. */
+const FIXED = ['invertido', 'eliminatoria'];
 
 /** Botón con lo elegido. onPick recibe { length } o { scoring }. */
 export function modeButton(settings, onPick) {
@@ -16,9 +19,9 @@ export function modeButton(settings, onPick) {
   function ask() {
     const rule = h('p'), rounds = h('div.rounds');
     const explain = () => { const mode = SCORING[settings.scoring]; rule.textContent = mode.about ?? mode.rule; };
-    // El invertido tiene sus rondas fijas: el largo queda a la vista, pero bloqueado.
-    const lengths = () => rounds.replaceChildren(settings.scoring === 'invertido'
-      ? h('p.locked', {}, icon('lock'), h('strong', {}, roundsOf(null, 'invertido')))
+    // Si las rondas son fijas, el largo queda a la vista, pero bloqueado.
+    const lengths = () => rounds.replaceChildren(FIXED.includes(settings.scoring)
+      ? h('p.locked', {}, icon('lock'), h('strong', {}, byDuel(settings.scoring) ? `${roundsOf(null, settings.scoring)}, duelos a 3 rondas` : roundsOf(null, settings.scoring)))
       : segmented('length', 'Rondas', settings.length, Object.entries(LENGTHS).map(([id, l]) => ({ id, body: [h('strong', {}, roundsOf(id)), h('small', {}, l.name)] })), (length) => pick({ length })));
     const pick = (patch) => { onPick(patch); paint(); };
     explain();

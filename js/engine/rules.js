@@ -44,7 +44,16 @@ export const LENGTHS = {
 /** Torneo invertido: siempre las mismas cinco, de la más difícil a la más fácil. Sin la escala real, que sola duraría más que las otras juntas. */
 export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];
 export const gameRounds = (length, scoring) => (scoring === 'invertido' ? [...INVERTED] : FULL_GAME.filter((id) => !(LENGTHS[length] ?? LENGTHS.normal).skip.includes(id)));
-/** Largo de una partida clásica o de torneo según sus rondas. */
+/** Fases del torneo, de 16 jugadores a la final. La tercera ronda sólo se juega si van 1–1. La escala real queda fuera: de a dos, en 1 de cada 5 nadie logra cerrar. */
+export const STAGES = [
+  { name: 'Primera ronda', at: 'la primera ronda', rounds: ['3t', '3e', 'sucia'] },
+  { name: 'Segunda ronda', at: 'la segunda ronda', rounds: ['2t1e', '4t', 'sucia'] },
+  { name: 'Semifinal', at: 'la semifinal', rounds: ['1t2e', '3e', 'sucia'] },
+  { name: 'Final', at: 'la final', rounds: ['3e', '4t', 'sucia'] },
+];
+/** Rondas ganadas que bastan para llevarse un duelo. */
+export const DUEL_WINS = 2;
+/** Largo de una partida clásica o de copa según sus rondas. */
 export const lengthOf = (rounds) => (rounds.includes('real') ? 'larga' : rounds.includes('3e') ? 'normal' : 'corta');
 
 export const getRound = (id) => ROUNDS.find((r) => r.id === id);

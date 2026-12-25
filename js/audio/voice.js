@@ -1,5 +1,5 @@
-// Voz que anuncia cada ronda, la primera bajada y el final; la copa y la copa invertida tienen frases propias. Los audios están en voice/, uno por frase.
-import { FULL_GAME, INVERTED } from '../engine/rules.js';
+// Voz que anuncia cada ronda, la primera bajada y el final; la copa, la copa invertida y el torneo tienen frases propias. Los audios están en voice/, uno por frase.
+import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
 
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
@@ -74,6 +74,21 @@ const CUP_END = {
   },
 };
 
+// El torneo. Cada fase se anuncia sobre el cuadro, antes del duelo; el 1–1, al abrir la tercera ronda. Ninguna nombra a los rivales.
+const DUEL = {
+  fases: [
+    ['¡Comienza el torneo! Dieciséis jugadores, un solo trofeo.', '¡Que empiece el torneo! Quien pierde, se va.', 'Primera ronda. ¡A ganar o a casa!', '¡Se abre el cuadro! Todos sueñan con la final.'],
+    ['¡Pasaste! Quedan ocho en carrera.', 'Segunda ronda. Aquí ya nadie regala nada.', '¡Sigues en el torneo! Vamos por la semifinal.', 'Quedan ocho. ¡Y ahí estás tú!'],
+    ['¡Semifinal! Estás entre los cuatro mejores.', '¡Llegaste a la semifinal! La final está ahí.', 'Quedan cuatro. ¡A un duelo de la final!', '¡Qué torneo! Ya estamos en semifinales.'],
+    ['¡Llegó la gran final del torneo!', '¡Estás en la final! Falta un solo duelo.', 'Quedan dos. ¡Uno se lleva todo!', 'La final, ¡el duelo que todos querían!'],
+  ],
+  igual: ['¡Uno a uno! Todo se define con la escala sucia.', 'Van iguales. ¡La escala sucia decide!', '¡Duelo empatado! A la definición: escala sucia.', '¡No hay mañana! Escala sucia para seguir.'],
+  fuera: ['Hasta aquí llegó tu torneo. ¡Bien jugado!', 'Quedaste fuera. ¡El próximo torneo es tuyo!', 'Se acabó el camino. ¿Vamos por otro torneo?', 'Esta vez no se pudo. ¡Levanta la cabeza!'],
+  finalista: ['¡Qué cerca! Te faltó un solo duelo.', 'Se escapó la final. ¡Tremendo torneo!'],
+  campeon: ['¡Ganaste el torneo! ¡Nadie pudo contigo!', '¡Cuatro duelos, cuatro victorias! ¡El torneo es tuyo!', '¡Se terminó el torneo, y ganaste tú!'],
+  estrella: ['¡Ganaste el torneo! Y de premio, estrella violeta.'],
+};
+
 const file = (id) => `voice/${id}.m4a`;
 const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
 const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
@@ -82,6 +97,8 @@ const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
 /** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. */
 export function roundLines(id, number, total, scoring) {
   const n = FULL_GAME.indexOf(id);
+  // En un duelo sirven las de la clásica que sólo dicen lo que toca, sin contar en qué ronda va.
+  if (scoring === 'eliminatoria') return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => !/ronda|partimos|comenzamos|empezar|mitad|terminamos|la última|se juega todo/i.test(x.text));
   if (scoring === 'invertido') return (INVERTED_LINES[INVERTED.indexOf(id)] ?? []).map((text, i) => ({ file: file(`v${number}-${'ab'[i]}`), text }));
   if (scoring === 'torneo') return cupRoundLines(n, number === total);
   const fits = (text) => {
@@ -100,6 +117,14 @@ export function cupEndLines(how, scoring, { stars = 0, tiebreak = false } = {}) 
   return special.length ? special : lines.filter((x) => !x.when);
 }
 export const pointLines = (mine) => POINT[mine ? 'mine' : 'rival'].map((text, i) => ({ text, file: file(`k${(mine ? 1 : 3) + i}`) }));
+
+const duelSet = (id, texts) => texts.map((text, i) => ({ text, file: file(`${id}${i + 1}`) }));
+/** Todas las del torneo, por ocasión: 'fase-0' a 'fase-3', 'igual', 'fuera', 'finalista', 'campeon' y 'estrella'. */
+export const DUEL_LINES = {
+  ...Object.fromEntries(STAGES.map((_, f) => [`fase-${f}`, duelSet(`d${f + 1}`, DUEL.fases[f])])),
+  igual: duelSet('di', DUEL.igual), fuera: duelSet('dp', DUEL.fuera), finalista: duelSet('df', DUEL.finalista), campeon: duelSet('dg', DUEL.campeon), estrella: duelSet('de', DUEL.estrella),
+};
+export const duelLines = (occasion) => DUEL_LINES[occasion];
 
 /** Una al azar que no sea la última que se usó. */
 export function pickLine(lines, last, rng = Math.random) {

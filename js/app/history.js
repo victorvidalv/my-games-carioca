@@ -1,6 +1,6 @@
 // Últimas partidas terminadas, para que los rivales se acuerden: [{ you, rounds, rivals: [{ id, total }], cups }], la más reciente al final.
 // rounds: cuántas rondas tuvo; los puntajes sólo se comparan entre partidas del mismo largo.
-// cups: puntos de torneo de todos, la persona primero; no está si la partida fue clásica.
+// cups: puntos de copa de todos, la persona primero, o rondas ganadas si fue un duelo del torneo; no está si la partida fue clásica.
 import { CHARACTERS } from './characters.js';
 import { rank } from '../engine/scoring.js';
 
@@ -15,7 +15,7 @@ export const cleanHistory = (saved) => (Array.isArray(saved) ? saved : [])
 /** results: la tabla de posiciones de la partida (Game.ranking). */
 export function addGame(history, { players, rounds }, results) {
   const seat = players.map((_, i) => results.find((x) => x.player === i)), totals = seat.map((x) => x.total);
-  return cleanHistory([...history, { you: totals[0], rounds: rounds?.length, cups: seat.map((x) => x.cup), rivals: players.map((p, i) => ({ id: p.character, total: totals[i] })).slice(1) }]);
+  return cleanHistory([...history, { you: totals[0], rounds: rounds?.length, cups: seat.map((x) => x.cup ?? x.wins), rivals: players.map((p, i) => ({ id: p.character, total: totals[i] })).slice(1) }]);
 }
 
 /** `won` y `lostTo` exigen que no haya empate en el primer lugar. `close`: qué tan cerca quedó del primero. */

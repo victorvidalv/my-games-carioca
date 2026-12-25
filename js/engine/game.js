@@ -4,7 +4,7 @@ import { createDeck, cardName } from './cards.js';
 import { createRng, shuffle } from './rng.js';
 import { DEFAULT_RULES, GROUP_NAMES, getRound } from './rules.js';
 import { analyzeOpening, extendMeld } from './melds.js';
-import { handPoints, ranking, scoringOf, totals } from './scoring.js';
+import { byDuel, duelOver, duelWinner, handPoints, ranking, scoringOf, totals } from './scoring.js';
 
 const VERSION = 1;
 
@@ -13,6 +13,7 @@ export class Game {
 
   static create({ players, rounds, scoring, rules = {}, seed = Date.now() }) {
     if (players.length < 2 || players.length > 4) throw new Error('Se juega de 2 a 4 jugadores');
+    if (byDuel(scoring) && players.length !== 2) throw new Error('Un duelo es de a dos');
     if (!rounds.length || !rounds.every(getRound)) throw new Error('Rondas inválidas');
     const rng = createRng(seed);
     const starter = 0; // la primera ronda la comienza la persona; después rota en orden de reloj
@@ -39,6 +40,8 @@ export class Game {
   get totals() { return totals(this.state.scores, this.state.players.length); }
   /** Posiciones según la puntuación de esta partida; las guardadas antes de la 1.22 son clásicas. */
   get ranking() { return ranking(this.state.scores, this.state.players.length, this.state.scoring); }
+  /** ¿Es un duelo del torneo? Ahí se cuentan las rondas ganadas. */
+  get duel() { return byDuel(this.state.scoring); }
   /** Lugar de cada jugador, en el orden de la mesa. */
   get places() { return this.ranking.sort((a, b) => a.player - b.player).map((x) => x.place); }
   get winners() { return this.ranking.filter((x) => x.place === 1).map((x) => x.player); }
@@ -201,9 +204,12 @@ export class Game {
     const s = this.state;
     const points = s.hands.map(handPoints);
     s.scores.push(points);
-    s.result = { winner, points };
-    s.phase = s.roundIndex === s.rounds.length - 1 ? 'gameEnd' : 'roundEnd';
-    return ok([...events, { type: s.phase, winner, points }]);
+    const duel = byDuel(s.scoring);
+    // En un duelo siempre hay quien se lleve la ronda, aunque nadie cierre; si empatan en puntos, se repite la misma.
+    s.result = { winner: duel ? duelWinner(points) : winner, points, ...(duel && { closed: winner !== null }) };
+    if (duel && s.result.winner === null) s.rounds = s.rounds.toSpliced(s.roundIndex, 0, s.rounds[s.roundIndex]);
+    s.phase = (duel ? duelOver(s.scores) : s.roundIndex === s.rounds.length - 1) ? 'gameEnd' : 'roundEnd';
+    return ok([...events, { type: s.phase, winner: s.result.winner, points }]);
   }
 }
 

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARACTERS, cleanCast, seatCast } from '../js/app/characters.js';
-import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS } from '../js/app/stars.js';
+import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS, cleanReach, addReach, reachStars, WON } from '../js/app/stars.js';
 
 const game = (...cpus) => ({ players: [{ name: 'Yo', cpu: false, character: 'risa' }, ...cpus.map(([character, level]) => ({ character, level, cpu: true }))] });
 const ids = (won) => won.map((w) => `${w.id}:${w.level}`);
@@ -35,6 +35,16 @@ test('una estrella no se repite, no regala otros niveles y las cuatro completan 
     assert.deepEqual(newStars(stars, game(['ruby', level]), [0, 5]), []);
   });
   assert.equal(TOTAL_STARS, 72);
+});
+
+test('torneo: se guarda lo más lejos que se llegó en cada nivel, y sólo ganarlo da la estrella', () => {
+  let reach = cleanReach(null);
+  assert.deepEqual(reach, { facil: 0, normal: 0, dificil: 0, experto: 0 });
+  reach = addReach(addReach(reach, 'normal', 4), 'normal', 2); // perder antes no borra lo avanzado
+  assert.deepEqual([reach.normal, reachStars(reach)], [4, 0]);
+  reach = addReach(addReach(reach, 'normal', WON), 'experto', WON);
+  assert.equal(reachStars(addReach(reach, 'normal', 1)), 2);
+  for (const bad of [7, 'x', [], { normal: 'mucho', facil: 9, dificil: -1, experto: 1.5, otro: 3 }]) assert.deepEqual(cleanReach(bad), cleanReach(null));
 });
 
 test('lo guardado dañado no rompe nada', () => {
@@ -72,11 +82,11 @@ test('cada nivel tiene su color de mesa en cada modo, ninguno repetido, y la bar
     assert.ok(app.match(new RegExp(`${mode}: \\{[^}]*${id}: '${bg}'`)), `${mode} ${id}`);
     seen.push(bg);
   }
-  assert.equal(new Set(seen).size, 12);
+  assert.equal(new Set(seen).size, 16);
 });
 
 test('el reverso de las cartas sigue el color de la mesa', () => {
   const seen = Object.keys(SCORING).flatMap((mode) => Object.keys(LEVELS).map((id) => { setBack(id, mode); assert.ok(cardImage(null).includes(encodeURIComponent(BACKS[mode][id])), id); return cardImage(null); }));
-  assert.equal(new Set(seen).size, 12);
+  assert.equal(new Set(seen).size, 16);
   setBack('normal', 'clasica');
 });

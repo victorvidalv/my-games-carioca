@@ -1,5 +1,7 @@
-// Estrellas: una por rival y nivel, en tres colecciones aparte: doradas en la clásica, celestes en torneo y verdes en el invertido. Se gana terminando la partida en primer lugar, con ese rival detrás.
+// Estrellas: una por rival y nivel, en tres colecciones aparte: doradas en la clásica, celestes en la copa y verdes en la invertida. Se gana terminando la partida en primer lugar, con ese rival detrás.
+// El torneo tiene las suyas, violetas: una por nivel, por ganarlo entero.
 import { LEVELS } from '../ai/levels.js';
+import { STAGES } from '../engine/rules.js';
 import { CHARACTERS, getCharacter } from './characters.js';
 
 const LEVEL_IDS = Object.keys(LEVELS);
@@ -21,3 +23,10 @@ export function newStars(stars, { players }, places) {
 }
 
 export const addStars = (stars, won) => cleanStars(Object.fromEntries(Object.entries(stars).map(([id, levels]) => [id, [...levels, ...won.filter((w) => w.id === id).map((w) => w.level)]])));
+
+// ── Torneo: { nivel: fases que se alcanzaron en el mejor intento } ───────
+// 0 es sin jugar, 1 la primera ronda, 4 la final y 5 ganarlo, que es cuando hay estrella.
+export const WON = STAGES.length + 1;
+export const cleanReach = (saved) => Object.fromEntries(LEVEL_IDS.map((l) => [l, Number.isInteger(saved?.[l]) && saved[l] >= 0 && saved[l] <= WON ? saved[l] : 0]));
+export const addReach = (reach, level, n) => ({ ...reach, [level]: Math.max(reach[level], n) });
+export const reachStars = (reach) => Object.values(reach).filter((n) => n === WON).length;
