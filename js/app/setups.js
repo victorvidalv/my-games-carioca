@@ -24,8 +24,8 @@ export function cleanSetups(s) {
 export function keepSetup(s) { s.modes[s.scoring] = setup(s); }
 
 /** En ningún modo queda sentado un rival que todavía no se abre. stars: estrellas por rival de cada modo; donde no hay, están todos. */
-export function openSetups(s, stars) {
-  for (const [id, won] of Object.entries(stars)) s.modes[id].cast = openCast(s.modes[id].cast, id, won);
+export function openSetups(s, stars, kept) {
+  for (const [id, won] of Object.entries(stars)) s.modes[id].cast = openCast(s.modes[id].cast, id, won, kept);
   s.cast = s.modes[s.scoring].cast;
 }
 

@@ -18,8 +18,8 @@ import { musicButton } from './music-player.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { CHARACTERS, getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach: hasta dónde se llegó en el torneo, por nivel. saves: lo guardado de cada modo, { label, faces } o null. */
-export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onChange, onStart, onResume }) {
+/** stars: estrellas de cada modo por rival. reach: hasta dónde se llegó en el torneo, por nivel. kept: rivales y mazos que ya se abrieron. saves: lo guardado de cada modo, { label, faces } o null. */
+export function renderMenu(root, { settings: s, stars, reach, kept, fresh, saves, onChange, onStart, onResume }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -39,7 +39,7 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
   const won = () => stars[s.scoring] ?? null;
   const isFresh = (star) => fresh.some((w) => w.scoring === s.scoring && Object.entries(star).every(([k, v]) => w[k] === v));
   const picker = rivalPicker();
-  const paintPicker = () => picker.paint(s.scoring, won(), fresh.filter((w) => w.scoring === s.scoring && w.opened).map((w) => w.opened));
+  const paintPicker = () => picker.paint(s.scoring, won(), kept, fresh.filter((w) => w.scoring === s.scoring && w.opened).map((w) => w.opened));
   paintPicker();
   const title = h('h2'), tally = h('p.star-count'), chairs = h('div.chairs');
   const chair = (id, i, just, ...extra) => {
@@ -65,7 +65,7 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
     chairs.classList.toggle('one', duel);
     title.textContent = duel ? 'Tu primer rival' : 'Tus rivales';
     if (duel) return paintDuel(just);
-    const n = countStars(won()), next = nextIn(s.scoring, won());
+    const n = countStars(won()), next = nextIn(s.scoring, won(), kept);
     tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas${next ? `. Con ${next} más se abre otro rival` : ''}`);
     tally.replaceChildren(next ? h('small', {}, `${next > 1 ? `Faltan ${next}` : 'Falta 1'} para otro rival`) : '', icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
     chairs.replaceChildren(...s.cast.map((id, i) => chair(id, i, i === just, id && [isMastered(won(), id) && crown(),
@@ -96,7 +96,7 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
   const fan = h('div.fan', { 'aria-hidden': 'true' });
   const paintFan = () => fan.replaceChildren(...[9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k))));
   paintFan();
-  const deck = deckButton(s, totalStars(stars, reach), (patch) => { update(patch); paintFan(); });
+  const deck = deckButton(s, totalStars(stars, reach), kept.mazos, (patch) => { update(patch); paintFan(); });
 
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
     h('div.cover', {},

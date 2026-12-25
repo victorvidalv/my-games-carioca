@@ -25,6 +25,9 @@ export const rememberVoice = (key, file) => write('carioca.voz', { ...read('cari
 const starsKey = (scoring) => keyOf('carioca.estrellas', scoring);
 export const loadStars = (scoring) => read(starsKey(scoring), null);
 export const saveStars = (scoring, stars) => write(starsKey(scoring), stars);
+/** Rivales y mazos que ya se abrieron (kept.js). */
+export const loadKept = () => read('carioca.abiertos', null);
+export const saveKept = (kept) => write('carioca.abiertos', kept);
 /** Frases que los rivales ya dijeron, de la más antigua a la más reciente. */
 export const loadPhrases = () => read('carioca.frases', []);
 export const savePhrases = (used) => write('carioca.frases', used);
