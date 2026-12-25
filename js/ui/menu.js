@@ -43,25 +43,23 @@ export function renderMenu(root, { settings: s, stars, reach, fresh, saves, onCh
     if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
     return h('button.chair', { ...open, style: `--c:${c.color}`, class: just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name), extra);
   };
-  /** Torneo: se elige con quién se parte; los demás salen al azar. Abajo, su estrella en cada nivel y hasta dónde se ha llegado. */
+  /** Torneo: se elige con quién se parte; los demás salen al azar. Arriba, sus cuatro estrellas y hasta dónde se ha llegado en el nivel elegido. */
   const paintDuel = (just) => {
     const first = firstRival(s);
     chairs.replaceChildren(chair(first, s.cast.indexOf(first), just !== null),
       h('div.draw', {},
         h('div.crowd', { 'aria-hidden': 'true' }, CHARACTERS.filter((c) => c.id !== first).slice(0, SIZE - 2).map(({ id }) => avatar({ character: id }))),
-        h('p', {}, icon('lock'), h('strong', {}, `Y otros ${SIZE - 2} al azar`))),
-      h('ol.reached', {}, Object.keys(LEVELS).map((level) => {
-        const n = reach[level], done = n === WON;
-        return h('li', { class: `${level === s.level ? 'now' : ''} ${done ? 'won' : ''} ${isFresh({ level }) ? 'fresh' : ''}`, 'aria-label': `${LEVELS[level].name}: ${done ? 'torneo ganado' : n ? `llegaste a ${STAGES[n - 1].at}` : 'sin jugar'}` },
-          icon('star'), h('strong', {}, LEVELS[level].name), h('small', {}, done ? 'Ganado' : n ? STAGES[n - 1].name.replace(' ronda', '') : 'Sin jugar'));
-      })));
+        h('p', {}, icon('lock'), h('strong', {}, `Y otros ${SIZE - 2} al azar`))));
+    const n = reach[s.level], levels = Object.keys(LEVELS);
+    tally.setAttribute('aria-label', `${reachStars(reach)} de ${levels.length} torneos ganados, uno por nivel`);
+    tally.replaceChildren(h('small', {}, n && n !== WON ? `Mejor: ${STAGES[n - 1].name.toLowerCase()}` : ''),
+      starRow(levels.filter((l) => reach[l] === WON), (level) => `${level === s.level ? 'now' : ''} ${isFresh({ level }) ? 'fresh' : ''}`));
   };
   /** just: puesto recién cambiado, que entra con una animación. */
   const paint = (just = null) => {
     const duel = byDuel(s.scoring);
     chairs.classList.toggle('one', duel);
     title.textContent = duel ? 'Tu primer rival' : 'Tus rivales';
-    tally.hidden = duel; // las del torneo ya se ven una por una
     if (duel) return paintDuel(just);
     const n = countStars(won());
     tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas`);
