@@ -16,13 +16,18 @@ const levels = Object.keys(LEVELS);
 /** Cuántas barras se encienden dice cuánto cuesta. */
 const bars = (level) => h('i.bars', { 'aria-hidden': 'true' }, levels.map((_, i) => h('b', { class: i <= levels.indexOf(level) ? 'on' : '' })));
 
+/** Una fila de la ventana: qué se elige y sus opciones. El selector ya lleva su nombre para los lectores de pantalla. */
+const row = (label, control) => h('div.choice', {}, h('span.choice-name', { 'aria-hidden': 'true' }, label), control);
+/** El nombre del modo; en pantallas angostas, el corto, para que los cuatro quepan en una fila. */
+const nameOf = ({ name, short }) => (short ? h('strong', {}, h('b.full', {}, name), h('b.short', {}, short)) : h('strong', {}, name));
+
 /** Botón con lo elegido. onPick recibe { scoring }, { length } o { level }; al cambiar de modo, los ajustes pasan a lo último elegido en él. stars(modo): cuántas estrellas hay ganadas ahí. */
 export function modeButton(settings, onPick, stars) {
   const button = h('button.opener.mode', { type: 'button', on: { click: () => ask() } });
   const paint = () => button.replaceChildren(icon(MARK[settings.scoring]),
     h('span', {}, h('strong', {}, SCORING[settings.scoring].name), h('small', {}, `${roundsOf(settings.length, settings.scoring)} · ${LEVELS[settings.level].name}`)), bars(settings.level));
   function ask() {
-    const rule = h('p'), rounds = h('div.rounds'), level = h('div');
+    const rule = h('p'), rounds = h('div'), level = h('div');
     const pick = (patch) => { onPick(patch); paint(); };
     // Lo que depende del modo. Si las rondas son fijas, el largo queda a la vista, pero bloqueado.
     const show = () => {
@@ -35,8 +40,8 @@ export function modeButton(settings, onPick, stars) {
     };
     show();
     optionDialog('Modo de juego', button,
-      segmented('scoring', 'Modo', settings.scoring, Object.entries(SCORING).map(([id, s]) => ({ id, body: [icon(MARK[id]), h('strong', {}, s.name), h('small', { 'aria-label': `${stars(id)} estrellas` }, icon('star'), String(stars(id)))] })), (scoring) => { pick({ scoring }); show(); }),
-      rule, rounds, level);
+      row('Modo', segmented('scoring', 'Modo', settings.scoring, Object.entries(SCORING).map(([id, s]) => ({ id, body: [icon(MARK[id]), nameOf(s), h('small', { 'aria-label': `${stars(id)} estrellas` }, icon('star'), String(stars(id)))] })), (scoring) => { pick({ scoring }); show(); })),
+      rule, row('Rondas', rounds), row('Nivel', level));
   }
   paint();
   return button;
