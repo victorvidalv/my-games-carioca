@@ -21,8 +21,8 @@ import { toast } from '../ui/toast.js';
 import { showPrizes } from '../ui/prizes.js';
 import { deckPair } from '../ui/deck-picker.js';
 import { h } from '../ui/dom.js';
-import { setAudio, onSong, play } from '../audio/index.js';
-import { getTheme } from '../audio/songs.js';
+import { setAudio, onSong, play, songTime } from '../audio/index.js';
+import { cleanMusic } from '../audio/playlist.js';
 
 const DEFAULTS = {
   name: 'Tú',
@@ -33,9 +33,11 @@ const DEFAULTS = {
   scoring: null, // clasica, torneo (la copa), invertido (la copa invertida) o eliminatoria (el torneo)
   modes: null, // rivales, nivel y largo de cada modo (setups.js); los de arriba son los del modo elegido
   deck: 'clasico', // el mazo, el mismo en todos los modos (decks.js)
-  music: 'brisa',
+  music: null, // el tema; el primero sale al azar
+  at: 0,       // en qué segundo quedó al salir
   paused: false,
-  queue: 'estilo', // al terminar un tema: tema, estilo o todos
+  queue: 'todos', // al terminar un tema: todos, estilo o tema
+  round: null, // qué temas faltan en la vuelta y cuáles ya sonaron (playlist.js)
   volume: .5,
 };
 
@@ -74,8 +76,13 @@ export class App {
     delete st.castLevels;
     cleanSetups(st);
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
-    if (!getTheme(st.music)) Object.assign(st, { paused: st.music === 'off', music: DEFAULTS.music });
-    onSong((music) => { st.music = music; saveSettings(st); });
+    if (st.music === 'off') st.paused = true;
+    cleanMusic(st);
+    onSong((patch) => saveSettings(Object.assign(st, patch)));
+    // El iPad puede cerrar la app en segundo plano: al abrirla, la música sigue donde iba.
+    const leave = () => { st.at = songTime().at; saveSettings(st); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+    addEventListener('pagehide', leave);
     sortSavedGame(scoringOf);
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
