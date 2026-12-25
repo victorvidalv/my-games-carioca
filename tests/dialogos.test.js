@@ -57,6 +57,23 @@ test('cada personaje tiene su manera de hablar', () => {
   for (const v of [...Object.values(BASE), ...Object.values(VOICES).flatMap((m) => Object.values(m.cast))]) for (const f of Object.keys(v.likes ?? {})) assert.ok(families.has(f), f);
 });
 
+// Los modos que ya tienen voz para cada rival. Al terminar otro, se suma aquí.
+test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente tiene algo suyo, y se oye', () => {
+  const OFTEN = ['hello', 'think', 'iDraw', 'iDownFirst', 'iDown', 'youOpen', 'youDown', 'youDownFast', 'heDown', 'fedYou', 'fedYouAgain', 'fedMeAgain', 'downFedByMe', 'youOne', 'iOne', 'slow', 'iWon', 'youWon', 'heWon', 'soClose', 'stuck', 'last'];
+  for (const mode of ['torneo']) {
+    const own = Object.fromEntries(CHARACTERS.map(({ id }) => [id, [BASE[id], VOICES[mode].cast[id]].map((v) => v.lines)]));
+    for (const { id } of CHARACTERS) assert.deepEqual(OFTEN.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
+    let said = 0, his = 0;
+    for (let g = 0; g < 18; g++) {
+      const cast = [0, 6, 12].map((k) => CHARACTERS[(g + k) % CHARACTERS.length].id), d = new Dialogue({ rng: createRng(60 + g) });
+      follow(d, { cast, scoring: mode, stage: 0, seed: 5000 + g, name: 'Ana' });
+      for (const x of d.said) { said++; if (own[cast[x.seat - 1]].some((l) => Object.values(l).flat().includes(x.line))) his++; }
+    }
+    assert.ok(his / said > .5, `${mode}: ${(his / said).toFixed(2)} de lo que se oye es propio`);
+    if (process.env.VER) console.log(mode, his / said);
+  }
+});
+
 test('una memoria dañada o vieja no rompe nada', () => {
   for (const bad of [null, 5, 'x', {}, ['no existe', 3, null]]) assert.deepEqual(cleanMemory(bad), []);
   assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 'vieja', 'Veamos…']), ['Mmm…', 'Veamos…']);

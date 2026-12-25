@@ -15,18 +15,18 @@ const MANY = [2, 99], LATER = [2, 99];
 
 export const SCENES = [
   // ── Al empezar la partida: un saludo, un recuerdo (past.js) o el momento del día ──
-  { id: 'hello', family: 'start', weight: 62, max: 1, when: { on: 'start', round: 1, duel: false },
+  { id: 'hello', family: 'start', weight: 65, max: 1, when: { on: 'start', round: 1, duel: false },
     lines: ['Suerte a todos', 'Hola, {tu}. ¿Jugamos?', 'Partimos con calma', 'Buenas cartas para todos', 'Suerte, {tu}', 'A ver qué mano me dieron…', 'Que gane quien mejor juegue',
       'Mesa lista, cartas listas', 'Un gusto verte, {tu}', '¿Empezamos?', 'Hoy vine con ganas', 'Muchas rondas por delante', 'Dejen las penas en la puerta', '¿Agua, café, revancha?',
       'Hoy el mazo me debe una', 'Prometo portarme bien', '¿Quién quiere perder primero?', 'Vengo de buen humor, aprovecha', 'Ya calenté las manos', 'Que las cartas nos quieran',
       'Buenas cartas, {tu}', 'A ver qué dice el mazo hoy', 'Vengo con ganas de ganar', 'Hoy no regalo ninguna', 'Suerte, {tu}. Poquita, eso sí'],
     answers: [{ lines: ['Eso dicen siempre', 'Menos charla y más cartas', 'Lo voy a recordar, {otro}', 'Ya, {otro}, reparte'] }] },
-  { id: 'helloDuel', family: 'start', weight: 62, max: 1, when: { on: 'start', round: 1, duel: true },
+  { id: 'helloDuel', family: 'start', weight: 65, max: 1, when: { on: 'start', round: 1, duel: true },
     lines: ['Uno de los dos se va hoy', 'Tú o yo, {tu}', 'De a dos se juega distinto', 'Aquí se queda uno, {tu}', 'De este duelo sale uno', 'Solo tú, yo y el mazo',
       'Sin nadie más a quien culpar', 'Que sea un duelo parejo', 'Un rival, una mesa, {tu}'] },
-  { id: 'helloStage', family: 'start', weight: 63, max: 1, also: 'helloDuel', when: { on: 'start', round: 1, duel: true, final: false },
+  { id: 'helloStage', family: 'start', weight: 66, max: 1, also: 'helloDuel', when: { on: 'start', round: 1, duel: true, final: false },
     lines: ['Solo uno sigue en el torneo', 'Vengo a pasar de ronda', 'No vine a irme temprano', 'Dos rondas y sigo', 'Hoy no presto el paso'] },
-  { id: 'helloFinal', family: 'start', weight: 66, max: 1, also: 'helloDuel', when: { on: 'start', round: 1, duel: true, final: true },
+  { id: 'helloFinal', family: 'start', weight: 69, max: 1, also: 'helloDuel', when: { on: 'start', round: 1, duel: true, final: true },
     lines: ['La final, {tu}. Nada menos', 'Uno de los dos se lo lleva todo', 'Llegar aquí ya costó bastante', 'Guardé lo mejor para la final'] },
   { id: 'pastBeatMe', family: 'start', weight: 68, max: 1, when: { on: 'start', round: 1, met: 'beatMe' },
     lines: ['La última vez me ganaste, {tu}', 'Vengo por la revancha', 'No se me olvida la otra partida', 'Me debes una revancha', 'Esta vez no te la llevas',
