@@ -15,8 +15,9 @@ import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars, total
 import { newDecks, openDeck } from './decks.js';
 import { addGame, cleanHistory } from './history.js';
 import { openCast, openedBy } from './unlocks.js';
+import { cleanKept, keepOpen } from './kept.js';
 import { cleanSetups, firstRival, keepSetup, openSetups, setupOf } from './setups.js';
-import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
+import { loadHistory, saveHistory, loadStars, saveStars, loadKept, saveKept, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { showPrizes } from '../ui/prizes.js';
 import { deckPair } from '../ui/deck-picker.js';
@@ -86,8 +87,10 @@ export class App {
     sortSavedGame(scoringOf);
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
-    openSetups(st, this.stars);
-    st.deck = openDeck(st.deck, this.#total()).id;
+    this.kept = cleanKept(loadKept(), this.stars, this.reach); // lo que ya se abrió no se vuelve a cerrar
+    saveKept(this.kept);
+    openSetups(st, this.stars, this.kept);
+    st.deck = openDeck(st.deck, this.#total(), this.kept.mazos).id;
     this.fresh = []; // estrellas ganadas y rivales abiertos que el inicio todavía no muestra
     this.prizes = []; // lo que se abrió con ellas y falta celebrar (ui/prizes.js)
     this.celebrating = false;
@@ -106,6 +109,7 @@ export class App {
       saves: Object.fromEntries(Object.entries(saves).map(([id, save]) => [id, save && this.#summary(save)])),
       stars: this.stars,
       reach: this.reach,
+      kept: this.kept,
       fresh: this.fresh,
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); dress(s); },
       onStart: () => this.#askStart(current()),
@@ -130,7 +134,7 @@ export class App {
     const id = scoringOf(game.state.scoring), won = newStars(this.stars[id], game.state, game.places);
     if (won.length) {
       const sum = this.#total();
-      const before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after);
+      const before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after, this.kept);
       this.fresh.push(...won.map((w) => ({ ...w, scoring: id })), ...opened.map((rival) => ({ scoring: id, opened: rival })));
       this.prizes.push(...opened.map((rival) => ({ tag: 'Nuevo rival', many: 'Nuevos rivales', ...getCharacter(rival, id), art: h('img', { src: portrait(rival, id), alt: '' }) })));
       saveStars(id, this.stars[id]);
@@ -142,9 +146,11 @@ export class App {
   /** Estrellas de todos los modos. */
   #total() { return totalStars(this.stars, this.reach); }
 
-  /** Mazos que se abrieron desde que había esa cantidad de estrellas. */
+  /** Mazos que se abrieron desde que había esa cantidad de estrellas. Con eso queda anotado todo lo nuevo. */
   #prizeDecks(before) {
-    this.prizes.push(...newDecks(before, this.#total()).map(({ id, name, color }) => ({ tag: 'Nuevo mazo', many: 'Nuevos mazos', name, color, art: h('div.prize-deck', {}, deckPair(id)) })));
+    this.prizes.push(...newDecks(before, this.#total(), this.kept.mazos).map(({ id, name, color }) => ({ tag: 'Nuevo mazo', many: 'Nuevos mazos', name, color, art: h('div.prize-deck', {}, deckPair(id)) })));
+    this.kept = keepOpen(this.kept, this.stars, this.reach);
+    saveKept(this.kept);
   }
 
   /** Lo que el inicio dice de algo guardado. */
@@ -264,7 +270,7 @@ export class App {
     s.cast = seatCast(s.cast, rivals.map((p) => p.character));
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
     s.scoring = scoringOf(scoring);
-    s.cast = openCast(s.cast, s.scoring, this.stars[s.scoring]);
+    s.cast = openCast(s.cast, s.scoring, this.stars[s.scoring], this.kept);
     if (s.scoring !== 'invertido') s.length = lengthOf(rounds); // el invertido no elige largo: queda el que había
     keepSetup(s);
     saveSettings(s);
