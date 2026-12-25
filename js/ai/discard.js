@@ -1,0 +1,82 @@
+// Botar: qué carta aleja menos de la meta, pesa más si otro cierra y ayuda menos al siguiente.
+import { cardKey } from '../engine/cards.js';
+import { isFull } from '../engine/rules.js';
+import { cardPoints } from '../engine/scoring.js';
+import { costOf, tally } from '../engine/cost.js';
+import { affinity } from '../engine/solver.js';
+import { fits } from './layoff.js';
+import { unseen } from './memory.js';
+import { turnsToGo, expectedLoss } from './outlook.js';
+import { hazard, wanted } from './reader.js';
+
+export const usesJokers = ({ needs, rules }) => !isFull(needs[0]) || rules.fullJokers[needs[0]] > 0;
+const least = (list, score) => {
+  let best = null, min = Infinity;
+  for (const x of list) { const s = score(x); if (s < min) { min = s; best = x; } }
+  return best;
+};
+
+export function chooseDiscard(view, mind) {
+  return view.down ? whenDown(view, mind) : whileBuilding(view, mind);
+}
+
+/** Ya se bajó: guardar lo que podrá agregar luego y soltar los puntos altos. */
+function whenDown(view, { skill, block }) {
+  const next = view.players[(view.me + 1) % view.players.length];
+  // Regalarle el cierre al siguiente es lo peor que puede pasar.
+  const gift = (c) => (skill.reads && next.down && next.count <= 2 && fits(c, view) ? 60 : 0);
+  return least(view.hand, (c) => (fits(c, view) ? 25 : 0) - cardPoints(c) + wanted(c, view) * block * .3 + gift(c));
+}
+
+function whileBuilding(view, mind) {
+  const { hand, needs, rules } = view, { skill } = mind;
+  const naturals = hand.filter((c) => !c.joker);
+  // En la escala real el comodín no sirve y pesa 30 puntos: es lo primero que se va.
+  if (naturals.length < hand.length && !usesJokers(view)) return hand.find((c) => c.joker);
+  if (!naturals.length) return hand[0];
+  if (mind.slip('mistake')) {
+    // Instinto: suelta una de las cartas que ve más sueltas, sin calcular.
+    const loose = naturals.slice().sort((a, b) => affinity(a, hand, needs) - affinity(b, hand, needs));
+    return loose[Math.floor(mind.rng() * Math.min(5, loose.length))];
+  }
+  const count = tally(hand);
+  const without = (card, fn) => { const k = cardKey(card); count[k]--; const out = fn(count); count[k]++; return out; };
+  const options = [...new Map(naturals.map((c) => [cardKey(c), c])).values()].map((card) => {
+    const rest = hand.filter((c) => c !== card);
+    return { card, rest, cost: without(card, (n) => costOf(n, needs, rules)), link: affinity(card, hand, needs) };
+  });
+  return (skill.outs ? byOutlook : byLook)(options, view, mind, without).card;
+}
+
+/** A ojo: lo que menos combina y, si alguien ya se bajó, lo que más pesa. */
+function byLook(options, view, { caution, block }) {
+  const min = Math.min(...options.map((o) => o.cost));
+  const rushed = view.players.some((p, i) => i !== view.me && (p.down || p.count <= 3));
+  return least(options.filter((o) => o.cost === min).sort((a, b) => a.link - b.link),
+    (o) => o.link * 2 - cardPoints(o.card) * (rushed && min > 1 ? 1.2 : .3) * caution
+      + (block ? wanted(o.card, view) * block : 0));
+}
+
+/** Calculando: turnos que faltan con cada mano posible, peligro de cierre y a quién ayuda la carta. */
+function byOutlook(options, view, mind, without) {
+  const { skill, caution, block } = mind;
+  const min = Math.min(...options.map((o) => o.cost));
+  const deck = unseen(view, skill.memory);
+  const danger = skill.reads ? hazard(view) : view.players.some((p, i) => i !== view.me && p.down) ? .1 : .02;
+  const next = view.players[(view.me + 1) % view.players.length];
+  // Con la ronda por terminar también se piensa en romper el juego para no quedar con tantos puntos.
+  const pool = options.filter((o) => o.cost === min);
+  if (skill.breaks && danger > skill.breaks * mind.style.nerve) pool.push(...options.filter((o) => o.cost > min).sort((a, b) => cardPoints(b.card) - cardPoints(a.card)).slice(0, 3));
+  const pick = least(pool, (o) => {
+    const turns = without(o.card, (n) => turnsToGo(n, view, deck, o.cost));
+    return expectedLoss(o.rest, turns, danger, { pace: skill.pace, caution })
+      + o.link * skill.link
+      - cardPoints(o.card) * skill.shed * caution
+      + (skill.keeps && fits(o.card, view) ? skill.keeps : 0)
+      + wanted(o.card, view) * block
+      + (skill.reads && next.down && next.count <= 2 && fits(o.card, view) ? 40 : 0);
+  });
+  // Rompió su juego para soltar puntos: ya no vuelve a juntar, sólo toma del pozo lo que lo deja bajarse.
+  if (pick.cost > min) mind.round(view).letGo = true;
+  return pick;
+}

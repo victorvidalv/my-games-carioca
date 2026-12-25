@@ -4,14 +4,14 @@ Juego de carioca chilena contra 1 a 3 CPU. HTML, CSS y módulos de JavaScript, s
 
     npm start        # http://localhost:5173
     npm test         # reglas, partidas completas simuladas y archivos de la PWA
-    npm run torneo   # mide los niveles de CPU entre sí
+    npm run torneo   # mide los niveles de CPU entre sí y el estilo de cada personaje
 
 Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier hosting estático.
 
 | Carpeta | Qué hace |
 |---|---|
 | `js/engine` | Motor puro: cartas, combinaciones, rondas, puntaje, solucionador y máquina de estados. No conoce la pantalla. |
-| `js/ai` | CPU. Sólo recibe `game.view(p)`, así que no puede ver manos ajenas. Los niveles se ajustan en `levels.js`. |
+| `js/ai` | CPU. Sólo recibe `game.view(p)`, así que no puede ver manos ajenas. Separada en partes: memoria, lectura de la mesa, robar, bajarse o esperar, agregar y botar. Qué tan bien piensa se ajusta en `levels.js`; la personalidad de cada personaje, en `styles.js`. |
 | `js/ui` | Naipe en SVG, mesa, arrastre, menús y animaciones. |
 | `js/audio` | Efectos de cartas y cinco temas originales, sintetizados. Las melodías están en `themes.js`. |
 | `js/app` | Une todo: turnos, guardado, personajes. |

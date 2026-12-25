@@ -39,7 +39,7 @@ export class TableController {
   constructor(root, game, opts) {
     this.game = game;
     this.opts = opts;
-    this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level) : null));
+    this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level, Math.random, p.character) : null));
     this.ui = opts.ui ?? { order: [], slots: [], round: -1 };
     this.selected = new Set();
     this.fresh = null;

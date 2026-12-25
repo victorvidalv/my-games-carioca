@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-d6211e2941ab';
+const VERSION = 'carioca-fa18bcc42ef3';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/table.css',
@@ -12,8 +12,8 @@ const FILES = [
   'js/main.js',
   'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/instruments.js', 'js/audio/music.js', 'js/audio/themes.js', 'js/audio/voice.js',
-  'js/ai/cpu.js', 'js/ai/levels.js',
-  'js/engine/cards.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',
+  'js/ai/cpu.js', 'js/ai/discard.js', 'js/ai/draw.js', 'js/ai/laydown.js', 'js/ai/layoff.js', 'js/ai/levels.js', 'js/ai/memory.js', 'js/ai/outlook.js', 'js/ai/reader.js', 'js/ai/styles.js',
+  'js/engine/cards.js', 'js/engine/cost.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',
   'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/finale.js', 'js/ui/icons.js', 'js/ui/menu.js', 'js/ui/music-controls.js', 'js/ui/round-end.js', 'js/ui/round-intro.js',  'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js',
 ];
 // En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.

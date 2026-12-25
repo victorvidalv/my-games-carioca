@@ -1,19 +1,25 @@
-// Cada nivel es sólo configuración; la lógica vive en cpu.js.
+// Cada nivel es sólo configuración: qué tan bien piensa un rival. Lo que le gusta hacer está en styles.js.
 //  mistake     probabilidad de descartar por instinto, sin calcular
 //  missMeld    probabilidad de no ver que puede bajarse este turno
 //  missLayOff  probabilidad (por turno) de no ver cartas que podía agregar a la mesa
 //  missTake    probabilidad de no ver que la carta del pozo le sirve
-//  outs        cuenta cuántas cartas vivas mejoran su mano
-//  memory      cuántas jugadas recientes del pozo recuerda
-//  table       cuánto guarda cartas que ya calzan en la mesa
-//  danger      cuánto evita botar cartas útiles para los demás
+//  block       cuánto evita botar cartas útiles para el siguiente
+//  caution     cuánto le pesan los puntos que tiene en la mano
+//  waits       {cartas que le sobrarían: turnos} que se guarda la jugada mientras nadie se baja
+//  outs        calcula cuántas cartas vivas mejoran su mano y cuántos turnos le faltan
+//  memory      cuántas cartas tapadas del pozo recuerda
 //  chooses     compara todas las formas de bajarse y elige la que deja la mano más liviana
-//  patience    a veces se guarda la jugada mientras nadie se baja: con entre min y max
-//              cartas sobrantes, hasta `turns` turnos por ronda
-// Después de cambiar algo, `npm run torneo` muestra si los niveles siguen ordenados.
+//  picks       toma del pozo si le ahorra al menos esos turnos, aunque no le complete nada
+//  reads       mide el peligro de que otro cierre y evita regalarle la carta que le falta
+//  breaks      con ese peligro o más, cambia de plan: rompe su juego para no quedar con tantos puntos
+//  chains      encadena cartas al agregar (el 8 y luego el 9) y usa el comodín de puente
+//  pace, link, shed, keeps   pesos: demorarse, soltar cartas que combinan, soltar puntos, guardar lo que ya calza
+// Después de cambiar algo, `npm run torneo` muestra si los niveles siguen ordenados y si los estilos se notan.
 export const LEVELS = {
-  facil:   { name: 'Fácil',   mistake: 0.35, missMeld: 0.2, missLayOff: 0.4,  missTake: 0.45, outs: false, memory: 0,        table: 0,  danger: 0 },
-  normal:  { name: 'Normal',  mistake: 0.16, missMeld: 0,   missLayOff: 0.15, missTake: 0.15, outs: false, memory: 0,        table: 0,  danger: 0 },
-  dificil: { name: 'Difícil', mistake: 0.05, missMeld: 0,   missLayOff: 0.08, missTake: 0.08, outs: true,  memory: 8,        table: 0,  danger: 0, chooses: true, patience: { min: 1, max: 1, turns: 2 } },
-  experto: { name: 'Experto', mistake: 0,    missMeld: 0,   missLayOff: 0,    missTake: 0,    outs: true,  memory: Infinity, table: 40, danger: 0.2, chooses: true, patience: { min: 4, max: 9, turns: 1 } },
+  facil: { name: 'Fácil', mistake: .35, missMeld: .2, missLayOff: .4, missTake: .45, block: 0, caution: 1, waits: { 6: 0 } },
+  normal: { name: 'Normal', mistake: .16, missMeld: 0, missLayOff: .15, missTake: .15, block: .1, caution: 1, waits: { 6: 0, 5: 0 } },
+  dificil: { name: 'Difícil', mistake: .08, missMeld: 0, missLayOff: .1, missTake: .12, block: .2, caution: 2.5, waits: { 6: 2, 5: 0 },
+    outs: true, memory: 8, chooses: true, pace: 3, link: .3, shed: .2 },
+  experto: { name: 'Experto', mistake: 0, missMeld: 0, missLayOff: 0, missTake: 0, block: .3, caution: 1.8, waits: { 6: 4, 5: 2, 4: 1 },
+    outs: true, memory: Infinity, chooses: true, picks: 1.6, reads: true, breaks: .25, chains: true, pace: 4, link: .3, shed: .2, keeps: 20 },
 };

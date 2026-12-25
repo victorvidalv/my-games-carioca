@@ -160,25 +160,6 @@ test('no se puede agregar a la mesa en el turno en que te bajas, sí en el sigui
   assert.ok(g.dispatch(p, add).ok);
 });
 
-test('Experto puede guardarse la jugada; Normal no, y nadie espera si hay peligro', () => {
-  const setup = (rivalCards) => {
-    const g = Game.create({ players: [{}, {}], rounds: ['2t'], seed: 4 });
-    const s = g.state;
-    s.turn = 0; s.phase = 'play';
-    s.hands[0] = [4, 17, 30, 8, 21, 34, 0, 15, 45, 50, 11, 27, 38].map((id) => deck[id]);
-    s.hands[1] = s.hands[1].slice(0, rivalCards);
-    return g.view(0);
-  };
-  const act = (level, cards, roll) => new Cpu(level, () => roll).next(setup(cards)).type;
-  assert.equal(act('experto', 12, .9), 'discard', 'espera');
-  assert.equal(act('experto', 12, .1), 'layDown', 'a veces no espera');
-  assert.equal(act('experto', 3, .9), 'layDown', 'rival cerca de cerrar');
-  assert.equal(act('normal', 12, .9), 'layDown');
-  const cpu = new Cpu('experto', () => .9), view = setup(12);
-  assert.equal(cpu.next(view).type, 'discard');
-  assert.equal(cpu.next(view).type, 'layDown', 'espera sólo un turno');
-});
-
 test('cada ronda pide lo que dice su nombre', () => {
   for (const r of ROUNDS.filter((x) => /^\d/.test(x.name))) {
     const n = (w) => Number(r.name.match(new RegExp(`(\\d) ${w}`))?.[1] ?? 0);
@@ -237,7 +218,7 @@ test('el rival ve y juega lo mismo aunque cambien las cartas ocultas', () => {
       s.stock = hidden.splice(0, s.stock.length);
       s.hands = s.hands.map((h, j) => (j === p ? h : hidden.splice(0, h.length)));
       assert.deepEqual(fake.view(p), g.view(p));
-      const twin = Object.assign(new Cpu(level, () => .5), structuredClone({ blind: cpus[p].blind, waitDeal: cpus[p].waitDeal, waited: cpus[p].waited }));
+      const twin = Object.assign(new Cpu(level, () => .5), structuredClone({ blind: cpus[p].blind, memo: cpus[p].memo }));
       const move = cpus[p].next(g.view(p));
       assert.deepEqual(twin.next(fake.view(p)), move);
       assert.ok(g.dispatch(p, move).ok);

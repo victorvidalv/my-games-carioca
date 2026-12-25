@@ -3,6 +3,9 @@
 import { fileURLToPath } from 'node:url';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
+import { STYLES } from '../js/ai/styles.js';
+
+const STYLE_IDS = Object.keys(STYLES);
 
 const PIDE = { '2t': 'TT', '1t1e': 'TE', '2e': 'EE', '3t': 'TTT', '2t1e': 'TTE', '1t2e': 'TEE', '3e': 'EEE', '4t': 'TTTT', sucia: 'S', real: 'R' };
 const RONDAS = Object.keys(PIDE);
@@ -34,7 +37,7 @@ export function watch(n, seed0 = 1) {
     const levels = ['experto', 'facil', 'dificil', 'normal'].slice(0, 2 + (g % 3));
     const game = Game.create({ players: levels.map((name) => ({ name })), rounds: RONDAS, seed: seed0 + g });
     let k = seed0 + g; const rnd = () => ((k = (k * 48271) % 2147483647) / 2147483647);
-    const cpus = levels.map((l) => new Cpu(l, rnd)), N = levels.length;
+    const cpus = levels.map((l, i) => new Cpu(l, rnd, STYLE_IDS[(g + i) % STYLE_IDS.length])), N = levels.length;
     let down = Array(N).fill(-1), turn = 0, ronda = 0, drew = false, who = 0;
     const suma = Array(N).fill(0);
     const start = () => {
