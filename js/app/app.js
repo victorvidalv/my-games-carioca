@@ -3,7 +3,7 @@ import { Game } from '../engine/game.js';
 import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
 import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
-import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar } from './characters.js';
+import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, showMode } from './characters.js';
 import { setBack } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
@@ -29,8 +29,9 @@ const DEFAULTS = {
   volume: .5,
 };
 
-/** La mesa toma el color del nivel, y cada modo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
+/** Los rivales son los del modo. La mesa toma el color del nivel, y cada modo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
 function dress({ level, scoring }) {
+  showMode(scoring);
   const root = document.documentElement;
   if (root.dataset.level === level && root.dataset.scoring === scoring) return;
   Object.assign(root.dataset, { level, scoring });
@@ -130,7 +131,7 @@ export class App {
     const s = this.settings;
     const players = [{ ...this.#me(), cpu: false }];
     for (const id of s.cast.filter(Boolean)) {
-      players.push({ name: getCharacter(id).name, cpu: true, level: s.level, character: id });
+      players.push({ name: getCharacter(id, s.scoring).name, cpu: true, level: s.level, character: id });
     }
     const game = Game.create({
       players,
@@ -145,8 +146,9 @@ export class App {
     try {
       // Partidas guardadas antes de que hubiera personajes: se les asigna uno a cada rival.
       game.state.players.filter((p) => p.cpu).forEach((p, i) => {
-        if (!p.character) Object.assign(p, { character: CHARACTERS[i].id, name: CHARACTERS[i].name });
+        if (!p.character) p.character = CHARACTERS[i].id;
       });
+      nameRivals(game.state);
       Object.assign(game.state.players[0], this.#me()); // pudo cambiarlos desde el inicio
       this.#open(game, ui);
     }
