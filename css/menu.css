@@ -123,6 +123,6 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   .menu { padding: 12px clamp(20px, 5vw, 60px); gap: clamp(20px, 5vw, 60px); } .cover { gap: 9px; } .cover h1 { font-size: 42px; } .fan { width: 58px; margin: 12px 0 10px; } .menu:has(.resume) .fan { width: 42px; margin: 6px 0; }
   .mode, .go .btn { min-height: 54px; } .go { gap: 8px; } .go .soft { min-height: 44px; } .setup { gap: 10px; } .setup h2 { font-size: 21px; } .roster-head { margin-bottom: 8px; } .chairs { gap: 10px; } .duo .opener { min-height: 52px; } .duo .avatar, .duo .disc { --size: 38px; }
-  .chair { height: clamp(150px, 52vh, 230px); } .one .chair { height: clamp(130px, 39vh, 190px); }
+  .chair { height: clamp(150px, 52vh, 230px); }
 }
 .version { font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
