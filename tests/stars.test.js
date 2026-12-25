@@ -1,3 +1,5 @@
+import { LEVELS } from '../js/ai/levels.js';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARACTERS, cleanCast, seatCast } from '../js/app/characters.js';
@@ -54,4 +56,13 @@ test('los puestos quedan como en la última partida', () => {
   assert.deepEqual(seatCast([null, 'naomi', 'ruby'], ['naomi', 'ruby']), [null, 'naomi', 'ruby']);
   assert.deepEqual(seatCast(['daisy', 'naomi', null], ['grace', 'johnny']), ['grace', 'johnny', null]);
   assert.deepEqual(seatCast(['daisy', null, null], ['vivian', 'daisy', 'arthur']), ['vivian', 'daisy', 'arthur']);
+});
+
+test('cada nivel tiene su color de mesa, completo, y la barra del sistema usa el mismo', () => {
+  const css = readFileSync('css/base.css', 'utf8'), app = readFileSync('js/app/app.js', 'utf8');
+  const vars = (block) => [...block.matchAll(/--([\w-]+): (#\w{6})/g)].map((m) => m[1]);
+  const rows = Object.keys(LEVELS).filter((id) => id !== 'normal').map((id) => css.match(new RegExp(`\\[data-level="${id}"\\] \\{([^}]*)\\}`))?.[1]);
+  assert.ok(rows.every(Boolean));
+  for (const r of rows) assert.deepEqual(vars(r), vars(rows[0]));
+  Object.keys(LEVELS).filter((id) => id !== 'normal').forEach((id, i) => assert.ok(app.includes(`${id}: '${rows[i].match(/--bg: (#\w{6})/)[1]}'`), id));
 });

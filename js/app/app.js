@@ -23,6 +23,15 @@ const DEFAULTS = {
   volume: .5,
 };
 
+/** La mesa toma el color del nivel (css/base.css); la barra del sistema, el mismo. */
+function dress(level) {
+  const root = document.documentElement;
+  if (root.dataset.level === level) return;
+  root.dataset.level = level;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', FELT[level]);
+}
+const FELT = { facil: '#1c3348', normal: '#0e3b2a', dificil: '#3b2940', experto: '#482425' };
+
 export class App {
   constructor(root) {
     this.root = root;
@@ -39,6 +48,7 @@ export class App {
     this.stars = cleanStars(loadStars());
     this.fresh = []; // estrellas ganadas que el inicio todavía no muestra
     setAudio(this.settings);
+    dress(this.settings.level);
   }
 
   showMenu() {
@@ -51,7 +61,7 @@ export class App {
       canResume: !!saved,
       stars: this.stars,
       fresh: this.fresh,
-      onChange: (s) => { saveSettings(s); setAudio(s); },
+      onChange: (s) => { saveSettings(s); setAudio(s); dress(s.level); },
       onStart: () => this.#askStart(saved),
       onResume: () => this.#resume(saved),
     });
@@ -129,6 +139,7 @@ export class App {
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
     s.length = lengthOf(rounds);
     saveSettings(s);
+    dress(s.level);
   }
 
   #open(game, ui) {
