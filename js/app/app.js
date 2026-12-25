@@ -11,6 +11,7 @@ import { askNewGame } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
 import { cleanStars, newStars, addStars } from './stars.js';
 import { addGame, cleanHistory } from './history.js';
+import { cleanSetups, keepSetup } from './setups.js';
 import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { setAudio, onSong } from '../audio/index.js';
@@ -23,6 +24,7 @@ const DEFAULTS = {
   level: null, // el mismo para todos los rivales
   length: null, // corta, normal o larga
   scoring: null, // clasica, torneo o invertido
+  modes: null, // rivales, nivel y largo de cada modo (setups.js); los de arriba son los del modo elegido
   music: 'brisa',
   paused: false,
   queue: 'estilo', // al terminar un tema: tema, estilo o todos
@@ -58,6 +60,7 @@ export class App {
     if (!Object.hasOwn(LEVELS, st.level)) st.level = st.castLevels?.[st.cast.find(Boolean)];
     if (!Object.hasOwn(LEVELS, st.level)) st.level = 'normal';
     delete st.castLevels;
+    cleanSetups(st);
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (!getTheme(st.music)) Object.assign(st, { paused: st.music === 'off', music: DEFAULTS.music });
     onSong((music) => { st.music = music; saveSettings(st); });
@@ -79,7 +82,7 @@ export class App {
       saves,
       stars: this.stars,
       fresh: this.fresh,
-      onChange: (s) => { saveSettings(s); setAudio(s); dress(s); },
+      onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); dress(s); },
       onStart: () => this.#askStart(current()),
       onResume: () => this.#resume(current()),
     });
@@ -155,13 +158,14 @@ export class App {
     catch { clearGame(scoringOf(game.state.scoring)); this.showMenu(); }
   }
 
-  /** El inicio recuerda lo último que se jugó, también si era una partida guardada: rivales, nivel, largo y puntuación. */
+  /** El inicio recuerda lo último que se jugó en cada modo, también si era una partida guardada: rivales, nivel, largo y puntuación. */
   #remember({ players, rounds, scoring }) {
     const rivals = players.filter((p) => p.cpu), s = this.settings;
     s.cast = seatCast(s.cast, rivals.map((p) => p.character));
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
     s.scoring = scoringOf(scoring);
     if (s.scoring !== 'invertido') s.length = lengthOf(rounds); // el invertido no elige largo: queda el que había
+    keepSetup(s);
     saveSettings(s);
     dress(s);
   }
