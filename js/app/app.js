@@ -111,8 +111,8 @@ export class App {
   /** Lo que el inicio dice de algo guardado. */
   #summary(saved) {
     if (saved.tournament) {
-      const { where, level, rival } = describe(saved);
-      return { label: `${where} · ${level}`, faces: [rival] };
+      const { where, rival } = describe(saved);
+      return { label: where, faces: [rival] };
     }
     const { roundIndex, rounds, players } = saved.game.state;
     return { label: `Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
