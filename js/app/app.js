@@ -21,12 +21,12 @@ const DEFAULTS = {
   cast: null,  // un personaje o null (nadie) por puesto
   level: null, // el mismo para todos los rivales
   length: null, // corta, normal o larga
-  scoring: null, // clasica o torneo
+  scoring: null, // clasica, torneo o invertido
   music: 'salon',
   volume: .5,
 };
 
-/** La mesa toma el color del nivel, y el torneo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
+/** La mesa toma el color del nivel, y cada modo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
 function dress({ level, scoring }) {
   const root = document.documentElement;
   if (root.dataset.level === level && root.dataset.scoring === scoring) return;
@@ -37,6 +37,7 @@ function dress({ level, scoring }) {
 const FELT = {
   clasica: { facil: '#1c3348', normal: '#0e3b2a', dificil: '#3b2940', experto: '#482425' },
   torneo: { facil: '#0d383c', normal: '#2f341b', dificil: '#2d2d4b', experto: '#422b19' },
+  invertido: { facil: '#29343f', normal: '#3a3027', dificil: '#3a2d39', experto: '#48242f' },
 };
 
 export class App {
@@ -103,7 +104,7 @@ export class App {
   #rematch({ state }) {
     this.table.destroy();
     this.#open(Game.create({
-      players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds)), scoring: state.scoring,
+      players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds), state.scoring), scoring: state.scoring,
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
@@ -121,7 +122,7 @@ export class App {
     }
     const game = Game.create({
       players,
-      rounds: gameRounds(s.length),
+      rounds: gameRounds(s.length, s.scoring),
       scoring: s.scoring,
       seed: crypto.getRandomValues(new Int32Array(1))[0],
     });
@@ -146,8 +147,8 @@ export class App {
     const rivals = players.filter((p) => p.cpu), s = this.settings;
     s.cast = seatCast(s.cast, rivals.map((p) => p.character));
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
-    s.length = lengthOf(rounds);
     s.scoring = scoringOf(scoring);
+    if (s.scoring !== 'invertido') s.length = lengthOf(rounds); // el invertido no elige largo: queda el que había
     saveSettings(s);
     dress(s);
   }

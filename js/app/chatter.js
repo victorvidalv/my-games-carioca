@@ -4,7 +4,7 @@
 // Sólo usan lo que todos ven. {tu} es el nombre de la persona (si no puso nombre, esas frases
 // no salen), {quien} el del otro rival aludido, {dos} dos rivales vencidos y {pts} los puntos de la última partida. Las frases no deben suponer género.
 import { readGame, cleanHistory } from './history.js';
-import { ranking } from '../engine/scoring.js';
+import { byCups, ranking } from '../engine/scoring.js';
 import { getCharacter } from './characters.js';
 
 export const MAX_LENGTH = 36;
@@ -142,7 +142,7 @@ function clockCases(when) {
 /** Los puntos que hizo la persona en la última partida, visto por quien estuvo o por quien se enteró. Sólo entre partidas clásicas del mismo largo: en torneo importa otra cuenta. */
 function pointsMemory(id, seat, past, s) {
   const last = past.at(-1);
-  return last?.you > 1 && !last.cups && s.scoring !== 'torneo' && last.rounds === s.rounds.length ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
+  return last?.you > 1 && !last.cups && !byCups(s.scoring) && last.rounds === s.rounds.length ? [{ id: readGame(last).has(id) ? 'pastPoints' : 'heardPoints', seat, about: null, pts: last.you }] : [];
 }
 
 const lastMeeting = (id, past) => past.map(readGame).findLast((g) => g.has(id));

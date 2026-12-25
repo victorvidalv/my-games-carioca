@@ -30,10 +30,10 @@ function step(row, players, table) {
 
 /** stars: estrellas recién ganadas. Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
 export function showFinale(game, stars, onReveal) {
-  const { players, rounds, scores } = game.state;
+  const { players, rounds, scores, scoring } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : '¡Ganaste el torneo!' : `Gana ${players[winners[0]].name}`;
+  const title = tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste el invertido!' : '¡Ganaste el torneo!' : `Gana ${players[winners[0]].name}`;
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
   // En torneo la distancia se mide en puntos de torneo; si ahí van iguales, decidieron los de cartas.

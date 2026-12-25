@@ -14,13 +14,18 @@
 [data-level="facil"] { --felt-0: #08111a; --felt-1: #0c1822; --felt-2: #142433; --felt-3: #182b3d; --bg: #1c3348; --felt-5: #223e57; --bg-light: #2e4f6e; --felt-7: #34597b; --felt-8: #436f97; --accent: #2b4c6b; --muted: #bac9d8; --tint: #d7e1eb; }
 [data-level="dificil"] { --felt-0: #140d17; --felt-1: #1b131e; --felt-2: #2a1d2d; --felt-3: #322336; --bg: #3b2940; --felt-5: #47324d; --bg-light: #5a4162; --felt-7: #65496e; --felt-8: #7e5c88; --accent: #573e5f; --muted: #cec2d2; --tint: #e4dde7; }
 [data-level="experto"] { --felt-0: #1a0a0b; --felt-1: #221010; --felt-2: #33191a; --felt-3: #3c1e1f; --bg: #482425; --felt-5: #562c2e; --bg-light: #6d3a3c; --felt-7: #7a4144; --felt-8: #975356; --accent: #6a3639; --muted: #d9bfbf; --tint: #ebdada; }
-/* El torneo tiene su propio juego de paños: petróleo, oliva, índigo y bronce. Y sus estrellas son celestes. */
+/* Cada modo tiene sus paños y su color de estrella. Torneo: petróleo, oliva, índigo y bronce. Invertido: tonos de piedra: pizarra, moca, malva y frambuesa. */
 :root { --star: #ffd766; --star-glow: #ffcf4a99; --star-next: #ffe08f; }
-[data-scoring="torneo"] { --star: #86d6ff; --star-glow: #5cc4ff99; --star-next: #b5e6ff; }
+[data-scoring="torneo"] { --star: #86d6ff; --star-glow: #5cc4ff99; --star-next: #b5e6ff; --cup-ink: #1c74a8; }
+[data-scoring="invertido"] { --star: #84e291; --star-glow: #55d86c99; --star-next: #b4f0bc; --cup-ink: #1d7a3c; }
 [data-scoring="torneo"][data-level="facil"] { --felt-0: #041315; --felt-1: #071a1c; --felt-2: #0a272a; --felt-3: #0b2f33; --bg: #0d383c; --felt-5: #0e4348; --bg-light: #18565c; --felt-7: #1b6067; --felt-8: #267880; --accent: #125359; --muted: #b5cccf; --tint: #d4e3e5; }
 [data-scoring="torneo"][data-level="normal"] { --felt-0: #0f1107; --felt-1: #15180c; --felt-2: #212513; --felt-3: #282c17; --bg: #2f341b; --felt-5: #393f21; --bg-light: #49502c; --felt-7: #525a32; --felt-8: #677041; --accent: #464d29; --muted: #c5c9b9; --tint: #dfe1d7; }
 [data-scoring="torneo"][data-level="dificil"] { --felt-0: #0f0f1b; --felt-1: #151523; --felt-2: #202035; --felt-3: #26263f; --bg: #2d2d4b; --felt-5: #37375a; --bg-light: #474671; --felt-7: #504f7f; --felt-8: #64649d; --accent: #44446f; --muted: #c4c5da; --tint: #dedeec; }
 [data-scoring="torneo"][data-level="experto"] { --felt-0: #170d06; --felt-1: #1f130a; --felt-2: #2e1e11; --felt-3: #372415; --bg: #422b19; --felt-5: #4f341e; --bg-light: #644329; --felt-7: #704c2f; --felt-8: #8b5f3d; --accent: #614026; --muted: #d3c3b7; --tint: #e8ddd5; }
+[data-scoring="invertido"][data-level="facil"] { --felt-0: #0e1217; --felt-1: #14191e; --felt-2: #1e252d; --felt-3: #232c35; --bg: #29343f; --felt-5: #323f4c; --bg-light: #40505f; --felt-7: #485a6b; --felt-8: #5b7084; --accent: #3d4d5c; --muted: #c3cbd2; --tint: #dee3e8; }
+[data-scoring="invertido"][data-level="normal"] { --felt-0: #14100c; --felt-1: #1b1612; --felt-2: #29221c; --felt-3: #312821; --bg: #3a3027; --felt-5: #463a2f; --bg-light: #584a3e; --felt-7: #635346; --felt-8: #7b6858; --accent: #56473b; --muted: #cec7c1; --tint: #e5e0dc; }
+[data-scoring="invertido"][data-level="dificil"] { --felt-0: #150f14; --felt-1: #1c151b; --felt-2: #292029; --felt-3: #312631; --bg: #3a2d39; --felt-5: #463645; --bg-light: #594658; --felt-7: #644e63; --felt-8: #7c627a; --accent: #564355; --muted: #cec5ce; --tint: #e5dfe4; }
+[data-scoring="invertido"][data-level="experto"] { --felt-0: #1a0b0f; --felt-1: #221015; --felt-2: #331a21; --felt-3: #3d1f27; --bg: #48242f; --felt-5: #562c39; --bg-light: #6c3a49; --felt-7: #7a4252; --felt-8: #965367; --accent: #693746; --muted: #d9c0c5; --tint: #ecdbdf; }
 @property --felt-0 { syntax: "<color>"; inherits: true; initial-value: #0e3b2a; }
 @property --felt-1 { syntax: "<color>"; inherits: true; initial-value: #0e3b2a; }
 @property --felt-2 { syntax: "<color>"; inherits: true; initial-value: #0e3b2a; }
@@ -119,7 +124,7 @@ dialog form { text-align: right; }
 .scores tfoot .best { font-size: 22px; } .scores tfoot tr:not(.decides) > * { font-size: 16px; font-weight: 600; } .scores tfoot .cup .icon { margin: 0; }
 .standings .total .breaks { width: max-content; margin: 1px 0 0 auto; padding: 1px 7px; border-radius: 99px; background: #f0c75e; color: var(--ink); opacity: 1; font-weight: 700; }
 /* Sobre fondo claro la copa necesita un celeste más oscuro */
-dialog:not(.finale, .round-end, .dlg-options, .rivals) .cup .icon { color: #1c74a8; } .standings .first .cup .icon { color: var(--star) !important; }
+dialog:not(.finale, .round-end, .dlg-options, .rivals) .cup .icon { color: var(--cup-ink); } .standings .first .cup .icon { color: var(--star) !important; }
 @media (max-width: 700px) { dialog:not(.sheet) { padding: 20px 16px; } .scores th, .scores td { padding: 6px 5px; font-size: 15px; } .scores thead .avatar { display: block; margin: 0 0 3px auto; } .scores .icon { width: 14px; height: 14px; margin-right: 3px; } .scores .last em { display: block; width: max-content; margin: 2px 0 0; } }
 .summary { margin-bottom: 14px; }
 .last-round { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-bottom: 8px; font-size: 16px; } .last-round .icon { width: 18px; height: 18px; margin-right: 5px; vertical-align: -3px; }

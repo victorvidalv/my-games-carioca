@@ -1,5 +1,5 @@
-// Voz que anuncia cada ronda, la primera bajada y el final; en torneo tiene frases propias. Los audios están en voice/, uno por frase.
-import { FULL_GAME } from '../engine/rules.js';
+// Voz que anuncia cada ronda, la primera bajada y el final; el torneo y el invertido tienen frases propias. Los audios están en voice/, uno por frase.
+import { FULL_GAME, INVERTED } from '../engine/rules.js';
 
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
@@ -27,6 +27,14 @@ const CUP_ROUND_LINES = [
     { text: 'Penúltima ronda del torneo: escala sucia.', last: false }, { text: 'A un paso de la gran final: ¡escala sucia!', last: false }],
   ['¡Gran final del torneo! Escala real.', 'Última ronda del torneo: ¡escala real!'],
 ];
+// Las del torneo invertido: siempre las mismas cinco rondas, así que pueden decir en qué va.
+const INVERTED_LINES = [
+  ['¡Comienza el torneo invertido! Partimos con lo más difícil: escala sucia.', '¡Torneo invertido! De entrada, la más dura: ¡escala sucia!'],
+  ['¡Esto no afloja! Cuatro tríos.', 'Segunda ronda del invertido: cuatro tríos.'],
+  ['Mitad del torneo: ¡tres escalas!', 'Tres escalas. ¡Aquí se define quién aguanta!'],
+  ['Penúltima ronda: un trío y dos escalas.', '¡Ya se asoma la copa! Un trío y dos escalas.'],
+  ['¡Gran final del torneo invertido! Dos tríos y una escala.', 'Última ronda, ¡todo por la copa! Dos tríos y una escala.'],
+];
 // rival: true → sólo cuando se bajó un rival; no tiene sentido decírselo a quien se acaba de bajar.
 const FIRST_DOWN = [
   { text: '¡Se bajó el primero!' }, { text: '¡Atentos, jugadores!' }, { text: '¡Primera bajada de la ronda!' }, { text: '¡Ojo, que ya se bajaron!', rival: true },
@@ -43,20 +51,28 @@ const END_ID = { win: 'g', lose: 'p', tie: 'e' };
 // Quién se llevó el punto de la ronda, en torneo.
 const POINT = { mine: ['¡Punto de torneo para ti!', '¡Ronda ganada! Sumas un punto.'], rival: ['Este punto se lo lleva un rival.', 'Punto para tu rival. ¡A recuperarse!'] };
 // Final del torneo. Las que llevan when cuentan algo que pasó de verdad, y entonces van antes que las generales.
+const tied = ({ tiebreak }) => tiebreak, one = ({ stars }) => stars === 1, many = ({ stars }) => stars > 1;
+const TIE_WIN = { id: 'tg5', text: '¡Qué final! Ganaste el torneo en el desempate.', when: tied };
+const TIE_LOSE = { id: 'tp3', text: '¡Por poquito! El torneo se decidió en el desempate.', when: tied };
+const TIE = [{ id: 'te1', text: '¡Empate total en el torneo!' }];
 const CUP_END = {
-  win: [
-    { text: '¡Ganaste el torneo! ¡La copa es tuya!' }, { text: '¡Qué torneo! ¡Levanta esa copa, que es tuya!' },
-    { text: '¡Ganaste el torneo! Y de premio, estrella azul.', when: ({ stars }) => stars === 1 },
-    { text: '¡Copa y premio! Te llevas nuevas estrellas azules.', when: ({ stars }) => stars > 1 },
-    { text: '¡Qué final! Ganaste el torneo en el desempate.', when: ({ tiebreak }) => tiebreak },
-  ],
-  lose: [
-    { text: 'Terminó el torneo. La copa se la lleva un rival.' }, { text: 'Esta copa se escapó. ¿Vamos por otro torneo?' },
-    { text: '¡Por poquito! El torneo se decidió en el desempate.', when: ({ tiebreak }) => tiebreak },
-  ],
-  tie: [{ text: '¡Empate total en el torneo!' }],
+  torneo: {
+    win: [
+      { id: 'tg1', text: '¡Ganaste el torneo! ¡La copa es tuya!' }, { id: 'tg2', text: '¡Qué torneo! ¡Levanta esa copa, que es tuya!' },
+      { id: 'tg3', text: '¡Ganaste el torneo! Y de premio, estrella azul.', when: one }, { id: 'tg4', text: '¡Copa y premio! Te llevas nuevas estrellas azules.', when: many }, TIE_WIN,
+    ],
+    lose: [{ id: 'tp1', text: 'Terminó el torneo. La copa se la lleva un rival.' }, { id: 'tp2', text: 'Esta copa se escapó. ¿Vamos por otro torneo?' }, TIE_LOSE],
+    tie: TIE,
+  },
+  invertido: {
+    win: [
+      { id: 'vg1', text: '¡Ganaste el torneo invertido! ¡La copa es tuya!' }, { id: 'vg2', text: '¡Empezaste por lo más difícil y te llevas la copa!' },
+      { id: 'vg3', text: '¡Ganaste el torneo invertido! Y de premio, estrella verde.', when: one }, { id: 'vg4', text: '¡Copa y premio! Te llevas nuevas estrellas verdes.', when: many }, TIE_WIN,
+    ],
+    lose: [{ id: 'vp1', text: 'Terminó el torneo invertido. La copa se la lleva un rival.' }, { id: 'vp2', text: 'El invertido no perdona. ¿Vamos por la revancha?' }, TIE_LOSE],
+    tie: TIE,
+  },
 };
-const CUP_END_ID = { win: 'tg', lose: 'tp', tie: 'te' };
 
 const file = (id) => `voice/${id}.m4a`;
 const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
@@ -66,6 +82,7 @@ const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
 /** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. */
 export function roundLines(id, number, total, scoring) {
   const n = FULL_GAME.indexOf(id);
+  if (scoring === 'invertido') return (INVERTED_LINES[INVERTED.indexOf(id)] ?? []).map((text, i) => ({ file: file(`v${number}-${'ab'[i]}`), text }));
   if (scoring === 'torneo') return cupRoundLines(n, number === total);
   const fits = (text) => {
     const said = ORDINALS.findIndex((o) => text.includes(`${o} ronda`) || text.includes(`${o.toLowerCase()} ronda`));
@@ -77,8 +94,8 @@ export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, fil
 /** how: 'win' | 'lose' | 'tie' */
 export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));
 /** Final de torneo. stars: estrellas nuevas; tiebreak: a la persona se la decidieron los puntos de cartas. */
-export function cupEndLines(how, { stars = 0, tiebreak = false } = {}) {
-  const lines = CUP_END[how].map(({ text, when }, i) => ({ text, when, file: file(`${CUP_END_ID[how]}${i + 1}`) }));
+export function cupEndLines(how, scoring, { stars = 0, tiebreak = false } = {}) {
+  const lines = CUP_END[scoring][how].map(({ id, text, when }) => ({ text, when, file: file(id) }));
   const special = lines.filter((x) => x.when?.({ stars, tiebreak }));
   return special.length ? special : lines.filter((x) => !x.when);
 }

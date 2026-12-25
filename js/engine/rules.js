@@ -41,7 +41,10 @@ export const LENGTHS = {
   normal: { name: 'Normal', skip: ['real'] },
   larga: { name: 'Larga', skip: [] },
 };
-export const gameRounds = (length) => FULL_GAME.filter((id) => !(LENGTHS[length] ?? LENGTHS.normal).skip.includes(id));
+/** Torneo invertido: siempre las mismas cinco, de la más difícil a la más fácil. Sin la escala real, que sola duraría más que las otras juntas. */
+export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];
+export const gameRounds = (length, scoring) => (scoring === 'invertido' ? [...INVERTED] : FULL_GAME.filter((id) => !(LENGTHS[length] ?? LENGTHS.normal).skip.includes(id)));
+/** Largo de una partida clásica o de torneo según sus rondas. */
 export const lengthOf = (rounds) => (rounds.includes('real') ? 'larga' : rounds.includes('3e') ? 'normal' : 'corta');
 
 export const getRound = (id) => ROUNDS.find((r) => r.id === id);

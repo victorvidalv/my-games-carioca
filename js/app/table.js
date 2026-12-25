@@ -15,6 +15,7 @@ import { play, playVoice, hushVoice } from '../audio/index.js';
 import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, pickLine } from '../audio/voice.js';
 import { lastVoice, rememberVoice, loadPhrases, savePhrases, loadHistory } from './storage.js';
 import { gameRounds, lengthOf } from '../engine/rules.js';
+import { byCups } from '../engine/scoring.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { speak, hush } from '../ui/speech.js';
 import { Chatter } from './chatter.js';
@@ -393,7 +394,7 @@ export class TableController {
   announceRound() {
     const { rounds, roundIndex: i } = this.s, id = rounds[i];
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
-    if (rounds.join() === gameRounds(lengthOf(rounds)).join()) this.announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
+    if (rounds.join() === gameRounds(lengthOf(rounds), this.s.scoring).join()) this.announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
   }
 
   /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
@@ -514,7 +515,7 @@ export class TableController {
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
     }
     const { winner } = this.s.result;
-    if (this.s.scoring === 'torneo' && winner !== null) this.announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME));
+    if (byCups(this.s.scoring) && winner !== null) this.announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME));
     await showRoundEnd(this.game, play);
     if (!this.alive) return;
     this.game.dispatch(ME, { type: 'nextRound' });
@@ -531,7 +532,7 @@ export class TableController {
     play(won ? 'finale' : 'lose');
     const mine = ranking.find((r) => r.player === ME);
     const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
-    this.announce(`final-${how}`, this.s.scoring === 'torneo' ? cupEndLines(how, { stars, tiebreak }) : endLines(how));
+    this.announce(`final-${how}`, byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────

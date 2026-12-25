@@ -13,7 +13,7 @@ export const saveSettings = (s) => write('carioca.ajustes', s);
 export const lastVoice = (key) => read('carioca.voz', {})[key];
 export const rememberVoice = (key, file) => write('carioca.voz', { ...read('carioca.voz', {}), [key]: file });
 /** Las de la clásica conservan el nombre que tenían cuando era la única. */
-const starsKey = (scoring) => (scoring === 'torneo' ? 'carioca.estrellas.torneo' : 'carioca.estrellas');
+const starsKey = (scoring) => (scoring === 'clasica' ? 'carioca.estrellas' : `carioca.estrellas.${scoring}`);
 export const loadStars = (scoring) => read(starsKey(scoring), null);
 export const saveStars = (scoring, stars) => write(starsKey(scoring), stars);
 /** Frases que los rivales ya dijeron, de la más antigua a la más reciente. */

@@ -231,13 +231,14 @@ test('torneo: 1 por ronda ganada, -1 por cada 100 puntos acumulados y desempate 
   assert.deepEqual(cups([[0, 60], [60, 0], [40, 45]], 2), [0, 0]); // 100 justos cuestan 1; 105 también
   const scores = [[0, 90, 30], [95, 0, 30], [0, 5, 30]]; // copas 2, 1 y 0; en cartas gana el tercero
   assert.deepEqual(ranking(scores, 3, 'torneo').map((x) => [x.player, x.cup, x.total, x.place]), [[0, 2, 95, 1], [1, 1, 95, 2], [2, 0, 90, 3]]);
+  assert.deepEqual(ranking(scores, 3, 'invertido'), ranking(scores, 3, 'torneo'));
   assert.deepEqual(ranking(scores, 3, 'clasica').map((x) => [x.player, x.cup, x.place]), [[2, null, 1], [0, null, 2], [1, null, 2]]);
   assert.deepEqual(rank([{ total: 80, cup: 2 }, { total: 30, cup: 2 }, { total: 30, cup: 2 }, { total: 0, cup: -1 }]).map((x) => [x.total, x.place]), [[30, 1], [30, 1], [80, 3], [0, 4]]);
 });
 
 test('una partida guarda su puntuación; las antiguas y las desconocidas son clásicas', () => {
   const make = (scoring) => Game.create({ players: [{}, {}], rounds: ['2t'], seed: 3, scoring });
-  assert.equal(make('torneo').state.scoring, 'torneo');
+  for (const id of ['torneo', 'invertido']) assert.equal(make(id).state.scoring, id);
   for (const odd of [undefined, 'toString', 'x']) assert.equal(make(odd).state.scoring, 'clasica');
   const old = make('clasica').state;
   delete old.scoring;

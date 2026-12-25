@@ -61,6 +61,7 @@ function joker() {
 export const BACKS = {
   clasica: { facil: '#1f5a96', normal: '#0f6b45', dificil: '#6d3a88', experto: '#a62b36' },
   torneo: { facil: '#0b7480', normal: '#66701a', dificil: '#444aa3', experto: '#955115' },
+  invertido: { facil: '#48637d', normal: '#775844', dificil: '#80507a', experto: '#a32a58' },
 };
 let inkOfBack = BACKS.clasica.normal;
 export const setBack = (level, scoring) => { inkOfBack = BACKS[scoring]?.[level] ?? BACKS.clasica.normal; };
