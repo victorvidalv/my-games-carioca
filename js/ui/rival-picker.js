@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';
 import { isMastered } from '../app/stars.js';
-import { CHARACTERS, portrait } from '../app/characters.js';
+import { CHARACTERS, getCharacter, portrait } from '../app/characters.js';
 
 /** Una estrella por nivel: encendida si ya le ganaste ahí. */
 export const starRow = (won, mark = () => '') => h('span.stars', { 'aria-label': `${won.length} de ${Object.keys(LEVELS).length} estrellas` },
@@ -14,8 +14,16 @@ export const crown = () => h('span.mastery', { title: 'Le ganaste en todos los n
 export function rivalPicker() {
   let settle = null, seated = [], seat = 0;
   const done = (choice) => { const go = settle; settle = null; dlg.close(); go?.(choice); };
-  const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', style: `--c:${c.color}`, on: { click: () => done(c.id) } },
-    h('img', { src: portrait(c.id), alt: '' }), h('strong', {}, c.name), h('em', {}, 'En la mesa')));
+  const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', on: { click: () => done(c.id) } },
+    h('img', { alt: '' }), h('strong'), h('em', {}, 'En la mesa')));
+  // En cada modo son otras personas: al cambiarlo se renuevan nombres y retratos.
+  const paint = () => CHARACTERS.forEach(({ id }, i) => {
+    const c = getCharacter(id), [img, name] = tiles[i].children;
+    tiles[i].style.setProperty('--c', c.color);
+    if (img.getAttribute('src') !== portrait(id)) img.src = portrait(id);
+    name.textContent = c.name;
+  });
+  paint();
   let shown = null;
   const award = (stars) => {
     if (shown === stars) return;
@@ -33,6 +41,7 @@ export function rivalPicker() {
   dlg.addEventListener('close', () => { settle?.(undefined); settle = null; });
   return {
     element: dlg,
+    paint,
     /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. */
     ask(cast, index, stars) {
       award(stars);

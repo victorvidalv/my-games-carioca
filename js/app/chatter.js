@@ -4,7 +4,7 @@
 // Sólo usan lo que todos ven. {tu} es el nombre de la persona (si no puso nombre, esas frases
 // no salen), {quien} el del otro rival aludido, {dos} dos rivales vencidos y {pts} los puntos de la última partida. Las frases no deben suponer género.
 import { readGame, cleanHistory } from './history.js';
-import { byCups, ranking } from '../engine/scoring.js';
+import { byCups, ranking, scoringOf } from '../engine/scoring.js';
 import { getCharacter } from './characters.js';
 
 export const MAX_LENGTH = 36;
@@ -86,7 +86,22 @@ export const CASES = {
   slow: { ...talk(1, 0, 'slow'), lines: ['Sin apuro, {tu}', 'Piénsalo con calma', 'Aquí te esperamos', '¿Sigues ahí?', 'Te toca, {tu}', 'El café se enfría, {tu}', 'Tómate tu tiempo', 'La mesa te espera, {tu}'] },
 };
 
-// Un toque propio de cada personaje, según su imagen: Vincent investiga, Scarlett es elegante, Winston tiene
+// Algunas propias de cada modo: la Copa va a bordo de un transatlántico, la invertida es una noche de circo y el
+// Torneo, un duelo. Se suman a las de siempre en los mismos momentos: dan variedad, pero no hacen que hablen más.
+export const MODE_LINES = {
+  torneo: { startFirst: ['Bienvenidos a bordo', 'Zarpamos, {tu}. Buena suerte', 'Esta copa viaja conmigo'], startNext: ['Otro punto en juego', 'Seguimos navegando', 'Mar en calma, buenas cartas'], startLast: ['Último punto y a puerto', 'Ya se ve el puerto, {tu}'],
+    youWonRound: ['Punto para ti, {tu}. Ya verás'], meWonRound: ['Ese punto fue mío'], youLead: ['La copa te sonríe, {tu}'], meLead: ['Ya le hice espacio a la copa'],
+    think: ['Que no se mueva el barco…'], meDown: ['Anclo aquí mis cartas'], youDown: ['Buen rumbo, {tu}'], reshuffle: ['Este viaje va para largo'], slow: ['El barco no se va, {tu}'] },
+  invertido: { startFirst: ['¡Pasen, que empieza la función!', 'Aquí se parte por lo difícil', 'Buena función, {tu}'], startNext: ['Sigue la función', 'Lo más difícil ya pasó', 'Otro número, otra suerte'], startLast: ['Último acto, {tu}', 'Se viene el gran final'],
+    youWonRound: ['Qué buen número hiciste, {tu}'], meWonRound: ['Ese número me salió redondo'], youLead: ['Los aplausos son para {tu}'], meLead: ['Hoy la función es mía'],
+    think: ['Redoble de tambores…'], meDown: ['Y ahora, mi gran número'], youDown: ['¡Aplausos para {tu}!'], reshuffle: ['La función se alarga'], slow: ['El público te espera, {tu}'] },
+  eliminatoria: { startNext: ['El duelo sigue', 'Nadie baja la guardia'], startLast: ['Un duelo digno de leyenda', 'Que hablen las cartas, {tu}'],
+    youWonRound: ['Buen golpe el tuyo, {tu}'], meWonRound: ['Ese golpe lo di yo'],
+    think: ['Mido mi próximo golpe…'], meDown: ['Así se da una estocada'], youDown: ['Buena estocada, {tu}'], meLow1: ['Una carta para el golpe final'], slow: ['Te espero en guardia, {tu}'] },
+};
+const modeLines = (scoring, id) => (Object.hasOwn(MODE_LINES, scoring) ? MODE_LINES[scoring][id] : null) ?? [];
+
+// Un toque propio de cada personaje, según su oficio, que es el mismo en todos los modos: Vincent investiga, Scarlett es elegante, Winston tiene
 // años de mesa, Ruby está de fiesta, Charlie anda en las nubes y Vivian calcula todo.
 // Salen mezcladas con las de siempre y en los mismos momentos: no hacen que hablen más.
 export const OWN = {
@@ -157,10 +172,10 @@ function memories(id, seat, past, any, s) {
   if (last.has(id) && last.size > 2 && last.place === 2 && last.close) add('pastClose');
   if (last.has(id) && last.size > 2 && last.place === last.size) add('pastLow');
   if (!last.has(id) && last.won) {
-    const names = past.at(-1).rivals.map((r) => getCharacter(r.id).name);
+    const names = past.at(-1).rivals.map((r) => getCharacter(r.id, last.scoring).name);
     add('heardWin', any(names), names.length > 1 ? `${names[0]} y ${names[1]}` : null);
   }
-  if (!last.has(id) && last.lostTo) add('heardLoss', getCharacter(last.lostTo).name);
+  if (!last.has(id) && last.lostTo) add('heardLoss', getCharacter(last.lostTo, last.scoring).name);
   if (games.length > 1 && games.slice(-2).every((g) => g.won)) add('pastStreak');
   if (games.length === 3 && games.every((g) => g.place > 1)) add('pastDrought');
   // El puntaje es un dato más frío: sale si no hay nada mejor que recordar, o una de cada cuatro veces.
@@ -184,7 +199,8 @@ export function occasions(s, e, rng = Math.random) {
   const jokerMatters = e.card?.joker && (round !== 'real' || s.rules.fullJokers.real > 0);
 
   if (e.type === 'start') {
-    const seat = any(rivals), past = e.past ?? [];
+    // Sólo cuentan las partidas de este modo: en los demás se sientan otras personas, y aquí nadie las conoce.
+    const seat = any(rivals), past = (e.past ?? []).filter((g) => scoringOf(g.scoring) === scoringOf(s.scoring));
     const clock = clockCases(e.when), aboutTime = () => (clock.length ? say(any(clock), seat) : []);
     // Al empezar: un recuerdo, el momento del día o un saludo. Nunca más de una cosa.
     if (s.roundIndex === 0) {
@@ -250,7 +266,7 @@ export function occasions(s, e, rng = Math.random) {
 
 /** Lo guardado puede traer frases que ya no existen: quedan sólo las vigentes, de la más antigua a la más reciente. */
 export function cleanMemory(saved) {
-  const valid = new Set([...Object.values(CASES).flatMap((c) => c.lines), ...Object.values(OWN).flatMap((own) => Object.values(own).flat())]);
+  const valid = new Set([...Object.values(CASES).flatMap((c) => c.lines), ...[...Object.values(OWN), ...Object.values(MODE_LINES)].flatMap((own) => Object.values(own).flat())]);
   return Array.isArray(saved) ? [...new Set(saved)].filter((t) => valid.has(t)) : [];
 }
 
@@ -269,7 +285,7 @@ export class Chatter {
       if ((once && this.said.has(once)) || this.now() - this.last < gap || this.rng() >= chance) continue;
       const you = state.players[0].name.trim();
       const names = { tu: you.toLowerCase() === 'tú' ? '' : you, quien: typeof about === 'string' ? about : state.players[about]?.name, dos, pts };
-      const line = this.#choose(lines, OWN[state.players[seat].character]?.[id] ?? [], names);
+      const line = this.#choose([...lines, ...modeLines(state.scoring, id)], OWN[state.players[seat].character]?.[id] ?? [], names);
       if (once) this.said.add(once);
       this.last = this.now();
       this.used = [...this.used.filter((t) => t !== line), line];

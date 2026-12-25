@@ -63,7 +63,7 @@ export function renderMenu(root, { settings: s, stars, fresh, saves, onChange, o
     return h(`p.star-count.${id}`, { class: id === s.scoring ? 'on' : '', 'aria-label': `${SCORING[id].name}: ${n} de ${TOTAL_STARS} estrellas ganadas` }, icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
   }));
   count();
-  const mode = modeButton(s, (patch) => { update(patch); if (patch.scoring) { fresh = []; paint(); count(); paintGo(); } });
+  const mode = modeButton(s, (patch) => { update(patch); if (patch.scoring) { fresh = []; paint(); picker.paint(); count(); paintGo(); } });
 
   s.avatar = getAvatar(s.avatar).id;
 
