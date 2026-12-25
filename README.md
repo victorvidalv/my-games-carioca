@@ -20,7 +20,8 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).
 - Música: 25 grabaciones en `music/` (AAC, generadas con ElevenLabs), cinco por estilo. Se guardan en una caché propia, así las versiones nuevas no las vuelven a descargar.
 - Frases de los rivales: `js/app/chatter.js` (casos y textos).
-- Rondas y reglas: `js/engine/rules.js`. Puntos por carta: `js/engine/scoring.js`.
+- Rondas y reglas: `js/engine/rules.js`. Puntos por carta y modos: `js/engine/scoring.js`. Por dentro los modos se llaman `clasica`, `torneo` (la Copa), `invertido` (la Copa invertida) y `eliminatoria` (el Torneo).
+- Torneo: 16 jugadores, duelos al mejor de 3 rondas. El cuadro y sus sorteos están en `js/engine/tournament.js`, las rondas de cada fase en `STAGES` (`rules.js`), el recorrido completo en `js/app/tournament-run.js` y las pantallas en `js/ui/bracket.js` y `js/ui/duel-end.js`.
 - **Antes de subir cambios: `npm run sellar`.** Calcula la versión en `sw.js` y sube el número que se ve en el inicio (1.1, 1.2…); así los equipos detectan la actualización. Una prueba avisa si falta, o si un archivo nuevo no está en `FILES`.
 - Sin conexión: el juego completo queda guardado tras la primera visita. Las versiones nuevas se buscan al abrir, al volver a la app, al recuperar internet y cada 30 minutos, y se instalan en el inicio, nunca en medio de una partida.
 # my-games-carioca
