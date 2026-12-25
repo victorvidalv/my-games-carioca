@@ -31,11 +31,3 @@ test('todos los archivos de la app se pueden leer como JavaScript válido', asyn
   const bad = (await Promise.all(files.map((f) => run(process.execPath, ['--check', f]).then(() => null, (e) => `${f}: ${e.stderr.split('\n').find((l) => /Error/.test(l))}`)))).filter(Boolean);
   assert.deepEqual(bad, []);
 });
-
-test('cada as, figura y joker tiene su dibujo, y los cuatro jokers son distintos', async () => {
-  const { cardImage } = await import('../js/ui/deck.js');
-  const { createDeck } = await import('../js/engine/cards.js');
-  const drawn = createDeck().filter((c) => c.joker || c.rank > 10 || c.rank === 1).map(cardImage);
-  assert.equal(new Set(drawn).size, 20);
-  for (const f of drawn) assert.ok(existsSync(f), f);
-});

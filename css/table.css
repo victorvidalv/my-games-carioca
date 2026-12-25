@@ -117,7 +117,7 @@
 /* Calza en la mesa: al centro de la parte visible, aunque las cartas estén montadas */
 .rack .item { container-type: inline-size; }
 .fits-mark { position: absolute; top: 50%; left: calc((100cqw - 4px) / 2); transform: translate(-50%, -50%); display: grid; place-items: center; width: clamp(26px, calc(var(--w) * .42), 42px); max-width: calc(100cqw - 4px); aspect-ratio: 1; border-radius: 50%; background: var(--gold); color: #1d2a20; box-shadow: 0 0 0 2px #fffdf4, 0 2px 6px #0007; pointer-events: none; } .fits-mark .icon { width: 68%; height: 68%; stroke-width: 2.2; }
-.fits-mark.later { background: #17573d; color: #fff; opacity: .75; box-shadow: 0 0 0 2px #fffdf4; }
+.fits-mark.later { background: #17573d; color: #fff; opacity: .5; box-shadow: 0 0 0 2px #fffdf4; }
 .item.lifted { flex: 0 0 0; opacity: 0; }
 .item.gap { margin-left: calc(var(--w) * .55); }
 .travelling { z-index: 20; }

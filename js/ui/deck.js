@@ -1,8 +1,8 @@
 // Naipe inglés dibujado en SVG. Cada carta se genera una vez y se guarda como data URI.
-// Ases, J, Q, K y jokers llevan ilustración: van ya armados en img/cards (los hace tools/naipes.mjs con este mismo marco).
-import { rankLabel, cardKey, colorOf, createDeck } from '../engine/cards.js';
+import { rankLabel, cardKey, colorOf } from '../engine/cards.js';
+import { INK, courtHalf, jokerArt } from './figures.js';
 
-export const RED = '#c3142d', BLACK = '#16161a';
+const { red: RED, black: BLACK, blue: BLUE, line: LINE } = INK;
 
 // Pintas en una caja de 100×100
 const SUIT = [
@@ -12,7 +12,7 @@ const SUIT = [
   '<path d="M50 2c10 18 22 34 37 48-15 14-27 30-37 48C40 80 28 64 13 50 28 36 40 20 50 2Z"/>',
 ];
 const ink = (suit) => (colorOf(suit) === 'red' ? RED : BLACK);
-export const pip = (suit, x, y, size, flip) =>
+const pip = (suit, x, y, size, flip) =>
   `<g fill="${ink(suit)}" transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''} scale(${size / 100}) translate(-50 -50)">${SUIT[suit]}</g>`;
 
 const L = 82, C = 125, R = 168;
@@ -29,9 +29,33 @@ const PIPS = {
   10: [...both(0, 1 / 3, 2 / 3, 1), [C, 1 / 6], [C, 5 / 6]],
 };
 
-export const twoWay = (half) => `${half}<g transform="rotate(180 125 175)">${half}</g>`;
+const twoWay = (half) => `${half}<g transform="rotate(180 125 175)">${half}</g>`;
 
-export const jokerCorner = () => `<g font-family="Georgia,'Times New Roman',serif" font-weight="700" fill="${RED}">${[...'JOKER'].map((ch, i) => `<text x="25" y="${48 + i * 27}" font-size="27" text-anchor="middle">${ch}</text>`).join('')}</g>`;
+function court(rank, suit) {
+  const { defs, art } = courtHalf(rank, suit);
+  const half = `<g clip-path="url(#h)" stroke="${LINE}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${art}</g>${pip(suit, 69, 47, 29)}`;
+  return `${defs}<clipPath id="h"><path d="M51 27h148v148H51Z"/></clipPath>
+    <rect x="51" y="27" width="148" height="296" fill="#fffdf6"/>
+    ${twoWay(half)}
+    <path d="M51 175h148" stroke="${LINE}" stroke-width="1.4"/>
+    <rect x="51" y="27" width="148" height="296" rx="2" fill="none" stroke="${BLUE}" stroke-width="2"/>`;
+}
+
+/** As de picas ornamentado, como manda la tradición. */
+function aceOfSpades() {
+  const spade = (size, paint) => `<g transform="translate(125 175) scale(${size / 100}) translate(-50 -50)" ${paint}>${SUIT[0]}</g>`;
+  const leaf = '<path d="M125 166c-9-7-12-16-8-24 7 3 10 13 8 24Z"/>';
+  return `${spade(168, `fill="${BLACK}"`)}${spade(144, 'fill="none" stroke="#fff" stroke-width="1.5"')}
+    <g fill="#fff"><g transform="translate(0 9)">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<g transform="rotate(${a} 125 170)">${leaf}</g>`).join('')}</g></g>
+    <circle cx="125" cy="179" r="10" fill="${BLACK}" stroke="#fff" stroke-width="1.8"/><g fill="#fff" transform="translate(125 179) scale(.11) translate(-50 -50)">${SUIT[0]}</g>
+    <g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M125 140v-16M125 130q-8-1-9-9M125 130q8-1 9-9M92 192q-13-2-13-14 8-1 10 6M158 192q13-2 13-14-8-1-10 6"/></g>`;
+}
+
+function joker() {
+  const word = [...'JOKER'].map((ch, i) => `<text x="25" y="${48 + i * 27}" font-size="27" text-anchor="middle">${ch}</text>`).join('');
+  const corner = `<g font-family="Georgia,'Times New Roman',serif" font-weight="700" fill="${RED}">${word}</g>`;
+  return twoWay(corner) + jokerArt();
+}
 
 function back() {
   const c = '#a3172b', w = '#fffaf0';
@@ -51,43 +75,25 @@ function back() {
     ${[0, 1, 2, 3].map((n) => `<g fill="${c}" transform="rotate(${n * 90} 125 175) translate(125 168.5) scale(.08) translate(-50 -50)">${SUIT[n]}</g>`).join('')}`;
 }
 
-export function corner(rank, suit) {
+function faceArt(card) {
+  if (card.joker) return joker();
+  const { rank, suit } = card;
   const label = rankLabel(rank);
-  return `<text x="${rank > 11 ? 26 : 28}" y="51" text-anchor="middle" font-size="${label === '10' ? 48 : rank > 11 ? 50 : 54}" ${label === '10' ? 'letter-spacing="-5"' : ''} font-weight="700" font-family="'Times New Roman',Times,serif" fill="${ink(suit)}">${label}</text>${pip(suit, 28, 74, 30)}`;
+  const corner = `<text x="${rank > 11 ? 26 : 28}" y="51" text-anchor="middle" font-size="${label === '10' ? 48 : rank > 11 ? 50 : 54}" ${label === '10' ? 'letter-spacing="-5"' : ''} font-weight="700" font-family="'Times New Roman',Times,serif" fill="${ink(suit)}">${label}</text>${pip(suit, 28, 74, 30)}`;
+  let body;
+  if (rank === 1) body = suit === 0 ? aceOfSpades() : pip(suit, 125, 175, 108);
+  else if (rank > 10) body = court(rank, suit);
+  else body = PIPS[rank].map(([x, y]) => pip(suit, x, 62 + y * 226, 50, y > .5)).join('');
+  return body + twoWay(corner);
 }
-
-function faceArt({ rank, suit }) {
-  const body = PIPS[rank].map(([x, y]) => pip(suit, x, 62 + y * 226, 50, y > .5)).join('');
-  return body + twoWay(corner(rank, suit));
-}
-
-export const cardSvg = (art) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`;
-
-/** Un dibujo distinto para cada uno de los cuatro jokers del mazo. */
-export const JOKERS = ['arlequina', 'carmesi', 'esmeralda', 'luna'];
-const JOKER_IDS = createDeck().filter((c) => c.joker).map((c) => c.id);
-const picture = (name) => `img/cards/${name}.webp`;
-const pictureOf = (card) => (card.joker ? picture(`joker-${JOKERS[Math.max(0, JOKER_IDS.indexOf(card.id))]}`) : card.rank > 10 || card.rank === 1 ? picture(`${rankLabel(card.rank)}${'shcd'[card.suit]}`) : null);
 
 const cache = new Map();
-const uri = (art) => 'data:image/svg+xml,' + encodeURIComponent(cardSvg(art));
+const uri = (art) => 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350" width="250" height="350"><rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#b9b3a4" stroke-width="2"/>${art}</svg>`);
 
 /** Imagen de una carta; null = reverso. */
 export function cardImage(card) {
-  const ready = card && pictureOf(card);
-  if (ready) return ready;
   const key = card ? cardKey(card) : 'back';
   if (!cache.has(key)) cache.set(key, uri(card ? faceArt(card) : back()));
   return cache.get(key);
-}
-
-/** Deja las ilustraciones cargadas desde el comienzo, para que ninguna carta aparezca en blanco. */
-let kept = null;
-export function preloadCards() {
-  kept ??= createDeck().map(pictureOf).filter((src, i, all) => src && all.indexOf(src) === i).map((src) => {
-    const img = Object.assign(new Image(), { src });
-    img.decode().catch(() => {});
-    return img;
-  });
 }
