@@ -72,7 +72,7 @@ export function showRoundEnd(game, sound) {
     const next = h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Siguiente ronda');
     const dlg = h('dialog.round-end', { 'aria-label': 'Fin de la ronda' },
       winnerPanel(game),
-      h('div.tally-box', {}, h('div.tally-head', { 'aria-hidden': 'true' }, h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Torneo' : 'Total')), list, next));
+      h('div.tally-box', {}, h('div.tally-head', { 'aria-hidden': 'true' }, h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Copa' : 'Total')), list, next));
     dlg.addEventListener('click', (e) => { if (e.target !== next) skip(); });
     dlg.addEventListener('close', () => { open = false; wake?.(); dlg.remove(); resolve(); });
     if (winner !== null && !skipped) dlg.prepend(confetti(winner === 0 ? 40 : 14));

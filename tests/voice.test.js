@@ -65,7 +65,7 @@ test('en ningún largo la voz se equivoca de número de ronda', () => {
         const t = text.toLowerCase();
         words.forEach((w, k) => { if (t.includes(`${w} ronda`)) assert.equal(k, i, `${l}: ${text}`); });
         if (/penúltima|a un paso/.test(t)) assert.equal(i, rounds.length - 2, `${l}: ${text}`);
-        if (/ronda final|la última|todo por la copa|gran final del torneo|(^|[^n])última ronda/.test(t)) assert.equal(i, rounds.length - 1, `${l}: ${text}`);
+        if (/ronda final|la última|todo por la copa|gran final de la copa|(^|[^n])última ronda/.test(t)) assert.equal(i, rounds.length - 1, `${l}: ${text}`);
       }
     });
   }

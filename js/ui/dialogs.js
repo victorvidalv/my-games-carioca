@@ -39,7 +39,7 @@ function scoreTable(game, hands = null) {
     h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), players.map((p) => h('th', {}, avatar(p), p.name)))),
     h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
       h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')), players.map((_, p) => h('td', { class: scores[r]?.[p] === 0 ? 'zero' : '' }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))),
-    h('tfoot', {}, foot('Total', total.map(String), !cups), cups && foot('Torneo', cups.map(cup), true)))));
+    h('tfoot', {}, foot('Total', total.map(String), !cups), cups && foot('Copa', cups.map(cup), true)))));
 }
 
 export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, SCORING[scoringOf(game.state.scoring)].rule)], 'Volver a la mesa');
@@ -50,7 +50,7 @@ export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la parti
 export function askNewGame(game) {
   const { roundIndex, rounds } = game.state;
   const mine = game.ranking.find((x) => x.player === 0);
-  const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de torneo')}` : 'recién empezando';
+  const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de copa')}` : 'recién empezando';
   return new Promise((resolve) => {
     let choice = null;
     const pick = (what) => () => { choice = what; dlg.close(); };

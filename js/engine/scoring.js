@@ -11,17 +11,17 @@ export const totals = (scores, players) =>
   Array.from({ length: players }, (_, p) => scores.reduce((s, r) => s + r[p], 0));
 
 const CUP_RULE = '+1 por ronda ganada y −1 por cada 100 puntos. Si empatan, gana quien tenga menos puntos.';
-/** Cómo se decide la partida. cups: por puntos de torneo. about: lo que se dice al elegirlo, si no basta la regla. */
+/** Cómo se decide la partida. cups: por puntos de copa. about: lo que se dice al elegirlo, si no basta la regla. */
 export const SCORING = {
   clasica: { name: 'Clásica', rule: 'Gana quien termina con menos puntos.' },
-  torneo: { name: 'Torneo', cups: true, rule: CUP_RULE },
-  invertido: { name: 'Invertido', cups: true, rule: CUP_RULE, about: 'Torneo corto que parte por la ronda más difícil. Se puntúa igual que el torneo.' },
+  torneo: { name: 'Copa', cups: true, rule: CUP_RULE },
+  invertido: { name: 'Copa invertida', cups: true, rule: CUP_RULE, about: 'Copa corta que parte por la ronda más difícil. Se puntúa igual.' },
 };
-/** ¿Se juega por puntos de torneo? */
+/** ¿Se juega por puntos de copa? */
 export const byCups = (id) => !!SCORING[scoringOf(id)].cups;
 export const scoringOf = (id) => (Object.hasOwn(SCORING, id) ? id : 'clasica');
 
-/** Puntos de torneo por jugador. Sólo quien cierra la ronda queda en 0: cualquier carta en la mano vale algo. */
+/** Puntos de copa por jugador. Sólo quien cierra la ronda queda en 0: cualquier carta en la mano vale algo. */
 export const cups = (scores, players) =>
   totals(scores, players).map((t, p) => scores.filter((r) => r[p] === 0).length - Math.floor(t / 100));
 

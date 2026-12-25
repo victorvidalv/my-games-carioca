@@ -33,11 +33,11 @@ export function showFinale(game, stars, onReveal) {
   const { players, rounds, scores, scoring } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste el invertido!' : '¡Ganaste el torneo!' : `Gana ${players[winners[0]].name}`;
+  const title = tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste la copa invertida!' : '¡Ganaste la copa!' : `Gana ${players[winners[0]].name}`;
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
-  // En torneo la distancia se mide en puntos de torneo; si ahí van iguales, decidieron los de cartas.
-  const gap = (x) => (table[0].cup > x.cup ? count(table[0].cup - x.cup, ' de torneo') : count(x.total - table[0].total));
+  // En la copa la distancia se mide en puntos de copa; si ahí van iguales, decidieron los de cartas.
+  const gap = (x) => (table[0].cup > x.cup ? count(table[0].cup - x.cup, ' de copa') : count(x.total - table[0].total));
   const byCards = (rival, verb, x) => `Empate a ${signed(x.cup)} con ${players[rival].name}. ${verb} por las cartas: ${table[0].total} contra ${count(x.total)}`;
   const level = (x) => x.cup !== null && x.cup === table[0].cup;
   const line = tie ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)} comparten el primer lugar`
