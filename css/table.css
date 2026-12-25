@@ -74,7 +74,7 @@
 .owner h3 { display: flex; align-items: center; gap: 6px; --size: 22px; font: 600 14px/1.2 var(--sans); color: var(--muted); margin: 0 0 4px 5px; } .owner.mine h3 { color: var(--gold); }
 .melds { display: flex; flex-wrap: wrap; gap: 4px calc(var(--mw) * .12); }
 .meld { display: flex; padding: 5px; border-radius: 12px; transition: background .15s, box-shadow .15s, transform .18s var(--spring); }
-.laid { position: relative; width: var(--mw); border-radius: 6%; box-shadow: 0 0 0 .5px #0000004d, -1px 2px 4px #00000059; }
+.laid { position: relative; width: var(--mw); aspect-ratio: 5 / 7; border-radius: 6%; box-shadow: 0 0 0 .5px #0000004d, -1px 2px 4px #00000059; }
 .laid + .laid { margin-left: calc(var(--mw) * -.64); }
 .stands-for { position: absolute; left: 2%; bottom: 3%; background: var(--ink); color: #fff; font-size: clamp(11px, calc(var(--mw) * .16), 16px); font-weight: 700; line-height: 1; padding: 3px; letter-spacing: -.04em; border-radius: 5px; }
 .meld.fits, .meld.can-drop { background: #f0c75e2e; box-shadow: 0 0 0 2px var(--gold); }
@@ -112,7 +112,7 @@
 /* Cada carta reserva espacio flexible: si no caben, se montan solas. */
 .item { position: relative; flex: 0 1 calc(var(--w) + 4px); min-width: 0; transition: margin .16s cubic-bezier(.2, .8, .25, 1); }
 .item:last-child { flex-shrink: 0; flex-basis: var(--w); }
-.card { position: relative; display: block; width: var(--w); border-radius: 6%; touch-action: none; cursor: grab; box-shadow: var(--card-shadow); transition: transform .2s var(--spring); }
+.card { position: relative; display: block; width: var(--w); aspect-ratio: 5 / 7; border-radius: 6%; touch-action: none; cursor: grab; box-shadow: var(--card-shadow); transition: transform .2s var(--spring); }
 .card .stands-for { display: flex; align-items: center; gap: 3px; padding: 4px 5px; font-size: clamp(14px, calc(var(--w) * .2), 18px); letter-spacing: 0; } .card .stands-for .icon { width: 1.05em; height: 1.05em; color: var(--gold); }
 .card:active { transform: scale(1.04); }
 .card.selected { transform: translateY(-10%); outline: 3px solid var(--gold); outline-offset: -1px; box-shadow: 0 10px 18px #00000061; }

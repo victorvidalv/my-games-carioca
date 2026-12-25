@@ -12,7 +12,7 @@ export function profileButton(settings, onPick) {
     const a = getAvatar(settings.avatar);
     button.style.setProperty('--c', a.color);
     face.src = headshot(a.id);
-    called.textContent = typed() || 'Tu nombre y avatar';
+    called.textContent = typed() || 'Tu jugador';
   };
   function ask() {
     const bust = h('img', { alt: '' }), frame = h('div.you-bust', { 'aria-hidden': 'true' }, bust);

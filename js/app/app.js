@@ -5,19 +5,21 @@ import { byDuel, SCORING, scoringOf } from '../engine/scoring.js';
 import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
 import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, portrait, showMode } from './characters.js';
-import { setBack } from '../ui/deck.js';
+import { setBack, setDeck } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
 import { askNewGame, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
-import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars } from './stars.js';
+import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars, totalStars } from './stars.js';
+import { newDecks, openDeck } from './decks.js';
 import { addGame, cleanHistory } from './history.js';
 import { openCast, openedBy } from './unlocks.js';
 import { cleanSetups, firstRival, keepSetup, openSetups, setupOf } from './setups.js';
 import { loadHistory, saveHistory, loadStars, saveStars, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { showPrizes } from '../ui/prizes.js';
+import { deckPair } from '../ui/deck-picker.js';
 import { h } from '../ui/dom.js';
 import { setAudio, onSong, play, songTime } from '../audio/index.js';
 import { cleanMusic } from '../audio/playlist.js';
@@ -30,6 +32,7 @@ const DEFAULTS = {
   length: null, // corta, normal o larga
   scoring: null, // clasica, torneo (la copa), invertido (la copa invertida) o eliminatoria (el torneo)
   modes: null, // rivales, nivel y largo de cada modo (setups.js); los de arriba son los del modo elegido
+  deck: 'clasico', // el mazo, el mismo en todos los modos (decks.js)
   music: null, // el tema; el primero sale al azar
   at: 0,       // en qué segundo quedó al salir
   paused: false,
@@ -39,9 +42,11 @@ const DEFAULTS = {
 };
 
 /** Los rivales son los del modo. La mesa toma el color del nivel, y cada modo tiene los suyos (css/base.css); el reverso de las cartas y la barra del sistema la siguen. */
-function dress({ level, scoring }) {
+function dress({ level, scoring, deck }) {
   showMode(scoring);
+  setDeck(deck);
   const root = document.documentElement;
+  root.dataset.deck = deck;
   if (root.dataset.level === level && root.dataset.scoring === scoring) return;
   Object.assign(root.dataset, { level, scoring });
   setBack(level, scoring);
@@ -82,6 +87,7 @@ export class App {
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
     openSetups(st, this.stars);
+    st.deck = openDeck(st.deck, this.#total()).id;
     this.fresh = []; // estrellas ganadas y rivales abiertos que el inicio todavía no muestra
     this.prizes = []; // lo que se abrió con ellas y falta celebrar (ui/prizes.js)
     this.celebrating = false;
@@ -123,12 +129,22 @@ export class App {
     saveHistory(addGame(cleanHistory(loadHistory()), game.state, game.ranking));
     const id = scoringOf(game.state.scoring), won = newStars(this.stars[id], game.state, game.places);
     if (won.length) {
+      const sum = this.#total();
       const before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after);
       this.fresh.push(...won.map((w) => ({ ...w, scoring: id })), ...opened.map((rival) => ({ scoring: id, opened: rival })));
       this.prizes.push(...opened.map((rival) => ({ tag: 'Nuevo rival', many: 'Nuevos rivales', ...getCharacter(rival, id), art: h('img', { src: portrait(rival, id), alt: '' }) })));
       saveStars(id, this.stars[id]);
+      this.#prizeDecks(sum);
     }
     return won;
+  }
+
+  /** Estrellas de todos los modos. */
+  #total() { return totalStars(this.stars, this.reach); }
+
+  /** Mazos que se abrieron desde que había esa cantidad de estrellas. */
+  #prizeDecks(before) {
+    this.prizes.push(...newDecks(before, this.#total()).map(({ id, name, color }) => ({ tag: 'Nuevo mazo', many: 'Nuevos mazos', name, color, art: h('div.prize-deck', {}, deckPair(id)) })));
   }
 
   /** Lo que el inicio dice de algo guardado. */
@@ -218,11 +234,12 @@ export class App {
 
   /** Guarda el mejor avance del nivel. Devuelve si con esto se ganó su estrella. */
   #reached(level, n) {
-    const before = reachStars(this.reach);
+    const before = reachStars(this.reach), sum = this.#total();
     this.reach = addReach(this.reach, level, n);
     saveStars(TOURNAMENT, this.reach);
     const won = reachStars(this.reach) > before;
     if (won) this.fresh.push({ level, scoring: TOURNAMENT });
+    this.#prizeDecks(sum);
     return won;
   }
 
