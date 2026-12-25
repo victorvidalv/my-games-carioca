@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-7d612d81c809';
+const VERSION = 'carioca-bd7f0495b17a';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/music.css', 'css/table.css',
@@ -12,7 +12,7 @@ const FILES = [
   'voice/r1-a.m4a', 'voice/r1-b.m4a', 'voice/r1-c.m4a', 'voice/r2-a.m4a', 'voice/r2-b.m4a', 'voice/r2-c.m4a', 'voice/r3-a.m4a', 'voice/r3-b.m4a', 'voice/r3-c.m4a', 'voice/r4-a.m4a', 'voice/r4-b.m4a', 'voice/r4-c.m4a', 'voice/r5-a.m4a', 'voice/r5-b.m4a', 'voice/r5-c.m4a', 'voice/r6-a.m4a', 'voice/r6-b.m4a', 'voice/r6-c.m4a', 'voice/r7-a.m4a', 'voice/r7-b.m4a', 'voice/r7-c.m4a', 'voice/r8-a.m4a', 'voice/r8-b.m4a', 'voice/r8-c.m4a', 'voice/r9-a.m4a', 'voice/r9-b.m4a', 'voice/r9-c.m4a', 'voice/r10-a.m4a', 'voice/r10-b.m4a', 'voice/r10-c.m4a', 'voice/b1.m4a', 'voice/b2.m4a', 'voice/b3.m4a', 'voice/b4.m4a', 'voice/b5.m4a', 'voice/b6.m4a', 'voice/b7.m4a', 'voice/b8.m4a', 'voice/g1.m4a', 'voice/g2.m4a', 'voice/g3.m4a', 'voice/p1.m4a', 'voice/p2.m4a', 'voice/p3.m4a', 'voice/e1.m4a',
   'voice/k1.m4a', 'voice/k2.m4a', 'voice/k3.m4a', 'voice/k4.m4a', 'voice/t1-a.m4a', 'voice/t1-b.m4a', 'voice/t10-a.m4a', 'voice/t10-b.m4a', 'voice/t2-a.m4a', 'voice/t2-b.m4a', 'voice/t3-a.m4a', 'voice/t3-b.m4a', 'voice/t4-a.m4a', 'voice/t4-b.m4a', 'voice/t5-a.m4a', 'voice/t5-b.m4a', 'voice/t6-a.m4a', 'voice/t6-b.m4a', 'voice/t7-a.m4a', 'voice/t7-b.m4a', 'voice/t8-a.m4a', 'voice/t8-b.m4a', 'voice/t9-a.m4a', 'voice/t9-b.m4a', 'voice/t9-c.m4a', 'voice/t9-d.m4a', 'voice/v1-a.m4a', 'voice/v1-b.m4a', 'voice/v2-a.m4a', 'voice/v2-b.m4a', 'voice/v3-a.m4a', 'voice/v3-b.m4a', 'voice/v4-a.m4a', 'voice/v4-b.m4a', 'voice/v5-a.m4a', 'voice/v5-b.m4a', 'voice/vg1.m4a', 'voice/vg2.m4a', 'voice/vg3.m4a', 'voice/vg4.m4a', 'voice/vp1.m4a', 'voice/vp2.m4a', 'voice/te1.m4a', 'voice/tg1.m4a', 'voice/tg2.m4a', 'voice/tg3.m4a', 'voice/tg4.m4a', 'voice/tg5.m4a', 'voice/tp1.m4a', 'voice/tp2.m4a', 'voice/tp3.m4a',
   'js/main.js',
-  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js',
+  'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/chatter.js', 'js/app/table.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/release.js', 'js/app/setups.js',
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/library.js', 'js/audio/songs.js', 'js/audio/voice.js',
   'js/ai/clues.js', 'js/ai/cpu.js', 'js/ai/discard.js', 'js/ai/draw.js', 'js/ai/laydown.js', 'js/ai/layoff.js', 'js/ai/levels.js', 'js/ai/memory.js', 'js/ai/outlook.js', 'js/ai/reader.js', 'js/ai/styles.js',
   'js/engine/cards.js', 'js/engine/cost.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js',
