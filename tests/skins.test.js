@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { CHARACTERS, getCharacter, headshot, nameRivals, portrait, showMode } from '../js/app/characters.js';
 import { SKINS } from '../js/app/skins.js';
+import { SKIN_LINES } from '../js/app/skin-lines.js';
 import { SCORING } from '../js/engine/scoring.js';
 import { addGame, cleanHistory } from '../js/app/history.js';
 import { CASES, Chatter, cleanMemory, MAX_LENGTH, MODE_LINES, OWN } from '../js/app/chatter.js';
@@ -46,7 +47,7 @@ test('una partida guardada antes de este cambio toma los nombres de su modo', ()
 test('ninguna frase nombra a un rival que no sea de su modo, escrita o hablada', () => {
   // Escritas a mano: ni las de los rivales ni las de la voz llevan nombres; siempre salen de la partida.
   const names = MODES.flatMap((mode) => ids.map((id) => getCharacter(id, mode).name)), named = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
-  for (const f of ['js/app/chatter.js', 'js/audio/voice.js']) assert.ok(!named.test(readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '')), f);
+  for (const f of ['js/app/chatter.js', 'js/app/skin-lines.js', 'js/audio/voice.js']) assert.ok(!named.test(readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '')), f);
 
   // Con partidas recientes de todos los modos, sólo se nombra a gente del que se juega.
   let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), int = (n) => Math.floor(rng() * n);
@@ -96,5 +97,27 @@ test('las frases de un modo son cortas, propias, y sólo salen en él', () => {
     const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], downTurn: [null, null], hands: [[], []], rules: {} };
     const heard = new Set(Array.from({ length: 3000 }, () => new Chatter({ rng, today: () => null }).react(s, { type: 'start' })?.line));
     for (const [m, cases] of Object.entries(MODE_LINES)) assert.equal(cases.startNext.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
+  }
+});
+
+test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', () => {
+  const flat = (o) => Object.values(o).flatMap((x) => (Array.isArray(x) ? x : x.lines ?? flat(x)));
+  const all = flat(SKIN_LINES), rest = [...flat(CASES), ...flat(OWN), ...flat(MODE_LINES)];
+  assert.equal(new Set(all).size, all.length);
+  assert.deepEqual(all.filter((t) => rest.includes(t)), []);
+  assert.deepEqual(cleanMemory(all), all);
+  for (const mode of Object.keys(SKINS)) {
+    assert.deepEqual(Object.keys(SKIN_LINES[mode]).sort(), [...ids].sort(), mode);
+    for (const id of ids) for (const [event, lines] of Object.entries(SKIN_LINES[mode][id])) {
+      assert.ok(CASES[event], `${mode} ${id} ${event}`);
+      assert.ok(event !== (mode === 'eliminatoria' ? 'startFirst' : 'startDuel'), 'el Torneo se saluda distinto');
+      for (const t of lines) { assert.ok(t.length <= MAX_LENGTH, t); assert.ok(!/\{(?!tu\})/.test(t), t); }
+    }
+  }
+  let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647);
+  for (const mode of MODES) {
+    const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], turn: 1, downTurn: [null, null], hands: [[], []], rules: {} };
+    let clock = 0; const heard = new Set(Array.from({ length: 4000 }, () => new Chatter({ rng, now: () => (clock += 60000), today: () => null }).react(s, { type: 'turn', player: 1 })?.line));
+    for (const m of Object.keys(SKIN_LINES)) assert.equal(SKIN_LINES[m].ruby.think.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
   }
 });

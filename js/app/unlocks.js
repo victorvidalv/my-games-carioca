@@ -29,7 +29,7 @@ export function nextIn(scoring, won) {
   return left.length ? Math.min(...left) : null;
 }
 
-/** Los mismos puestos, con otro rival donde había uno que todavía no se abre. Lo elegido antes de la 1.31 o una partida guardada pueden traerlo. */
+/** Los mismos puestos, con otro rival donde había uno que todavía no se abre. Lo elegido antes de la 1.32 o una partida guardada pueden traerlo. */
 export function openCast(cast, scoring, won) {
   const seats = cast.map((id) => (id && isOpen(id, scoring, won) ? id : null));
   return seats.map((id, i) => {
