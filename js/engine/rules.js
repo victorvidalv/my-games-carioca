@@ -32,11 +32,11 @@ export const ROUNDS = [
   { id: 'real', name: 'Escala real', needs: ['real'] },
 ];
 
-/** Las rondas de siempre, en orden. Hasta la 1.50 se podía elegir jugar 8, 9 o las 10. */
+/** Las rondas de siempre, en orden. Hasta la 1.51 se podía elegir jugar 8, 9 o las 10. */
 export const FULL_GAME = ROUNDS.filter((r) => !r.optional).map((r) => r.id);
 /** Las ocho de una partida, igual en la Clásica, la Copa y cada fecha de la Liga: quedan fuera las dos que más demoran. Las guardadas de 9 o 10 se terminan con las que tenían. */
 export const GAME_ROUNDS = FULL_GAME.filter((id) => id !== '3e' && id !== 'real');
-/** Copa invertida, el modo que había antes de la Liga (hasta la 1.50): cinco rondas, de la más difícil a la más fácil. Puede quedar alguna guardada. */
+/** Copa invertida, el modo que había antes de la Liga (hasta la 1.51): cinco rondas, de la más difícil a la más fácil. Puede quedar alguna guardada. */
 export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];
 /** Rondas de un duelo del torneo. Son de las que dejan bajarse a los dos: en las de 12 o 13 cartas, quien pierde se queda siempre sin bajar. */
 const DUEL = ['2t', '1t1e', '3t'];

@@ -31,8 +31,8 @@ test('los ajustes de antes valen para todos los modos, y lo guardado que no sirv
   assert.deepEqual(odd.modes.torneo, { cast: [null, 'ruby', null], level: 'normal' });
 });
 
-test('el largo que se elegía hasta la 1.50 se olvida, sin tocar lo demás', () => {
-  const modes = Object.fromEntries(Object.keys(SCORING).map((id) => [id, { cast: ['ruby', 'grace', null], level: 'experto', length: 'larga' }])), s = settings({ modes });
+test('el largo que se elegía hasta la 1.51 se olvida, sin tocar lo demás', () => {
+  const modes = Object.fromEntries(Object.keys(SCORING).map((id) => [id, { cast: ['ruby', 'grace', null], level: 'experto', length: 'larga' }])), s = settings({ cast: ['ruby', 'grace', null], level: 'experto', length: 'larga', modes });
   cleanSetups(s);
   for (const id of Object.keys(SCORING)) assert.deepEqual(s.modes[id], { cast: ['ruby', 'grace', null], level: 'experto' });
 });

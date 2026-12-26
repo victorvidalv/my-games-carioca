@@ -96,7 +96,7 @@ test('las partidas son siempre de 8 rondas', () => {
   assert.equal(GAME_ROUNDS.length, 8);
 });
 
-// Las de 9 y 10 rondas se podían elegir hasta la 1.50, y puede quedar alguna guardada.
+// Las de 9 y 10 rondas se podían elegir hasta la 1.51, y puede quedar alguna guardada.
 const PLAYED = { ocho: GAME_ROUNDS, nueve: FULL_GAME.filter((id) => id !== 'real'), diez: FULL_GAME };
 test('la voz no se equivoca de número de ronda, tampoco en las guardadas de 9 y 10', () => {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima'];

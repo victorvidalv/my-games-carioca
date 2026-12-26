@@ -39,13 +39,12 @@
 .dlg-options h2 { font-size: 27px; } .dlg-options p { min-height: 2.7em; display: grid; place-content: center; font-size: 16px; line-height: 1.35; text-wrap: balance; }
 /* Modo de juego: cada selección es una fila, con su nombre a la izquierda (arriba en el teléfono) */
 .choice { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 6px 12px; } .choice-name { text-align: left; font: 700 20px/1.1 var(--serif); color: var(--text); }
-.dlg-options:has(.choice) { width: min(780px, 94vw); } .dlg-options:has(.choice) p:not(.locked) { min-height: 2.7em; margin: -6px 0 -2px 86px; color: var(--muted); }
+.dlg-options:has(.choice) { width: min(780px, 94vw); } .dlg-options:has(.choice) p { min-height: 2.7em; margin: -6px 0 -2px 86px; color: var(--muted); }
 .scoring strong b { font-weight: inherit; } .scoring .short { display: none; }
 .scoring span { min-height: 86px; gap: 4px; } .scoring .icon { width: 26px; height: 26px; } .scoring small { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; } .scoring small .icon { width: 14px; height: 14px; } .scoring small .icon path { fill: currentColor; } .scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; } .scoring label:nth-child(3) .icon { color: #84e291; } .scoring label:nth-child(4) .icon { color: #c9a2ff; }
 .scoring label:nth-child(1) :checked + span .icon { color: #b07d08; } .scoring label:nth-child(2) :checked + span .icon { color: #1c74a8; } .scoring label:nth-child(3) :checked + span .icon { color: #1d7a3c; } .scoring label:nth-child(4) :checked + span .icon { color: #6a3fb0; }
-.dlg-options .locked { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 64px; border-radius: 20px; font-size: 17px; color: var(--muted); background: color-mix(in srgb, var(--felt-1) 35%, transparent); box-shadow: inset 0 0 0 1.5px #ffffff17; } .locked .icon { width: 20px; height: 20px; }
 /* Teléfono acostado: todo más bajo, para que «Listo» quede a la vista */
-@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .dlg-options { padding: 14px 20px; } .dlg-options[open] { gap: 8px; } .dlg-options h2 { font-size: 22px; } .dlg-options p { min-height: 0; font-size: 15px; } .dlg-options :is(.scoring, .length, .level) span { min-height: 48px; gap: 2px; } .dlg-options .locked { min-height: 58px; } .dlg-options .scoring span > .icon { width: 20px; height: 20px; } .dlg-options .scoring small { display: none; } .dlg-options:has(.choice) p:not(.locked) { min-height: 0; margin-block: 0; } .dlg-options .big { min-height: 46px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .dlg-options { padding: 14px 20px; } .dlg-options[open] { gap: 8px; } .dlg-options h2 { font-size: 22px; } .dlg-options p { min-height: 0; font-size: 15px; } .dlg-options :is(.scoring, .level) span { min-height: 48px; gap: 2px; } .dlg-options .scoring span > .icon { width: 20px; height: 20px; } .dlg-options .scoring small { display: none; } .dlg-options:has(.choice) p { min-height: 0; margin-block: 0; } .dlg-options .big { min-height: 46px; } }
 /* Nivel: cuántas barras se encienden dice cuánto cuesta */
 .level span { gap: 7px; min-height: 68px; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; } .bars b { width: 7px; border-radius: 3px; background: #ffffff30; transition: background .2s; }
@@ -117,9 +116,9 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
   .cover { gap: 14px; } .fan { margin: 16px 0 14px; }
 }
 @media (max-width: 900px) and (min-aspect-ratio: 1/1) { .mode .bars { display: none; } }
-/* Ventana con espacio: rondas y nivel en una sola línea; el modo, que es lo principal, más alto */
-@media (min-width: 700px) and (min-height: 501px) { .choice :is(.length, .level) span { grid-auto-flow: column; align-items: center; gap: 9px; min-height: 58px; } .choice .length span { align-items: baseline; align-content: center; } .dlg-options .choice .locked { min-height: 68px; } }
-@media (max-width: 560px) { .dlg-options:has(.choice) { padding: 20px 14px; } .choice { grid-template-columns: minmax(0, 1fr); } .dlg-options:has(.choice) p:not(.locked) { margin-left: 0; } .choice-name { padding-left: 6px; font-size: 18px; } .dlg-options .choice .locked { font-size: 15px; } .scoring .full { display: none; } .scoring .short { display: inline; } .choice :is(.scoring, .level) strong { font-size: 15px; }
+/* Ventana con espacio: el nivel en una sola línea; el modo, que es lo principal, más alto */
+@media (min-width: 700px) and (min-height: 501px) { .choice .level span { grid-auto-flow: column; align-items: center; gap: 9px; min-height: 58px; } }
+@media (max-width: 560px) { .dlg-options:has(.choice) { padding: 20px 14px; } .choice { grid-template-columns: minmax(0, 1fr); } .dlg-options:has(.choice) p { margin-left: 0; } .choice-name { padding-left: 6px; font-size: 18px; } .scoring .full { display: none; } .scoring .short { display: inline; } .choice :is(.scoring, .level) strong { font-size: 15px; }
   .chairs, .rival-grid { gap: 8px; } .chairs { --chair: 178px; } .chair strong { left: 10px; font-size: 18px; } .chair .stars { left: 8px; gap: 1px; } .rival strong { font-size: 16px; } }
 /* iPad, la pantalla principal: todo más grande, para llenarla y tocar con comodidad */
 @media (min-width: 700px) and (min-height: 700px) {

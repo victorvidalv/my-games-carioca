@@ -27,7 +27,7 @@ const CUP_ROUND_LINES = [
     { text: 'Penúltima ronda de la copa: escala sucia.', last: false }, { text: 'A un paso de la gran final: ¡escala sucia!', last: false }],
   ['¡Gran final de la copa! Escala real.', 'Última ronda de la copa: ¡escala real!'],
 ];
-// Las de la copa invertida, que se jugó hasta la 1.50: sólo suenan al seguir una guardada. Siempre las mismas cinco rondas, así que pueden decir en qué va.
+// Las de la copa invertida, que se jugó hasta la 1.51: sólo suenan al seguir una guardada. Siempre las mismas cinco rondas, así que pueden decir en qué va.
 const INVERTED_LINES = [
   ['¡Comienza la copa invertida! Partimos con lo más difícil: escala sucia.', '¡Copa invertida! De entrada, la más dura: ¡escala sucia!'],
   ['¡Esto no afloja! Cuatro tríos.', 'Segunda ronda de la copa invertida: cuatro tríos.'],

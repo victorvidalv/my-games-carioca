@@ -10,7 +10,8 @@ import { setBack, setDeck } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
-import { LeagueRun, newLeague, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-run.js';
+import { LeagueRun } from './league-run.js';
+import { newLeague, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-save.js';
 import { peekLeague } from '../ui/league.js';
 import { askNewGame, askNewLeague, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
@@ -69,7 +70,7 @@ export class App {
   constructor(root) {
     this.root = root;
     this.settings = loadSettings(DEFAULTS);
-    delete this.settings.real; // hasta la 1.50 se elegía cuántas rondas jugar
+    delete this.settings.real; // hasta la 1.51 se elegía cuántas rondas jugar
     delete this.settings.length;
     this.settings.scoring = scoringOf(this.settings.scoring);
     // Hasta la 1.19 cada rival tenía su nivel: queda el del primero que estaba elegido.
@@ -174,7 +175,7 @@ export class App {
     return { label: `Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
   }
 
-  /** Lo que quedó a medias en un modo: { game, ui }, y también tournament o league. En la liga puede ser una copa invertida de antes de la 1.51: { game, ui }. null si no hay o no se puede leer. */
+  /** Lo que quedó a medias en un modo: { game, ui }, y también tournament o league. En la liga puede ser una copa invertida de antes de la 1.52: { game, ui }. null si no hay o no se puede leer. */
   #saved(scoring) {
     const data = loadGame(scoring);
     if (byDuel(scoring)) return readSaved(data);
