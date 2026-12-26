@@ -1,5 +1,5 @@
-// Mide cómo se siente una liga completa: con cuántas fechas ganadas se sale campeón, qué tan posible es y cuánto dura la pelea.
-// Uso: node tests/liga.js [ligas] [nivel]
+// Mide cómo se siente un tour completo: con cuántas fechas ganadas se sale campeón, qué tan posible es y cuánto dura la pelea.
+// Uso: node tests/tour.js [tours] [nivel]
 import { LEVELS } from '../js/ai/levels.js';
 import { DATES, ME, createLeague, dateOf, isOver, rivalsOf, settle, standings, tierOf } from '../js/engine/league.js';
 import { createRng } from '../js/engine/rng.js';
@@ -13,7 +13,7 @@ const GOOD = {
   dificil: { mm: [.392, .34], fm: [.396, .336], md: [.457, .327], dd: [.535, .29], fd: [.45, .32] },
   experto: { mm: [.365, .32], fm: [.365, .32], md: [.396, .336], dd: [.392, .34], fd: [.396, .336] },
 };
-/** Una liga entera. edge: cuánto mejor (o peor) que ese buen jugador es la persona. */
+/** Un tour entero. edge: cuánto mejor (o peor) que ese buen jugador es la persona. */
 export function playLeague(level, seed, edge = 0) {
   const rng = createRng(seed * 17 + 3), mean = [], lead = [];
   let l = createLeague({ ids: ids32, level, seed });
@@ -29,7 +29,7 @@ export function playLeague(level, seed, edge = 0) {
 }
 const ids32 = [...rosterOf('invertido'), ...Array.from({ length: 32 }, (_, i) => `x${i}`)].slice(0, 32);
 
-if (process.argv[1]?.endsWith('liga.js')) {
+if (process.argv[1]?.endsWith('tour.js')) {
   const [N = 1500, only] = process.argv.slice(2), avg = (list, f) => list.reduce((n, x) => n + f(x), 0) / list.length;
   for (const level of only ? [only] : Object.keys(LEVELS)) for (const edge of [0, .1, -.1]) {
     const all = Array.from({ length: +N }, (_, i) => playLeague(level, i + 1, edge)), me = (x) => x.table.find((r) => r.id === ME), pc = (f) => `${(100 * avg(all, (x) => +f(x))).toFixed(0)}%`;

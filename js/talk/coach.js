@@ -1,10 +1,10 @@
-// Tessa, la coach de la liga: joven, alegre y la hincha número uno de quien juega. Antes de cada fecha dice de quién cuidarse y cómo jugarle;
-// al terminar, cómo quedó todo; y al final, cierra la liga. Todo sale de lo que ya pasó (engine/league.js) y del estilo de cada rival (ai/styles.js),
+// Tessa, la coach del Tour mundial: joven, alegre y la hincha número uno de quien juega. Antes de cada fecha dice de quién cuidarse y cómo jugarle;
+// al terminar, cómo quedó todo; y al final, cierra el tour. Todo sale de lo que ya pasó (engine/league.js) y del estilo de cada rival (ai/styles.js),
 // así que siempre es cierto. No conoce la pantalla: devuelve { text, mood }, y con mood se elige la imagen (img/league/tessa-<mood>.webp).
 //   when   qué tiene que pasar; un par [desde, hasta] es un rango. Van de lo más llamativo a lo más general.
 //   lines  sin suponer el género de nadie. {tu}: el nombre de la persona; si no lo puso, esas no salen. {quien}, {n}, {lugar}, {puntos}: de lo que se habla.
 //   must   es la noticia del día: se dice aunque la fecha anterior haya sido lo mismo. En lo demás, no se habla dos fechas seguidas de lo mismo.
-// Con la misma liga dice siempre lo mismo, y en ella no repite una frase mientras le queden otras.
+// Con el mismo tour dice siempre lo mismo, y en él no repite una frase mientras le queden otras.
 import { DATES, ME, dateOf, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';
 import { WORDS, facts, fitsAll, mark } from './preview.js';
@@ -17,20 +17,20 @@ const HELLO = [
 ];
 const FIRST_HELLO = ['¡Hola, {tu}! Soy Tessa, tu hincha número uno.', '¡Hola! Soy Tessa, tu hincha número uno.'];
 
-/** Por qué fijarse en ese rival. Los hechos son los de preview.js, con `past`: cómo le fue a la persona contra él en la liga anterior. */
+/** Por qué fijarse en ese rival. Los hechos son los de preview.js, con `past`: cómo le fue a la persona contra él en el tour anterior. */
 const WATCH = [
   { mood: 'hola', when: { played: 0 }, lines: ['Ganar suma 3 puntos y salir segundo, 1. Hoy fíjate en {quien}.'] },
-  { mood: 'decidida', when: { last: true, meLeader: true }, lines: ['¡Última fecha, y si ganas la liga es tuya! Solo cuídate de {quien}.', '¡Vas en la punta y queda esta! Si le ganas a {quien}, a celebrar.'] },
+  { mood: 'decidida', when: { last: true, meLeader: true }, lines: ['¡Última fecha, y si ganas, el tour es tuyo! Solo cuídate de {quien}.', '¡Vas en la punta y queda esta! Si le ganas a {quien}, a celebrar.'] },
   { mood: 'decidida', when: { last: true, reach: true }, lines: ['¡Última fecha, y todavía puedes terminar primero! Ojo con {quien}.', 'Queda esta y la punta está a tu alcance. ¡Contra {quien} y contra quien sea!'] },
   { mood: 'decidida', when: { last: true, podium: true }, lines: ['¡Última fecha, y puedes meterte entre los tres primeros! Ojo con {quien}.', 'Queda esta, y el podio está ahí mismo. Cuidado con {quien}.'] },
   { mood: 'decidida', when: { last: true }, lines: ['¡Última fecha! Terminemos con todo. Fíjate en {quien}.', 'Queda esta y la quiero ganar contigo. Ojo con {quien}.'] },
   { mood: 'reves', when: { inverted: true }, lines: ['Hoy todo va al revés: ¡partes con la escala sucia! Ojo con {quien}.', 'Fecha invertida: primero lo más difícil. Y cuidado con {quien}.', '¡Al revés! De escala sucia a dos tríos. Fíjate en {quien}.'] },
   { mood: 'decidida', must: true, when: { played: [11, 12], meLeader: true }, lines: ['¡Quedan {quedan} y vas primero! Que {quien} no te lo quite.', 'Primero, y quedan {quedan}. ¡Tiemblo entera! Ojo con {quien}.'] },
   { mood: 'alerta', must: true, when: { leader: true }, lines: ['¡Hoy te toca {quien}, que va primero!', '¡{quien} va en la punta! Ganarle hoy aprieta la tabla.', 'Mira quién viene: {quien}, primer lugar.'] },
-  { mood: 'decidida', must: true, when: { played: [11, 12], race: true }, lines: ['¡Quedan {quedan} y la punta está ahí mismo! Hoy, cuidado con {quien}.', 'Quedan {quedan} fechas y peleas la liga. ¡Que {quien} no te frene!'] },
+  { mood: 'decidida', must: true, when: { played: [11, 12], race: true }, lines: ['¡Quedan {quedan} y la punta está ahí mismo! Hoy, cuidado con {quien}.', 'Quedan {quedan} fechas y peleas el tour. ¡Que {quien} no te frene!'] },
   { mood: 'alerta', when: { run: [3, 14] }, lines: ['¡Cuidado con {quien}, lleva {n} fechas seguidas ganando!', '{quien} trae {n} triunfos al hilo. ¡Alguien tiene que cortarlos!', 'Nadie frena a {quien} hace {n} fechas. ¿Y si eres tú?'] },
-  { mood: 'libreta', when: { past: 'lost' }, lines: ['¿Te acuerdas de {quien}? La liga pasada te ganó. ¡Revancha!', 'La liga pasada {quien} salió mejor que tú. ¡Hoy no!'] },
-  { mood: 'libreta', when: { past: 'won' }, lines: ['A {quien} ya le ganaste en la liga pasada. ¡Otra vez!', 'Tengo anotado que la liga pasada le ganaste a {quien}.'] },
+  { mood: 'libreta', when: { past: 'lost' }, lines: ['¿Te acuerdas de {quien}? El tour pasado te ganó. ¡Revancha!', 'El tour pasado {quien} salió mejor que tú. ¡Hoy no!'] },
+  { mood: 'libreta', when: { past: 'won' }, lines: ['A {quien} ya le ganaste en el tour pasado. ¡Otra vez!', 'Tengo anotado que el tour pasado le ganaste a {quien}.'] },
   { mood: 'nervios', when: { gap: 0 }, lines: ['¡{quien} tiene tus mismos puntos! Hoy se separan.', 'Tú y {quien} van iguales. ¡Que hoy se note la diferencia!', 'Vas igual que {quien} en la tabla. ¡A despegarse!'] },
   { mood: 'nervios', when: { above: false, gap: [1, 3] }, lines: ['{quien} te sigue a {puntos}. ¡No le des aire!', '¡Tienes a {quien} detrás, a {puntos}!', 'Ese lugar es tuyo, y {quien} lo quiere: está a {puntos}.', 'Miré la tabla: {quien} viene a {puntos} de ti.'] },
   { mood: 'consejo', when: { above: true, gap: [1, 3] }, lines: ['{quien} te lleva {puntos}. ¡Hoy se puede!', '¡Tienes a {quien} a la vista, a {puntos}!', 'Si alcanzamos a {quien}, que está a {puntos}, salto de la silla.', '{quien} está a {puntos}. ¡Ganarle hoy es quedar más cerca!'] },
@@ -60,20 +60,20 @@ const RESULT = {
   2: ['¡Un punto, y ese punto vale!', 'Segundo lugar, {tu}. ¡Todo suma!', 'Sumaste uno. ¡Bien peleado!', '¡Estuviste ahí, {tu}! Un punto.', 'Segundo, {tu}. ¡Un punto más!', 'Un punto a la libreta.', 'No ganaste, pero sumaste. ¡Bien!', '¡Rescataste un punto, {tu}!', 'Segundo lugar. ¡Sé que hay más!', 'Un punto, y bien luchado.', 'Hoy fue uno. ¡La próxima, tres!', 'Sumar también es jugar bien, {tu}.'],
   3: ['Hoy no se dio, {tu}. ¡Arriba!', 'Sin puntos hoy, pero yo sigo aquí.', 'Costó. ¡La próxima es otra historia!', 'No fue tu mesa, {tu}. Ya viene la buena.', 'Hoy no sumamos. ¡A levantarse!', 'Las cartas no ayudaron nada.', 'Esta dolió, {tu}. Vamos por la otra.', 'Un mal día lo tiene cualquiera.', 'Hoy no. ¡La próxima, sí!', 'Respira, {tu}. Sigo creyendo en ti.', 'Tercer lugar. ¡De esta se sale jugando!', 'Mala fecha. ¿Un abrazo y seguimos?'],
 };
-/** La última fecha: el resto lo cuenta en el final de la liga. */
+/** La última fecha: el resto lo cuenta en el final del tour. */
 const LAST = {
-  1: ['¡Y cierras ganando, {tu}! Ven, veamos cómo terminó la liga.', '¡La última mesa es tuya! Ven, veamos cómo terminó la liga.'],
-  2: ['Cierras con un segundo lugar. Ven, veamos cómo terminó la liga.', '¡Un punto más en la última, {tu}! ¿Vemos cómo terminó la liga?'],
-  3: ['La última no se dio, {tu}. Ven, veamos cómo terminó la liga.', 'Se jugó todo. ¿Vemos cómo terminó la liga?'],
+  1: ['¡Y cierras ganando, {tu}! Ven, veamos cómo terminó el tour.', '¡La última mesa es tuya! Ven, veamos cómo terminó el tour.'],
+  2: ['Cierras con un segundo lugar. Ven, veamos cómo terminó el tour.', '¡Un punto más en la última, {tu}! ¿Vemos cómo terminó el tour?'],
+  3: ['La última no se dio, {tu}. Ven, veamos cómo terminó el tour.', 'Se jugó todo. ¿Vemos cómo terminó el tour?'],
 };
 /** …y qué pasó en la tabla. calm: no son nervios. */
 const TABLE = [
   { calm: true, when: { played: 1 }, lines: ['Todavía nadie se escapa: esto recién empieza.', 'La tabla recién se arma. ¡Quedan catorce!'] },
   { must: true, when: { left: 1, place: 1, ahead: [0, 3] }, lines: ['¡Queda una sola y vas primero! Pero {detras} todavía te puede alcanzar.', '¡Una más, {tu}! Vas primero, y {detras} no se ha rendido.'] },
-  { calm: true, must: true, when: { left: 1, place: 1 }, lines: ['Queda una fecha y ya nadie te alcanza. ¡La liga es tuya!'] },
+  { calm: true, must: true, when: { left: 1, place: 1 }, lines: ['Queda una fecha y ya nadie te alcanza. ¡El tour es tuyo!'] },
   { must: true, when: { left: 1, alive: true }, lines: ['¡Queda una sola fecha y la punta está a {falta}!', 'Una fecha más, y {lider} está a {falta}. ¡Se puede!', '¡Tienes los puntos de {lider} y queda una sola! ¡A ganarla!'] },
   { must: true, calm: true, when: { left: 1, podium: true }, lines: ['Queda una sola, y el podio está a tu alcance.', '¡Una más y puedes terminar entre los tres primeros!'] },
-  { must: true, calm: true, when: { left: 1 }, lines: ['Queda una sola. ¡Cerremos la liga con todo!', 'Vas {lugar} y queda una fecha. ¡A disfrutarla ganando!'] },
+  { must: true, calm: true, when: { left: 1 }, lines: ['Queda una sola. ¡Cerremos el tour con todo!', 'Vas {lugar} y queda una fecha. ¡A disfrutarla ganando!'] },
   { must: true, calm: true, when: { place: 1, was: [2, 33], ahead: 0 }, lines: ['¡Quedas primero, con los mismos puntos que {detras}!'] },
   { must: true, calm: true, when: { place: 1, was: [2, 33] }, lines: ['¡Quedas primero! {detras} está a {ventaja}.', '¡Llegaste a la punta! Te sigue {detras}, a {ventaja}.', '¡La punta es tuya! {detras} viene a {ventaja}.'] },
   { when: { place: 1, ahead: 0 }, lines: ['Sigues primero, pero {detras} ya te igualó en puntos.', '¡{detras} tiene tus mismos puntos! Qué nervios.'] },
@@ -82,7 +82,7 @@ const TABLE = [
   { must: true, when: { was: 1, gap: 0 }, lines: ['{lider} te alcanzó, y va primero solo por desempate.'] },
   { must: true, when: { was: 1 }, lines: ['{lider} te quitó la punta por {falta}. ¡Vamos a recuperarla!', 'La punta ahora es de {lider}, a {falta}. ¡Que no se acostumbre!'] },
   { must: true, calm: true, when: { fell: true, alive: true, gap: [1, 9] }, lines: ['¿Y sabes qué? {caido} no ganó: la punta te queda a {falta}.', '{caido} dejó puntos en el camino. ¡Estás a {falta} del primer lugar!', '¡{caido} tropezó! La punta está a {falta}.', 'Además, {caido} no pudo ganar: estás a {falta} de la punta.'] },
-  { when: { gap: 0, tie: true }, lines: ['{lider} también ganó: ¡siguen iguales arriba!', 'Ni {lider} ni tú aflojan: siguen con los mismos puntos.', '¡{lider} tampoco falla! Siguen iguales, y solo los separa el desempate.', 'Tú ganas, {lider} gana… ¡esta liga me va a matar!', '{lider} volvió a ganar. ¡Alguien tiene que caer, y no vas a ser tú!'] },
+  { when: { gap: 0, tie: true }, lines: ['{lider} también ganó: ¡siguen iguales arriba!', 'Ni {lider} ni tú aflojan: siguen con los mismos puntos.', '¡{lider} tampoco falla! Siguen iguales, y solo los separa el desempate.', 'Tú ganas, {lider} gana… ¡este tour me va a matar!', '{lider} volvió a ganar. ¡Alguien tiene que caer, y no vas a ser tú!'] },
   { when: { gap: 0 }, lines: ['Tienes los mismos puntos que {lider}, que va primero por desempate.', '¡Igualas a {lider} arriba! Solo te gana el desempate.'] },
   { calm: true, when: { up: [3, 32] }, lines: ['¡Subiste {n} lugares! Vas {lugar}.', '¡{n} lugares más arriba! Ya vas {lugar}.', 'Mira la tabla: ¡{n} lugares de una vez! Vas {lugar}.'] },
   { calm: true, when: { up: [-32, -3] }, lines: ['Bajaste {n} lugares, pero {delante} está a {arriba}.', 'Quedas {lugar}, con {delante} a {arriba}. ¡Se puede volver!', 'Bajaste {n} lugares y vas {lugar}. ¡Hay que volver!'] },
@@ -93,10 +93,10 @@ const TABLE = [
 ];
 
 const GOODBYE = [
-  { mood: 'campeon', when: { place: 1 }, lines: ['¡Lo lograste, {tu}! ¡La liga es tuya! Estoy llorando, no me mires.', '¡Ganaste la liga! ¡Treinta y dos rivales, y nadie arriba de ti!', '¡La copa es nuestra, {tu}! Bueno, tuya. ¡Pero yo grité más!'] },
-  { mood: 'gana', when: { place: [2, 3] }, lines: ['¡Entre los tres primeros, {tu}! {lider} ganó, pero qué liga jugaste.', '¡Podio! Terminas {lugar}, y yo aplaudo de pie. La próxima, la copa.'] },
-  { mood: 'pulgar', when: { place: [4, 11] }, lines: ['¡Buena liga, {tu}! {lugar} entre 33. La próxima vamos por el podio.', 'Terminas {lugar} de 33. ¡Ya les conoces el juego! ¿Vamos por otra?'] },
-  { mood: 'animo', when: {}, lines: ['Terminas {lugar}, {tu}, y llegaste hasta el final. Yo voy contigo a la próxima.', 'Fue una liga dura, pero no te rendiste nunca. ¿Vamos por otra?'] },
+  { mood: 'campeon', when: { place: 1 }, lines: ['¡Lo lograste, {tu}! ¡El tour es tuyo! Estoy llorando, no me mires.', '¡Ganaste el tour! ¡Treinta y dos rivales, y nadie delante de ti!', '¡La copa es nuestra, {tu}! Bueno, tuya. ¡Pero yo grité más!'] },
+  { mood: 'gana', when: { place: [2, 3] }, lines: ['¡Entre los tres primeros, {tu}! {lider} ganó, pero qué tour jugaste.', '¡Podio! Terminas {lugar}, y yo aplaudo de pie. El próximo, la copa.'] },
+  { mood: 'pulgar', when: { place: [4, 11] }, lines: ['¡Buen tour, {tu}! {lugar} entre 33. El próximo, vamos por el podio.', 'Terminas {lugar} de 33. ¡Ya les conoces el juego! ¿Vamos por otro?'] },
+  { mood: 'animo', when: {}, lines: ['Terminas {lugar}, {tu}, y llegaste hasta el final. Yo voy contigo al próximo.', 'Fue un tour duro, pero no te rendiste nunca. ¿Vamos por otro?'] },
 ];
 
 const pts = (n) => (n > 0 ? `${n} ${n === 1 ? 'punto' : 'puntos'}` : null);
@@ -104,7 +104,7 @@ const known = (name) => (name.trim() && name.trim().toLowerCase() !== 'tú' ? na
 /** Una frase con un nombre o un número que no viene al caso no se puede decir. Las que hablan de ir iguales sólo sirven si es así. */
 const sayable = (t, names) => [...t.matchAll(/\{(\w+)\}/g)].every((m) => names[m[1]]) && (names.igual || !/mismos puntos que \{delante\}|^\{delante\} tiene tus/.test(t)) && (names.empate || !/los puntos de \{lider\}/.test(t));
 
-/** Lo que va diciendo en una liga: no repite una frase mientras le queden otras. */
+/** Lo que va diciendo en un tour: no repite una frase mientras le queden otras. */
 class Voice {
   used = []; last = null;
   /** first: entre las que quedan, prefiere éstas. */
@@ -181,13 +181,13 @@ export function review(l, { name, nameOf }, played = dateOf(l)) {
   return out;
 }
 
-/** Con qué cierra la liga: { text, mood }. */
+/** Con qué cierra el tour: { text, mood }. */
 export function goodbye(l, { name, nameOf }) {
   const f = changes(l, DATES), { text, mood } = new Voice().scene(GOODBYE, f, { tu: known(name), lider: f.first.id === ME ? null : nameOf(f.first.id), lugar: `${f.place}º` }, createRng(mark(l) * 7));
   return { text, mood };
 }
 
-/** Cómo le fue a la persona con cada rival en una liga: 'won' si quedó antes que él en su mesa, 'lost' si quedó después. */
+/** Cómo le fue a la persona con cada rival en un tour: 'won' si quedó antes que él en su mesa, 'lost' si quedó después. */
 export const meetings = (l) => Object.fromEntries(Array.from({ length: dateOf(l) }, (_, d) => tablesOf(l, d)[0]).flatMap((t) => {
   const me = t.find((x) => x.id === ME);
   return t.filter((x) => x.id !== ME && x.place !== me.place).map((x) => [x.id, me.place < x.place ? 'won' : 'lost']);

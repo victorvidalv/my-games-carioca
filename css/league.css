@@ -1,4 +1,4 @@
-/* Liga: próximo encuentro, resultados y clasificación. La pantalla y sus botones son los del torneo (css/tournament.css). */
+/* Tour mundial: próximo encuentro, resultados y clasificación. La pantalla y sus botones son los del torneo (css/tournament.css). */
 .league { --m1: var(--star); --m2: #d9dfe6; }
 .league h1 { color: color-mix(in srgb, var(--star) 45%, #fff); }
 .medal-place { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; font: 700 14px/1 var(--sans); font-style: normal; font-variant-numeric: tabular-nums; color: var(--muted); background: #0000004d; box-shadow: inset 0 0 0 1.5px #ffffff47; }
@@ -15,7 +15,7 @@
 .encounters li > div { min-width: 0; display: grid; justify-items: center; gap: 4px; } .encounters .pic { --size: 42px; position: relative; display: grid; } .encounters .medal-place { position: absolute; right: -11px; bottom: -4px; width: 23px; height: 23px; font-size: 12px; } .encounters .medal-place:not(.m1, .m2) { background: var(--felt-2); color: var(--text); }
 .encounters strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; line-height: 1.2; } .encounters div:not(.winner) > strong { opacity: .8; } .encounters .winner .avatar { box-shadow: 0 0 0 3px var(--star); } .encounters .winner strong { font-weight: 700; }
 
-/* El final de la liga: el podio y, al lado, la tabla */
+/* El final del tour: el podio y, al lado, la tabla */
 .ending { --u: min(1vh, 1.05vw); } .ending .league-body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .ending .podium { align-self: center; width: 100%; } .ending .podium li { max-width: none; } .ending .plinth { padding-bottom: 14px; } .ending .plinth small { font-size: 15px; color: #ffffffd9; }
 
 /* Clasificación */

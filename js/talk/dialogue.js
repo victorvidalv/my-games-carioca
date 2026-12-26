@@ -1,11 +1,13 @@
 // La conversación de la mesa. Con cada jugada: la memoria (chronicle.js) dice qué pasó, se busca la escena que mejor lo cuenta
 // (scenes.js), quien habla le pone su voz (voices/) y el director (director.js) decide si vale la pena y en qué momento.
 import { cleanHistory } from '../app/history.js';
+import { WORDS } from './preview.js';
 import { Chronicle } from './chronicle.js';
 import { Director } from './director.js';
 import { SCENES } from './scenes.js';
 import { BASE, VOICES } from './voices/index.js';
 import { clock, recall } from './past.js';
+import { seasonFacts } from './season.js';
 import { cleanMemory, fill, pick } from './phrases.js';
 
 const FAMILY_REST = 150000; // una misma clase de comentario cansa aunque cambien las palabras
@@ -32,7 +34,7 @@ export class Dialogue {
     if (e.player === 0 && e.type !== 'turn') d.drop((x) => x.yours); // la persona siguió jugando: sólo queda en pie lo que era sobre su jugada
     if (e.type === 'turn' && e.player === 0) d.drop((x) => x.at < t + YOURS); // en su turno sólo termina lo que ya estaba saliendo
     if (e.type === 'laidDown' || e.over) d.drop();
-    if (f && !d.waiting.length) this.#consider(f, s, t);
+    if (f && !d.waiting.length) this.#consider(f, s, t, e.season);
     return out;
   }
 
@@ -59,11 +61,11 @@ export class Dialogue {
     return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : mode?.common?.[scene] ?? []) };
   }
 
-  #consider(f, s, t) {
+  #consider(f, s, t, season) {
     const found = [], chats = (Object.hasOwn(this.voices, s.scoring) && this.voices[s.scoring].chats) || [], now = f.on === 'start' ? clock(this.today()) : {};
     for (let seat = 1; seat < s.players.length; seat++) {
-      const id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {};
-      const seen = { ...this.memory.seenBy(seat, f), ...now, ...before }, voice = this.#voice(s, seat);
+      const id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
+      const seen = { ...this.memory.seenBy(seat, f), ...now, ...before, ...race }, voice = this.#voice(s, seat);
       for (const scene of [...this.scenes, ...chats]) {
         const family = scene.family ?? scene.id;
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
@@ -103,7 +105,7 @@ export class Dialogue {
     const you = s.players[0].name.trim(), wide = [also ?? []].flat();
     // {otro}: a quien se contesta o, si la escena lo nombra, el jugador que en ella aparece como 'other'.
     const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? null;
-    const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos };
+    const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos, fechas: seen.fechas > 1 ? WORDS[seen.fechas] : null };
     const general = (scene) => (voice.only ? [] : this.scenes.find((x) => x.id === scene)?.lines ?? []);
     const line = pick({ own: voice.own(id), common: [...lines, ...voice.common(id)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },
       names, { used: [...this.used, ...taken], crowd: seen.crowd, rng: this.rng });

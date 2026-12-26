@@ -1,6 +1,6 @@
 // Rivales por descubrir: en la Clásica y la Copa se parte con seis y los demás se abren con las estrellas de ese mismo modo.
 // Se calcula de las estrellas guardadas. Lo que ya se abrió queda anotado (kept.js) y no se cierra aunque después se pidan más.
-// El torneo y la liga quedan fuera: ahí los rivales no se eligen y se necesitan casi todos desde el primer día.
+// El torneo y el tour quedan fuera: ahí los rivales no se eligen y se necesitan casi todos desde el primer día.
 import { countStars } from './stars.js';
 
 /** Los que están desde el comienzo: cada uno con otra forma de jugar (js/ai/styles.js). */

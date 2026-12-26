@@ -1,4 +1,4 @@
-// Los logros de los modos sin rivales que elegir: cinco del torneo, con hasta dónde se ha llegado en cada nivel, y cinco de la liga. Cada logro completo da una estrella, violeta o verde.
+// Los logros de los modos sin rivales que elegir: cinco del torneo, con hasta dónde se ha llegado en cada nivel, y cinco del tour. Cada logro completo da una estrella, violeta o verde.
 import { LEVELS } from '../ai/levels.js';
 import { DATES } from '../engine/league.js';
 import { goalOf, STAGES } from '../engine/rules.js';
@@ -68,7 +68,7 @@ function moved(had, now) {
 export const listFeats = (feats) => progress(FEATS, feats);
 /** Estrellas del torneo: una por logro completo. */
 export const countFeats = (feats) => listFeats(feats).filter((x) => x.done).length;
-/** Lo que aportan los logros a la suma de todos los modos: el torneo, nunca menos que lo que ya se tenía, y la liga. */
+/** Lo que aportan los logros a la suma de todos los modos: el torneo, nunca menos que lo que ya se tenía, y el tour. */
 export const featStars = (feats) => Math.max(countFeats(feats), feats.before) + countLeague(feats);
 export const gains = (before, after) => moved(listFeats(before), listFeats(after));
 /** Lo que se puede avanzar en la final que viene, además de ganarla. */
@@ -77,21 +77,21 @@ export function atStake(feats, level) {
   return [!pure.levels.includes(level) && 'sin comodines', !sweep.levels.includes(level) && '3–0'].filter(Boolean);
 }
 
-// ── La liga ─────────────────────────────────────────────────────────────
-//   { dates: fechas jugadas en la liga que llegó más lejos, streak: más fechas ganadas seguidas, best: { nivel: mejor lugar al terminar, 0 si no hay } }
+// ── El tour ─────────────────────────────────────────────────────────────
+//   { dates: fechas jugadas en el tour que llegó más lejos, streak: más fechas ganadas seguidas, best: { nivel: mejor lugar al terminar, 0 si no hay } }
 const cleanLeague = (saved) => ({ dates: Math.min(whole(saved?.dates), DATES), streak: Math.min(whole(saved?.streak), DATES), best: byLevel((l) => whole(saved?.best?.[l])) });
 const titles = ({ best }) => LEVEL_IDS.filter((l) => best[l] === 1);
 const LEAGUE_FEATS = [
-  { id: 'termina', name: 'Termina una liga', about: `Juega sus ${DATES} fechas`, goal: DATES, have: (f) => f.dates },
-  { id: 'podio', name: 'Queda entre los 3 primeros', about: 'Al terminar la liga', goal: 1, have: (f) => +Object.values(f.best).some((p) => p >= 1 && p <= 3) },
-  { id: 'racha', name: 'Gana 5 fechas seguidas', about: 'En una misma liga', goal: 5, have: (f) => f.streak },
-  { id: 'campeon', name: 'Sal campeón', about: 'Primer lugar, en cualquier nivel', goal: 1, have: (f) => +(titles(f).length > 0) },
-  { id: 'coronas', name: 'Sal campeón en cada nivel', about: 'Una liga ganada en cada uno', levels: titles },
+  { id: 'termina', name: 'Termina un tour', about: `Juega sus ${DATES} fechas`, goal: DATES, have: (f) => f.dates },
+  { id: 'podio', name: 'Queda entre los 3 primeros', about: 'Al terminar el tour', goal: 1, have: (f) => +Object.values(f.best).some((p) => p >= 1 && p <= 3) },
+  { id: 'racha', name: 'Gana 5 fechas seguidas', about: 'En un mismo tour', goal: 5, have: (f) => f.streak },
+  { id: 'campeon', name: 'Gana el tour', about: 'Primer lugar, en cualquier nivel', goal: 1, have: (f) => +(titles(f).length > 0) },
+  { id: 'coronas', name: 'Gana el tour en cada nivel', about: 'Un primer lugar en cada uno', levels: titles },
 ];
 export const listLeague = (feats) => progress(LEAGUE_FEATS, feats.league);
 export const countLeague = (feats) => listLeague(feats).filter((x) => x.done).length;
 export const leagueGains = (before, after) => moved(listLeague(before), listLeague(after));
-/** Después de cada fecha. form: el lugar que sacó la persona en cada una; place: el lugar final, o null si la liga sigue. */
+/** Después de cada fecha. form: el lugar que sacó la persona en cada una; place: el lugar final, o null si el tour sigue. */
 export function addDate(feats, level, form, place = null) {
   let run = 0, streak = feats.league.streak;
   for (const p of form) { run = p === 1 ? run + 1 : 0; streak = Math.max(streak, run); }

@@ -1,4 +1,4 @@
-// La liga: calendario, puntos, tabla, historial de los rivales, guardado, logros y lo que dicen antes de cada fecha.
+// El tour: calendario, puntos, tabla, historial de los rivales, guardado, logros y lo que dicen antes de cada fecha.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DATES, INVERTED_DATES, ME, POINTS, SEATS, createLeague, dateOf, isOver, placeOf, restoreLeague, rivalsOf, roundsOf, settle, standings, tablesOf, tierOf } from '../js/engine/league.js';
@@ -20,7 +20,7 @@ function run(l, dates, pick) { while (dates-- && !isOver(l)) l = settle(l, { pla
 const lucky = (seed) => { const rng = createRng(seed); return () => ORDERS[Math.floor(rng() * 6)]; };
 const always = () => [1, 2, 3];
 
-test('quince fechas contra quince parejas distintas, y ningún par de jugadores se repite en toda la liga', () => {
+test('quince fechas contra quince parejas distintas, y ningún par de jugadores se repite en todo el tour', () => {
   for (let seed = 1; seed <= 40; seed++) {
     const l = run(start(seed), DATES, lucky(seed)), met = new Set(), pairs = new Set();
     for (let d = 0; d < DATES; d++) {
@@ -68,7 +68,7 @@ test('lo que la persona hace en la mesa queda tal cual en la tabla, también si 
   assert.equal(standings(l).find((r) => r.id === ME).points, 4);
 });
 
-test('los rivales juegan su propia liga: la fuerza se sortea al empezar y no depende de cómo le vaya a la persona', () => {
+test('los rivales juegan su propio tour: la fuerza se sortea al empezar y no depende de cómo le vaya a la persona', () => {
   for (const level of LEVEL_IDS) {
     const a = run(start(9, level), DATES, always), b = run(start(9, level), DATES, () => [3, 1, 2]);
     assert.deepEqual([a.tiers, a.order], [b.tiers, b.order]);
@@ -97,7 +97,7 @@ test('el ritmo de los de arriba: en Fácil, cerca de 13, 11 y 10 fechas ganadas,
   LEVEL_IDS.slice(1).forEach((level, i) => assert.ok(pace[level][0] < pace[LEVEL_IDS[i]][0], level));
 });
 
-test('quien ganó la liga anterior parte la siguiente como favorito', () => {
+test('quien ganó el tour anterior parte el siguiente como favorito', () => {
   const l = run(start(2), DATES, () => [3, 1, 2]), champion = standings(l)[0].id;
   assert.notEqual(champion, ME);
   for (let seed = 1; seed < 30; seed++) assert.equal(tierOf(newLeague('facil', l, seed), champion), 'favorito');
@@ -117,7 +117,7 @@ test('se guarda y se sigue en cualquier fecha, y continúa igual que si no se hu
   assert.ok(JSON.stringify(a).length < 12000, 'cabe holgada en el equipo');
 });
 
-test('una liga guardada dañada no se abre a medias', () => {
+test('un tour guardado dañado no se abre a medias', () => {
   const good = copy(run(start(6), 4, lucky(6)));
   assert.ok(restoreLeague(good, ids, LEVEL_IDS));
   const broken = [null, 7, 'x', [], {}, { ...good, version: 9 }, { ...good, level: 'otro' }, { ...good, rng: null }, { ...good, seats: good.seats.slice(1) }, { ...good, seats: good.seats.map(() => ME) }, { ...good, seats: good.seats.map((id, i) => (i ? id : 'nadie')) },
@@ -128,7 +128,7 @@ test('una liga guardada dañada no se abre a medias', () => {
 /** Una partida de la fecha que toca, a medio jugar. */
 const match = (l, more = {}) => Game.create({ players: [{ name: 'Ana', character: 'risa' }, ...rivalsOf(l).map((character) => ({ name: character, character, cpu: true, level: 'normal' }))], rounds: roundsOf(dateOf(l)), scoring: MODE, seed: 4, ...more });
 
-test('al volver se sigue la partida de la fecha; si la guardada no corresponde, la fecha parte de nuevo y la liga no se pierde', () => {
+test('al volver se sigue la partida de la fecha; si la guardada no corresponde, la fecha parte de nuevo y el tour no se pierde', () => {
   const l = run(start(8), 5, lucky(8)), game = match(l), saved = readSaved(copy({ league: l, state: game.state, ui: { sort: 1 } }));
   assert.equal(saved.game.state.players.length, 3);
   assert.deepEqual(saved.ui, { sort: 1 });
@@ -143,7 +143,7 @@ test('al volver se sigue la partida de la fecha; si la guardada no corresponde, 
   }
   const over = readSaved({ league: run(start(8), DATES, lucky(8)) });
   assert.equal(over.game, null);
-  assert.deepEqual([describe(over).where, describe(over).over, describe(over).rivals], ['Liga terminada', true, []]);
+  assert.deepEqual([describe(over).where, describe(over).over, describe(over).rivals], ['Tour terminado', true, []]);
 });
 
 test('una copa invertida o una partida de 9 o 10 rondas guardada antes se termina con las rondas que tenía', () => {
@@ -152,7 +152,7 @@ test('una copa invertida o una partida de 9 o 10 rondas guardada antes se termin
     const game = Game.restore(copy(Game.create({ players: [{ name: 'Ana' }, seat('ruby')], rounds: [...rounds], scoring, seed: 3 }).state));
     assert.deepEqual(game.state.rounds, rounds);
   }
-  assert.equal(readSaved({ state: Game.create({ players: [{ name: 'Ana' }, seat('ruby')], rounds: [...INVERTED], scoring: MODE, seed: 3 }).state }), null, 'no es una liga: la abre la mesa de siempre');
+  assert.equal(readSaved({ state: Game.create({ players: [{ name: 'Ana' }, seat('ruby')], rounds: [...INVERTED], scoring: MODE, seed: 3 }).state }), null, 'no es un tour: la abre la mesa de siempre');
 });
 
 const none = cleanFeats(null, {});
@@ -164,7 +164,7 @@ test('los logros cuentan lo que de verdad pasó, no bajan nunca y cada uno da un
   assert.deepEqual([f.league.streak, f.league.dates, done(f)], [4, 4, []]);
   f = addDate(f, 'facil', [1, 1, 1, 1, 2]);
   assert.equal(f.league.streak, 4);
-  f = addDate(f, 'facil', [2]); // otra liga: lo que ya se llevaba no baja
+  f = addDate(f, 'facil', [2]); // otro tour: lo que ya se llevaba no baja
   assert.deepEqual([f.league.streak, f.league.dates], [4, 5]);
   assert.deepEqual(done(addDate(f, 'facil', [2, 1, 1, 1, 1, 1])), ['racha']);
   const form = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
@@ -178,7 +178,7 @@ test('los logros cuentan lo que de verdad pasó, no bajan nunca y cada uno da un
   assert.equal(featStars(all), 5);
 });
 
-test('lo ganado en el Torneo antes de la liga se conserva, y lo guardado que no sirve parte de cero', () => {
+test('lo ganado en el Torneo antes del tour se conserva, y lo guardado que no sirve parte de cero', () => {
   const old = { wins: { facil: 5 }, pure: {}, sweeps: 1, before: 0 }, f = cleanFeats(old, {});
   assert.equal(featStars(f), 2);
   assert.deepEqual(f.league, none.league);
@@ -186,7 +186,7 @@ test('lo ganado en el Torneo antes de la liga se conserva, y lo guardado que no 
   for (const league of [null, 7, { dates: -1, streak: 'x', best: null }, { dates: 99 }]) assert.ok(cleanFeats({ ...old, league }, {}).league.dates <= DATES);
 });
 
-test('lo que dicen antes de cada fecha es cierto, corto y no se repite en toda la liga', () => {
+test('lo que dicen antes de cada fecha es cierto, corto y no se repite en todo el tour', () => {
   const all = PREVIEWS.flatMap((x) => x.lines);
   assert.equal(new Set(all).size, all.length);
   for (const t of all) assert.ok(t.length <= 40, `${t}: ${t.length}`);
@@ -203,7 +203,7 @@ test('lo que dicen antes de cada fecha es cierto, corto y no se repite en toda l
         if (seed % 2 === 0) assert.ok(!line.includes('{tu}'));
         said.push(line); seen.add(scene);
         const f = facts(at, id), table = standings(at), r = table.find((x) => x.id === id), me = table.find((x) => x.id === ME), only = (re, ok) => { if (re.test(line)) assert.ok(ok, `${text} (fecha ${d + 1}, ${r.place}º con ${r.points}, tú ${me.place}º con ${me.points})`); };
-        only(/última fecha|quince fechas para llegar|liga termine|descansar|una más y la liga/i, d === DATES - 1);
+        only(/última fecha|quince fechas para llegar|el tour termine|descansar|una más y el tour/i, d === DATES - 1);
         only(/voy en la punta|es mía$|llego arriba/i, r.place === 1);
         only(/vas primero|vas en la punta|la punta te queda/i, me.place === 1);
         only(/mismos puntos|vamos iguales|empatados/i, r.points === me.points);
@@ -221,7 +221,7 @@ test('lo que dicen antes de cada fecha es cierto, corto y no se repite en toda l
   }
   assert.ok(seen.size >= PREVIEWS.length - 1, `salieron ${seen.size} de ${PREVIEWS.length} situaciones`);
   const first = (seed) => remarks(start(seed), 'Ana').map((x) => x.line).join();
-  assert.ok(new Set([1, 2, 3, 4, 5, 6].map(first)).size > 2, 'cada liga parte distinto');
+  assert.ok(new Set([1, 2, 3, 4, 5, 6].map(first)).size > 2, 'cada tour parte distinto');
 });
 
 test('la voz no se equivoca de ronda en ninguna fecha, ni ofrece revancha', () => {

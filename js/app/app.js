@@ -35,7 +35,7 @@ const DEFAULTS = {
   avatar: 'risa',
   cast: null,  // un personaje o null (nadie) por puesto
   level: null, // el mismo para todos los rivales
-  scoring: null, // clasica, torneo (la copa), invertido (la liga) o eliminatoria (el torneo)
+  scoring: null, // clasica, torneo (la copa), invertido (el tour) o eliminatoria (el torneo)
   modes: null, // rivales y nivel de cada modo (setups.js); los de arriba son los del modo elegido
   deck: 'clasico', // el mazo, el mismo en todos los modos (decks.js)
   music: null, // el tema; el primero sale al azar
@@ -175,7 +175,7 @@ export class App {
     return { label: `Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
   }
 
-  /** Lo que quedó a medias en un modo: { game, ui }, y también tournament o league. En la liga puede ser una copa invertida de antes de la 1.52: { game, ui }. null si no hay o no se puede leer. */
+  /** Lo que quedó a medias en un modo: { game, ui }, y también tournament o league. En el tour puede ser una copa invertida de antes de la 1.52: { game, ui }. null si no hay o no se puede leer. */
   #saved(scoring) {
     const data = loadGame(scoring);
     if (byDuel(scoring)) return readSaved(data);
@@ -204,7 +204,7 @@ export class App {
     else if (choice === 'resume') this.#resume(saved);
   }
 
-  /** Otra partida con los mismos rivales, niveles y puntuación. Después de una copa invertida guardada viene la liga. */
+  /** Otra partida con los mismos rivales, niveles y puntuación. Después de una copa invertida guardada viene el tour. */
   async #rematch({ state }) {
     await this.#celebrate();
     this.table.destroy();
@@ -278,14 +278,14 @@ export class App {
       save: (data) => saveGame(LEAGUE, data),
       match: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
       date: (l) => this.#played(l),
-      exit: (saved) => { this.showMenu(); if (saved) toast('Liga guardada', 2200); },
+      exit: (saved) => { this.showMenu(); if (saved) toast('Tour guardado', 2200); },
       again: (l) => this.#newLeague(l),
     });
     stayAwake(true);
     this.table.start(game, ui);
   }
 
-  /** Lo que una fecha suma a los logros de la liga. Devuelve los que se completaron. */
+  /** Lo que una fecha suma a los logros del tour. Devuelve los que se completaron. */
   #played(league) {
     const sum = this.#total(), before = this.feats, mine = standings(league).find((r) => r.id === ME);
     this.feats = addDate(before, league.level, mine.form, isOver(league) ? mine.place : null);

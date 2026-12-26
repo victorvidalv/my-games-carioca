@@ -20,7 +20,7 @@ import { featRow } from './feats.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { CHARACTERS, getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo guardado de cada modo, { label, faces } o null. league: en qué va la liga (describe, league-run.js) o null; onTable abre su tabla. */
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo guardado de cada modo, { label, faces } o null. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
 export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
@@ -33,7 +33,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
       h('button.btn.solid.big.resume', { type: 'button', on: { click: onResume } },
         h('span', {}, h('strong', {}, 'Continuar'), h('small', {}, save.label)),
         h('span.faces', { 'aria-hidden': 'true' }, save.faces.map((p) => avatar(p) ?? ''))),
-      h('button.btn.soft.big', { type: 'submit' }, byDuel(s.scoring) ? 'Nuevo torneo' : byLeague(s.scoring) ? 'Nueva liga' : 'Nueva partida'));
+      h('button.btn.soft.big', { type: 'submit' }, byDuel(s.scoring) ? 'Nuevo torneo' : byLeague(s.scoring) ? 'Nuevo tour' : 'Nueva partida'));
   };
   paintGo();
 
@@ -50,7 +50,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
     if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
     return h('button.chair', { ...open, style: `--c:${c.color}`, class: just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name), extra);
   };
-  /** Torneo y liga: los rivales no se eligen, así que en vez de los puestos van sus logros. Arriba, cuántos hay y, en el torneo, hasta dónde se ha llegado en el nivel elegido. En la liga, abajo, su tabla. */
+  /** Torneo y tour: los rivales no se eligen, así que en vez de los puestos van sus logros. Arriba, cuántos hay y, en el torneo, hasta dónde se ha llegado en el nivel elegido. En el tour, abajo, su tabla. */
   const paintFeats = () => {
     const inLeague = byLeague(s.scoring), n = inLeague ? 0 : reach[s.level], done = inLeague ? countLeague(feats) : countFeats(feats);
     chairs.replaceChildren(h('ul', {}, (inLeague ? listLeague(feats) : listFeats(feats)).map((x) => featRow(x, fresh.flatMap((w) => (w.feat === x.id ? w.lit : []))))), inLeague ? tableButton() : '');
@@ -58,7 +58,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
     tally.replaceChildren(n && n !== WON ? h('small', {}, `Mejor: ${STAGES[n - 1].name.toLowerCase()}`) : '', icon('star'), h('b', {}, String(done)), ` de ${TOTAL_FEATS}`);
   };
   const tableButton = () => h('button.opener.to-table', { type: 'button', disabled: !league, on: { click: onTable } }, icon('league'),
-    h('span', {}, h('strong', {}, 'Ver clasificación'), h('small', {}, !league ? 'Empieza una liga para entrar a la tabla' : league.over ? `Terminaste ${league.place}º en la liga ${league.level}` : league.played ? `Vas ${league.place}º con ${count(league.points)}` : `${league.where}: aún sin puntos`)));
+    h('span', {}, h('strong', {}, 'Ver clasificación'), h('small', {}, !league ? 'Empieza un tour para entrar a la tabla' : league.over ? `Terminaste ${league.place}º, nivel ${league.level}` : league.played ? `Vas ${league.place}º con ${count(league.points)}` : `${league.where}: aún sin puntos`)));
   /** just: puesto recién cambiado, que entra con una animación. */
   const paint = (just = null) => {
     chairs.classList.toggle('feats', byFeats());

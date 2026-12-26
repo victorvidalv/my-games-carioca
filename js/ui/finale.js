@@ -28,7 +28,7 @@ function step(row, players, table) {
     h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`)));
 }
 
-/** stars: estrellas recién ganadas. league: { date, points } si es una fecha de la liga: ahí se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
+/** stars: estrellas recién ganadas. league: { date, points } si es una fecha del tour: ahí se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
 export function showFinale(game, stars, onReveal, league = null) {
   const { players, rounds, scores, scoring } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
@@ -52,7 +52,7 @@ export function showFinale(game, stars, onReveal, league = null) {
     const pick = (what) => () => { choice = what; dlg.close(); };
     const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''}` },
       h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line),
-        league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en la liga`),
+        league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en el tour`),
         stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'),
           stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)))),
       h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players, table))),

@@ -15,7 +15,7 @@ const open = (mode, stars, kept) => ROAD[mode].filter((id) => isOpen(id, mode, s
 /** Tantas estrellas como se pida, con los primeros del camino. */
 const some = (mode, n) => cleanStars(Object.fromEntries(ROAD[mode].map((id, i) => [id, LEVEL_IDS.slice(0, Math.max(0, n - 4 * i))])));
 
-test('cada modo en que se eligen rivales tiene su orden con los 18, y el torneo y la liga los tienen a todos', () => {
+test('cada modo en que se eligen rivales tiene su orden con los 18, y el torneo y el tour los tienen a todos', () => {
   assert.deepEqual(MODES, Object.keys(SCORING).filter((id) => !byDuel(id) && !byLeague(id)));
   for (const mode of MODES) assert.deepEqual([...ROAD[mode]].sort(), [...ids].sort(), mode);
   assert.equal(FREE + NEEDS.length, ids.length);

@@ -1,4 +1,4 @@
-// La liga de punta a punta: próximo encuentro, partida, resultados con la tabla, próximo encuentro… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
+// El tour de punta a punta: próximo encuentro, partida, resultados con la tabla, próximo encuentro… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
 import { Game } from '../engine/game.js';
 import { dateOf, isOver, placeOf, rivalsOf, roundsOf, settle, tierOf } from '../engine/league.js';
 import { getCharacter } from './characters.js';
@@ -7,9 +7,10 @@ import { TableController } from './table.js';
 import { hushVoice, play } from '../audio/index.js';
 import { brief, goodbye, review } from '../talk/coach.js';
 import { remarks } from '../talk/preview.js';
+import { seasonOf } from '../talk/season.js';
 import { showEnding, showNext, showResults } from '../ui/league.js';
 
-// Con qué nivel se sienta cada rival, según el de la liga: quien viene ganando en la tabla también es más difícil en la mesa.
+// Con qué nivel se sienta cada rival, según el del tour: quien viene ganando en la tabla también es más difícil en la mesa.
 const PLAYS_AT = {
   facil: { favorito: 'normal', mediano: 'facil', debil: 'facil' },
   normal: { favorito: 'dificil', mediano: 'normal', debil: 'facil' },
@@ -20,7 +21,7 @@ const PLAYS_AT = {
 export class LeagueRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data), match(game) al terminar una partida, date(liga) → logros que se completaron, exit(guardado), again(liga) }
+   * on: { save(data), match(game) al terminar una partida, date(tour) → logros que se completaron, exit(guardado), again(tour) }
    */
   constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null }); }
 
@@ -50,7 +51,7 @@ export class LeagueRun {
     let settled = false; // con el resultado anotado, la mesa ya no guarda más
     this.table = new TableController(this.root, game, {
       ui,
-      league: dateOf(this.l) + 1,
+      league: dateOf(this.l) + 1, season: seasonOf(this.l),
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
@@ -68,17 +69,17 @@ export class LeagueRun {
 
   #results() {
     const over = isOver(this.l);
-    // Con la última fecha, los logros se celebran en el final de la liga.
+    // Con la última fecha, los logros se celebran en el final del tour.
     showResults(this.root, {
       league: this.l, me: this.me, coach: review(this.l, this.#known), done: over ? [] : this.done,
-      actions: over ? [{ label: 'Ver el final de la liga', main: true, go: () => this.#ending() }]
+      actions: over ? [{ label: 'Ver el final del tour', main: true, go: () => this.#ending() }]
         : [{ label: 'Próximo encuentro', main: true, go: () => this.#next() }, { label: 'Guardar y salir', icon: 'exit', go: () => this.on.exit(true) }],
     });
     play('settle');
   }
 
   #ending() {
-    showEnding(this.root, { league: this.l, me: this.me, coach: goodbye(this.l, this.#known), done: this.done, actions: [{ label: 'Otra liga', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
+    showEnding(this.root, { league: this.l, me: this.me, coach: goodbye(this.l, this.#known), done: this.done, actions: [{ label: 'Otro tour', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
     play(placeOf(this.l) <= 3 ? 'finale' : 'win');
   }
 }

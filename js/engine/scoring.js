@@ -15,7 +15,7 @@ const CUP_RULE = '+1 por ronda ganada y −1 por cada 100 puntos. Si empatan, ga
 export const SCORING = {
   clasica: { name: 'Clásica', rule: 'Gana quien termina con menos puntos.' },
   torneo: { name: 'Copa', cups: true, rule: CUP_RULE },
-  invertido: { name: 'Liga', cups: true, league: true, rule: CUP_RULE, about: '15 fechas contra dos rivales distintos cada vez. Primero suma 3 puntos y segundo, 1.' },
+  invertido: { name: 'Tour mundial', cups: true, league: true, rule: CUP_RULE, about: '15 fechas contra dos rivales distintos cada vez. Primero suma 3 puntos y segundo, 1.' },
   eliminatoria: { name: 'Torneo', duel: true, rule: 'Gana el duelo quien se lleva más rondas. Los puntos de cartas no cuentan.', about: 'Duelos de a dos, al mejor de 3 rondas; la final, de 5. Quien pierde queda fuera.' },
 };
 /** ¿Se juega por puntos de copa? */

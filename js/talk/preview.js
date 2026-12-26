@@ -1,4 +1,4 @@
-// Lo que dice cada rival en «Próximo encuentro», según cómo va en la liga. Sale de la tabla y de las fechas ya jugadas (engine/league.js), así que siempre es cierto.
+// Lo que dice cada rival en «Próximo encuentro», según cómo va en el tour. Sale de la tabla y de las fechas ya jugadas (engine/league.js), así que siempre es cierto.
 //   when   qué tiene que pasar. Los hechos los arma facts(); un par [desde, hasta] es un rango.
 //   lines  sin suponer el género de nadie. {tu}: el nombre de la persona; si no lo puso, esas no salen. {n}: el número del que se habla.
 // Van de lo más llamativo a lo más general: se usa la primera que calce y todavía tenga algo nuevo que decir.
@@ -7,10 +7,10 @@ import { createRng } from '../engine/rng.js';
 
 const MANY = [1, 99];
 export const PREVIEWS = [
-  { id: 'finalLead', when: { last: true, leader: true }, lines: ['Una más y la liga es mía', 'Llego arriba y no pienso bajar', 'No vine hasta aquí a mirar el trofeo'] },
+  { id: 'finalLead', when: { last: true, leader: true }, lines: ['Una más y el tour es mío', 'Llego arriba y no pienso bajar', 'No vine hasta aquí a mirar el trofeo'] },
   { id: 'finalChase', when: { last: true, meLeader: true }, lines: ['Vas en la punta. Yo vengo a arruinarlo', 'Hoy todos esperan que te gane, {tu}', 'Última fecha y te toca conmigo. Qué pena'] },
-  { id: 'final', when: { last: true }, lines: ['Última fecha. Aquí no se guarda nada', 'Quince fechas para llegar a esta', 'Que la liga termine con una buena mesa', 'Después de esta, a descansar'] },
-  { id: 'first', when: { played: 0 }, lines: ['Quince fechas. Partamos bien', 'Hoy todos tenemos cero puntos', 'La tabla está en blanco. Por ahora', 'Me gusta ganar desde la primera', 'Una liga larga se empieza sumando', 'Todavía nadie me conoce. Mejor'] },
+  { id: 'final', when: { last: true }, lines: ['Última fecha. Aquí no se guarda nada', 'Quince fechas para llegar a esta', 'Que el tour termine con una buena mesa', 'Después de esta, a descansar'] },
+  { id: 'first', when: { played: 0 }, lines: ['Quince fechas. Partamos bien', 'Hoy todos tenemos cero puntos', 'La tabla está en blanco. Por ahora', 'Me gusta ganar desde la primera', 'Un tour largo se empieza sumando', 'Todavía nadie me conoce. Mejor'] },
   { id: 'duelTop', when: { leader: true, mePlace: [2, 3], gap: [0, 3] }, lines: ['Sé que me vienes siguiendo, {tu}', 'Te siento cerca. La punta no se presta', 'Hoy se juega el primer lugar', 'Si quieres la punta, gánamela'] },
   { id: 'chaseYou', when: { meLeader: true, gap: [1, 5] }, lines: ['Cuídame el primer lugar, que voy por él', 'La punta te queda bien. Me queda mejor', 'Vas primero, pero te tengo cerca', 'Te voy a alcanzar, {tu}'] },
   { id: 'streak', when: { run: [3, 14] }, lines: ['Llevo {n} seguidas. Voy por la próxima', '{n} al hilo. ¿Quién me frena?', 'Vengo de ganar {n} seguidas. Avisé', 'Con {n} seguidas, no pienso parar hoy'] },
@@ -29,7 +29,7 @@ export const PREVIEWS = [
   { id: 'any', when: { played: MANY }, lines: ['Suerte. La vas a necesitar', 'Una fecha más, tres puntos más', 'Hoy vengo por los tres puntos', 'Estudié tu juego. Un poco', 'Que gane quien mejor baraje', 'Aquí cada punto cuenta', 'Mesa de tres, y solo uno suma tres', 'Me tocó contigo. Interesante', 'Vengo a sumar', 'A ver esas cartas'] },
 ];
 
-/** Un número propio de cada liga, para que en la siguiente hablen distinto. */
+/** Un número propio de cada tour, para que en el siguiente hablen distinto. */
 export const mark = (l) => [...l.seats.join()].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 7);
 const trailing = (form, test) => { let n = 0; while (n < form.length && test(form[form.length - 1 - n])) n++; return n; };
 /** Cómo llega un rival a su partida con la persona. */
@@ -44,7 +44,7 @@ export const fitsAll = (when, f) => Object.entries(when).every(([k, want]) => (A
 const COUNTED = { streak: 'run', yourStreak: 'meRun', drought: 'dry' };
 export const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce'];
 
-/** Lo que dice cada uno de los dos rivales de una fecha. Sale siempre lo mismo para la misma liga y no se repite ninguna frase en ella. */
+/** Lo que dice cada uno de los dos rivales de una fecha. Sale siempre lo mismo para el mismo tour y no se repite ninguna frase en él. */
 export function remarks(l, name, date = dateOf(l)) {
   const used = new Set(), named = name.trim() && name.trim().toLowerCase() !== 'tú' ? name.trim() : null;
   let now = [];

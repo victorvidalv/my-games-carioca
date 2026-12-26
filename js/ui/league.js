@@ -1,4 +1,4 @@
-// Pantallas de la liga: próximo encuentro, resultados de la fecha y clasificación.
+// Pantallas del tour: próximo encuentro, resultados de la fecha y clasificación.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { avatar } from './card-view.js';
@@ -68,9 +68,9 @@ export function showResults(root, { league: l, me, coach, done = [], actions }) 
   centerMe(screen);
 }
 
-/** El final de la liga: el podio de los tres primeros, los logros y la tabla. */
+/** El final del tour: el podio de los tres primeros, los logros y la tabla. */
 export function showEnding(root, { league: l, me, coach, done = [], actions }) {
-  const table = standings(l), mine = table.find((r) => r.id === ME), [first, second, third] = table, won = mine.place === 1, level = LEVELS[l.level].name;
+  const table = standings(l), mine = table.find((r) => r.id === ME), [first, second, third] = table, won = mine.place === 1;
   const step = (r, at) => {
     const p = personOf(r.id, me), c = getCharacter(p.character);
     return h('li', { class: `p${at}`, style: `--c:${c.color}`, 'aria-label': `${r.place}º lugar: ${p.name}, ${count(r.points)}` },
@@ -78,7 +78,7 @@ export function showEnding(root, { league: l, me, coach, done = [], actions }) {
       h('div.plinth', {}, h('b', {}, `${r.place}º`), h('strong', {}, p.name), h('span', {}, count(r.points)), h('small', {}, `${r.wins} ganadas`)));
   };
   const screen = h('section.tournament.league.ending', {},
-    h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste la Liga ${level}!` : `Terminaste ${mine.place}º en la Liga ${level}`), coachSays(coach), stars(done)),
+    h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste el Tour mundial!` : `Terminaste ${mine.place}º en el Tour mundial`), coachSays(coach), stars(done)),
     h('div.league-body', {}, h('ol.podium', {}, step(second, 2), step(first, 1), step(third, 3)), h('section', {}, h('h2', {}, 'Clasificación final'), leagueTable(l, me))),
     actionRow(actions));
   if (mine.place <= 3 && !calm.matches) screen.prepend(confetti(won ? 90 : 36));
@@ -101,7 +101,7 @@ export function showNext(root, { league: l, me, coach, remarks, go, exit }) {
         past.length > 0 && h('ul', {}, past)));
   };
   show(root, h('section.tournament.league.next-match', {},
-    h('header', {}, h('h1', {}, 'Próximo encuentro'), h('p', {}, `Fecha ${date + 1} de ${DATES} · Liga ${LEVELS[l.level].name}${inverted ? ' · Rondas al revés' : ''}`), track(l), coachSays(coach)),
+    h('header', {}, h('h1', {}, 'Próximo encuentro'), h('p', {}, `Fecha ${date + 1} de ${DATES} · Nivel ${LEVELS[l.level].name}${inverted ? ' · Rondas al revés' : ''}`), track(l), coachSays(coach)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
     actionRow([{ label: 'Continuar', main: true, go }, { label: 'Salir', icon: 'exit', go: exit }])));
 }
@@ -110,7 +110,7 @@ export function showNext(root, { league: l, me, coach, remarks, go, exit }) {
 export function peekLeague(l, me) {
   const title = isOver(l) ? 'Clasificación final' : 'Clasificación';
   const dlg = h('dialog.peek.league', { 'aria-label': title },
-    h('header', {}, h('h2', {}, title), h('p', {}, `Liga ${LEVELS[l.level].name} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
+    h('header', {}, h('h2', {}, title), h('p', {}, `Nivel ${LEVELS[l.level].name} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
     leagueTable(l, me, { moves: true }),
     h('p.about-date', {}, 'Primero suma 3 puntos y segundo, 1. Si empatan, va antes quien ganó más fechas.'),
     h('form', { method: 'dialog' }, h('button.btn.solid.big', { autofocus: true }, 'Volver')));

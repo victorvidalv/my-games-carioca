@@ -40,7 +40,7 @@ const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, 
 
 let dnd = null, current = null; // un solo juego de listeners para toda la app
 
-/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha de la liga, desde 1, si es una de ellas. */
+/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha del tour, desde 1, si es una de ellas, y opts.season: cómo llegan los tres. */
 export class TableController {
   constructor(root, game, opts) {
     this.game = game;
@@ -63,7 +63,7 @@ export class TableController {
       scores: () => (this.game.duel ? showDuelScores(this.game, opts.stage, opts.board) : showScores(this.game)),
       exit: () => { if (this.s.phase === 'gameEnd') return; this.save(); this.opts.onExit(true); }, // terminada, falta sólo mostrar el final
     });
-    this.talker = new Talker({ busy: () => dnd.dragging, final: opts.stage === STAGES.length - 1 });
+    this.talker = new Talker({ busy: () => dnd.dragging, final: opts.stage === STAGES.length - 1, season: opts.season });
     current = this;
     dnd ??= createDnd({
       lift: (el) => current?.lift(el),

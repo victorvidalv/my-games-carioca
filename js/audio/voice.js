@@ -131,7 +131,7 @@ export function roundLines(id, number, total, scoring) {
   };
   return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => fits(x.text));
 }
-/** En una fecha de la liga las rondas pueden ir al revés: sirven las de la clásica que no digan en qué va, o que en ese lugar sean ciertas. */
+/** En una fecha del tour las rondas pueden ir al revés: sirven las de la clásica que no digan en qué va, o que en ese lugar sean ciertas. */
 export function leagueRoundLines(id, number, total) {
   const n = FULL_GAME.indexOf(id), only = [[/comenzamos|partimos|empezar/i, number === 1], [/mitad/i, number === total / 2 || number === total / 2 + 1], [/penúltima|casi terminamos/i, number === total - 1], [/no decaiga/i, number > 2]];
   return ROUND_LINES[n].map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter(({ text }) => {
@@ -142,7 +142,7 @@ export function leagueRoundLines(id, number, total) {
 export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, file: file(`b${i + 1}`) })).filter((x) => byRival || !x.rival);
 /** how: 'win' | 'lose' | 'tie' */
 export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));
-/** Final de una fecha de la liga: la siguiente no es una revancha. */
+/** Final de una fecha del tour: la siguiente no es una revancha. */
 export const leagueEndLines = (how) => endLines(how).filter((x) => !/revancha/.test(x.text));
 /** Final de la copa. stars: estrellas nuevas; tiebreak: a la persona se la decidieron los puntos de cartas. */
 export function cupEndLines(how, scoring, { stars = 0, tiebreak = false } = {}) {

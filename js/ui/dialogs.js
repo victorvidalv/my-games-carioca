@@ -58,9 +58,9 @@ export function askNewGame(game) {
 export const askNewTournament = ({ at, score, rival, level }) => askErase('¿Borrar el torneo guardado?',
   `Estás en ${at} del torneo ${level}, contra ${rival.name}${score ? ` y van ${score}` : ''}. Si empiezas otro, este se pierde.`, 'Seguir el guardado', 'Borrar y empezar otro');
 
-/** Lo mismo con una liga a medias. saved: { place, points, played, level }. */
-export const askNewLeague = ({ place, points, played, level }) => askErase('¿Borrar la liga guardada?',
-  `${played ? `Llevas ${played} ${played === 1 ? 'fecha' : 'fechas'} de la liga ${level} y vas ${place}º con ${count(points)}` : `Tienes empezada una liga ${level}`}. Si empiezas otra, esta se pierde.`, 'Seguir la guardada', 'Borrar y empezar otra');
+/** Lo mismo con un tour a medias. saved: { place, points, played, level }. */
+export const askNewLeague = ({ place, points, played, level }) => askErase('¿Borrar el tour guardado?',
+  `${played ? `Llevas ${played} ${played === 1 ? 'fecha' : 'fechas'} del tour ${level} y vas ${place}º con ${count(points)}` : `Tienes empezado un tour ${level}`}. Si empiezas otro, este se pierde.`, 'Seguir el guardado', 'Borrar y empezar otro');
 
 function askErase(title, text, resume, erase) {
   return new Promise((resolve) => {

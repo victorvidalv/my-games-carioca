@@ -10,6 +10,7 @@
 //   as, with sólo ese personaje, sólo si está ese otro. Para las charlas (chats, en voices/), que nombran a alguien.
 // {tu}: el nombre de la persona; si no lo puso, esas frases no salen · {otro}: el rival aludido o a quien se contesta · {veces}: dos, tres… · {pts}: puntos de la ronda
 // De partidas anteriores: {quien}: el rival de entonces · {dos}: los dos vencidos · {puntos}: los que hizo la persona.
+// Del tour (season.js): {fechas}: las que la persona viene ganando seguidas.
 // Cada frase tiene que ser cierta siempre que se cumpla su when, no suponer género y no citar algo que quizás nadie dijo.
 const MANY = [2, 99], LATER = [2, 99];
 
@@ -137,6 +138,34 @@ export const SCENES = [
     lines: ['No me ganas dos veces, {tu}', 'Que no se repita lo de antes', 'Aquí me cobro la otra partida', 'La otra vez reíste tú', 'Esta vez cierro yo'] },
   { id: 'pastDefend', family: 'start', weight: 78, max: 1, when: { on: 'start', round: LATER, lastRound: true, met: 'lostToMe' },
     lines: ['Esto ya lo gané una vez', '¿Se repite la historia?', 'La última vez reí yo', 'Sé cómo termina esto, {tu}', 'El título se queda conmigo'] },
+
+  // ── El tour: al empezar una ronda, cómo quedaría la tabla si la partida terminara así (season.js) ──
+  { id: 'leaguePass', family: 'league', weight: 88, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'passYou' },
+    lines: ['Si termina así, te paso en la tabla', 'Tu lugar en la tabla me gusta', 'Así como va, hoy te paso, {tu}', 'Voy por tu puesto en el tour', 'La tabla se mueve, y a mi favor', 'Mira la tabla: ahí te alcanzo', 'Hoy subo yo y bajas tú'] },
+  { id: 'leagueHold', family: 'league', weight: 88, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'youPass' },
+    lines: ['Si termina así, me pasas. Ni hablar', 'Quieres mi puesto en el tour, ¿no?', 'No me vas a pasar tan fácil, {tu}', 'Mi lugar en la tabla no se presta', 'Estos puntos los necesito yo', 'Así como va, me bajas. Eso no', 'Te veo subir en la tabla, {tu}'] },
+  { id: 'leagueNeck', family: 'league', weight: 87, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'behind' },
+    lines: ['Te respiro en la nuca, {tu}', 'Mira atrás en la tabla: soy yo', 'Si termina así, quedo a un punto', 'En el tour te sigo de cerca', 'Si aflojas, te alcanzo', '¿Sientes frío en la nuca? Soy yo'] },
+  { id: 'leagueAhead', family: 'league', weight: 86, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'ahead' },
+    lines: ['Me vienes pisando los talones', 'Te oigo respirar atrás, {tu}', 'Si termina así, te llevo un punto', 'No me quites los ojos de la tabla', 'Muy cerca vienes en el tour'] },
+  { id: 'leagueEven', family: 'league', weight: 86, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'even' },
+    lines: ['Así quedamos iguales en la tabla', 'Si termina así, vamos iguales', 'Quedar iguales no me sirve, {tu}', 'En la tabla cabemos, pero justo'] },
+  { id: 'leagueYouTop', family: 'league', weight: 91, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, top: 'you', topNow: 1 },
+    lines: ['Con razón vas en la punta', 'Así se defiende la punta, {tu}', '¿Y a {tu} quién le gana?', 'Primero en el tour, y aquí también', 'La punta y esta mesa. Deja algo'] },
+  { id: 'leagueYouShake', family: 'league', weight: 92, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, top: 'you', topNow: 3 },
+    lines: ['¿Así juega el primer lugar?', 'La punta se te mueve, {tu}', 'Todo el tour mira esta mesa', 'Arriba en la tabla, abajo aquí', 'Hoy tiembla la punta del tour'] },
+  { id: 'leagueITop', family: 'league', weight: 88, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, top: 'me', topNow: 1 },
+    lines: ['La punta del tour se cuida así', 'Por algo voy en la punta', 'El tour ya sabe quién manda', 'La punta me queda cómoda, {tu}'] },
+  { id: 'leagueIShake', family: 'league', weight: 88, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, top: 'me', topNow: [2, 3] },
+    lines: ['Voy en la punta, no me asusten', 'No me bajo de la punta por esto', 'La punta del tour se me enfría', 'El primer lugar pesa. Yo puedo'] },
+  { id: 'leagueRun', family: 'league', weight: 90, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, fechas: [2, 14] },
+    lines: ['Vas por otra fecha seguida', '¿{fechas} fechas y quieres otra?', 'Vienes de ganar {fechas}. Aquí no', 'Alguien corte esa racha de fechas', 'Guarda fechas para el resto, {tu}'] },
+  { id: 'leagueLastPass', family: 'league', weight: 97, max: 1, when: { on: 'start', lastRound: true, race: 'passYou' },
+    lines: ['Una ronda más así y te paso', 'Se acaba, y te paso en la tabla', 'Tu lugar depende de esta, {tu}'] },
+  { id: 'leagueLastHold', family: 'league', weight: 97, max: 1, when: { on: 'start', lastRound: true, race: 'youPass' },
+    lines: ['Una ronda para que no me pases', 'O gano esta o me pasas, {tu}', 'Aquí defiendo mi lugar en la tabla'] },
+  { id: 'leagueLastDate', family: 'league', weight: 98, max: 1, when: { on: 'start', lastRound: true, lastDate: true },
+    lines: ['Última ronda de todo el tour', 'Quince fechas para esta ronda', 'El tour entero cabe en esta ronda', 'Después de esta no hay más tour'] },
 
   // ── Pensar y sacar del mazo: puro teatro, sin mirar la carta. Sólo si la mesa lleva rato callada ──
   { id: 'think', family: 'idle', weight: 34, when: { on: 'turn', actor: 'me' },

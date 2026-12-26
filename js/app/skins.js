@@ -87,7 +87,7 @@ export const INVITED = {
     raymond: { name: 'Raymond', color: '#c98f3f', plays: 'espera' },    // hijo del Sol
     natalie: { name: 'Natalie', color: '#4f8a88', plays: 'disimula' },  // jinete de la estepa
   },
-  // Liga: con catorce más son 32, y en sus quince fechas nadie se repite.
+  // Tour mundial: con catorce más son 32, y en sus quince fechas nadie se repite.
   invertido: {
     harriet: { name: 'Harriet', color: '#b5774a', plays: 'remata' },    // domadora
     chester: { name: 'Chester', color: '#a35a5a', plays: 'corre' },     // hombre bala

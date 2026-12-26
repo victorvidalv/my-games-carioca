@@ -1,8 +1,8 @@
-// Liga: 33 jugadores, 15 fechas en mesas de a tres y una tabla. No conoce la pantalla ni las cartas: recibe cómo terminó cada partida de la persona
+// Tour mundial: 33 jugadores, 15 fechas en mesas de a tres y una tabla. No conoce la pantalla ni las cartas: recibe cómo terminó cada partida de la persona
 // y juega las de los demás según la fuerza de cada uno.
 //   { version, level, rng, seats, tiers, dates }
 //   seats   los 32 rivales, en su puesto del calendario (la persona va siempre en MY_SEAT)
-//   tiers   { id: 'favorito' | 'debil' }: el resto son medianos. Se sortean al empezar la liga y no cambian: nadie se ajusta a cómo le va a la persona.
+//   tiers   { id: 'favorito' | 'debil' }: el resto son medianos. Se sortean al empezar el tour y no cambian: nadie se ajusta a cómo le va a la persona.
 //   dates   por cada fecha jugada, sus once mesas en el orden de tableSeats: [[lugar, copas] de cada puesto]
 import { createRng, shuffle } from './rng.js';
 import { GAME_ROUNDS } from './rules.js';
@@ -10,7 +10,7 @@ import { GAME_ROUNDS } from './rules.js';
 const VERSION = 1;
 export const ME = 'yo'; // la persona, entre los ids de los rivales
 export const DATES = 15;
-/** Puntos de liga por salir primero, segundo o tercero. */
+/** Puntos del tour por salir primero, segundo o tercero. */
 export const POINTS = [3, 1, 0];
 
 // ── Calendario ──────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ export const roundsOf = (date) => (isInverted(date) ? GAME_ROUNDS.toReversed() :
 
 // ── Fuerza ──────────────────────────────────────────────────────────────
 // Entre tres, cada uno gana en proporción a su fuerza: un mediano vale 1. En los niveles altos los favoritos se despegan menos, porque todos juegan bien.
-// favorites: el primero es el que más gana. Medido con tests/liga.js.
+// favorites: el primero es el que más gana. Medido con tests/tour.js.
 const FORCE = {
   facil: { favorites: [16, 7.5, 5.5, 3], debil: .6 },
   normal: { favorites: [4, 3, 2.5, 2], debil: .6 },
@@ -41,7 +41,7 @@ const WEAK = 10; // cuántos débiles hay
 const MEET = [[14, 14], [9, 12], [5, 8], [1, 4]];
 const FAVORITES = MEET.length;
 
-/** ids: todos los rivales posibles; juegan 32. champion: quien ganó la liga anterior, que parte de favorito. */
+/** ids: todos los rivales posibles; juegan 32. champion: quien ganó el tour anterior, que parte de favorito. */
 export function createLeague({ ids, level, seed, champion = null }) {
   const rng = createRng(seed), int = (from, to) => from + Math.floor(rng() * (to - from + 1));
   const players = shuffle(ids, rng).slice(0, SEATS - 1);
@@ -55,7 +55,7 @@ export function createLeague({ ids, level, seed, champion = null }) {
   return { version: VERSION, level, rng: rng.getState(), seats: seats.map((id) => id ?? others.pop()), tiers, order: favorites, dates: [] };
 }
 
-/** Fecha por jugar, desde 0. DATES: la liga terminó. */
+/** Fecha por jugar, desde 0. DATES: el tour terminó. */
 export const dateOf = (l) => l.dates.length;
 export const isOver = (l) => dateOf(l) === DATES;
 /** Los dos rivales de la persona en una fecha. */
@@ -78,7 +78,7 @@ function play(l, table, rng) {
 
 /** Anota la partida de la persona y juega las otras diez mesas de la fecha. mine: { places, cups } de la mesa, la persona primero y sus rivales en el orden de rivalsOf. */
 export function settle(l, { places: [me, ...rivals], cups: [cup, ...theirs] }) {
-  if (isOver(l)) throw new Error('La liga terminó');
+  if (isOver(l)) throw new Error('El tour terminó');
   const rng = createRng(l.rng), [, ...tables] = tableSeats(dateOf(l));
   const mine = [[rivals[0], theirs[0]], [rivals[1], theirs[1]], [me, cup]];
   const dates = [...l.dates, [mine, ...tables.map((t) => play(l, t, rng))]];

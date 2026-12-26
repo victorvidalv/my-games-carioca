@@ -1,4 +1,4 @@
-// Voces de la Liga, que antes fue la Copa invertida: una noche de circo. Los personajes, con sus nombres, en app/skins.js.
+// Voces del Tour, que antes fue la Copa invertida: una noche de circo. Los personajes, con sus nombres, en app/skins.js.
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
 
