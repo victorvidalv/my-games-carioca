@@ -5,12 +5,15 @@ import { avatar } from './card-view.js';
 import { count } from './points.js';
 import { confetti } from './finale.js';
 import { LEVELS } from '../ai/levels.js';
+import { TALLIES, tallyOf } from '../engine/scoring.js';
 import { DATES, ME, dateOf, isOver, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { CITIES } from '../talk/cities.js';
 import { getCharacter, portrait } from '../app/characters.js';
 import { look } from './tessa.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/** Nivel y puntaje del tour, como se nombran. */
+const kind = (l) => `Nivel ${LEVELS[l.level].name} · Puntaje ${TALLIES[tallyOf(l)].name}`;
 const PAST = 3; // fechas anteriores que se muestran de cada uno
 const personOf = (id, me) => (id === ME ? me : { character: id, name: getCharacter(id).name });
 /** El fondo es la ciudad de esa fecha. */
@@ -102,7 +105,7 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
         past.length > 0 && h('ul', {}, past)));
   };
   show(root, h('section.tournament.league.in-city.next-match', view(date),
-    h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · Nivel ${LEVELS[l.level].name}`), track(l)),
+    h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · ${kind(l)}`), track(l)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
     actionRow([{ label: 'Continuar', main: true, go }, { label: 'Oír a Tessa', face: look('hola', CITIES[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
 }
@@ -111,7 +114,7 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
 export function peekLeague(l, me) {
   const title = isOver(l) ? 'Clasificación final' : 'Clasificación';
   const dlg = h('dialog.peek.league', { 'aria-label': title },
-    h('header', {}, h('h2', {}, title), h('p', {}, `Nivel ${LEVELS[l.level].name} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
+    h('header', {}, h('h2', {}, title), h('p', {}, `${kind(l)} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
     leagueTable(l, me, { moves: true }),
     h('p.about-date', {}, 'Primero suma 3 puntos y segundo, 1. Si empatan, va antes quien ganó más fechas.'),
     h('form', { method: 'dialog' }, h('button.btn.solid.big', { autofocus: true }, 'Volver')));

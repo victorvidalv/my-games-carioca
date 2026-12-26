@@ -18,11 +18,11 @@ const who = known('Ana');
 /** Un tour entero con esta suerte: [antes de cada fecha], [después], [viajes] y el final. */
 function tour(last, seed, win, name = 'Ana') {
   const me = known(name), rng = createRng(seed * 31), out = [];
-  let l = newLeague('normal', last, seed, name);
+  let l = newLeague({ level: 'normal' }, last, seed, name);
   while (!isOver(l)) {
     const d = dateOf(l), before = brief(l, me), travel = d ? onTheWay(l, me) : null, place = rng() < win ? 1 : rng() < .5 ? 2 : 3, rest = [1, 2, 3].filter((x) => x !== place);
     if (rng() < .5) rest.reverse();
-    l = settle(l, { places: [place, ...rest], cups: [1, 0, -1] });
+    l = settle(l, { places: [place, ...rest], marks: [1, 0, -1] });
     out.push({ d, before, travel, after: review(l, me), at: l });
   }
   return { l, dates: out, end: goodbye(l, me), all: [...out.flatMap((x) => [...x.before, x.travel, ...x.after].filter(Boolean)), ...goodbye(l, me)].map((x) => x.text) };
@@ -55,8 +55,8 @@ test('ningún texto suyo habla de un orden al revés, de otro modo ni saluda de 
 test('si empata arriba o con el rival de quien avisó, no dice que uno quedó delante del otro', () => {
   const me = who, plain = (t, id) => t.replaceAll('{quien}', id && me.nameOf(id)).replaceAll('{tu}', 'Ana');
   for (let seed = 1; seed <= 12; seed++) for (const places of [[1, 1, 3], [1, 3, 1], [2, 2, 1], [1, 1, 1]]) {
-    let l = newLeague('normal', null, seed, 'Ana');
-    for (let d = 0; d < 3; d++) l = settle(l, { places, cups: places.map((p) => 2 - p) });
+    let l = newLeague({ level: 'normal' }, null, seed, 'Ana');
+    for (let d = 0; d < 3; d++) l = settle(l, { places, marks: places.map((p) => 2 - p) });
     const [how, about] = review(l, me), theirs = tablesOf(l, 2)[0].find((x) => x.id === about.about).place;
     if (places[0] === 1) assert.ok(LINES.RESULT.tie.map((t) => plain(t)).includes(how.text), how.text);
     assert.ok(LINES.WARNED[theirs === places[0] ? 'tied' : places[0] < theirs ? 'won' : 'lost'].some(([, t]) => plain(t, about.about) === about.text), about.text);
@@ -66,9 +66,9 @@ test('si empata arriba o con el rival de quien avisó, no dice que uno quedó de
 test('con el podio ya en la mano no dice que todavía puede entrar', () => {
   let seen = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    let l = newLeague('normal', null, seed, 'Ana');
+    let l = newLeague({ level: 'normal' }, null, seed, 'Ana');
     const rng = createRng(seed);
-    while (dateOf(l) < DATES - 1) l = settle(l, { places: rng() < .7 ? [1, 2, 3] : [2, 1, 3], cups: [1, 0, -1] });
+    while (dateOf(l) < DATES - 1) l = settle(l, { places: rng() < .7 ? [1, 2, 3] : [2, 1, 3], marks: [1, 0, -1] });
     const mine = standings(l).find((r) => r.id === ME), text = [...review(l, who), ...brief(l, who)].map((x) => x.text).join(' ');
     if (mine.place <= 3) { seen++; assert.doesNotMatch(text, /puedes (terminar|entrar) entre los tres|te puede subir|el podio está a tu alcance|un lugar en el podio/, text); }
   }
@@ -123,7 +123,7 @@ test('jugando seis tours seguidos, casi nada se repite de uno al siguiente, y na
     for (let n = 1; n <= 6; n++) {
       const { l, all } = tour(last, n * 17, win);
       assert.equal(new Set(all).size, all.length, `se repitió en el mismo tour: ${all.filter((x, i) => all.indexOf(x) !== i)}`);
-      const fresh = newLeague('normal', l, 1, 'Ana').heard.length - l.heard.length;
+      const fresh = newLeague({ level: 'normal' }, l, 1, 'Ana').heard.length - l.heard.length;
       const again = all.filter((x) => before.includes(x)).length / all.length;
       if (n === 2) assert.ok(again < .02, `${(100 * again).toFixed(1)} % igual al tour anterior (ganando ${win})`);
       assert.ok(again < .12, `${(100 * again).toFixed(1)} % igual al tour anterior en el ${n}.º (ganando ${win})`);
@@ -146,13 +146,13 @@ test('la memoria prefiere lo nunca dicho, después lo más antiguo, y no crece s
 
 test('en voz alta exclama a lo más dos veces por conversación, y siempre al llegar', () => {
   for (let seed = 1; seed <= 6; seed++) {
-    let l = newLeague('normal', null, seed);
+    let l = newLeague({ level: 'normal' }, null, seed);
     while (!isOver(l)) {
       const before = brief(l, who).map((x) => x.cue), d = dateOf(l), wear = CITIES[d].wear, change = brief(l, who).some((x) => x.mood === 'traje');
       assert.equal(before[0], d ? 'llega' : 'soy');
       assert.equal(before.filter(Boolean).length, 2);
       if (change) assert.ok(before.includes({ abrigo: 'frio', calor: 'calor', lluvia: 'lluvia', gala: 'traje' }[wear]), `${CITIES[d].name}: ${before}`);
-      l = settle(l, { places: [1 + (d + seed) % 3, ...[1, 2, 3].filter((x) => x !== 1 + (d + seed) % 3)], cups: [1, 0, 0] });
+      l = settle(l, { places: [1 + (d + seed) % 3, ...[1, 2, 3].filter((x) => x !== 1 + (d + seed) % 3)], marks: [1, 0, 0] });
       const after = review(l, who).map((x) => x.cue).filter(Boolean);
       assert.deepEqual(after, [['gana', 'segundo', 'tercero'][(d + seed) % 3]]);
       for (const c of [...before, ...after].filter(Boolean)) assert.ok(TESSA[c], c);

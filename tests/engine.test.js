@@ -4,7 +4,8 @@ import { createDeck } from '../js/engine/cards.js';
 import { analyze, extendMeld, tidy, jokerSpots, jokerStands, layOffCards } from '../js/engine/melds.js';
 import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
 import { solve, readyGroups } from '../js/engine/solver.js';
-import { cardPoints, cups, rank, ranking } from '../js/engine/scoring.js';
+import { createRng } from '../js/engine/rng.js';
+import { cardPoints, cups, rank, ranking, ruleOf, tableOf } from '../js/engine/scoring.js';
 import { Game } from '../js/engine/game.js';
 import { playGame } from './simulate.js';
 
@@ -234,6 +235,36 @@ test('torneo: 1 por ronda ganada, -1 por cada 100 puntos acumulados y desempate 
   assert.deepEqual(ranking(scores, 3, 'invertido'), ranking(scores, 3, 'torneo'));
   assert.deepEqual(ranking(scores, 3, 'clasica').map((x) => [x.player, x.cup, x.place]), [[2, null, 1], [0, null, 2], [1, null, 2]]);
   assert.deepEqual(rank([{ total: 80, cup: 2 }, { total: 30, cup: 2 }, { total: 30, cup: 2 }, { total: 0, cup: -1 }]).map((x) => [x.total, x.place]), [[30, 1], [30, 1], [80, 3], [0, 4]]);
+});
+
+test('tour clásico: gana quien tiene menos puntos; si empatan, quien ganó más rondas, y si también ahí, comparten el lugar', () => {
+  const places = (scores) => ranking(scores, 3, 'invertido', 'clasico').sort((a, b) => a.player - b.player).map((x) => x.place);
+  assert.deepEqual(places([[0, 5, 90], [90, 5, 0], [0, 5, 90]]), [2, 1, 3], 'aunque otro haya ganado más rondas');
+  assert.deepEqual(places([[0, 30, 90], [0, 30, 90], [60, 0, 0]]), [1, 2, 3], 'empate en el primer lugar: 60 y 60, con 2 rondas contra 1');
+  assert.deepEqual(places([[30, 0, 90], [30, 0, 90], [0, 60, 0]]), [2, 1, 3]);
+  assert.deepEqual(places([[30, 0, 0], [30, 0, 60], [0, 5, 0]]), [3, 1, 2], 'empate en el segundo lugar: 60 y 60, con 1 ronda contra 2');
+  assert.deepEqual(places([[0, 40, 90], [40, 0, 90]]), [1, 1, 3], 'iguales en todo: comparten el primero');
+  assert.deepEqual(places([[0, 40, 5], [40, 0, 5]]), [2, 2, 1], 'y el segundo');
+  assert.deepEqual(places([[0, 0, 60], [30, 0, 0], [30, 60, 0]]), [3, 1, 1], 'tres con 60: dos rondas, dos y una');
+  // Contra la regla escrita de otra manera, con puntajes que empatan seguido.
+  const rng = createRng(8);
+  for (let k = 0; k < 4000; k++) {
+    const scores = Array.from({ length: 1 + Math.floor(rng() * 8) }, () => { const w = Math.floor(rng() * 4); return [0, 1, 2].map((p) => (p === w ? 0 : 10 * (1 + Math.floor(rng() * 3)))); });
+    const key = [0, 1, 2].map((p) => 1000 * scores.reduce((n, r) => n + r[p], 0) - scores.filter((r) => r[p] === 0).length);
+    assert.deepEqual(places(scores), key.map((x) => 1 + key.filter((y) => y < x).length));
+  }
+});
+
+test('el puntaje elegido vale sólo en el tour, y sin elegir es de copa', () => {
+  const make = (scoring, tally) => Game.create({ players: [{}, {}, {}], rounds: ['2t'], seed: 3, scoring, tally }), scores = [[0, 90, 30], [95, 0, 30], [0, 5, 30]];
+  for (const id of ['clasica', 'torneo']) assert.equal('tally' in make(id, 'clasico').state, false);
+  assert.deepEqual([undefined, 'x', 'toString', 'copa', 'clasico'].map((t) => make('invertido', t).state.tally), ['copa', 'copa', 'copa', 'copa', 'clasico']);
+  assert.deepEqual(ranking(scores, 3, 'clasica', 'clasico'), ranking(scores, 3, 'clasica'), 'el modo Clásica no desempata por rondas');
+  const old = { ...make('invertido').state, scores }; delete old.tally;
+  assert.deepEqual(tableOf(old), ranking(scores, 3, 'torneo'), 'una fecha guardada antes de poder elegir sigue siendo de copa');
+  assert.match(ruleOf(old), /^\+1 por ronda/);
+  assert.match(ruleOf({ ...old, tally: 'clasico' }), /menos puntos.*más rondas/);
+  assert.equal(ruleOf({ ...old, scoring: 'clasica' }), 'Gana quien termina con menos puntos.');
 });
 
 test('una partida guarda su puntuación; las antiguas y las desconocidas son clásicas', () => {

@@ -1,7 +1,7 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
 import { GAME_ROUNDS } from '../engine/rules.js';
-import { byDuel, byLeague, SCORING, scoringOf } from '../engine/scoring.js';
+import { byDuel, byLeague, SCORING, scoringOf, TALLIES, tallyOf } from '../engine/scoring.js';
 import { ME, isOver, standings } from '../engine/league.js';
 import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
@@ -176,7 +176,8 @@ export class App {
     const level = LEVELS[levelOf(saved)].name;
     if (saved.league) {
       const now = ongoing(saved);
-      return now && { label: `${level} · Fecha\u00a0${now.date}, ${now.city}`, faces: describeLeague(saved).rivals };
+      const lines = [`${level} · ${TALLIES[tallyOf(saved.league)].name}`, `Fecha\u00a0${now?.date}, ${now?.city}`];
+      return now && { label: lines.join(' · '), lines, faces: describeLeague(saved).rivals };
     }
     if (saved.tournament) {
       const { where, rival } = describe(saved);
@@ -194,21 +195,22 @@ export class App {
     try { return data && { game: Game.restore(data.state), ui: data.ui }; } catch { return null; }
   }
 
-  /** Empezar pregunta la dificultad. Si hay algo a medias en ese modo se pierde, y ahí mismo se confirma. */
+  /** Empezar pregunta la dificultad y, en el tour, el puntaje. Si hay algo a medias en ese modo se pierde, y ahí mismo se confirma. */
   async #askStart(saved) {
     const s = this.settings, { scoring } = s, duel = byDuel(scoring), tour = byLeague(scoring);
     const going = saved && saved.game?.state.phase !== 'gameEnd' ? this.#summary(saved) : null;
-    const level = await askLevel({
+    const picked = await askLevel({
       title: duel ? 'Nuevo torneo' : tour ? 'Nuevo tour' : 'Nueva partida', rule: SCORING[scoring].about ?? SCORING[scoring].rule,
       going: going && { what: duel ? 'el torneo que tienes' : saved.league ? 'el tour que tienes' : 'la partida que tienes', where: going.label },
+      tally: tour && tallyOf(saved?.league ?? {}), // el del tour anterior
     });
-    if (!level) return;
-    s.level = level;
+    if (!picked) return;
+    s.level = picked.level;
     keepSetup(s);
     saveSettings(s);
     dress(s);
     if (duel) this.#newTournament();
-    else if (tour) this.#newLeague(saved?.league);
+    else if (tour) this.#newLeague(picked.tally, saved?.league);
     else this.#start();
   }
 
@@ -216,7 +218,7 @@ export class App {
   async #rematch({ state }) {
     await this.#celebrate();
     this.table.destroy();
-    if (byLeague(state.scoring)) return this.#newLeague();
+    if (byLeague(state.scoring)) return this.#newLeague('copa');
     this.#open(Game.create({
       players: state.players.map((p) => ({ ...p })), rounds: [...GAME_ROUNDS], scoring: state.scoring,
       seed: newSeed(),
@@ -269,10 +271,10 @@ export class App {
     this.table.start(game, ui);
   }
 
-  async #newLeague(last = null) {
+  async #newLeague(tally, last = null) {
     await this.#celebrate();
     this.table?.destroy();
-    this.#openLeague({ league: newLeague(this.settings.level, last, newSeed(), this.settings.name) });
+    this.#openLeague({ league: newLeague({ level: this.settings.level, tally }, last, newSeed(), this.settings.name) });
   }
 
   #openLeague({ league, game, ui, step }) {
@@ -287,7 +289,7 @@ export class App {
       match: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
       date: (l) => this.#played(l),
       exit: (saved) => { this.showMenu(); if (saved) toast('Tour guardado', 2200); },
-      again: (l) => this.#newLeague(l),
+      again: (l) => this.#newLeague(tallyOf(l), l),
     });
     stayAwake(true);
     this.table.start(game, ui, step);

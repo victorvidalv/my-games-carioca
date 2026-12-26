@@ -7,8 +7,8 @@ import { icon } from './icons.js';
 import { picture, avatar } from './card-view.js';
 import { confetti } from './finale.js';
 import { sortCards } from '../engine/cards.js';
-import { cardPoints, ranking } from '../engine/scoring.js';
-import { cup, signed, tied } from './points.js';
+import { cardPoints, tableOf } from '../engine/scoring.js';
+import { cup, evened, roundsOf, signed, tied } from './points.js';
 import { getRound } from '../engine/rules.js';
 import { getCharacter, portrait } from '../app/characters.js';
 
@@ -35,9 +35,9 @@ export function winnerPanel(game, { title, line, star = false } = {}) {
 
 /** sound(nombre, opciones) suena si el sonido está activo. Se resuelve al pasar a la ronda siguiente. */
 export function showRoundEnd(game, sound) {
-  const { players, hands, scores, scoring, result: { winner, points } } = game.state;
+  const { players, hands, scores, result: { winner, points } } = game.state;
   const now = game.totals, before = now.map((t, i) => t - points[i]);
-  const table = game.ranking, leaders = table.filter((x) => x.place === 1), past = ranking(scores.slice(0, -1), players.length, scoring);
+  const table = game.ranking, leaders = table.filter((x) => x.place === 1), past = tableOf(game.state, scores.slice(0, -1));
   const isCup = table[0].cup !== null;
   // Copas de cada uno cuando su total va en t: quien cerró ya sumó la suya.
   const cupAt = (i, t) => past.find((x) => x.player === i).cup + (i === winner ? 1 : 0) - (Math.floor(t / 100) - Math.floor(before[i] / 100));
@@ -125,7 +125,7 @@ export function showRoundEnd(game, sound) {
         const lost = isCup ? Math.floor(now[x.player] / 100) - Math.floor(before[x.player] / 100) : 0;
         const change = !isCup ? '' : x.player === winner ? '+1 por ganar' : lost ? `−${lost} por los ${Math.floor(now[x.player] / 100) * 100}` : '';
         if (tied(x, table)) r.small.classList.add('breaks');
-        r.tag.textContent = x.place === 1 && leaders.length === 1 && tied(x, table) ? 'Por menos puntos' : change || (x.place > 1 ? '' : leaders.length > 1 ? 'Van empatados' : x.player === 0 ? 'Vas ganando' : 'Va ganando');
+        r.tag.textContent = evened(x, table) ? (x.place === 1 && leaders.length === 1 ? `Por ${roundsOf(x.won)}` : roundsOf(x.won)) : x.place === 1 && leaders.length === 1 && tied(x, table) ? 'Por menos puntos' : change || (x.place > 1 ? '' : leaders.length > 1 ? 'Van empatados' : x.player === 0 ? 'Vas ganando' : 'Va ganando');
         list.append(r.row);
       }
       dlg.classList.add('settled');

@@ -20,7 +20,7 @@ import { featRow } from './feats.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
 export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
@@ -31,7 +31,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
     if (!save) return go.replaceChildren(h('button.btn.solid.big', { type: 'submit' }, 'Jugar'));
     go.replaceChildren(
       h('button.btn.solid.big.resume', { type: 'button', on: { click: onResume } },
-        h('span', {}, h('strong', {}, 'Continuar'), h('small', {}, save.label)),
+        h('span', {}, h('strong', {}, 'Continuar'), (save.lines ?? [save.label]).map((x) => h('small', {}, x))),
         h('span.faces', { 'aria-hidden': 'true' }, save.faces.map((p) => avatar(p) ?? ''))),
       h('button.btn.soft.big', { type: 'submit' }, byDuel(s.scoring) ? 'Nuevo torneo' : byLeague(s.scoring) ? 'Nuevo tour' : 'Nueva partida'));
   };

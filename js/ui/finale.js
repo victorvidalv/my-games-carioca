@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { showFinalScores } from './dialogs.js';
-import { count, cup, spoken, tied, signed } from './points.js';
+import { count, cup, evened, shortRounds, spoken, tied, signed } from './points.js';
 import { getRound } from '../engine/rules.js';
 import { getCharacter, portrait } from '../app/characters.js';
 
@@ -25,7 +25,7 @@ function step(row, players, table) {
   return h('li', { class: `p${place}`, style: `--c:${c?.color ?? '#b98a1d'}`, 'aria-label': `${place}º lugar: ${p.name}, ${spoken(row)}` },
     h('div.bust', {}, place === 1 && icon('crown'),
       c ? h('img', { src: portrait(c.id), alt: '' }) : h('span.medal', { 'aria-hidden': 'true' }, p.name.trim().charAt(0).toUpperCase())),
-    h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`)));
+    h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`), table.some((x) => evened(x, table)) && h('span', { class: evened(row, table) ? 'breaks' : '' }, shortRounds(row.won))));
 }
 
 /** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
@@ -40,9 +40,17 @@ export function showFinale(game, stars, onReveal, league = null) {
   const gap = (x) => (table[0].cup > x.cup ? count(table[0].cup - x.cup, ' de copa') : count(x.total - table[0].total));
   const byCards = (rival, verb, x) => `Empate a ${signed(x.cup)} con ${players[rival].name}. ${verb} por las cartas: ${table[0].total} contra ${count(x.total)}`;
   const level = (x) => x.cup !== null && x.cup === table[0].cup;
+  // En un tour clásico, con los mismos puntos decide quien ganó más rondas.
+  const same = (x, y) => evened(x, table) && x.total === y.total, byWon = (x, y) => `por rondas ganadas: ${x.won} contra ${y.won}`;
+  const byRounds = (rival, x) => `Empate a ${count(x.total)} con ${players[rival].name}${won ? '. Ganas' : ', que gana'} ${byWon(table[0], x)}`;
+  /** Si la persona no ganó y empató con quien tampoco, por qué quedó antes o después. */
+  const also = () => {
+    const x = table.find((r) => r !== mine && same(r, mine)), name = x && players[x.player].name;
+    return !x ? '' : x.place === mine.place ? `. Compartes el lugar con ${name}` : x.place > mine.place ? `. Empataste con ${name} y quedas antes ${byWon(mine, x)}` : `. Empataste con ${name}, que queda antes ${byWon(x, mine)}`;
+  };
   const line = tie ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)} comparten el primer lugar`
-    : won ? (level(second) ? byCards(second.player, 'Ganas', second) : `Le sacaste ${gap(second)} de ventaja a ${players[second.player].name}`)
-      : level(mine) ? byCards(winners[0], 'Gana', mine) : league ? `Gana ${names[0]}. Quedaste a ${gap(mine)}` : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
+    : won ? (level(second) ? byCards(second.player, 'Ganas', second) : same(table[0], second) ? byRounds(second.player, second) : `Le sacaste ${gap(second)} de ventaja a ${players[second.player].name}`)
+      : level(mine) ? byCards(winners[0], 'Gana', mine) : same(table[0], mine) ? byRounds(winners[0], mine) : league ? `Gana ${names[0]}. Quedaste a ${gap(mine)}${also()}` : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
   const closer = scores.at(-1).indexOf(0);
   const last = `Última ronda, ${getRound(rounds.at(-1)).name.toLowerCase()}: ${closer < 0 ? 'nadie cerró' : closer ? `cerró ${players[closer].name}` : 'cerraste tú'}`;
   // En el podio el primero va al centro: 2º, 1º, 3º y 4º.

@@ -30,7 +30,7 @@ test('si una frase tiene dos poses, no sale la misma que la vez anterior, y una 
 test('una por ronda, cinco por partida, y lo que dice es cierto', () => {
   const seen = new Set(), counts = [];
   for (let seed = 1; seed <= 24; seed++) {
-    const rng = createRng(seed), game = Game.create({ players: [0, 1, 2].map((i) => ({ name: `J${i}`, cpu: i > 0, level: 'normal' })), rounds: [...GAME_ROUNDS], scoring: 'invertido', seed });
+    const rng = createRng(seed), game = Game.create({ players: [0, 1, 2].map((i) => ({ name: `J${i}`, cpu: i > 0, level: 'normal' })), rounds: [...GAME_ROUNDS], scoring: 'invertido', tally: seed % 2 ? 'clasico' : 'copa', seed });
     const cpus = [0, 1, 2].map(() => new Cpu('normal', rng)), said = [];
     let memo = { said: [], tried: [] }, turn = '';
     while (game.state.phase !== 'gameEnd') {
