@@ -44,15 +44,17 @@ export const LENGTHS = {
 /** Torneo invertido: siempre las mismas cinco, de la más difícil a la más fácil. Sin la escala real, que sola duraría más que las otras juntas. */
 export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];
 export const gameRounds = (length, scoring) => (scoring === 'invertido' ? [...INVERTED] : FULL_GAME.filter((id) => !(LENGTHS[length] ?? LENGTHS.normal).skip.includes(id)));
-/** Fases del torneo, de 16 jugadores a la final. La tercera ronda sólo se juega si van 1–1. La escala real queda fuera: de a dos, en 1 de cada 5 nadie logra cerrar. */
+/** Rondas de un duelo del torneo. Son de las que dejan bajarse a los dos: en las de 12 o 13 cartas, quien pierde se queda siempre sin bajar. */
+const DUEL = ['2t', '1t1e', '3t'];
+/** Fases del torneo, de 16 jugadores a la final, que es más larga. El duelo termina apenas alguien junta las que necesita: las últimas rondas sólo se juegan si van parejos. */
 export const STAGES = [
-  { name: 'Primera ronda', at: 'la primera ronda', rounds: ['3t', '3e', 'sucia'] },
-  { name: 'Segunda ronda', at: 'la segunda ronda', rounds: ['2t1e', '4t', 'sucia'] },
-  { name: 'Semifinal', at: 'la semifinal', rounds: ['1t2e', '3e', 'sucia'] },
-  { name: 'Final', at: 'la final', rounds: ['3e', '4t', 'sucia'] },
+  { name: 'Primera ronda', at: 'la primera ronda', rounds: DUEL },
+  { name: 'Cuartos de final', at: 'los cuartos de final', rounds: DUEL },
+  { name: 'Semifinal', at: 'la semifinal', rounds: DUEL },
+  { name: 'Final', at: 'la final', rounds: [...DUEL, '2e', 'sucia'] },
 ];
-/** Rondas ganadas que bastan para llevarse un duelo. */
-export const DUEL_WINS = 2;
+/** Rondas ganadas que bastan para llevarse un duelo: 2 de 3, 3 de 5. */
+export const goalOf = (rounds) => (rounds.length >> 1) + 1;
 /** Largo de una partida clásica o de copa según sus rondas. */
 export const lengthOf = (rounds) => (rounds.includes('real') ? 'larga' : rounds.includes('3e') ? 'normal' : 'corta');
 

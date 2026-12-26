@@ -1,5 +1,5 @@
 // Voz que anuncia cada ronda, la primera bajada y el final; la copa, la copa invertida y el torneo tienen frases propias. Los audios están en voice/, uno por frase.
-import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
+import { FULL_GAME, INVERTED } from '../engine/rules.js';
 
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
@@ -74,20 +74,44 @@ const CUP_END = {
   },
 };
 
-// El torneo. Cada fase se anuncia sobre el cuadro, antes del duelo; el 1–1, al abrir la tercera ronda. Ninguna nombra a los rivales.
+// El torneo. Cada fase se anuncia sobre el cuadro, antes del duelo. Ninguna nombra a los rivales.
+// Van con su id porque algunas se retiraron: «Segunda ronda» dejó de llamarse así en la 1.48.
 const DUEL = {
-  fases: [
-    ['¡Comienza el torneo! Dieciséis jugadores, un solo trofeo.', '¡Que empiece el torneo! Quien pierde, se va.', 'Primera ronda. ¡A ganar o a casa!', '¡Se abre el cuadro! Todos sueñan con la final.'],
-    ['¡Pasaste! Quedan ocho en carrera.', 'Segunda ronda. Aquí ya nadie regala nada.', '¡Sigues en el torneo! Vamos por la semifinal.', 'Quedan ocho. ¡Y ahí estás tú!'],
-    ['¡Semifinal! Estás entre los cuatro mejores.', '¡Llegaste a la semifinal! La final está ahí.', 'Quedan cuatro. ¡A un duelo de la final!', '¡Qué torneo! Ya estamos en semifinales.'],
-    ['¡Llegó la gran final del torneo!', '¡Estás en la final! Falta un solo duelo.', 'Quedan dos. ¡Uno se lleva todo!', 'La final, ¡el duelo que todos querían!'],
-  ],
-  igual: ['¡Uno a uno! Todo se define con la escala sucia.', 'Van iguales. ¡La escala sucia decide!', '¡Duelo empatado! A la definición: escala sucia.', '¡No hay mañana! Escala sucia para seguir.'],
-  fuera: ['Hasta aquí llegó tu torneo. ¡Bien jugado!', 'Quedaste fuera. ¡El próximo torneo es tuyo!', 'Se acabó el camino. ¿Vamos por otro torneo?', 'Esta vez no se pudo. ¡Levanta la cabeza!'],
-  finalista: ['¡Qué cerca! Te faltó un solo duelo.', 'Se escapó la final. ¡Tremendo torneo!'],
-  campeon: ['¡Ganaste el torneo! ¡Nadie pudo contigo!', '¡Cuatro duelos, cuatro victorias! ¡El torneo es tuyo!', '¡Se terminó el torneo, y ganaste tú!'],
-  estrella: ['¡Ganaste el torneo! Y de premio, estrella violeta.'],
+  'fase-0': { d11: '¡Comienza el torneo! Dieciséis jugadores, un solo trofeo.', d12: '¡Que empiece el torneo! Quien pierde, se va.', d13: 'Primera ronda. ¡A ganar o a casa!', d14: '¡Se abre el cuadro! Todos sueñan con la final.' },
+  'fase-1': {
+    d21: '¡Pasaste! Quedan ocho en carrera.', d23: '¡Sigues en el torneo! Vamos por la semifinal.', d24: 'Quedan ocho. ¡Y ahí estás tú!',
+    d25: '¡Estamos en cuartos! Quedan ocho, y sigues aquí.', d26: '¡Cuartos de final! Aquí ya nadie regala nada.', d27: '¡Cuartos de final! Esto se pone serio.',
+  },
+  'fase-2': {
+    d31: '¡Semifinal! Estás entre los cuatro mejores.', d32: '¡Llegaste a la semifinal! La final está ahí.', d33: 'Quedan cuatro. ¡A un duelo de la final!', d34: '¡Qué torneo! Ya estamos en semifinales.',
+    d35: '¡Ahora estamos en la semifinal! Se siente la tensión.', d36: '¡Semifinal! Gana este duelo, y estás en la final.',
+  },
+  'fase-3': {
+    d41: '¡Llegó la gran final del torneo!', d42: '¡Estás en la final! Falta un solo duelo.', d43: 'Quedan dos. ¡Uno se lleva todo!', d44: 'La final, ¡el duelo que todos querían!',
+    d45: '¡Ahora estamos en la final! ¡Qué emoción!', d46: '¡La gran final! Cinco rondas, y gana quien se lleve tres.', d47: '¡Llegó el momento! Dos jugadores, un solo trofeo.', d48: '¡Final del torneo! Quien gane este duelo, se lleva todo.',
+  },
+  fuera: { dp1: 'Hasta aquí llegó tu torneo. ¡Bien jugado!', dp2: 'Quedaste fuera. ¡El próximo torneo es tuyo!', dp3: 'Se acabó el camino. ¿Vamos por otro torneo?', dp4: 'Esta vez no se pudo. ¡Levanta la cabeza!' },
+  finalista: { df1: '¡Qué cerca! Te faltó un solo duelo.', df2: 'Se escapó la final. ¡Tremendo torneo!' },
+  campeon: { dg1: '¡Ganaste el torneo! ¡Nadie pudo contigo!', dg2: '¡Cuatro duelos, cuatro victorias! ¡El torneo es tuyo!', dg3: '¡Se terminó el torneo, y ganaste tú!' },
+  estrella: { de1: '¡Ganaste el torneo! Y de premio, estrella violeta.' },
 };
+// Al abrir una ronda de duelo, según lo que toca y cómo va: [ronda, marcador de la persona, frases, rondas que hay que ganar]. Las de 3 sólo pasan en la final; sin lo último, sirve en cualquier fase.
+const DUEL_ROUND = [
+  ['2t', '0–0', { do1: '¡Empieza el duelo! Dos tríos para abrir.', do2: '¡Frente a frente! Partimos con dos tríos.', do3: '¡Duelo en la mesa! Dos tríos, y a ganar.' }],
+  ['1t1e', '1–0', { da1: '¡Vas arriba! Un trío y una escala, y el duelo es tuyo.' }, 2],
+  ['1t1e', '1–0', { da2: '¡La primera fue tuya! Ahora, un trío y una escala.', da3: '¡Ventaja para ti! No la sueltes: un trío y una escala.' }],
+  ['1t1e', '0–1', { db2: '¡Esta hay que ganarla! Un trío y una escala.' }, 2],
+  ['1t1e', '0–1', { db1: '¡A remontar! Un trío y una escala.', db3: 'Vas abajo, ¡pero queda duelo! Un trío y una escala.' }],
+  ['3t', '1–1', { di5: '¡Uno a uno! Todo se define con tres tríos.', di6: 'Van iguales. ¡Tres tríos deciden!', di7: '¡Duelo empatado! A la definición: tres tríos.' }, 2],
+  ['3t', '1–1', { di10: '¡Uno a uno en la final! Ahora, tres tríos.', di11: '¡Nadie cede en esta final! Vamos con tres tríos.' }, 3],
+  ['3t', '2–0', { da4: '¡A una ronda del trofeo! Tres tríos.', da5: '¡Ya casi es tuyo! Tres tríos, y ganas el torneo.' }, 3],
+  ['3t', '0–2', { db4: '¡Ahora o nunca! Tres tríos para seguir en la final.', db5: '¡Todavía se puede! Tres tríos para no caer.' }, 3],
+  ['2e', '2–1', { da6: '¡Dos a uno, y a un paso del trofeo! Dos escalas.', da7: '¡Una más, y el torneo es tuyo! Dos escalas.' }, 3],
+  ['2e', '1–2', { db6: '¡Todo o nada! Dos escalas para forzar la última ronda.', db7: '¡No te rindas! Dos escalas, y la final sigue viva.' }, 3],
+  ['sucia', '2–2', { di8: '¡Dos a dos en la final! La escala sucia decide el torneo.', di9: '¡No puede ser más parejo! Dos a dos, y escala sucia.', di2: 'Van iguales. ¡La escala sucia decide!', di3: '¡Duelo empatado! A la definición: escala sucia.' }, 3],
+  // La definición de los duelos hasta la 1.47: puede quedar alguno guardado.
+  ['sucia', '1–1', { di1: '¡Uno a uno! Todo se define con la escala sucia.', di2: 'Van iguales. ¡La escala sucia decide!', di3: '¡Duelo empatado! A la definición: escala sucia.', di4: '¡No hay mañana! Escala sucia para seguir.' }, 2],
+];
 
 const file = (id) => `voice/${id}.m4a`;
 const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
@@ -97,8 +121,8 @@ const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
 /** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. */
 export function roundLines(id, number, total, scoring) {
   const n = FULL_GAME.indexOf(id);
-  // En un duelo sirven las de la clásica que sólo dicen lo que toca, sin contar en qué ronda va.
-  if (scoring === 'eliminatoria') return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => !/ronda|partimos|comenzamos|empezar|mitad|terminamos|la última|se juega todo/i.test(x.text));
+  // En un duelo sirven las de la clásica que sólo dicen lo que toca, sin contar en qué ronda va; las de partir, sólo al abrirlo. «Primera ronda» no: ahí es el nombre de una fase.
+  if (scoring === 'eliminatoria') return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => !(number === 1 ? /ronda|mitad|terminamos|la última|se juega todo/i : /ronda|partimos|comenzamos|empezar|mitad|terminamos|la última|se juega todo/i).test(x.text));
   if (scoring === 'invertido') return (INVERTED_LINES[INVERTED.indexOf(id)] ?? []).map((text, i) => ({ file: file(`v${number}-${'ab'[i]}`), text }));
   if (scoring === 'torneo') return cupRoundLines(n, number === total);
   const fits = (text) => {
@@ -118,13 +142,12 @@ export function cupEndLines(how, scoring, { stars = 0, tiebreak = false } = {}) 
 }
 export const pointLines = (mine) => POINT[mine ? 'mine' : 'rival'].map((text, i) => ({ text, file: file(`k${(mine ? 1 : 3) + i}`) }));
 
-const duelSet = (id, texts) => texts.map((text, i) => ({ text, file: file(`${id}${i + 1}`) }));
-/** Todas las del torneo, por ocasión: 'fase-0' a 'fase-3', 'igual', 'fuera', 'finalista', 'campeon' y 'estrella'. */
-export const DUEL_LINES = {
-  ...Object.fromEntries(STAGES.map((_, f) => [`fase-${f}`, duelSet(`d${f + 1}`, DUEL.fases[f])])),
-  igual: duelSet('di', DUEL.igual), fuera: duelSet('dp', DUEL.fuera), finalista: duelSet('df', DUEL.finalista), campeon: duelSet('dg', DUEL.campeon), estrella: duelSet('de', DUEL.estrella),
-};
+const lineUp = (texts) => Object.entries(texts).map(([id, text]) => ({ text, file: file(id) }));
+/** Todas las del torneo sobre el cuadro, por ocasión: 'fase-0' a 'fase-3', 'fuera', 'finalista', 'campeon' y 'estrella'. */
+export const DUEL_LINES = Object.fromEntries(Object.entries(DUEL).map(([occasion, texts]) => [occasion, lineUp(texts)]));
 export const duelLines = (occasion) => DUEL_LINES[occasion];
+/** Las que abren una ronda de duelo. wins: rondas ganadas, la persona primero. goal: las que hacen falta. Vacía si para ese marcador no hay. */
+export const duelRoundLines = (id, wins, goal) => DUEL_ROUND.filter(([round, score, , only]) => round === id && score === wins.join('–') && (only ?? goal) === goal).flatMap(([, , texts]) => lineUp(texts));
 
 /** Una al azar que no sea la última que se usó. */
 export function pickLine(lines, last, rng = Math.random) {
