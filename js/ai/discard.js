@@ -30,10 +30,16 @@ function giftOf(view) {
 }
 
 /** Ya se bajó: guardar lo que podrá agregar luego y soltar los puntos altos. */
-function whenDown(view, { skill, block }) {
+function whenDown(view, { skill, block, style }) {
   const gift = skill.guards ? giftOf(view) : () => 0;
-  return least(view.hand, (c) => (fits(c, view) ? 25 : 0) - cardPoints(c) + wanted(c, view) * block * .3 + gift(c));
+  const stays = style.hoards ? 60 : 25; // quien remata no suelta ni un comodín que calce
+  return least(view.hand, (c) => (fits(c, view) ? stays : 0) - cardPoints(c) + wanted(c, view) * block * .3 + gift(c));
 }
+
+/** ¿Ya hay apuro? Alguien se bajó o le quedan pocas cartas. */
+const rushed = (view) => view.players.some((p, i) => i !== view.me && (p.down || p.count <= 3));
+/** Cuánto le pesa cada punto de la carta que bota, por gusto. */
+const heftOf = (view, { style }) => (rushed(view) ? style.rush ?? style.heft : style.heft);
 
 function whileBuilding(view, mind) {
   const { hand, needs, rules } = view, { skill } = mind;
@@ -54,7 +60,9 @@ function whileBuilding(view, mind) {
     // Instinto: suelta una de las cartas que ve más sueltas, sin calcular. Con más nivel, nunca una que necesita.
     const spare = skill.outs ? naturals.filter((c) => stillFine(hand, c, view)) : [];
     const loose = (spare.length ? spare : naturals).slice().sort((a, b) => affinity(a, hand, needs) - affinity(b, hand, needs));
-    return loose[Math.floor(mind.rng() * Math.min(5, loose.length))];
+    const any = () => loose[Math.floor(mind.rng() * Math.min(5, loose.length))], heft = heftOf(view, mind);
+    // Hasta los descuidos son a su manera: entre tres que soltaría, la que más le tienta.
+    return heft || mind.style.block ? least([any(), any(), any()], (c) => wanted(c, view) * mind.block - cardPoints(c) * heft) : any();
   }
   const count = tally(hand);
   const without = (card, fn) => { const k = cardKey(card); count[k]--; const out = fn(count); count[k]++; return out; };
@@ -72,11 +80,15 @@ function stillFine(hand, card, { needs, rules }) {
 }
 
 /** A ojo: lo que menos combina y, si alguien ya se bajó, lo que más pesa. */
-function byLook(options, view, { caution, block }) {
+function byLook(options, view, mind) {
+  const { caution, block, style } = mind, hurry = rushed(view), heft = heftOf(view, mind);
   const min = Math.min(...options.map((o) => o.cost));
-  const rushed = view.players.some((p, i) => i !== view.me && (p.down || p.count <= 3));
+  if (hurry && min >= style.quits) { // no va a llegar: suelta lo que pesa
+    mind.round(view).letGo = true;
+    return least(options, (o) => wanted(o.card, view) * block - cardPoints(o.card));
+  }
   return least(options.filter((o) => o.cost === min).sort((a, b) => a.link - b.link),
-    (o) => o.link * 2 - cardPoints(o.card) * (rushed && min > 1 ? 1.2 : .3) * caution
+    (o) => o.link * 2 - cardPoints(o.card) * ((hurry && min > 1 ? 1.2 : .3) * caution + heft)
       + (block ? wanted(o.card, view) * block : 0));
 }
 
@@ -86,10 +98,10 @@ function byOutlook(options, view, mind, without) {
   const min = Math.min(...options.map((o) => o.cost));
   const deck = unseen(view, skill.memory);
   const danger = skill.reads ? hazard(view) : view.players.some((p, i) => i !== view.me && p.down) ? .1 : .02;
-  const gift = skill.guards ? giftOf(view) : () => 0;
+  const gift = skill.guards ? giftOf(view) : () => 0, heft = heftOf(view, mind);
   // Con la ronda por terminar también se piensa en romper el juego para no quedar con tantos puntos.
   const pool = options.filter((o) => o.cost === min);
-  const ending = view.players.some((p) => p.down) && danger > skill.breaks * mind.style.nerve;
+  const ending = view.players.some((p) => p.down) && danger > (mind.style.breaks ?? skill.breaks);
   if (!mind.holding && ending) pool.push(...options.filter((o) => o.cost > min).sort((a, b) => cardPoints(b.card) - cardPoints(a.card)).slice(0, 3));
   // Mientras el siguiente arma su juego: no soltarle nada parecido a lo que recogió y, además, deducir qué le sirve.
   const seen = view.players[(view.me + 1) % view.players.length].down ? null : trail(view, skill.recalls);
@@ -98,7 +110,7 @@ function byOutlook(options, view, mind, without) {
     const turns = without(o.card, (n) => turnsToGo(n, view, deck, o.cost));
     return expectedLoss(o.rest, turns, danger, { pace: skill.pace, caution })
       + o.link * skill.link
-      - cardPoints(o.card) * skill.shed * caution
+      - cardPoints(o.card) * (skill.shed * caution + heft)
       + (skill.keeps && fits(o.card, view) ? skill.keeps : 0)
       + helps(o.card) * block
       + gift(o.card);

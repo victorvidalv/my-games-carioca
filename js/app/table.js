@@ -4,6 +4,7 @@ import { sortCards } from '../engine/cards.js';
 import { analyzeOpening, extendMeld, jokerSpots, layOffCards, tidy } from '../engine/melds.js';
 import { buildGroups } from '../engine/solver.js';
 import { Cpu } from '../ai/cpu.js';
+import { getCharacter } from './characters.js';
 import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
@@ -43,7 +44,7 @@ export class TableController {
   constructor(root, game, opts) {
     this.game = game;
     this.opts = opts;
-    this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level, Math.random, p.character) : null));
+    this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level, Math.random, getCharacter(p.character, game.state.scoring)?.plays) : null));
     this.ui = opts.ui ?? { order: [], slots: [], round: -1 };
     this.selected = new Set();
     this.fresh = null;

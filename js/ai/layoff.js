@@ -45,6 +45,23 @@ export function bestLayOffs(cards, view, budget = 400) {
   return best;
 }
 
+/**
+ * Ya bajado, guardarse lo que calza hasta poder soltarlo todo en un turno. Guardar no lo atrasa: igual roba y bota.
+ * Lo que arriesga son los puntos, por eso no espera si a otro le queda una carta.
+ */
+export function shouldHoard(view, mind) {
+  if (!mind.style.hoards) return false;
+  const memo = mind.round(view), now = view.history.length;
+  if (memo.unloading === now) return false; // ya empezó a soltar este turno
+  const { cards } = bestLayOffs(view.hand, view);
+  if (view.hand.length - cards <= 1 || memo.hoarded >= mind.style.hoards || view.players.some((p, i) => i !== view.me && p.down && p.count <= 1)) {
+    memo.unloading = now;
+    return false;
+  }
+  if (cards) memo.hoarded++;
+  return true;
+}
+
 /** Cartas que calzan solas o detrás de otra de la mano, suponiendo que cada una crece en todos los lugares que puede. */
 function reachable(cards, view) {
   if (cards.some((c) => c.joker)) return cards;

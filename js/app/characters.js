@@ -1,27 +1,27 @@
 // Personajes que pueden sentarse a la mesa. Imágenes en img/characters:
 //   <id>.webp = busto con fondo transparente · <id>-head.webp = ícono cuadrado
-// Estos son los de la Clásica. En los demás modos cada id es otra persona (skins.js).
+// Estos son los de la Clásica. En los demás modos cada id es otra persona (skins.js). plays: a qué juega (js/ai/styles.js).
 import { SKINS } from './skins.js';
 
 export const CHARACTERS = [
-  { id: 'vincent', name: 'Vincent', color: '#8a5a3c' },
-  { id: 'scarlett', name: 'Scarlett', color: '#2f8a62' },
-  { id: 'winston', name: 'Winston', color: '#5a6aa8' },
-  { id: 'ruby', name: 'Ruby', color: '#a8476a' },
-  { id: 'charlie', name: 'Charlie', color: '#a98a55' },
-  { id: 'vivian', name: 'Vivian', color: '#7d78b8' },
-  { id: 'damian', name: 'Damian', color: '#c2a05a' },
-  { id: 'naomi', name: 'Naomi', color: '#b4694a' },
-  { id: 'rusty', name: 'Rusty', color: '#4f8f8a' },
-  { id: 'morgan', name: 'Morgan', color: '#a98bb0' },
-  { id: 'marcus', name: 'Marcus', color: '#c98a4b' },
-  { id: 'ginger', name: 'Ginger', color: '#5c93b8' },
-  { id: 'grace', name: 'Grace', color: '#9c4f5c' },
-  { id: 'audrey', name: 'Audrey', color: '#6f9a76' },
-  { id: 'daisy', name: 'Daisy', color: '#cf8a6d' },
-  { id: 'johnny', name: 'Johnny', color: '#5b7fae' },
-  { id: 'arthur', name: 'Arthur', color: '#7f8f5a' },
-  { id: 'oliver', name: 'Oliver', color: '#5f7f9f' },
+  { id: 'vincent', name: 'Vincent', color: '#8a5a3c', plays: 'bloquea' },
+  { id: 'scarlett', name: 'Scarlett', color: '#2f8a62', plays: 'arriesga' },
+  { id: 'winston', name: 'Winston', color: '#5a6aa8', plays: 'espera' },
+  { id: 'ruby', name: 'Ruby', color: '#a8476a', plays: 'corre' },
+  { id: 'charlie', name: 'Charlie', color: '#a98a55', plays: 'curiosea' },
+  { id: 'vivian', name: 'Vivian', color: '#7d78b8', plays: 'calcula' },
+  { id: 'damian', name: 'Damian', color: '#c2a05a', plays: 'remata' },
+  { id: 'naomi', name: 'Naomi', color: '#b4694a', plays: 'disimula' },
+  { id: 'rusty', name: 'Rusty', color: '#4f8f8a', plays: 'aligera' },
+  { id: 'morgan', name: 'Morgan', color: '#a98bb0', plays: 'espera' },
+  { id: 'marcus', name: 'Marcus', color: '#c98a4b', plays: 'bloquea' },
+  { id: 'ginger', name: 'Ginger', color: '#5c93b8', plays: 'remata' },
+  { id: 'grace', name: 'Grace', color: '#9c4f5c', plays: 'arriesga' },
+  { id: 'audrey', name: 'Audrey', color: '#6f9a76', plays: 'disimula' },
+  { id: 'daisy', name: 'Daisy', color: '#cf8a6d', plays: 'improvisa' },
+  { id: 'johnny', name: 'Johnny', color: '#5b7fae', plays: 'corre' },
+  { id: 'arthur', name: 'Arthur', color: '#7f8f5a', plays: 'calcula' },
+  { id: 'oliver', name: 'Oliver', color: '#5f7f9f', plays: 'curiosea' },
 ];
 export const MAX_RIVALS = 3;
 
@@ -59,7 +59,7 @@ let shown = 'clasica';
 export const showMode = (scoring) => { shown = scoring; };
 const skinOf = (id, scoring) => (Object.hasOwn(SKINS, scoring) ? SKINS[scoring][id] : undefined);
 
-/** Quien se sienta a la mesa, sea rival o la persona. El nombre y el color de un rival dependen del modo. */
+/** Quien se sienta a la mesa, sea rival o la persona. El nombre, el color y la forma de jugar de un rival dependen del modo. */
 export const getCharacter = (id, scoring = shown) => {
   const c = CHARACTERS.find((x) => x.id === id) ?? AVATARS.find((a) => a.id === id);
   return c && { ...c, ...skinOf(id, scoring) };

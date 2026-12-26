@@ -26,7 +26,7 @@ export function playMatch({ cast, scoring = 'clasica', rounds, stage = 0, seed, 
   const duel = scoring === 'eliminatoria', final = duel && stage === STAGES.length - 1;
   const game = Game.create({ players, scoring, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : gameRounds('corta', scoring)), seed });
   const rng = createRng(seed * 7 + 1), pace = createRng(seed * 13 + 5); // los tiempos no tocan la suerte de la partida
-  const cpus = players.map((p) => new Cpu(level, rng, p.character));
+  const cpus = players.map((p) => new Cpu(level, rng, getCharacter(p.character, scoring).plays));
   const between = ([a, b]) => a + pace() * (b - a), ponder = () => PACE.think * (.7 + pace() * .8);
   let t = 0;
   const tell = (e) => on({ ...e, final }, game.state, t);

@@ -4,20 +4,21 @@ Juego de carioca chilena contra 1 a 3 CPU. HTML, CSS y módulos de JavaScript, s
 
     npm start        # http://localhost:5173
     npm test         # reglas, partidas completas simuladas y archivos de la PWA
-    npm run torneo   # mide los niveles de CPU entre sí y el estilo de cada personaje
+    npm run torneo   # mide los niveles de CPU entre sí y cómo se nota cada estilo
 
 Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier hosting estático.
 
 | Carpeta | Qué hace |
 |---|---|
 | `js/engine` | Motor puro: cartas, combinaciones, rondas, puntaje, solucionador y máquina de estados. No conoce la pantalla. |
-| `js/ai` | CPU. Sólo recibe `game.view(p)`, así que no puede ver manos ajenas. Separada en partes: memoria, lectura de la mesa, robar, bajarse o esperar, agregar y botar. Qué tan bien piensa se ajusta en `levels.js`; la personalidad de cada personaje, en `styles.js`. |
+| `js/ai` | CPU. Sólo recibe `game.view(p)`, así que no puede ver manos ajenas. Separada en partes: memoria, lectura de la mesa, robar, bajarse o esperar, agregar y botar. Qué tan bien piensa se ajusta en `levels.js`; a qué juega, en `styles.js`. |
 | `js/ui` | Naipe en SVG, mesa, arrastre, menús y animaciones. |
 | `js/audio` | Efectos de cartas sintetizados, voz y música. La lista de temas está en `songs.js`; `library.js` los descarga y guarda. |
 | `js/talk` | Lo que conversan los rivales y cuándo. No conoce la pantalla ni el reloj: se los entregan. |
 | `js/app` | Une todo: turnos, guardado, personajes. |
 
-- Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres y colores en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él la forma de jugar, las frases y las estrellas.
+- Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres, colores y forma de jugar en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él el oficio y las estrellas.
+- Estilos: son diez (`js/ai/styles.js`) y cada personaje juega a uno, el de `plays`, que se lee en una palabra al elegir rival. El nivel cambia qué tan bien lo hace, no a qué juega: un rasgo puede traer un valor por nivel. `focus` y `eyes` compensan lo que cuesta cada estilo, para que ninguno sea mejor rival que otro. `npm run torneo` muestra las señales de cada uno, y `tests/styles.test.js` revisa que cada estilo sea quien más hace lo que promete, en los cuatro niveles.
 - Rivales por descubrir: en la Clásica, la Copa y la Copa invertida se parte con seis y los demás se abren con las estrellas de ese modo; en el Torneo están todos. Quiénes, en qué orden y cuántas estrellas piden: `js/app/unlocks.js`. Se calcula de las estrellas guardadas, y lo que ya se abrió queda anotado (`js/app/kept.js`), rivales y mazos, para que no se cierre si después se piden más. Lo recién abierto se celebra en `js/ui/prizes.js`, al salir del final de la partida.
 - Mazos: nombres y estrellas que pide cada uno en `js/app/decks.js`. Los cuatro especiales son el clásico (`js/ui/deck.js`) con otras figuras, en `img/decks/<mazo>`, y otro reverso, en `js/ui/deck-styles.js`. Si cambia el dibujo de la carta, las figuras se rearman con `node tools/mazos.js <carpeta de ilustraciones>`.
 - Voz que anuncia rondas y primera bajada: textos en `js/audio/voice.js`, audios en `voice/` (AAC mono, voz generada con ElevenLabs).

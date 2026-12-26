@@ -3,7 +3,7 @@
 // El torneo queda fuera: su cuadro necesita a casi todos desde el primer día.
 import { countStars } from './stars.js';
 
-/** Los que están desde el comienzo: uno por cada forma de jugar (js/ai/styles.js). */
+/** Los que están desde el comienzo: cada uno con otra forma de jugar (js/ai/styles.js). */
 export const FREE = 6;
 /** Estrellas que pide cada uno de los demás, en orden. Siempre se alcanzan con los que ya están abiertos ganando sólo en dos de los cuatro niveles. */
 export const NEEDS = [2, 4, 6, 8, 11, 14, 17, 20, 23, 26, 29, 32];

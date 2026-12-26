@@ -1,23 +1,62 @@
-// Personalidad de cada personaje: hacia dónde se inclina cuando varias jugadas son razonables.
-// No lo hace jugar mejor ni peor; de eso se encarga su nivel (levels.js).
+// Los diez estilos: a qué juega cada rival. El nivel (levels.js) dice qué tan bien piensa; el estilo, qué anda buscando.
+// Un mismo estilo se juega en los cuatro niveles: donde un rasgo trae cuatro valores son los de Fácil, Normal, Difícil y Experto.
+// name es lo que se lee al elegir rival: un verbo, para que sirva a cualquiera. Quién juega a qué va junto a cada personaje (characters.js y skins.js).
+//  block      cuánto evita botar lo que le sirve al siguiente (si no se dice, lo de su nivel)
 //  caution    cuánto le pesan los puntos que tiene en la mano (menos de 1 = arriesga)
-//  block      cuánto evita botar lo que le sirve al siguiente
+//  heft       cuánto le pesa, por gusto, cada punto de lo que bota: más de 0 suelta lo alto, menos de 0 lo guarda
+//  rush       lo mismo, cuando alguien ya se bajó o le queda poco
+//  breaks     peligro con el que rompe su juego para soltar puntos (si no se dice, lo de su nivel)
+//  quits      en los niveles que no calculan: con tantas cartas por juntar o más, y alguien abajo, deja de armar y suelta lo alto
 //  waits      turnos de más (o de menos) que se guarda la jugada mientras nadie se baja
 //  waitsFrom  se la guarda también cuando le sobrarían al menos estas cartas
+//  lingers    turnos que se le pasan esperando cuando otro ya se bajó
+//  hoards     ya bajado, turnos que se guarda lo que calza para soltarlo todo de una vez
 //  curious    toma del pozo cartas que combinan aunque no lo acerquen todavía
-//  nerve      cuánto peligro aguanta antes de romper su juego para soltar puntos
-export const PLAIN = { caution: 1, block: 1, waits: 0, waitsFrom: 9, curious: 0, nerve: 1 };
+//  picks      toma del pozo si le ahorra al menos esos turnos (si no se dice, lo de su nivel)
+//  shy        sólo toma del pozo si con eso queda a lo más a tantas cartas de bajarse
+//  masks      cada ronda se pone otro de estos estilos
+//  focus, eyes   sus descuidos y lo que no ve, respecto de su nivel: compensan lo que cuesta cada estilo, para que ninguno sea mejor rival
+// Después de cambiar algo, `npm run torneo` muestra si se notan y si siguen parejos.
+import { isFull } from '../engine/rules.js';
+import { LEVELS } from './levels.js';
+
+const PLAIN = { block: null, caution: 1, heft: 0, rush: null, breaks: null, quits: Infinity, waits: 0, waitsFrom: Infinity, lingers: 0, hoards: 0, curious: 0, picks: null, shy: Infinity, masks: false, focus: 1, eyes: 1 };
 export const STYLES = {
-  vincent: { block: 4 },                                       // el detective: anota lo que juntas y no te lo da
-  scarlett: { caution: .35, nerve: 9 },                        // se la juega: guarda figuras y no se asusta
-  winston: { waits: 3, waitsFrom: 3 },                         // paciente: se guarda la jugada y baja cuando otro abre
-  ruby: { waits: -9, block: 0, caution: 1.5, curious: .5 },    // impulsiva: se baja apenas puede
-  charlie: { curious: 1, block: .5 },                          // curioso: se tienta con el pozo
-  vivian: { caution: 4, nerve: .5 },                           // calculadora: suelta puntos y cambia de plan a tiempo
+  // Anota lo que recoge el siguiente y no se lo da; prefiere botarle lo mismo que él ya botó.
+  bloquea: { name: 'Bloquea', block: 1.5 },
+  // Junta figuras y ases y bota las bajas: cierra más que nadie, y si lo pillan paga caro.
+  arriesga: { name: 'Arriesga', heft: [-.6, -.6, -.7, -1], caution: .35, breaks: Infinity, focus: [.4, .2, .2, 1] },
+  // Tiene la jugada lista y no la muestra hasta que otro abre.
+  espera: { name: 'Espera', waits: [4, 5, 5, 6], waitsFrom: 1, lingers: [1, 0, 0, 0], focus: [.7, 1, 1, 1] },
+  // Va por la primera bajada, sin mirar a quién ayuda ni cuánto le queda en la mano.
+  corre: { name: 'Corre', waits: -9, block: 0, caution: .6, curious: .5, picks: [null, .8, .6, .8], eyes: [.7, .5, .5, 1] },
+  // Se tienta con el pozo: toma cartas que combinan, aunque se le note lo que junta.
+  curiosea: { name: 'Curiosea', curious: [2, 1.5, 2.5, 2.5], picks: [null, null, .2, .2], focus: [1.3, .9, .4, 1], eyes: [.6, .5, 1, 1] },
+  // Arma con calma mientras nadie se baja; apenas alguien se baja saca cuentas y suelta lo que pesa, aunque rompa su juego.
+  calcula: { name: 'Calcula', heft: [0, 0, -.5, -.5], rush: 3, breaks: [null, null, .05, .05], quits: [4, 3, null, null] },
+  // Desde la primera carta suelta figuras y ases: nunca lo pillan con mucho.
+  aligera: { name: 'Aligera', heft: [1, 1.5, 2, 2], focus: [1.3, 1.2, 1, 1] },
+  // Casi no toca el pozo: nadie sabe qué junta hasta que se baja.
+  disimula: { name: 'Disimula', shy: [0, 1, 1, 2], focus: [.2, .2, .1, 1] },
+  // Ya bajado, se guarda lo que calza y lo suelta todo junto para cerrar de golpe.
+  remata: { name: 'Remata', hoards: [5, 5, 6, 8] },
+  // Cada ronda juega distinto.
+  improvisa: { name: 'Improvisa', masks: true },
 };
-// Los demás personajes juegan como uno de esos seis: tres por estilo, repartidos al azar una vez.
-export const PLAYS_LIKE = {
-  arthur: 'vincent', marcus: 'vincent', naomi: 'scarlett', damian: 'scarlett', morgan: 'winston', daisy: 'winston',
-  johnny: 'ruby', grace: 'ruby', oliver: 'charlie', rusty: 'charlie', audrey: 'vivian', ginger: 'vivian',
-};
-export const getStyle = (id) => ({ ...PLAIN, ...STYLES[PLAYS_LIKE[id] ?? id] });
+
+const LEVEL_IDS = Object.keys(LEVELS);
+/** Los rasgos de un estilo en un nivel. Sin estilo, los de un rival cualquiera. */
+export function getStyle(id, level = 'normal') {
+  const style = { ...PLAIN }, at = LEVEL_IDS.indexOf(level);
+  for (const [trait, value] of Object.entries(STYLES[id] ?? {})) style[trait] = (Array.isArray(value) ? value[at] : value) ?? PLAIN[trait];
+  return style;
+}
+
+// Hay estilos que sólo se ven si sobran cartas después de bajarse, y otros que no se lucen en esas rondas.
+const ANYTIME = ['arriesga', 'aligera', 'disimula'], TO_SPARE = ['espera', 'remata'], TIGHT = ['bloquea', 'corre', 'curiosea'];
+/** Qué se pone esta ronda quien improvisa: nunca lo de la anterior y, si su nivel calcula, algo que sirva para lo que se pide. */
+export function pickMask({ needs }, skill, rng, last) {
+  const fitting = isFull(needs[0]) || needs.length > 2 ? TIGHT : TO_SPARE;
+  const pool = [...ANYTIME, ...(skill.outs ? fitting : [...TO_SPARE, ...TIGHT])].filter((id) => id !== last);
+  return pool[Math.floor(rng() * pool.length)];
+}

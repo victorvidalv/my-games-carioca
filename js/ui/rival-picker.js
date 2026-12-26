@@ -2,6 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';
+import { STYLES } from '../ai/styles.js';
 import { countStars, isMastered } from '../app/stars.js';
 import { isOpen, needOf, nextIn, ROAD } from '../app/unlocks.js';
 import { SCORING } from '../engine/scoring.js';
@@ -17,7 +18,7 @@ export function rivalPicker() {
   let settle = null, seated = [], seat = 0;
   const done = (choice) => { const go = settle; settle = null; dlg.close(); go?.(choice); };
   const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', on: { click: () => done(c.id) } },
-    h('img', { alt: '' }), h('strong'), h('em', {}, 'En la mesa')));
+    h('img', { alt: '' }), h('strong'), h('small'), h('em', {}, 'En la mesa')));
   const tileOf = (id) => tiles[CHARACTERS.findIndex((c) => c.id === id)];
   let stars = null, scoring = null, kept = {};
   const locked = (id) => !!stars && !isOpen(id, scoring, stars, kept);
@@ -27,10 +28,11 @@ export function rivalPicker() {
     const road = ROAD[mode] ?? CHARACTERS.map((c) => c.id), order = [...road.filter((id) => !locked(id)), ...road.filter(locked)], next = stars && nextIn(mode, stars, kept);
     grid.replaceChildren(...order.map(tileOf));
     for (const id of order) {
-      const c = getCharacter(id), tile = tileOf(id), [img, name] = tile.children, shut = locked(id);
+      const c = getCharacter(id), tile = tileOf(id), [img, name, plays] = tile.children, shut = locked(id);
       tile.style.setProperty('--c', c.color);
       if (img.getAttribute('src') !== portrait(id)) img.src = portrait(id);
       name.textContent = shut ? '' : c.name;
+      plays.textContent = shut ? '' : STYLES[c.plays].name; // a qué juega: es parte de lo que se descubre
       tile.classList.toggle('shut', shut);
       tile.querySelectorAll('.stars, .mastery, .need, .new').forEach((x) => x.remove());
       tile.removeAttribute('aria-label');
