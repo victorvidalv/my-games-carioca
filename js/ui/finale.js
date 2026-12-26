@@ -42,15 +42,15 @@ export function showFinale(game, stars, onReveal, league = null) {
   const level = (x) => x.cup !== null && x.cup === table[0].cup;
   // En un tour clásico, con los mismos puntos decide quien ganó más rondas.
   const same = (x, y) => evened(x, table) && x.total === y.total, byWon = (x, y) => `por rondas ganadas: ${x.won} contra ${y.won}`;
-  const byRounds = (rival, verb, x) => `Empate a ${count(x.total)} con ${players[rival].name}. ${verb} ${byWon(table[0], x)}`;
+  const byRounds = (rival, x) => `Empate a ${count(x.total)} con ${players[rival].name}${won ? '. Ganas' : ', que gana'} ${byWon(table[0], x)}`;
   /** Si la persona no ganó y empató con quien tampoco, por qué quedó antes o después. */
   const also = () => {
     const x = table.find((r) => r !== mine && same(r, mine)), name = x && players[x.player].name;
     return !x ? '' : x.place === mine.place ? `. Compartes el lugar con ${name}` : x.place > mine.place ? `. Empataste con ${name} y quedas antes ${byWon(mine, x)}` : `. Empataste con ${name}, que queda antes ${byWon(x, mine)}`;
   };
   const line = tie ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)} comparten el primer lugar`
-    : won ? (level(second) ? byCards(second.player, 'Ganas', second) : same(table[0], second) ? byRounds(second.player, 'Ganas', second) : `Le sacaste ${gap(second)} de ventaja a ${players[second.player].name}`)
-      : level(mine) ? byCards(winners[0], 'Gana', mine) : same(table[0], mine) ? byRounds(winners[0], 'Gana', mine) : league ? `Gana ${names[0]}. Quedaste a ${gap(mine)}${also()}` : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
+    : won ? (level(second) ? byCards(second.player, 'Ganas', second) : same(table[0], second) ? byRounds(second.player, second) : `Le sacaste ${gap(second)} de ventaja a ${players[second.player].name}`)
+      : level(mine) ? byCards(winners[0], 'Gana', mine) : same(table[0], mine) ? byRounds(winners[0], mine) : league ? `Gana ${names[0]}. Quedaste a ${gap(mine)}${also()}` : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
   const closer = scores.at(-1).indexOf(0);
   const last = `Última ronda, ${getRound(rounds.at(-1)).name.toLowerCase()}: ${closer < 0 ? 'nadie cerró' : closer ? `cerró ${players[closer].name}` : 'cerraste tú'}`;
   // En el podio el primero va al centro: 2º, 1º, 3º y 4º.
