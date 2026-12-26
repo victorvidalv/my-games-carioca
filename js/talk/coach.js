@@ -92,7 +92,7 @@ export function changes(l, played) {
   };
 }
 
-const AFTER = { 1: 'gana', 2: 'pulgar', 3: 'animo' };
+const AFTER = { 1: ['gana', 'aplauso', 'megafono'], 2: ['pulgar'], 3: ['animo'] };
 /** Lo que dice al terminar una fecha, la última jugada si no se dice otra: cómo salió, qué pasó con el rival de quien avisó y cómo queda la tabla. */
 export function review(l, { name, nameOf }, played = dateOf(l), voice = new Voice(l.heard)) {
   const tu = known(name);
@@ -103,10 +103,10 @@ export function review(l, { name, nameOf }, played = dateOf(l), voice = new Voic
       tu, ciudad: CITIES[n - 1].name, lider: id(f.first), detras: id(f.below), ventaja: pts(f.ahead), falta: pts(f.gap), delante: id(f.above), arriba: f.above && pts(f.above.points - f.mine.points), caido: id(f.top), lugar: `${f.place}º`,
       n: String(Math.abs(f.up)), left: f.left > 1 && WORDS[f.left], quien: nameOf(feared),
     };
-    if (n === DATES) { out = [{ text: voice.pick(LAST[place], names, rng), mood: AFTER[place], about: null }]; break; }
+    if (n === DATES) { out = [{ text: voice.pick(LAST[place], names, rng), mood: AFTER[place][0], about: null }]; break; }
     const how = voice.pick(RESULT[place], names, rng), theirs = tablesOf(l, n - 1)[0].find((x) => x.id === feared).place, warned = voice.say(WARNED[place < theirs ? 'won' : 'lost'], names, rng), what = voice.scene(TABLE, f, names, rng);
     // La cara de la tabla: ir primero, los nervios de una apretada o, si no, la libreta.
-    out = [{ text: how, mood: AFTER[place], about: null }, { ...warned, about: feared }, { text: what.text, mood: f.place === 1 ? 'punta' : what.calm ? 'libreta' : 'nervios', about: null }];
+    out = [{ text: how, mood: AFTER[place][n % AFTER[place].length], about: null }, { ...warned, about: feared }, { text: what.text, mood: what.mood ?? (f.place === 1 ? 'punta' : what.calm ? 'libreta' : 'nervios'), about: null }];
   }
   return out;
 }

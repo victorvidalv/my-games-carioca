@@ -76,7 +76,7 @@ function mapOf(i) {
     const start = performance.now(), soft = (v) => v * v * (3 - 2 * v);
     const step = (time) => {
       if (!svg.isConnected) return;
-      const v = Math.min(1, (time - start) / TIME);
+      const v = Math.max(0, Math.min(1, (time - start) / TIME)); // el primer cuadro puede traer una hora anterior a start
       draw(soft(Math.max(0, Math.min(1, (v - .16) / .78))), 1 + 1.1 * (1 - soft(Math.min(1, v / .4))));
       if (v < 1) requestAnimationFrame(step); else ended();
     };
