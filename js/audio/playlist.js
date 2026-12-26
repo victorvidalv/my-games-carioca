@@ -51,6 +51,16 @@ export function back(s, random = Math.random) {
   return patch;
 }
 
+/** Los temas que trae una versión nueva entran a las vueltas que ya iban a medias, sin esperar a que terminen. `known`: los que había la última vez. */
+function addNew(s, random) {
+  const { left, past } = s.round, known = Array.isArray(s.known) ? s.known : [...Object.values(left).flat(), ...past, s.music];
+  for (const group of Object.keys(left)) {
+    const added = songsOf(group).filter((id) => !known.includes(id));
+    if (added.length) left[group] = shuffle([...left[group], ...added], random);
+  }
+  s.known = songsOf(ALL);
+}
+
 /** Al abrir: revisa lo guardado y, si no hay un tema, sortea el primero. */
 export function cleanMusic(s, random = Math.random) {
   // Hasta la 1.30 se partía dentro de un estilo sin haberlo elegido: ahora, si no se pide otra cosa, suenan todos.
@@ -60,6 +70,7 @@ export function cleanMusic(s, random = Math.random) {
   const left = Object.entries(s.round?.left ?? {}).filter(([group]) => group === ALL || Object.hasOwn(STYLES, group))
     .map(([group, list]) => [group, known(list).filter((id) => songsOf(group).includes(id))]).filter(([, list]) => list.length);
   s.round = { left: Object.fromEntries(left), past: Array.isArray(s.round?.past) ? s.round.past.filter(getTheme) : [] };
+  addNew(s, random);
   s.at = Number.isFinite(s.at) ? s.at : 0;
   if (old || !getTheme(s.music)) Object.assign(s, forward(s, { random }));
 }
