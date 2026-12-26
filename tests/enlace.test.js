@@ -44,14 +44,18 @@ test('una conexión que dejó de contestar se da por cortada', (t) => {
 });
 
 test('si al no poder entrar se vuelve al inicio, no queda un intento pendiente que abra la mesa por su cuenta', (t) => {
-  const { link, sockets, pass } = make(t, (l, state) => { if (state === 'lost') l.close(); });
+  const { link, sockets, states, pass } = make(t, (l, state) => { if (state === 'lost') l.close(); });
   link.open();
   sockets[0].drop();
   pass(60000);
   assert.equal(sockets.length, 1);
   assert.equal(link.state, 'closed');
-  link.open(); // y la persona puede insistir
-  assert.equal(sockets.length, 2);
+  // La persona insiste: es un intento nuevo y, si entra, de ahí en adelante vuelve sola como cualquiera.
+  link.open();
+  assert.deepEqual(states, ['opening', 'lost', 'opening']);
+  assert.ok(link.wanted);
+  sockets[1].open(); sockets[1].hear({ t: 'welcome' });
+  assert.equal(link.state, 'open');
 });
 
 test('con un motivo definitivo no insiste', (t) => {

@@ -19,6 +19,7 @@ export class Link {
 
   open() {
     this.wanted = true;
+    this.cuts = 0; // si antes no se pudo, esto es empezar de nuevo, no volver de un corte
     this.#dial();
   }
 
@@ -28,6 +29,7 @@ export class Link {
     clearTimeout(this.retry);
     this.#hangUp();
     this.#set(this.cuts ? 'lost' : 'opening');
+    if (!this.wanted) return;
     let ws;
     try { ws = new this.Socket(`${this.url.replace(/^http/, 'ws')}/rooms`); } catch { return this.#later(); }
     this.ws = ws;
