@@ -106,15 +106,17 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 /* Señal de que el puesto se puede cambiar */
 .change { position: absolute; z-index: 1; right: 9px; top: 9px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; background: #0000004d; box-shadow: inset 0 0 0 1.5px #ffffff47; } .change .icon { width: 18px; height: 18px; }
 .profile { gap: 12px; padding-left: 9px; } .profile strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .profile .avatar { --size: 44px; box-shadow: 0 0 0 2px #ffffff45; }
-/* Tu jugador: el avatar elegido, tu nombre y los nueve avatares */
-.you { display: grid; grid-template: auto auto / 158px minmax(0, 1fr); gap: 14px 18px; padding: 3px; }
+/* Tu jugador: el avatar elegido, tu nombre y los dieciocho avatares */
+.dlg-options.chooser { width: min(720px, 94vw); }
+.you { display: grid; grid-template: auto 1fr / 200px minmax(0, 1fr); gap: 16px 20px; padding: 3px; }
 .you-bust { grid-row: 1 / 3; position: relative; border-radius: 20px; overflow: hidden; background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 3px var(--gold); }
 .you-bust img { position: absolute; left: 50%; bottom: 0; height: 90%; width: auto; max-width: none; transform: translateX(-50%); }
-.avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 72px)); justify-content: space-between; gap: 12px; padding: 4px; }
+.avatars { display: grid; grid-template-columns: repeat(6, minmax(0, 72px)); justify-content: space-between; align-content: center; gap: 13px 10px; padding: 4px; }
 .avatars label { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--c); cursor: pointer; opacity: .85; transition: opacity .2s, box-shadow .2s, transform .2s var(--spring); }
 .avatars label:active { transform: scale(.93); } .avatars label:has(:checked) { opacity: 1; box-shadow: 0 0 0 3px var(--felt-3), 0 0 0 6px var(--gold); } .avatars label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; }
 .avatars input { position: absolute; inset: 0; opacity: 0; margin: 0; } .avatars img { display: block; width: 100%; height: 100%; }
-@media (max-width: 560px) { .you { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; } .avatars { gap: 9px; } }
+@media (max-width: 560px) { .dlg-options.chooser { padding-inline: 14px; } .you { grid-template: 190px auto auto / minmax(0, 1fr); gap: 14px; } .you-bust { grid-row: auto; width: 190px; justify-self: center; } .avatars { gap: 10px 7px; padding: 3px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .you { grid-template-columns: 150px minmax(0, 1fr); gap: 9px 18px; } .avatars { grid-template-columns: repeat(6, minmax(0, 52px)); gap: 9px 10px; } }
 .text { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #ffffff1c; font-size: 18px; font-weight: 600; user-select: text; -webkit-user-select: text; }
 
 @media (max-aspect-ratio: 1/1) {
