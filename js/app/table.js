@@ -45,7 +45,7 @@ const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, 
 
 let dnd = null, current = null; // un solo juego de listeners para toda la app
 
-/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha del tour, desde 1, si es una de ellas, con opts.season, cómo llegan los tres, y opts.wear, el traje de Tessa en esa ciudad. */
+/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha del tour, desde 1, si es una de ellas, con opts.season, cómo llegan los tres, y opts.city, la ciudad (talk/cities.js). */
 export class TableController {
   constructor(root, game, opts) {
     this.game = game;
@@ -88,7 +88,7 @@ export class TableController {
   /** En qué va: la ronda de la partida o, en un duelo, la fase y la ronda, que se repite si empataron. */
   get label() {
     const { roundIndex: i, rounds, scores } = this.s;
-    if (!this.game.duel) return `${this.opts.league ? `Fecha ${this.opts.league} · ` : ''}Ronda ${i + 1} de ${rounds.length}`;
+    if (!this.game.duel) return `${this.opts.league ? `${this.opts.city.name} · ` : ''}Ronda ${i + 1} de ${rounds.length}`;
     // Con la ronda recién terminada, scores ya trae su resultado: sólo cuentan las anteriores.
     const before = scores.slice(0, i), wins = duelWins(before);
     const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins.every((n) => n === this.game.goal - 1) ? `Van ${versus(...wins)}` : `Ronda ${wins[0] + wins[1] + 1}`;
@@ -431,7 +431,7 @@ export class TableController {
     const memo = this.ui.tessa ??= { said: [], tried: [] }, now = cheerFor(this.s, memo, Math.random, canExclaim), line = now && exclaim(now.id);
     this.save();
     if (!line) return;
-    showCheer({ text: line.text, face: look(now.mood, this.opts.wear), ms: CHEER_MS });
+    showCheer({ text: line.text, face: look(now.mood, this.opts.city.wear), ms: CHEER_MS });
     this.talker.luisa(line.voice.then((ms) => Math.max(ms, CHEER_MS)), CHEER_MS); // los globos esperan a que termine
   }
 
@@ -548,7 +548,7 @@ export class TableController {
       this.talker.stop();
       const { league } = this.opts, stars = this.opts.onFinish();
       if (!league) this.opts.onSave(null);
-      const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length), league && { date: league, points: POINTS[this.game.places[ME] - 1] });
+      const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length), league && { city: this.opts.city, points: POINTS[this.game.places[ME] - 1] });
       hushVoice();
       if (!this.alive) return;
       if (choice === 'next') return this.opts.onDone();
@@ -638,7 +638,7 @@ export class TableController {
       useful,
       canAdd,
       state: this.s,
-      label: this.game.duel ? this.label : null,
+      label: this.game.duel ? this.label : null, place: this.opts.city?.name,
       round: this.game.round,
       ranking: this.game.ranking,
       me: ME,

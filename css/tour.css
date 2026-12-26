@@ -39,3 +39,28 @@
 .cheer.by-pile { flex-direction: row-reverse; } .cheer.by-pile p { position: relative; z-index: 1; width: max-content; max-width: 150px; margin-left: -8px; } .cheer.tall { flex-direction: column; width: var(--wide); } .cheer.tall p { max-width: var(--wide); margin: 0 0 -4px; }
 .cheer.by-side { --tall: 70px; --from: 40px; flex-direction: column; justify-content: end; } .cheer.by-side p { padding: 5px 9px 6px; border-radius: 11px; font-size: 15px; margin-bottom: -4px; }
 .cheer.by-felt { --tall: 64px; --from: 40px; align-items: end; } .cheer.by-felt p { white-space: nowrap; margin-right: -6px; }
+
+/* El tono de cada ciudad (ui/tone.js): la claridad de estos colores es la del modo en css/base.css; sólo cambian el matiz y cuánto color llevan. */
+[data-scoring][data-level][data-tone] {
+  --felt-0: oklch(.178 calc(var(--tc) * .3) var(--th)); --felt-1: oklch(.207 calc(var(--tc) * .34) var(--th)); --felt-2: oklch(.258 calc(var(--tc) * .45) var(--th)); --felt-3: oklch(.286 calc(var(--tc) * .53) var(--th));
+  --bg: oklch(.317 calc(var(--tc) * .62) var(--th)); --felt-5: oklch(.358 calc(var(--tc) * .7) var(--th)); --bg-light: oklch(.42 calc(var(--tc) * .8) var(--th)); --felt-7: oklch(.455 calc(var(--tc) * .88) var(--th)); --felt-8: oklch(.531 var(--tc) var(--th));
+  --accent: oklch(.41 calc(var(--tc) * .8) var(--th)); --muted: oklch(.835 calc(var(--tc) * .3) var(--th)); --tint: oklch(.91 calc(var(--tc) * .2) var(--th));
+}
+.round small b { font-weight: 600; color: var(--star); } .round small b::after { content: " ·"; font-weight: 400; } .round small i { font-style: normal; } @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .round small b + span i { display: none; } }
+dialog.finale.in-city { background: linear-gradient(#0b1018a6, #0b101873 45%, #0b1018e0), var(--city) 50% 30% / cover, var(--bg); } .finale.in-city :is(h2, .finale-head p, .finale-last) { text-shadow: 0 2px 10px #000c; }
+
+/* La postal */
+.postcard { position: relative; display: block; width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: #fff; cursor: pointer; }
+.postcard i { position: absolute; inset: 0; background: linear-gradient(transparent 45%, #0b1018b3), var(--city) 50% 30% / cover; opacity: 0; transition: opacity .35s; } .postcard.ready i { opacity: 1; animation: approach calc(var(--stay) + 900ms) ease-out both; } @keyframes approach { from { transform: scale(1.07); } }
+.postcard span { position: absolute; inset: auto 16px calc(11vh + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 6px; text-shadow: 0 3px 18px #000b; opacity: 0; } .postcard.ready span { opacity: 1; animation: name-in .7s .15s var(--spring) both; } @keyframes name-in { from { opacity: 0; transform: translateY(26px); } }
+.postcard strong { font: 700 clamp(56px, 12vmin, 128px)/1 var(--serif); letter-spacing: -.01em; text-wrap: balance; } .postcard small { font-size: clamp(18px, 2.8vmin, 26px); font-weight: 600; } .postcard small:first-child { color: color-mix(in srgb, var(--star) 55%, #fff); }
+
+/* La vuelta al mundo completa */
+.route { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); justify-items: center; gap: clamp(8px, 1.6vh, 16px); padding: calc(clamp(12px, 3vh, 26px) + env(safe-area-inset-top)) clamp(12px, 2.6vw, 34px) calc(clamp(12px, 2.4vh, 24px) + env(safe-area-inset-bottom)); background: #0f1c25; text-align: center; }
+.route header { grid-row: 1; } .route h1 { font: 700 clamp(26px, 4.8vh, 46px)/1.1 var(--serif); color: color-mix(in srgb, var(--star) 45%, #fff); } .route header p { margin-top: 5px; font-size: clamp(16px, 2.3vh, 20px); }
+.route-map { position: relative; grid-row: 2; width: 100%; border-radius: 20px; overflow: hidden; background: #14242f; cursor: pointer; } .route .btn { min-width: 210px; }
+.route .pin { fill: #ffffff59; } .route .pin circle { stroke: #0b1018; stroke-width: 2px; } .route .seen { fill: #8d99a3; } .route .seen.m1 { fill: var(--star); } .route .seen.m2 { fill: #e6ebf0; } .route .world text { font-size: 18px; }
+.stops { --m1: var(--star); --m2: #d9dfe6; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px 10px; width: min(1040px, 100%); margin: 0; padding: 0; } .stops li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 5px 12px 5px 6px; border-radius: 99px; background: #ffffff14; font-size: 17px; font-weight: 600; opacity: .28; transition: opacity .3s; } .stops .medal-place { transition: opacity .3s, scale .4s var(--spring); } .stops li:not(.seen) .medal-place { opacity: 0; scale: .4; } .stops .seen { opacity: 1; } .stops span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-aspect-ratio: 1/1) { .stops { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .stops { gap: 5px 6px; } .stops li { gap: 5px; padding: 3px 4px 3px 3px; font-size: 12px; } .stops .medal-place { width: 24px; height: 24px; font-size: 12px; } .route .btn { width: 100%; } .route .world text { font-size: 16px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .route { gap: 6px; padding-block: 8px; grid-template-columns: minmax(0, 1fr) auto; } .route header { grid-column: 1; display: flex; align-items: baseline; gap: 14px; } .route h1 { font-size: 22px; } .route header p { margin: 0; font-size: 15px; } .route-map, .stops { grid-column: 1 / -1; } .route .btn { grid-area: 1 / 2; min-width: 150px; min-height: 44px; } .stops { gap: 4px 6px; } .stops li { padding: 2px 8px 2px 3px; font-size: 13px; } .stops .medal-place { width: 22px; height: 22px; font-size: 11px; } }

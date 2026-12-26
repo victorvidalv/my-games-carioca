@@ -174,7 +174,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   :root { --cw: clamp(44px, min(12.4vw, 11vh), 120px); }
   .rack-cards { display: grid; grid-template-columns: repeat(7, var(--w)); gap: 10px 4px; height: calc(var(--ch) * 2 + 10px); align-content: start; justify-content: center; }
 }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (max-aspect-ratio: 1/1) {
   .seats { gap: 4px; --face: 40px; } .seat { flex-wrap: wrap; gap: 3px 6px; padding: 4px; border-radius: 14px; } .info { order: 3; flex: 1 0 100%; } .count { width: 44px; height: 40px; } .count small { margin-top: 1px; }
   .did { min-height: 20px; margin-top: 0; }
   .middle { flex-direction: column; } .piles { align-self: center; } .pile, .pile-box { width: calc(var(--cw) * 1.1); } .pile-box { font-size: 12.5px; } .pile-box > span { margin-inline: -13px; }
@@ -185,7 +185,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 /* Sin ancho para los tres pasos escritos, los demás quedan en su número */
 @media (max-width: 800px), (max-width: 960px) and (max-height: 500px) { .step:not(.now) { padding: 0 8px; } .step:not(.now) b { display: none; } }
 /* Teléfono acostado: falta alto */
-@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .round strong { font-size: 18px; } .pile-box { font-size: 12.5px; } .pile-box > span { margin-inline: -13px; } .did { min-height: 19px; margin-top: 0; } .count { width: 42px; height: 38px; } .count small { margin-top: 1px; } .step { min-height: 32px; } .prompt { font-size: 15px; } .owner h3 { width: 52px; --size: 28px; font-size: 13px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .builder { padding-left: calc(var(--pad) * 2 + var(--cw) * 2.6); } .round strong { font-size: 18px; } .pile-box { font-size: 12.5px; } .pile-box > span { margin-inline: -13px; } .did { min-height: 19px; margin-top: 0; } .count { width: 42px; height: 38px; } .count small { margin-top: 1px; } .step { min-height: 32px; } .prompt { font-size: 15px; } .owner h3 { width: 52px; --size: 28px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 
 /* Letrero de turno: cinta que cruza la mesa y placa con el personaje */

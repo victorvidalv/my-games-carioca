@@ -107,8 +107,8 @@ export class TableView {
 
   #card(c, m, { note = null, useful = null } = {}) { return handCard(c, { note, useful, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
-  #top({ state, round, ranking, me, thinking, label }) {
-    this.el.round.replaceChildren(h('small', {}, label ?? `Ronda ${state.roundIndex + 1}/${state.rounds.length}`, icon('scores')), h('strong', {}, round.name));
+  #top({ state, round, ranking, me, thinking, label, place }) {
+    this.el.round.replaceChildren(h('small', {}, place && h('b', {}, place), label ?? h('span', {}, h('i', {}, 'Ronda '), `${state.roundIndex + 1}/${state.rounds.length}`), icon('scores')), h('strong', {}, round.name));
     this.el.seats.replaceChildren(...state.players.flatMap((p, i) => {
       if (i === me) return [];
       const n = state.hands[i].length, row = ranking.find((x) => x.player === i);
