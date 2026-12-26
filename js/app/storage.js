@@ -1,7 +1,11 @@
+import { SCORING } from '../engine/scoring.js';
+
+let closed = false; // con el avance recién cambiado por otro, lo que hay en pantalla ya no se guarda: falta sólo volver a cargar
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
 const write = (key, value) => {
+  if (closed) return;
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado o sin espacio */ }
 };
 /** Cada modo tiene lo suyo aparte. Lo de la clásica conserva el nombre que tenía cuando era la única. */
@@ -9,7 +13,8 @@ const keyOf = (name, scoring) => (scoring === 'clasica' ? name : `${name}.${scor
 const gameKey = (scoring) => keyOf('carioca.partida', scoring);
 export const loadGame = (scoring) => read(gameKey(scoring), null);
 export const saveGame = (scoring, data) => write(gameKey(scoring), data);
-export const clearGame = (scoring) => { try { localStorage.removeItem(gameKey(scoring)); } catch { /* idem */ } };
+const erase = (key) => { if (!closed) try { localStorage.removeItem(key); } catch { /* idem */ } };
+export const clearGame = (scoring) => erase(gameKey(scoring));
 /** Hasta la 1.25 había una sola partida guardada para todos los modos: pasa al suyo. */
 export function sortSavedGame(scoringOf) {
   const data = loadGame('clasica'), scoring = scoringOf(data?.state?.scoring);
@@ -43,3 +48,65 @@ export const saveMet = (ids) => write('carioca.enfrentados', ids);
 /** Lo ganado en el torneo, para sus logros (feats.js). */
 export const loadFeats = () => read('carioca.logros', null);
 export const saveFeats = (feats) => write('carioca.logros', feats);
+
+// ── Todo junto, para el avance en línea (progress.js, merge.js) ─────────
+const MODES = Object.keys(SCORING);
+export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id]));
+export const STAR_KEYS = Object.fromEntries(MODES.map((id) => [starsKey(id), id]));
+/** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
+export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
+const LINK = 'carioca.enlace', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
+/** Lo que es sólo de este equipo. */
+export const HERE = [LINK, BEFORE, DONE];
+
+/** Con qué código está conectado este equipo y qué fue lo último que se igualó (cloud.js), o null. */
+export const loadLink = () => read(LINK, null);
+export const saveLink = (link) => (link ? write(LINK, link) : erase(LINK));
+
+/** Todo el avance: { clave: valor }. */
+export const readAll = () => Object.fromEntries(KEYS.map((key) => [key, read(key, null)]).filter(([, value]) => value !== null));
+
+const put = (raw) => {
+  for (const key of KEYS) localStorage.removeItem(key);
+  for (const [key, text] of Object.entries(raw)) localStorage.setItem(key, text);
+};
+/**
+ * Cambia todo el avance por otro, o nada: lo de antes queda aparte hasta que el juego abra bien con lo nuevo (tryReplaced).
+ * link y failed: con qué queda conectado el equipo si resulta y si no. Desde aquí la pantalla que está abierta no guarda más, así que después hay que volver a cargar. Devuelve si se pudo.
+ */
+export function replaceAll(data, link, failed) {
+  try {
+    const before = Object.fromEntries(KEYS.map((key) => [key, localStorage.getItem(key)]).filter(([, text]) => text !== null));
+    localStorage.removeItem(DONE);
+    localStorage.setItem(BEFORE, JSON.stringify({ all: before, link: read(LINK, null), failed }));
+    put(Object.fromEntries(Object.entries(data).filter(([key]) => KEYS.includes(key)).map(([key, value]) => [key, JSON.stringify(value)])));
+    localStorage.setItem(LINK, JSON.stringify(link));
+    localStorage.setItem(DONE, '1');
+  } catch { undoReplace(true); return false; }
+  closed = true;
+  return true;
+}
+/** bad: lo nuevo no sirvió, y el equipo queda anotando eso para no insistir. */
+function undoReplace(bad) {
+  const before = read(BEFORE, null);
+  if (before) { put(before.all); localStorage.setItem(LINK, JSON.stringify(bad ? before.failed : before.link)); }
+  for (const key of [BEFORE, DONE]) localStorage.removeItem(key);
+}
+/**
+ * Abre el juego. Si el avance se acababa de cambiar y con él no abre, vuelve el de antes. open(): abre; failed(): se deshizo y hay que volver a cargar.
+ */
+export function tryReplaced(open, failed) {
+  let fresh = false;
+  closed = false;
+  try {
+    fresh = localStorage.getItem(BEFORE) !== null;
+    if (fresh && localStorage.getItem(DONE) === null) { undoReplace(false); fresh = false; } // se cortó a la mitad
+  } catch { /* sin guardado */ }
+  try { open(); } catch (error) {
+    if (!fresh) throw error;
+    undoReplace(true);
+    closed = true;
+    return failed();
+  }
+  if (fresh) for (const key of [BEFORE, DONE]) localStorage.removeItem(key);
+}
