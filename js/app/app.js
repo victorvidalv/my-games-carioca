@@ -176,7 +176,7 @@ export class App {
     const level = LEVELS[levelOf(saved)].name;
     if (saved.league) {
       const now = ongoing(saved);
-      return now && { label: `${level} · Fecha ${now.date}, ${now.city}`, faces: describeLeague(saved).rivals };
+      return now && { label: `${level} · Fecha\u00a0${now.date}, ${now.city}`, faces: describeLeague(saved).rivals };
     }
     if (saved.tournament) {
       const { where, rival } = describe(saved);
