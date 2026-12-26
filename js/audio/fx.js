@@ -1,4 +1,4 @@
-// Efectos de cartas sintetizados. Una carta suena a dos cosas: roce (slide) y golpe (tap).
+// Efectos de cartas con golpes grabados y roces sintetizados. Una carta suena a dos cosas: roce (slide) y golpe (tap).
 // Cada llamada varía un poco para que nunca suene repetida.
 import { noiseBuffer } from './mixer.js';
 
@@ -20,6 +20,26 @@ function paper(ctx, out, t, { from, to, q, gain, attack, length }) {
 /** Roce de una carta sobre otra o sobre el paño. */
 const slide = (ctx, out, t, gain = .5, length = .11) =>
   paper(ctx, out, t, { from: 1700, to: 4200, q: .8, gain, attack: length * .35, length });
+
+// Cuatro golpes de 120 ms. Hasta que se carguen, se usa el golpe sintetizado.
+let cards = null, take = 0;
+export async function loadCards(ctx) {
+  try {
+    const response = await fetch(new URL('./cartas.wav', import.meta.url));
+    if (response.ok) cards = await ctx.decodeAudioData(await response.arrayBuffer());
+  } catch { /* El juego también funciona sin la muestra. */ }
+}
+
+function card(ctx, out, t, gain, rate = 1) {
+  if (!cards) return tap(ctx, out, t, gain, 160 * rate);
+  const src = ctx.createBufferSource(), volume = ctx.createGain();
+  src.buffer = cards;
+  src.playbackRate.value = vary(rate, .06);
+  volume.gain.value = gain;
+  src.connect(volume).connect(out);
+  src.start(t, take * .12, .12);
+  take = (take + 1) % 4;
+}
 
 /** Golpe seco de cartón: chasquido agudo más un cuerpo grave y corto (la mesa). */
 function tap(ctx, out, t, gain = .6, body = 150) {
@@ -56,26 +76,30 @@ function riffle(c, o, t) {
 }
 
 export const FX = {
-  lift: (c, o, t) => slide(c, o, t, .2, .06),
+  menu: (c, o, t) => tap(c, o, t, .28, 310),
+  choose: (c, o, t) => { tap(c, o, t, .23, 360); bell(c, o, t, 740, .045, .18); },
+  lift: (c, o, t) => { slide(c, o, t, .33, .08); card(c, o, t, .14, 1.35); },
+  release: (c, o, t) => card(c, o, t, .2, .93),
   /** La carta entra a un lugar donde se puede soltar: apenas un roce. */
   enter: (c, o, t) => tap(c, o, t, .12, 260),
-  draw: (c, o, t) => { slide(c, o, t, .55, .13); tap(c, o, t + .12, .18, 210); },
-  flip: (c, o, t) => { slide(c, o, t, .4, .1); tap(c, o, t + .11, .42, 190); },
-  place: (c, o, t) => { slide(c, o, t, .22, .05); tap(c, o, t + .03, .4, 170); },
-  discard: (c, o, t) => { slide(c, o, t, .4, .1); tap(c, o, t + .09, .75, 120); },
+  draw: (c, o, t) => { slide(c, o, t, .55, .13); card(c, o, t + .12, .26, 1.18); },
+  flip: (c, o, t) => { slide(c, o, t, .4, .1); card(c, o, t + .11, .37, 1.1); },
+  place: (c, o, t) => { slide(c, o, t, .22, .05); card(c, o, t + .03, .33, 1.05); },
+  discard: (c, o, t) => { slide(c, o, t, .4, .1); card(c, o, t + .09, .61, .86); },
   sort: (c, o, t) => { for (let i = 0; i < 9; i++) slide(c, o, t + i * .026, .24, .05); tap(c, o, t + .26, .3, 180); },
   shuffle: riffle,
   /** Repartir: `count` cartas, al mismo ritmo que la animación. */
   deal: (c, o, t, { count = 12, start = 0, step = .045 } = {}) => {
-    for (let i = 0; i < count; i++) { slide(c, o, t + start + i * step, .32, .06); tap(c, o, t + start + .26 + i * step, .22, 180); }
+    for (let i = 0; i < count; i++) { slide(c, o, t + start + i * step, .32, .06); card(c, o, t + start + .26 + i * step, .24, 1.14); }
   },
   /** Bajarse: las cartas caen una tras otra y un acorde cálido cierra. */
   meld: (c, o, t, { count = 6 } = {}) => {
     const n = Math.min(count, 13);
-    for (let i = 0; i < n; i++) tap(c, o, t + .08 + i * .045, .4, 150);
+    slide(c, o, t, .42, .16);
+    for (let i = 0; i < n; i++) card(c, o, t + .08 + i * .045, .36, .98);
     [392, 493.88, 587.33].forEach((f, i) => bell(c, o, t + .1 + n * .045 + i * .05, f, .07, .7));
   },
-  add: (c, o, t) => { slide(c, o, t, .3, .07); tap(c, o, t + .07, .5, 150); bell(c, o, t + .08, 587.33, .05, .35); },
+  add: (c, o, t) => { slide(c, o, t, .3, .07); card(c, o, t + .07, .45, .98); bell(c, o, t + .08, 587.33, .05, .35); },
   turn: (c, o, t) => bell(c, o, t, 698.46, .06, .45),
   error: (c, o, t) => { tap(c, o, t, .4, 95); tap(c, o, t + .09, .3, 85); },
   win: (c, o, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(c, o, t + i * .1, f, .11, .8)),

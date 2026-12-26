@@ -1,6 +1,6 @@
 // Puerta de entrada del audio. El navegador sólo permite sonar después del primer toque.
 import { createMixer } from './mixer.js';
-import { FX } from './fx.js';
+import { FX, loadCards } from './fx.js';
 import { Player } from './music.js';
 import { getTheme } from './songs.js';
 import { forward } from './playlist.js';
@@ -57,8 +57,14 @@ function fetchNext() {
 }
 
 export function play(name, options) {
-  if (ctx?.state !== 'running') return;
-  FX[name](ctx, mix.fx, ctx.currentTime + .005, options);
+  if (!ctx || document.hidden || (ctx.state !== 'running' && name !== 'menu' && name !== 'choose')) return;
+  const t = ctx.currentTime + .005;
+  if (name !== 'shuffle' && name !== 'deal') return FX[name](ctx, mix.fx, t, options);
+  // Al saltar la apertura se apagan también las cartas ya programadas.
+  const bus = ctx.createGain();
+  bus.connect(mix.fx);
+  FX[name](ctx, bus, t, options);
+  return () => bus.gain.setTargetAtTime(0, ctx.currentTime, .008);
 }
 
 // ── Voz ──────────────────────────────────────────────────────────────────
@@ -118,6 +124,7 @@ function unlock() {
     if (!ctx) {
       ctx = new AudioContext();
       mix = createMixer(ctx);
+      loadCards(ctx);
       player = new Player(ctx, mix.duck, {
         load: songData,
         loop: () => prefs.queue === 'tema',

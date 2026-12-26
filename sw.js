@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-6ddb814bc187';
+const VERSION = 'carioca-ad0bbfd0b930';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/music.css', 'css/table.css', 'css/tournament.css', 'css/decks.css',
@@ -21,7 +21,7 @@ const FILES = [
   'voice/d11.m4a', 'voice/d12.m4a', 'voice/d13.m4a', 'voice/d14.m4a', 'voice/d21.m4a', 'voice/d22.m4a', 'voice/d23.m4a', 'voice/d24.m4a', 'voice/d31.m4a', 'voice/d32.m4a', 'voice/d33.m4a', 'voice/d34.m4a', 'voice/d41.m4a', 'voice/d42.m4a', 'voice/d43.m4a', 'voice/d44.m4a', 'voice/de1.m4a', 'voice/df1.m4a', 'voice/df2.m4a', 'voice/dg1.m4a', 'voice/dg2.m4a', 'voice/dg3.m4a', 'voice/di1.m4a', 'voice/di2.m4a', 'voice/di3.m4a', 'voice/di4.m4a', 'voice/dp1.m4a', 'voice/dp2.m4a', 'voice/dp3.m4a', 'voice/dp4.m4a',
   'js/main.js',
   'js/app/app.js', 'js/app/awake.js', 'js/app/characters.js', 'js/app/table.js', 'js/app/talker.js', 'js/app/history.js', 'js/app/stars.js', 'js/app/decks.js', 'js/app/storage.js', 'js/app/updates.js', 'js/app/offline.js', 'js/app/release.js', 'js/app/announcer.js', 'js/app/tournament-run.js', 'js/app/setups.js', 'js/app/skins.js',
-  'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/library.js', 'js/audio/songs.js', 'js/audio/voice.js', 'js/audio/playlist.js',
+  'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/cartas.wav', 'js/audio/music.js', 'js/audio/library.js', 'js/audio/songs.js', 'js/audio/voice.js', 'js/audio/playlist.js',
   'js/ai/clues.js', 'js/ai/cpu.js', 'js/ai/discard.js', 'js/ai/draw.js', 'js/ai/laydown.js', 'js/ai/layoff.js', 'js/ai/levels.js', 'js/ai/memory.js', 'js/ai/outlook.js', 'js/ai/reader.js', 'js/ai/styles.js',
   'js/engine/cards.js', 'js/engine/cost.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js', 'js/engine/tournament.js',
   'js/talk/chronicle.js', 'js/talk/dialogue.js', 'js/talk/director.js', 'js/talk/past.js', 'js/talk/phrases.js', 'js/talk/scenes.js', 'js/talk/voices/base.js', 'js/talk/voices/clasica.js', 'js/talk/voices/eliminatoria.js', 'js/talk/voices/idle.js', 'js/talk/voices/index.js', 'js/talk/voices/invertido.js', 'js/talk/voices/torneo.js',
