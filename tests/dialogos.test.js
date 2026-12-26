@@ -60,18 +60,26 @@ test('cada personaje tiene su manera de hablar', () => {
 // Los modos que ya tienen voz para cada rival. Al terminar otro, se suma aquí.
 test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente tiene algo suyo, y se oye', () => {
   const OFTEN = ['hello', 'think', 'iDraw', 'iDownFirst', 'iDown', 'youOpen', 'youDown', 'youDownFast', 'heDown', 'fedYou', 'fedYouAgain', 'fedMeAgain', 'downFedByMe', 'youOne', 'iOne', 'slow', 'iWon', 'youWon', 'heWon', 'soClose', 'stuck', 'last'];
-  for (const mode of ['torneo', 'invertido']) {
+  // De a dos no hay otro rival de quien hablar, y se saluda y se cierra de otra manera.
+  const DUEL = [...OFTEN.filter((x) => !['hello', 'heDown', 'heWon', 'stuck'].includes(x)), 'helloDuel', 'helloStage', 'helloFinal', 'duelWon', 'duelLost'];
+  for (const mode of ['torneo', 'invertido', 'eliminatoria']) {
+    const often = mode === 'eliminatoria' ? DUEL : OFTEN, seats = mode === 'eliminatoria' ? [0] : [0, 6, 12];
     const own = Object.fromEntries(CHARACTERS.map(({ id }) => [id, [BASE[id], VOICES[mode].cast[id]].map((v) => v.lines)]));
-    for (const { id } of CHARACTERS) assert.deepEqual(OFTEN.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
+    for (const { id } of CHARACTERS) assert.deepEqual(often.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
     let said = 0, his = 0;
     for (let g = 0; g < 18; g++) {
-      const cast = [0, 6, 12].map((k) => CHARACTERS[(g + k) % CHARACTERS.length].id), d = new Dialogue({ rng: createRng(60 + g) });
+      const cast = seats.map((k) => CHARACTERS[(g + k) % CHARACTERS.length].id), d = new Dialogue({ rng: createRng(60 + g) });
       follow(d, { cast, scoring: mode, stage: 0, seed: 5000 + g, name: 'Ana' });
       for (const x of d.said) { said++; if (own[cast[x.seat - 1]].some((l) => Object.values(l).flat().includes(x.line))) his++; }
     }
     assert.ok(his / said > .5, `${mode}: ${(his / said).toFixed(2)} de lo que se oye es propio`);
     if (process.env.VER) console.log(mode, his / said);
   }
+});
+
+test('en el Torneo se juega de a dos: ninguna frase de sus voces supone más gente en la mesa', () => {
+  const { common, cast } = VOICES.eliminatoria, heard = (line) => pick({ own: [line], common: [], ownWide: [], commonWide: [] }, { tu: 'Ana', veces: 'dos' }, { used: [], crowd: false, rng: () => 0 });
+  for (const lines of [common, ...Object.values(cast).map((v) => v.lines)]) assert.deepEqual(Object.values(lines).flat().filter((line) => !heard(line)), []);
 });
 
 test('la mima y el que habla en rima sólo dicen lo suyo, aunque se queden sin nada que decir', () => {
