@@ -4,7 +4,7 @@ import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
 import { byDuel, SCORING, scoringOf } from '../engine/scoring.js';
 import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
-import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, portrait, showMode } from './characters.js';
+import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, portrait, rosterOf, showMode } from './characters.js';
 import { setBack, setDeck } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
@@ -221,7 +221,7 @@ export class App {
   async #newTournament() {
     await this.#celebrate();
     this.table?.destroy();
-    this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, met: loadMet(), seed: newSeed() }) });
+    this.#openTournament({ tournament: createTournament({ ids: rosterOf('eliminatoria'), level: this.settings.level, met: loadMet(), seed: newSeed() }) });
   }
 
   #openTournament({ tournament, game, ui }) {

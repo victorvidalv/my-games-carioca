@@ -2,14 +2,14 @@
 // rounds: cuántas rondas tuvo; los puntajes sólo se comparan entre partidas del mismo largo.
 // scoring: el modo, porque en cada uno el mismo id es otra persona. Hasta la 1.26 no se guardaba y todos eran los de la clásica.
 // cups: puntos de copa de todos, la persona primero, o rondas ganadas si fue un duelo del torneo; no está si la partida fue clásica.
-import { CHARACTERS } from './characters.js';
+import { rosterOf } from './characters.js';
 import { rank, scoringOf } from '../engine/scoring.js';
 
 const KEEP = 3; // por modo
-const known = (id) => CHARACTERS.some((c) => c.id === id);
+const known = (id, scoring) => rosterOf(scoringOf(scoring)).includes(id);
 
 export const cleanHistory = (saved) => (Array.isArray(saved) ? saved : [])
-  .filter((g) => Number.isFinite(g?.you) && Array.isArray(g.rivals) && g.rivals.length && g.rivals.every((r) => known(r?.id) && Number.isFinite(r.total)))
+  .filter((g) => Number.isFinite(g?.you) && Array.isArray(g.rivals) && g.rivals.length && g.rivals.every((r) => known(r?.id, g.scoring) && Number.isFinite(r.total)))
   .map((g) => ({ ...g, scoring: scoringOf(g.scoring) }))
   .map(({ cups, ...g }) => (Array.isArray(cups) && cups.length === g.rivals.length + 1 && cups.every(Number.isFinite) ? { ...g, cups } : g))
   .filter((g, i, all) => all.slice(i + 1).filter((x) => x.scoring === g.scoring).length < KEEP);

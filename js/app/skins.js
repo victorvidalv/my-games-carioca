@@ -68,3 +68,23 @@ export const SKINS = {
     oliver: { name: 'Leonard', color: '#74a07f', plays: 'curiosea' },   // inventor
   },
 };
+
+// Invitados: los que existen en un solo modo, además de los 18. No están en CHARACTERS, así que en los otros modos no aparecen, no se
+// descubren ni dan estrellas. Para sumar a alguien basta con ponerlo aquí, con sus dos imágenes en img/characters/<modo> (también en sw.js) y su voz.
+export const INVITED = {
+  // Torneo: los rivales salen al azar, y con doce más son treinta.
+  eliminatoria: {
+    gordon: { name: 'Gordon', color: '#b5673f', plays: 'arriesga' },    // gladiador
+    abigail: { name: 'Abigail', color: '#5f74b0', plays: 'bloquea' },   // generala
+    hubert: { name: 'Hubert', color: '#5f9fc0', plays: 'corre' },       // kan de las estepas
+    heather: { name: 'Heather', color: '#c47a45', plays: 'improvisa' }, // guerrera de las tierras altas
+    stanley: { name: 'Stanley', color: '#3f9f9f', plays: 'remata' },    // luchador enmascarado
+    cedric: { name: 'Cedric', color: '#5f8f6f', plays: 'calcula' },     // autómata de cuerda
+    ivy: { name: 'Ivy', color: '#b0935a', plays: 'curiosea' },          // cazadora de las cavernas
+    bernard: { name: 'Bernard', color: '#a07a5f', plays: 'aligera' },   // fraile
+    megan: { name: 'Megan', color: '#9a85c8', plays: 'remata' },        // campeona de videojuegos
+    norman: { name: 'Norman', color: '#8a9aa8', plays: 'aligera' },     // astronauta
+    raymond: { name: 'Raymond', color: '#c98f3f', plays: 'espera' },    // hijo del Sol
+    natalie: { name: 'Natalie', color: '#4f8a88', plays: 'disimula' },  // jinete de la estepa
+  },
+};

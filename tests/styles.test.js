@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 import { SCORING } from '../js/engine/scoring.js';
-import { CHARACTERS, getCharacter } from '../js/app/characters.js';
+import { getCharacter, rosterOf } from '../js/app/characters.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { STYLES } from '../js/ai/styles.js';
@@ -12,13 +12,13 @@ import { watchStyles } from './estilos.js';
 import { deck, down, hand, meld, steady, up, view } from './mano.js';
 import { playGame } from './simulate.js';
 
-test('en cada modo están los diez estilos, uno o dos rivales por cada uno, y ninguna mesa se queda pegada', () => {
+test('en cada modo están los diez estilos, con sus rivales repartidos parejo, y ninguna mesa se queda pegada', () => {
   const ids = Object.keys(STYLES);
   assert.equal(ids.length, 10);
   assert.equal(new Set(ids.map((id) => STYLES[id].name)).size, 10);
   for (const mode of Object.keys(SCORING)) {
-    const plays = CHARACTERS.map((c) => getCharacter(c.id, mode).plays);
-    for (const id of ids) assert.ok([1, 2].includes(plays.filter((x) => x === id).length), `${id} en ${mode}`);
+    const plays = rosterOf(mode).map((id) => getCharacter(id, mode).plays), many = mode === 'eliminatoria' ? [3] : [1, 2];
+    for (const id of ids) assert.ok(many.includes(plays.filter((x) => x === id).length), `${id} en ${mode}`);
     assert.ok(plays.every((x) => ids.includes(x)), mode);
   }
   for (const level of Object.keys(LEVELS))

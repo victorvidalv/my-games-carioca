@@ -4,7 +4,7 @@ import { STAGES } from '../engine/rules.js';
 import { byDuel, duelWins } from '../engine/scoring.js';
 import { ME, championOf, isOver, myDuel, reachOf, restoreTournament, settle, stageOf } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
-import { CHARACTERS, getCharacter, nameRivals } from './characters.js';
+import { getCharacter, nameRivals, rosterOf } from './characters.js';
 import { TableController } from './table.js';
 import { announce } from './announcer.js';
 import { duelLines } from '../audio/voice.js';
@@ -17,7 +17,7 @@ export const MODE = 'eliminatoria';
 
 /** Lo guardado: { tournament, game, ui }, con game en null si se quedó en el cuadro. null si no hay nada que seguir. */
 export function readSaved(data) {
-  const tournament = restoreTournament(data?.tournament, CHARACTERS.map((c) => c.id), Object.keys(LEVELS));
+  const tournament = restoreTournament(data?.tournament, rosterOf(MODE), Object.keys(LEVELS));
   if (!tournament || isOver(tournament)) return null;
   const { rival } = myDuel(tournament);
   let game = null;

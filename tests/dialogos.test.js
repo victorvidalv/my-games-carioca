@@ -7,7 +7,7 @@ import { Dialogue } from '../js/talk/dialogue.js';
 import { SCENES } from '../js/talk/scenes.js';
 import { BASE, VOICES } from '../js/talk/voices/index.js';
 import { allPhrases, cleanMemory, MAX_LENGTH, pick } from '../js/talk/phrases.js';
-import { CHARACTERS } from '../js/app/characters.js';
+import { CHARACTERS, rosterOf } from '../js/app/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 
@@ -64,11 +64,11 @@ test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente t
   const DUEL = [...OFTEN.filter((x) => !['hello', 'heDown', 'heWon', 'stuck'].includes(x)), 'helloDuel', 'helloStage', 'helloFinal', 'duelWon', 'duelLost'];
   for (const mode of Object.keys(VOICES)) {
     const often = mode === 'eliminatoria' ? DUEL : OFTEN, seats = mode === 'eliminatoria' ? [0] : [0, 6, 12];
-    const own = Object.fromEntries(CHARACTERS.map(({ id }) => [id, [BASE[id], VOICES[mode].cast[id]].map((v) => v.lines)]));
-    for (const { id } of CHARACTERS) assert.deepEqual(often.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
+    const roster = rosterOf(mode), own = Object.fromEntries(roster.map((id) => [id, [BASE[id] ?? { lines: {} }, VOICES[mode].cast[id]].map((v) => v.lines)]));
+    for (const id of roster) assert.deepEqual(often.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
     let said = 0, his = 0;
-    for (let g = 0; g < 18; g++) {
-      const cast = seats.map((k) => CHARACTERS[(g + k) % CHARACTERS.length].id), d = new Dialogue({ rng: createRng(60 + g) });
+    for (let g = 0; g < roster.length; g++) {
+      const cast = seats.map((k) => roster[(g + k) % roster.length]), d = new Dialogue({ rng: createRng(60 + g) });
       follow(d, { cast, scoring: mode, stage: 0, seed: 5000 + g, name: 'Ana' });
       for (const x of d.said) { said++; if (own[cast[x.seat - 1]].some((l) => Object.values(l).flat().includes(x.line))) his++; }
     }
@@ -82,14 +82,14 @@ test('en el Torneo se juega de a dos: ninguna frase de sus voces supone más gen
   for (const lines of [common, ...Object.values(cast).map((v) => v.lines)]) assert.deepEqual(Object.values(lines).flat().filter((line) => !heard(line)), []);
 });
 
-test('la mima y el que habla en rima sólo dicen lo suyo, aunque se queden sin nada que decir', () => {
+test('quien habla de una manera muy suya (la mima, el que rima, la cavernícola, el autómata) sólo dice lo suyo, aunque se queden sin nada que decir', () => {
   const alone = Object.entries(VOICES).flatMap(([mode, { cast }]) => Object.keys(cast).filter((id) => cast[id].only).map((id) => [mode, id]));
   assert.ok(alone.length);
   for (const [mode, id] of alone) {
     const { lines } = VOICES[mode].cast[id], own = new Set([...Object.values(lines), ...(VOICES[mode].chats ?? []).flatMap((x) => [...(x.as === id ? [x.lines] : []), ...x.answers.filter((a) => a.as === id).map((a) => a.lines)])].flat());
     let used = [], said = 0;
     for (let g = 0; g < 12; g++) {
-      const cast = [id, 'marcus', 'grace'], d = new Dialogue({ rng: createRng(g), used, onUse: (u) => { used = u; }, today: () => new Date(2026, 0, 6, 1) }); // siempre a la misma hora: los saludos dependen de ella
+      const cast = mode === 'eliminatoria' ? [id] : [id, 'marcus', 'grace'], d = new Dialogue({ rng: createRng(g), used, onUse: (u) => { used = u; }, today: () => new Date(2026, 0, 6, 1) }); // siempre a la misma hora: los saludos dependen de ella
       follow(d, { cast, scoring: mode, stage: 0, seed: 700 + g, name: 'Ana', slow: true });
       for (const x of d.said) if (x.seat === 1) { said++; assert.equal(x.acts, !!VOICES[mode].cast[id].acts); assert.ok(own.has(x.line), `${id}: «${x.line}» (${x.scene})`); }
     }
