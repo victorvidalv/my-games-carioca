@@ -5,12 +5,14 @@ import { VOICES, BASE } from './voices/index.js';
 export const MAX_LENGTH = 36;
 const REST = 120; // frases distintas que tienen que pasar antes de volver a oír una: unas cuatro partidas
 const NEAR = 8;   // entre las últimas, tampoco dos que partan igual
+const OWN = .8;   // si hay algo propio que decir, casi siempre se prefiere a lo que diría cualquiera
 
 // De a dos no hay a quién más hablarle: estas frases suponen una mesa con más gente o le avisan a otro de lo que hace la persona.
 const CROWD = new RegExp(`(?<!\\p{L})(${[
   'todos|todas|ustedes|alguien|los demás|nosotros|que nadie|déjanos|nos (ganaste|cuentas)|te (estamos|esperamos|vamos|vemos|guardamos)|les|los hice|salón|quién (viene después|baila)|apuesten',
   'miren|imaginen|adivinen|vigilen|hagan|dejen|se dejan|déjenme|permítanme|permiten|barajen|síganme|sigan|pasen|quiten|apuren|respiren|traigan|botan|vieron|extrañaban|pueden|(ahí|ya) tienen',
   'cambien|despierten|hablen|cuenten|arrepientan|revisen|guarden|descorchen|avisen|empujen|recuerdan|vayan|apaguen|descuéntenlo|esperaban|corremos|éramos',
+  'reuní|se llevan|suenen|preparen|observen|pidan|bajen|tiren|suban|disculpen|activen|bloqueen|llamen|borren|pongan|dudaban|tesoros|están en|bienvenidos|cuiden|señoras|denme|vengan|oyen|oyeron|se maree|dobla|¿ven',
   'frenar a {tu}|ojo con lo que toma|ojo, (a|que) {tu}|no le daría esa|dile a {tu}',
 ].join('|').replaceAll('{tu}', '\\{tu\\}')})(?!\\p{L})`, 'iu');
 const opening = (text) => text.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).slice(0, 2).join(' ');
@@ -39,7 +41,7 @@ export function pick(pools, names, { used, crowd, rng }) {
   const any = (list) => list[Math.floor(rng() * list.length)];
   const fresh = (list) => usable(list).filter((t) => !heard.has(t));
   const either = (a, b, chance) => (a.length && (!b.length || rng() < chance) ? a : b);
-  const exact = either(fresh(pools.own), fresh(pools.common), .65), wide = either(fresh(pools.ownWide), fresh(pools.commonWide), .5);
+  const exact = either(fresh(pools.own), fresh(pools.common), OWN), wide = either(fresh(pools.ownWide), fresh(pools.commonWide), OWN);
   const pool = either(exact, wide, .7);
   if (pool.length) return any(vary(pool));
   // Se acabaron las nuevas: vuelve una de las que llevan más tiempo sin oírse, al azar para que no salgan siempre en el mismo orden.

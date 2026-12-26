@@ -12,7 +12,7 @@ const FAMILY_REST = 150000; // una misma clase de comentario cansa aunque cambie
 const YOURS = 1800; // lo que dura el letrero «Tu turno»: después sólo juega la persona
 const MAX = 2; // veces que una escena puede salir en una partida
 const LUCK = 14; // cuánto puede el azar
-const OWN = 5; // tener algo propio que decir anima a hablar
+const OWN = 2; // tener algo propio que decir anima un poco a hablar
 
 const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : typeof want === 'boolean' ? !!f[k] === want : f[k] === want));
 
