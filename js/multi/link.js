@@ -57,7 +57,10 @@ export class Link {
     if (FINAL.has(why)) { this.wanted = false; return this.#set('closed', why); }
     this.#later();
   }
-  #later() { this.#set('lost'); this.retry = setTimeout(() => this.#dial(), AGAIN[Math.min(this.cuts++, AGAIN.length - 1)]); }
+  #later() {
+    this.retry = setTimeout(() => this.#dial(), AGAIN[Math.min(this.cuts++, AGAIN.length - 1)]);
+    this.#set('lost'); // al final: quien lo oye puede preferir cerrar, y ahí se cancela el intento
+  }
 
   /** Si no contestan pronto, la conexión está muerta aunque parezca abierta: pasa al volver de un bloqueo o al cambiar de red. */
   #expect() { clearTimeout(this.deaf); this.deaf = setTimeout(() => this.#cut(), DEAF); }

@@ -9,6 +9,7 @@ export async function run(seconds = 60) {
     await wait(20);
     if ($('dialog.finale')) { log.over = true; return log; }
     const next = $('dialog.round-end .btn.solid');
+    if (next && window.linger) continue; // se queda mirando el resumen
     if (next) { log.rounds++; next.click(); await wait(100); continue; }
     if ($('dialog[open]') || !$('.table')) continue;
     if ($('.round-sign')) { $('.round-sign').click(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(100); continue; }
@@ -31,7 +32,8 @@ export async function run(seconds = 60) {
     }
     const cards = $$('.rack .card');
     if (!cards.length) continue;
-    cards[Math.floor(Math.random() * cards.length)].click();
+    const best = await window.advice?.(); // sin consejo bota cualquiera, y entre puras personas las escalas no terminan nunca
+    ($(`.rack [data-card="${best}"]`) ?? cards[Math.floor(Math.random() * cards.length)]).click();
     if (!$('.bar .solid').hidden) { $('.bar .solid').click(); log.turns++; }
     await wait(30);
   }

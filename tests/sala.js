@@ -1,6 +1,7 @@
 // La sala completa, con navegadores de verdad jugando entre ellos y una red mala entre medio:  node tests/sala.js
 //   PERSONAS=3 MESA=4 PUNTAJE=torneo DEMORA=300 CORTES=1 VUELTAS=1 node tests/sala.js
-// DEMORA: ms que tarda cada mensaje. CORTES=1: cada tanto a alguien se le corta, se le congela la red o se le recarga la app.
+// RONDAS: cuántas se juegan, para una partida corta. DEMORA: ms que tarda cada mensaje. CORTES=1: cada tanto a alguien se le corta, se le congela la red o se le recarga la app.
+// AUSENCIA=1, con RONDAS=2: a alguien se le corta mirando el resumen de la primera ronda y vuelve cuando la partida ya terminó.
 // Necesita Playwright (NODE_PATH=$(npm root -g)) y las dependencias del servidor (npm ci --prefix server). No es parte de `npm test`.
 import { createRequire } from 'node:module';
 import { createServer, connect } from 'node:net';
@@ -14,9 +15,12 @@ import { openDatabase } from '../server/database.js';
 import { progress } from '../server/progress/index.js';
 import { openRooms } from '../server/rooms/index.js';
 import { TIMES } from '../server/rooms/room.js';
+import { Cpu } from '../js/ai/cpu.js';
+import { GAME_ROUNDS } from '../js/engine/rules.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12 } = process.env;
+const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12, RONDAS = 8, AUSENCIA = 0 } = process.env;
+GAME_ROUNDS.splice(+RONDAS);
 const CODE = '246810', WHO = [['Victoria', 'barba', { width: 1180, height: 820 }], ['Ana', 'rubia', { width: 820, height: 1180 }], ['Leo', 'jockey', { width: 390, height: 844 }]].slice(0, +PERSONAS);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
 
@@ -54,8 +58,21 @@ for (const [name, avatar, viewport] of WHO) {
   const net = await network(), context = await browser.newContext({ viewport, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.stack));
   page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) errors.push(m.text()); });
+  const brain = new Cpu('normal');
+  await context.exposeFunction('advice', () => { // qué botaría una CPU en su lugar
+    const { room } = hall, seat = room?.data.seats.findIndex((x) => x.name === name), s = room?.s;
+    if (!s || s.turn !== seat || s.phase !== 'play') return null;
+    const action = brain.next(room.game.view(seat));
+    return action.type === 'discard' ? action.card : null;
+  });
   await context.route('**/js/app/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const SERVER = 'http://localhost:${net.port}';` }));
   await page.addInitScript(([n, a]) => {
+    window.wire = []; // lo último que pasó con la conexión, por si algo falla
+    const note = (x) => { wire.push(`${Math.round(performance.now())} ${x}`); if (wire.length > 25) wire.shift(); };
+    window.WebSocket = class extends WebSocket {
+      constructor(...x) { super(...x); note('abre'); for (const t of ['open', 'close']) this.addEventListener(t, () => note(t)); this.addEventListener('message', ({ data }) => { const m = JSON.parse(data); note(`< ${m.t} ${m.why ?? ''} ${m.events ? `${m.seq} ${m.events.map((e) => e.type)} ${m.state.phase}` : ''}`); }); }
+      send(x) { note(`> ${JSON.parse(x).t}`); super.send(x); }
+    };
     const later = window.setTimeout; // las esperas de la mesa, cuatro veces más cortas; los plazos de la conexión, iguales
     window.setTimeout = (fn, ms, ...rest) => later(fn, ms < 4500 ? ms / 4 : ms, ...rest);
     if (!localStorage.getItem('carioca.ajustes')) localStorage.setItem('carioca.ajustes', JSON.stringify({ name: n, avatar: a, paused: true }));
@@ -110,16 +127,34 @@ const trouble = async () => {
     if (what === 0) p.net.cut(300);
     else if (what === 1) p.net.cut(7000);
     else if (what === 2) p.net.freeze(6000);
-    else { await go(p).catch(() => {}); start(p); }
+    else {
+      await go(p).catch(() => {});
+      // Si justo no había señal, el inicio lo dice, y la persona insiste.
+      for (let i = 0; i < 40 && !over && !(await p.page.locator('.table, .menu.room').count()); i++) { await p.page.click('.go:not([hidden]) .btn.solid', { timeout: 300 }).catch(() => {}); await wait(700); }
+      start(p);
+    }
   }
 };
-const problems = trouble(), t0 = Date.now();
+/** Bloquea el equipo entre dos rondas y lo abre al final: lo que hay que mostrar no es la ronda siguiente, es cómo terminó todo. */
+const absence = async () => {
+  if (!+AUSENCIA) return;
+  const p = people.at(-1);
+  await p.page.evaluate(() => { window.linger = true; });
+  while (hall.room.s?.phase !== 'roundEnd') await wait(20);
+  await p.page.waitForSelector('dialog.round-end');
+  p.net.cut(0); p.net.down = true; p.net.bad = Infinity;
+  while (!over) { p.net.down = true; await wait(20); }
+  p.net.down = false;
+};
+const problems = Promise.all([trouble(), absence()]), t0 = Date.now();
 while (Date.now() - t0 < +SEGUNDOS * 1000 && !done()) { await compare(); await wait(200); }
 over = true;
 await problems;
+for (const p of people) if (!(await p.page.locator('.table').count())) await go(p).catch(() => {}); // quien quedó afuera por la señal, entra
 const ended = done(), finals = await Promise.all(people.map((p) => p.page.waitForSelector('dialog.finale', { timeout: ended ? 25000 : 1 }).then(() => 1, () => 0))); // a quien se le cortó justo al final lo ve al volver
 if (ended && finals[0]) { await go(host); finals[0] = await host.page.waitForSelector('dialog.finale', { timeout: 25000 }).then(() => 1, () => 0); }
 const plays = await Promise.all(people.map((p) => p.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('carioca.jugadas') ?? '{}').by ?? {}).reduce((sum, x) => sum + x.n, 0)))); // la partida cuenta una vez, aunque se recargue mirando el final
+for (const [i, p] of people.entries()) if (ended && !finals[i]) console.log(p.name, 'no vio el final', await p.page.evaluate(() => [Math.round(performance.now()), ...window.wire]), await p.page.evaluate(() => document.querySelector('.prompt, .join p')?.textContent));
 for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
 for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
 console.log({ personas: people.length, mesa: +MESA, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, cuenta: plays, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });

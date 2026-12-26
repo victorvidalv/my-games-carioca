@@ -121,7 +121,7 @@ export class OnlineTable extends TableBase {
     const before = this.s, [e] = m.events;
     this.seq = m.seq;
     if (m.n) this.pending = this.pending.filter((n) => n > m.n);
-    if (e?.type === 'dealt' || (!e && m.state.roundIndex !== before.roundIndex && !over(m.state))) { // también si volvió cuando ya iban en otra ronda
+    if (e?.type === 'dealt' || (!e && m.state.roundIndex !== before.roundIndex)) { // también si volvió cuando ya iban en otra ronda, o terminándola
       this.#reset(m);
       if (e) return void this.openRound(); // al abrirse sigue la fila
     }
