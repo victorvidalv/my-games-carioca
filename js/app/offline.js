@@ -39,17 +39,30 @@ export function retryInstall() {
 }
 const changed = () => { for (const fn of listeners) fn(); };
 
-export function followInstall({ retry }) {
+/** El juego ya está guardado entero. */
+export const gameSaved = () => !!state.game && state.game.done >= state.game.total;
+
+const ASK = 8000;
+/** saved: se llama una vez, cuando el juego queda completo. */
+export function followInstall({ retry, saved }) {
   if (!('serviceWorker' in navigator) || !globalThis.caches) return;
-  again = retry;
-  navigator.serviceWorker.addEventListener('message', ({ data }) => {
+  const sw = navigator.serviceWorker;
+  // Se pregunta cómo va hasta que no falte nada. Preguntar también retoma: si el iPad cortó la descarga, sigue donde iba.
+  const ask = () => sw.getRegistration().then((reg) => (reg?.active ?? reg?.installing)?.postMessage('avance')).catch(() => {});
+  const asking = setInterval(() => { if (state.game?.trouble !== 'espacio') ask(); }, ASK);
+  let whole = false;
+  again = () => { ask(); retry(); };
+  sw.addEventListener('message', ({ data }) => {
     if (!data?.avance) return;
     const { update, ...part } = data.avance, before = update ? state.update : state.game;
     if (before && part.done <= before.done) part.trouble ??= before.trouble; // un reintento que aún no avanza no borra el aviso
-    if (update) { state.update = part; state.game ??= { done: part.total, total: part.total, trouble: null }; } else state.game = part;
+    if (update) state.update = part; else state.game = part;
+    if (gameSaved() && !whole) { whole = true; clearInterval(asking); saved(); }
     changed();
   });
+  sw.ready.then(ask);
   watchSongs((songs) => { state.songs = songs; changed(); }).catch(() => {}); // sin permiso para guardar: no hay barra
-  addEventListener('online', changed);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !whole) ask(); });
+  addEventListener('online', () => { if (!whole) ask(); changed(); });
   addEventListener('offline', changed);
 }
