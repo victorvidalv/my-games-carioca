@@ -79,12 +79,17 @@ export function unpack(box, version) {
   return isNewer(box.version, version) ? { trouble: 'nuevo' } : { data: cleanProgress(box.data) };
 }
 
-/** Cómo va alguien, en pocas palabras: { avatar, stars, lines }. */
+/** ¿Ya hay algo que valga la pena guardar en línea? Los ajustes solos no. */
+export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length);
+
+/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines }. name es '' si no se ha puesto uno. */
 export function describeProgress(data) {
   const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key])]));
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));
   const tour = Object.keys(GAME_KEYS).find((key) => SCORING[GAME_KEYS[key]].league), now = ongoing(openSave(GAME_KEYS[tour], data[tour]));
+  const { name } = data['carioca.ajustes'] ?? {};
   return {
+    name: typeof name === 'string' && name !== 'Tú' ? name.trim().slice(0, 20) : '',
     avatar: getAvatar(data['carioca.ajustes']?.avatar).id,
     stars: totalStars(stars, feats),
     lines: [now ? `Tour: fecha ${now.date}, ${now.city}${now.date > 1 ? `, va ${now.place}º` : ''}` : 'Sin tour en curso', `Torneo: ${countFeats(feats)} de ${TOTAL_FEATS} logros`],

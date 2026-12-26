@@ -6,11 +6,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { mixed, playMatch } from './partida.js';
 import { createRng } from '../js/engine/rng.js';
 import { RELEASE } from '../js/app/release.js';
-import { cleanProgress, describeProgress, isNewer, isSound, pack, unpack } from '../js/app/progress.js';
+import { cleanProgress, describeProgress, hasPlayed, isNewer, isSound, pack, unpack } from '../js/app/progress.js';
 import { isChanged, mergeProgress, sumsOf } from '../js/app/merge.js';
 import { openSave, summary } from '../js/app/saves.js';
 import { GAME_KEYS, HERE, KEYS, loadLink, readAll, replaceAll, saveStars, tryReplaced } from '../js/app/storage.js';
-import { readCode } from '../js/app/cloud.js';
+import { newCode, readCode, showCode } from '../js/app/save-code.js';
 
 const data = new Map();
 let room = Infinity; // letras que caben
@@ -131,7 +131,7 @@ test('el volumen o la canción que suena no cuentan como un avance', () => {
 });
 
 test('cambiar el avance es todo o nada, y si el juego no abre con el nuevo vuelve el de antes', () => {
-  const before = OLD['1.49'], link = { url: 'https://x.cl', key: 'K', name: 'Ana', rev: 3 }, next = { ...link, rev: 8 }, failed = { ...link, bad: '8' };
+  const before = OLD['1.49'], link = { key: 'K7M2P9XD', rev: 3 }, next = { ...link, rev: 8 }, failed = { ...link, bad: '8' };
   const start = () => { put(before); data.set('carioca.enlace', JSON.stringify(link)); };
   start();
   const full = [...data.values()].reduce((n, v) => n + v.length, 0);
@@ -165,9 +165,18 @@ test('cambiar el avance es todo o nada, y si el juego no abre con el nuevo vuelv
   assert.throws(() => tryReplaced(() => { throw new Error('otra cosa'); }), /otra cosa/);
 });
 
-test('el código se pega como venga, y nunca va sin https', () => {
-  const key = 'ABCD-EFGH-JKMN-PQRS-TVWX', want = { url: 'https://juego.ejemplo.cl', key };
-  for (const x of [`juego.ejemplo.cl/${key}`, ` https://juego.ejemplo.cl/${key}\n`, `Juego.Ejemplo.cl/${key.toLowerCase()}`]) assert.deepEqual(readCode(x), want);
-  for (const x of ['', key, 'juego.ejemplo.cl', 'juego.ejemplo.cl/ABC', `http://juego.ejemplo.cl/${key}`, `juego.ejemplo.cl/${key}/otra`, `javascript:alert(1)//${key}`]) assert.equal(readCode(x), null, x);
-  assert.equal(readCode(`http://localhost:8080/${key}`).url, 'http://localhost:8080');
+test('el código se escribe como venga, y se muestra partido en dos', () => {
+  for (const x of ['K7M2-P9XD', 'k7m2p9xd', ' K7M2 – p9xd\n', 'K7M2.P9XD']) assert.equal(readCode(x), 'K7M2P9XD', x);
+  assert.equal(readCode('oil0-1111'), '01101111');
+  for (const x of ['', null, 'K7M2', 'K7M2-P9XDA', 'K7M2-P9XU', 'K7M2-P9X/']) assert.equal(readCode(x), null, x);
+  const many = Array.from({ length: 500 }, newCode);
+  assert.ok(many.every((c) => readCode(showCode(c)) === c && /^\w{4}-\w{4}$/.test(showCode(c))));
+  assert.equal(new Set(many).size, 500);
+});
+
+test('se guarda en línea recién cuando hay algo jugado, y el nombre es el que cada quien se puso', () => {
+  for (const x of [{}, { 'carioca.ajustes': { name: 'Ana', volume: 1 } }, { 'carioca.frases': { a: 1 }, 'carioca.estrellas': {}, 'carioca.historial': [] }]) assert.equal(hasPlayed(x), false);
+  for (const all of Object.values(OLD)) assert.equal(hasPlayed(all), true);
+  assert.equal(hasPlayed({ 'carioca.estrellas': { ruby: ['facil'] } }), true);
+  assert.deepEqual([describeProgress({ 'carioca.ajustes': { name: 'Tú' } }).name, describeProgress({ 'carioca.ajustes': { name: ' Ana ' } }).name, describeProgress({}).name], ['', 'Ana', '']);
 });

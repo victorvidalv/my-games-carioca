@@ -55,13 +55,16 @@ export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id])
 export const STAR_KEYS = Object.fromEntries(MODES.map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
 export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
-const LINK = 'carioca.enlace', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
+const LINK = 'carioca.enlace', ROOM = 'carioca.sala', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
-export const HERE = [LINK, BEFORE, DONE];
+export const HERE = [LINK, ROOM, BEFORE, DONE];
 
-/** Con qué código está conectado este equipo y qué fue lo último que se igualó (cloud.js), o null. */
-export const loadLink = () => read(LINK, null);
+/** El código del avance de este equipo y qué fue lo último que se igualó (cloud.js), o null. Los de la 1.60 eran de otra forma (con url) y no alcanzaron a usarse. */
+export const loadLink = () => { const link = read(LINK, null); return link?.url ? null : link; };
 export const saveLink = (link) => (link ? write(LINK, link) : erase(LINK));
+/** El código de sala, que se escribe una vez por equipo: sirve para ver cómo van los demás y para el multijugador. '' si no está. */
+export const loadCode = () => read(ROOM, '');
+export const saveCode = (code) => (code ? write(ROOM, code) : erase(ROOM));
 
 /** Todo el avance: { clave: valor }. */
 export const readAll = () => Object.fromEntries(KEYS.map((key) => [key, read(key, null)]).filter(([, value]) => value !== null));
