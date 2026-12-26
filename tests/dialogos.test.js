@@ -60,7 +60,7 @@ test('cada personaje tiene su manera de hablar', () => {
 // Los modos que ya tienen voz para cada rival. Al terminar otro, se suma aquí.
 test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente tiene algo suyo, y se oye', () => {
   const OFTEN = ['hello', 'think', 'iDraw', 'iDownFirst', 'iDown', 'youOpen', 'youDown', 'youDownFast', 'heDown', 'fedYou', 'fedYouAgain', 'fedMeAgain', 'downFedByMe', 'youOne', 'iOne', 'slow', 'iWon', 'youWon', 'heWon', 'soClose', 'stuck', 'last'];
-  for (const mode of ['torneo']) {
+  for (const mode of ['torneo', 'invertido']) {
     const own = Object.fromEntries(CHARACTERS.map(({ id }) => [id, [BASE[id], VOICES[mode].cast[id]].map((v) => v.lines)]));
     for (const { id } of CHARACTERS) assert.deepEqual(OFTEN.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
     let said = 0, his = 0;
@@ -71,6 +71,21 @@ test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente t
     }
     assert.ok(his / said > .5, `${mode}: ${(his / said).toFixed(2)} de lo que se oye es propio`);
     if (process.env.VER) console.log(mode, his / said);
+  }
+});
+
+test('la mima y el que habla en rima sólo dicen lo suyo, aunque se queden sin nada que decir', () => {
+  const alone = Object.entries(VOICES).flatMap(([mode, { cast }]) => Object.keys(cast).filter((id) => cast[id].only).map((id) => [mode, id]));
+  assert.ok(alone.length);
+  for (const [mode, id] of alone) {
+    const { lines } = VOICES[mode].cast[id], own = new Set([...Object.values(lines), ...(VOICES[mode].chats ?? []).flatMap((x) => [...(x.as === id ? [x.lines] : []), ...x.answers.filter((a) => a.as === id).map((a) => a.lines)])].flat());
+    let used = [], said = 0;
+    for (let g = 0; g < 12; g++) {
+      const cast = [id, 'marcus', 'grace'], d = new Dialogue({ rng: createRng(g), used, onUse: (u) => { used = u; } });
+      follow(d, { cast, scoring: mode, stage: 0, seed: 700 + g, name: 'Ana', slow: true });
+      for (const x of d.said) if (x.seat === 1) { said++; assert.equal(x.acts, !!VOICES[mode].cast[id].acts); assert.ok(own.has(x.line), `${id}: «${x.line}» (${x.scene})`); }
+    }
+    assert.ok(said > 40, `${id} habla ${said} veces en doce partidas`);
   }
 });
 

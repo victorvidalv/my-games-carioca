@@ -13,6 +13,7 @@ const CROWD = new RegExp(`(?<!\\p{L})(${[
   'miren|imaginen|adivinen|vigilen|hagan|dejen|se dejan|déjenme|permítanme|permiten|barajen|síganme|sigan|pasen|quiten|apuren|respiren|traigan|botan|vieron|extrañaban|pueden|(ahí|ya) tienen',
   'cambien|despierten|hablen|cuenten|arrepientan|revisen|guarden|descorchen|avisen|empujen|recuerdan|vayan|apaguen|descuéntenlo|esperaban|corremos|éramos',
   'reuní|se llevan|suenen|preparen|observen|pidan|bajen|tiren|suban|disculpen|activen|bloqueen|llamen|borren|pongan|dudaban|tesoros|están en|bienvenidos|cuiden|señoras|denme|vengan|oyen|oyeron|se maree|dobla|¿ven',
+  'admir(en|arme)|estornuden|pestañeen|aplaudan|mírenme|tomen|esperen|saquen|besen|arrodíllense|recorten|abran|pónganse|sujeten|toquen|se r(ían|íen)|métanle|cierren|acérquense|devuelvan|suelten|griten|dónde dejan|intenten|comenten|levanten|señores|riéndose|ganarles',
   'frenar a {tu}|ojo con lo que toma|ojo, (a|que) {tu}|no le daría esa|dile a {tu}',
 ].join('|').replaceAll('{tu}', '\\{tu\\}')})(?!\\p{L})`, 'iu');
 const opening = (text) => text.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).slice(0, 2).join(' ');

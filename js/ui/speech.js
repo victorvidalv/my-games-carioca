@@ -13,14 +13,14 @@ export function hush() {
   $('body > .speech')?.remove();
 }
 
-/** player: quien habla · ms: cuánto se ve, si no es sobre el resumen de la ronda. */
-export function speak(seat, player, text, ms) {
+/** player: quien habla · ms: cuánto se ve, si no es sobre el resumen de la ronda · acts: no lo dice, lo actúa: va en cursiva. */
+export function speak(seat, player, text, ms, acts = false) {
   const remarks = $('dialog.round-end[open] .remarks');
-  if (remarks) return remark(remarks, player, text);
+  if (remarks) return remark(remarks, player, text, acts);
   const place = $(`[data-seat="${seat}"]`), face = $('.face', place ?? undefined)?.getBoundingClientRect();
   if (!face) return;
   hush();
-  const el = h('p.speech', { role: 'status' }, text);
+  const el = h(acts ? 'p.speech.act' : 'p.speech', { role: 'status' }, text);
   document.body.append(el);
   const did = $('.did', place)?.getBoundingClientRect(), count = $('.count', place)?.getBoundingClientRect();
   // Ocupa el lugar del nombre: hasta el contador de cartas a lo ancho, y sin bajar de lo que hizo.
@@ -41,6 +41,6 @@ export function speak(seat, player, text, ms) {
   }, ms);
 }
 
-function remark(list, player, text) {
-  list.append(h('p.remark', { role: 'status' }, avatar(player), h('span', {}, text)));
+function remark(list, player, text, acts) {
+  list.append(h(acts ? 'p.remark.act' : 'p.remark', { role: 'status' }, avatar(player), h('span', {}, text)));
 }
