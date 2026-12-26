@@ -45,16 +45,26 @@ export function seatCast(cast, ids) {
 }
 
 // Avatares para quien juega, en img/players con los mismos dos archivos. No se sientan como rivales.
+// El primero es el de quien no ha elegido.
 export const AVATARS = [
   { id: 'risa', label: 'Risa', color: '#9b7fd0' },
+  { id: 'chaleco', label: 'Chaleco negro', color: '#4fa3a5' },
   { id: 'paja', label: 'Sombrero de paja', color: '#dd6a55' },
+  { id: 'barba', label: 'Pelado con barba', color: '#5f86b0' },
   { id: 'guino', label: 'Guiño', color: '#cda032' },
+  { id: 'jockey', label: 'Jockey azul', color: '#4f9a86' },
+  { id: 'canoso', label: 'Canoso', color: '#8a6fa0' },
   { id: 'afro', label: 'Pelo afro', color: '#b9822f' },
+  { id: 'colorin', label: 'Barba colorina', color: '#5f9466' },
   { id: 'rubia', label: 'Rubia con pañuelo', color: '#4b86b4' },
+  { id: 'trenzas', label: 'Lentes morados', color: '#c9973f' },
   { id: 'lentes', label: 'Lentes dorados', color: '#b8443c' },
   { id: 'rulos', label: 'Colorina', color: '#2f9270' },
+  { id: 'rubio', label: 'Rubio', color: '#4f82a8' },
   { id: 'ala', label: 'Sombrero negro', color: '#93507f' },
+  { id: 'corbata', label: 'Corbata roja', color: '#8f9a5a' },
   { id: 'traje', label: 'Traje y corbata', color: '#5b8794' },
+  { id: 'bigote', label: 'Bigote y flores', color: '#cf7355' },
 ];
 export const getAvatar = (id) => AVATARS.find((a) => a.id === id) ?? AVATARS[0];
 
