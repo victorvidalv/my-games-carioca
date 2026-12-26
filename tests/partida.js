@@ -5,7 +5,7 @@ import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
 import { byCups } from '../js/engine/scoring.js';
 import { gameRounds, STAGES } from '../js/engine/rules.js';
-import { CHARACTERS, getCharacter } from '../js/app/characters.js';
+import { getCharacter, rosterOf } from '../js/app/characters.js';
 
 // De table.js y round-intro.js: letrero de ronda, barajar, repartir y dar vuelta; letrero de turno; pensar; vuelo; bajada; cierre y resumen.
 const PACE = { open: 6300, sign: 1100, think: 1000, fly: 520, meld: 1500, close: 500, panel: 9000 };
@@ -14,8 +14,8 @@ const HUMAN = { draw: [1500, 4500], play: [2500, 9000], more: [1200, 3000], slow
 const VOICE = { round: 3500, down: 1900, point: 2500 }; // lo que duran los audios de Luisa, en promedio
 
 const MODES = ['clasica', 'torneo', 'invertido', 'eliminatoria'];
-/** Mesas variadas: los cuatro modos, de 1 a 3 rivales y los 18 personajes. */
-export const mixed = (g) => { const scoring = MODES[g % 4]; return { scoring, stage: Math.floor(g / 4) % 4, seed: 4000 + g, cast: Array.from({ length: scoring === 'eliminatoria' ? 1 : 1 + Math.floor(g / 4) % 3 }, (_, i) => CHARACTERS[(g * 5 + i * 7) % CHARACTERS.length].id) }; };
+/** Mesas variadas: los cuatro modos, de 1 a 3 rivales y todos los personajes. */
+export const mixed = (g) => { const scoring = MODES[g % 4], all = rosterOf(scoring); return { scoring, stage: Math.floor(g / 4) % 4, seed: 4000 + g, cast: Array.from({ length: scoring === 'eliminatoria' ? 1 : 1 + Math.floor(g / 4) % 3 }, (_, i) => all[(scoring === 'eliminatoria' ? Math.floor(g / 4) * 7 : g * 5 + i * 7) % all.length]) }; };
 
 /**
  * on(event, state, t): lo mismo que recibe Dialogue.on, con 'luisa' ({ until }) incluida. mute: sin la voz de Luisa. slow: cada tanto la persona se queda pensando.

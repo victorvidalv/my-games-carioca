@@ -7,10 +7,10 @@ import { createTournament, settle, stageOf, isOver, championOf, reachOf, myDuel,
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
-import { CHARACTERS } from '../js/app/characters.js';
+import { rosterOf } from '../js/app/characters.js';
 import { LEVELS } from '../js/ai/levels.js';
 
-const ids = CHARACTERS.map((c) => c.id), levels = Object.keys(LEVELS);
+const ids = rosterOf('eliminatoria'), levels = Object.keys(LEVELS);
 const DUEL_ROUNDS = STAGES[0].rounds, FINAL = STAGES[3].rounds, goals = STAGES.map((s) => goalOf(s.rounds));
 const start = (seed = 1, level = 'normal') => createTournament({ ids, level, seed });
 const duel = (seed = 1, rounds = DUEL_ROUNDS) => Game.create({ players: [{ name: 'Yo' }, { name: 'Ana', cpu: true }], rounds: [...rounds], scoring: 'eliminatoria', seed });
@@ -91,7 +91,7 @@ test('un duelo es siempre de a dos', () => {
   assert.throws(() => Game.create({ players: [{}, {}, {}], rounds: [...DUEL_ROUNDS], scoring: 'eliminatoria', seed: 1 }));
 });
 
-test('16 en el cuadro: la persona y 15 de los 18, sin repetidos y en cualquier lugar', () => {
+test('16 en el cuadro: la persona y 15 de los 30, sin repetidos y en cualquier lugar', () => {
   const places = new Set(), left = new Set();
   for (let seed = 0; seed < 400; seed++) {
     const [slots] = start(seed).slots;
@@ -102,7 +102,7 @@ test('16 en el cuadro: la persona y 15 de los 18, sin repetidos y en cualquier l
     ids.filter((id) => !slots.includes(id)).forEach((id) => left.add(id));
   }
   assert.equal(places.size, 16);
-  assert.equal(left.size, 18);
+  assert.equal(left.size, 30);
   assert.deepEqual(start(5), start(5));
 });
 

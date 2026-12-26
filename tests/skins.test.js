@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { CHARACTERS, getCharacter, headshot, nameRivals, portrait, showMode } from '../js/app/characters.js';
-import { SKINS } from '../js/app/skins.js';
+import { CHARACTERS, getCharacter, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
+import { INVITED, SKINS } from '../js/app/skins.js';
+import { cleanStars } from '../js/app/stars.js';
 import { createRng } from '../js/engine/rng.js';
 import { SCORING } from '../js/engine/scoring.js';
 import { addGame, cleanHistory } from '../js/app/history.js';
@@ -15,16 +16,16 @@ const MODES = ['clasica', ...Object.keys(SKINS)], ids = CHARACTERS.map((c) => c.
 /** Lo que alguien diría en ese momento de la partida. */
 const hear = (s, options, event) => { const d = new Dialogue(options), state = { history: [], ...s }; d.on({ type: 'deal' }, state, 0); d.on(event, state, 1000); return d.director.waiting[0]; };
 
-test('cada modo tiene a sus 18 rivales, y ningún nombre se repite entre modos', () => {
+test('cada modo tiene a sus 18 rivales y a sus invitados, y ningún nombre se repite entre modos', () => {
   for (const mode of Object.keys(SCORING)) assert.ok(MODES.includes(mode), `faltan los rivales de ${mode}`);
   for (const mode of Object.keys(SKINS)) assert.deepEqual(Object.keys(SKINS[mode]).sort(), [...ids].sort(), mode);
-  const names = MODES.flatMap((mode) => ids.map((id) => getCharacter(id, mode).name));
-  assert.equal(new Set(names).size, MODES.length * 18);
+  const names = MODES.flatMap((mode) => rosterOf(mode).map((id) => getCharacter(id, mode).name));
+  assert.equal(new Set(names).size, MODES.flatMap(rosterOf).length);
   for (const n of names) assert.match(n, /^[A-Z][a-z]{2,8}$/);
 });
 
 test('cada rival tiene busto e ícono propios en su modo, sin imágenes de más', () => {
-  const files = MODES.flatMap((mode) => ids.flatMap((id) => [portrait(id, mode), headshot(id, mode)]));
+  const files = MODES.flatMap((mode) => rosterOf(mode).flatMap((id) => [portrait(id, mode), headshot(id, mode)]));
   assert.equal(new Set(files).size, files.length);
   for (const f of files) assert.ok(existsSync(f), f);
   const found = readdirSync('img/characters', { recursive: true }).filter((f) => f.endsWith('.webp'));
@@ -51,7 +52,7 @@ test('una partida guardada antes de este cambio toma los nombres de su modo', ()
 
 test('ninguna frase nombra a un rival que no sea de su modo, escrita o hablada', () => {
   // Los nombres salen siempre de la partida. Sólo las charlas de un modo (chats) nombran a alguien, y tiene que ser quien participa en ellas.
-  const names = MODES.flatMap((mode) => ids.map((id) => getCharacter(id, mode).name)), named = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
+  const names = MODES.flatMap((mode) => rosterOf(mode).map((id) => getCharacter(id, mode).name)), named = new RegExp(`(?<![\\p{L}])(${names.join('|')})(?![\\p{L}])`, 'u');
   const chats = Object.entries(VOICES).flatMap(([mode, v]) => (v.chats ?? []).map((x) => ({ ...x, mode })));
   const inChats = new Set(chats.flatMap((x) => [...x.lines, ...x.answers.flatMap((a) => a.lines)]));
   assert.deepEqual(allPhrases().filter((t) => named.test(t) && !inChats.has(t)), []);
@@ -61,14 +62,14 @@ test('ninguna frase nombra a un rival que no sea de su modo, escrita o hablada',
   // Con partidas recientes de todos los modos, sólo se nombra a gente del que se juega.
   let k = 5; const rng = () => ((k = (k * 48271) % 2147483647) / 2147483647), int = (n) => Math.floor(rng() * n);
   const playable = Object.keys(SCORING), heard = Object.fromEntries(playable.map((m) => [m, new Set()]));
-  const table = () => [...ids].sort(() => rng() - .5).slice(0, 1 + int(3));
+  const table = (scoring) => rosterOf(scoring).sort(() => rng() - .5).slice(0, 1 + int(3));
   for (let i = 0; i < 9000; i++) {
     let past = [];
     for (let g = 0; g < 7; g++) {
       const scoring = playable[int(playable.length)];
-      past = addGame(past, { rounds: Array(8), scoring, players: [{}, ...table().map((character) => ({ character }))] }, [0, 1, 2, 3].map((player) => ({ player, total: 20 + int(200), cup: scoring === 'clasica' ? null : int(5) })));
+      past = addGame(past, { rounds: Array(8), scoring, players: [{}, ...table(scoring).map((character) => ({ character }))] }, [0, 1, 2, 3].map((player) => ({ player, total: 20 + int(200), cup: scoring === 'clasica' ? null : int(5) })));
     }
-    const scoring = playable[i % playable.length], here = ids.map((id) => getCharacter(id, scoring).name), last = int(3) ? 0 : 1, now = table();
+    const scoring = playable[i % playable.length], here = rosterOf(scoring).map((id) => getCharacter(id, scoring).name), last = int(3) ? 0 : 1, now = table(scoring);
     const s = { players: [{ name: 'Tú' }, ...now.map((id) => ({ name: getCharacter(id, scoring).name, character: id }))], rounds: ['2t', '3t'], scoring, roundIndex: last, scores: last ? [Array(now.length + 1).fill(9)] : [], downTurn: Array(now.length + 1).fill(null), hands: Array(now.length + 1).fill([]), rules: {} };
     const x = hear(s, { rng, past }, { type: 'start' }), said = x?.text.match(new RegExp(named, 'gu')) ?? [];
     for (const n of said) { assert.ok(here.includes(n), `"${x.text}" en ${scoring}`); heard[scoring].add(n); }
@@ -112,8 +113,8 @@ test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', ()
   assert.deepEqual(Object.keys(VOICES).sort(), [...MODES].sort());
   assert.deepEqual(Object.keys(BASE).sort(), [...ids].sort());
   for (const mode of MODES) {
-    assert.deepEqual(Object.keys(VOICES[mode].cast).sort(), [...ids].sort(), mode);
-    for (const id of ids) {
+    assert.deepEqual(Object.keys(VOICES[mode].cast).sort(), rosterOf(mode).sort(), mode);
+    for (const id of rosterOf(mode)) {
       const { lines } = VOICES[mode].cast[id];
       assert.ok(Object.keys(lines).length >= 8, `${mode} ${id}`);
       assert.ok(!Object.hasOwn(lines, mode === 'eliminatoria' ? 'hello' : 'helloDuel'), 'el Torneo se saluda distinto');
@@ -126,4 +127,22 @@ test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', ()
     const heard = new Set(Array.from({ length: 2000 }, () => hear(s, { rng }, { type: 'laidDown', player: 1, cards: [] })?.line));
     for (const m of Object.keys(VOICES)) assert.equal(VOICES[m].cast.ruby.lines.iDownFirst.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
   }
+});
+
+test('los invitados existen sólo en su modo', () => {
+  assert.equal(Object.keys(INVITED.eliminatoria).length, 12);
+  const all = Object.values(INVITED).flatMap((x) => Object.keys(x));
+  assert.equal(new Set([...all, ...ids]).size, all.length + ids.length, 'cada id es de alguien distinto');
+  for (const mode of MODES) {
+    const mine = Object.keys(INVITED[mode] ?? {});
+    assert.deepEqual(rosterOf(mode), [...ids, ...mine]);
+    for (const id of all) assert.equal(getCharacter(id, mode)?.id, mine.includes(id) ? id : undefined, `${id} en ${mode}`);
+  }
+  showMode('eliminatoria');
+  assert.deepEqual([getCharacter('gordon').id, getCharacter('gordon').name, getCharacter('gordon').plays, portrait('gordon')], ['gordon', 'Gordon', 'arriesga', 'img/characters/eliminatoria/gordon.webp']);
+  showMode('clasica');
+  // Se acuerdan de quien jugó con ellos, pero sólo donde existen; y no suman estrellas por rival.
+  const met = (scoring) => cleanHistory([{ you: 10, scoring, rivals: [{ id: 'gordon', total: 30 }] }]).length;
+  assert.deepEqual(MODES.map(met), MODES.map((m) => (m === 'eliminatoria' ? 1 : 0)));
+  assert.ok(all.every((id) => !Object.hasOwn(cleanStars({ gordon: ['facil'] }), id)));
 });
