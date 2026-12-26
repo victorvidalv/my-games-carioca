@@ -7,6 +7,8 @@ import { Room } from './room.js';
 const MIN = 60000;
 export const LIMITS = { game: 7 * 24 * 60 * MIN, sweep: 60 * MIN }; // cuánto espera una partida en pausa, y cada cuánto se revisa
 
+/** Dos CPU distintas al azar, para partir. */
+const someone = () => { const i = randomInt(RIVALS.length); return { rival: RIVALS[i], second: RIVALS[(i + 1 + randomInt(RIVALS.length - 1)) % RIVALS.length] }; };
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0]);
 
 export class Hall {
@@ -34,7 +36,7 @@ export class Hall {
       if (!fresh) return { no: `Hay una partida en pausa de ${list(names)}.`, paused: true };
       this.#drop();
     }
-    if (!this.room) this.room = this.open({ ...Room.fresh(id, { rival: RIVALS[randomInt(RIVALS.length)] }), at: this.clock.now() });
+    if (!this.room) this.room = this.open({ ...Room.fresh(id, someone()), at: this.clock.now() });
     const no = this.room.join(id, cleanWho(who));
     return no ? { no } : { room: this.room };
   }

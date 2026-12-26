@@ -19,7 +19,7 @@ const over = (s) => s.phase === 'roundEnd' || s.phase === 'gameEnd';
 
 export class OnlineTable extends TableBase {
   /**
-   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), exit(), done('again' | 'home') al terminar la partida.
+   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), over(partida) al terminar, exit(), done('again' | 'home') al terminar la partida.
    */
   constructor(root, first, opts) {
     super(root, Game.restore(first.state), opts.ui, { scores: () => showScores(this.game), exit: opts.exit });
@@ -63,7 +63,7 @@ export class OnlineTable extends TableBase {
   get ending() { return this.s.phase === 'gameEnd'; }
   /** Quién no está jugando su puesto, y qué se dice de él. */
   get aside() {
-    return this.ending ? null : this.room?.seats.map((x) => (!x ? null : x.left ? 'Se fue: juega la CPU' : x.here ? (x.pilot ? 'No responde: juega la CPU' : null) : x.pilot ? 'Salió: juega la CPU' : 'Salió un momento…')) ?? null;
+    return this.ending ? null : this.room?.seats.map((x) => (!x ? null : x.left || x.pilot ? 'Juega la CPU' : x.here ? null : 'Ausente…')) ?? null; // corto: con cuatro en un teléfono no cabe más
   }
   get guide() {
     if (!this.online) return { text: 'Se cortó la señal. Volviendo a la mesa…' };
@@ -121,7 +121,7 @@ export class OnlineTable extends TableBase {
     const before = this.s, [e] = m.events;
     this.seq = m.seq;
     if (m.n) this.pending = this.pending.filter((n) => n > m.n);
-    if (e?.type === 'dealt' || (!e && m.state.roundIndex !== before.roundIndex && !over(m.state))) { // también si volvió cuando ya iban en otra ronda
+    if (e?.type === 'dealt' || (!e && m.state.roundIndex !== before.roundIndex)) { // también si volvió cuando ya iban en otra ronda, o terminándola
       this.#reset(m);
       if (e) return void this.openRound(); // al abrirse sigue la fila
     }
@@ -208,6 +208,7 @@ export class OnlineTable extends TableBase {
     this.commit();
     const { winner } = this.s.result;
     if (this.s.phase === 'gameEnd') {
+      this.opts.over(this.s);
       await wait(500);
       if (!still()) return;
       hush();

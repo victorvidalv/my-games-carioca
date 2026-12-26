@@ -107,8 +107,9 @@ export class Dialogue {
     if (voice.only && !as) lines = []; // la mima no puede decir lo que diría cualquiera
     const you = s.players[seen.you].name.trim(), wide = [also ?? []].flat();
     // {otro}: a quien se contesta o, si la escena lo nombra, el jugador que en ella aparece como 'other'.
-    // Si no nombra a nadie y hay otra persona en la mesa, es ella.
-    const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? this.people.find((i) => i !== seen.you) ?? null;
+    // Si no nombra a nadie y hay una sola persona más en la mesa, es ella; si hay dos, no se sabe cuál y no se nombra a ninguna.
+    const rest = this.people.filter((i) => i !== seen.you);
+    const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? (rest.length === 1 ? rest[0] : null);
     const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos, fechas: seen.fechas > 1 ? WORDS[seen.fechas] : null };
     const general = (scene) => (voice.only ? [] : this.scenes.find((x) => x.id === scene)?.lines ?? []);
     const line = pick({ own: voice.own(id), common: [...lines, ...voice.common(id)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },

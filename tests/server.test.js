@@ -1,6 +1,7 @@
 // El servicio (server/) funcionando de verdad, y el juego (js/app/cloud.js) guardando en él desde varios equipos.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createApp, MAX_BYTES, Stop } from '../server/app.js';
 import { openDatabase } from '../server/database.js';
@@ -11,7 +12,8 @@ import { Progress } from '../server/progress/store.js';
 import { Cloud } from '../js/app/cloud.js';
 import { RELEASE } from '../js/app/release.js';
 import { readCode, showCode } from '../js/app/save-code.js';
-import { tryReplaced } from '../js/app/storage.js';
+import { addPlay, readPlays } from '../js/app/plays.js';
+import { PLAYS, tryReplaced } from '../js/app/storage.js';
 
 const NOW = JSON.parse(readFileSync('tests/avances/1.59.json', 'utf8')), ORIGIN = 'https://juego.cl', ROOM = '123456';
 const ANA = 'AAAA1111', EVA = 'EEEE2222', LEO = '00001111';
@@ -251,4 +253,57 @@ test('se puede dejar de guardar en línea y volver, y el código de sala se escr
   await wiped.follow(code);
   await ipad.sync();
   assert.deepEqual(wiped.all['carioca.estrellas'], ipad.all['carioca.estrellas']);
+});
+
+test('las partidas jugadas y la fecha de la última llegan a los demás, también lo jugado sin conexión', async (t) => {
+  const T = Date.parse('2026-12-26T18:00:00Z'), { url, call, put } = await serve(t, { clock: () => T });
+  const ipad = new Device(url, { ...NOW, [PLAYS]: addPlay({ since: T - 9e6, by: {} }, 'IPAD', T - 8e6) }), mine = async () => (await ipad.use((c) => c.players(ROOM))).players.find((p) => p.me);
+  const only = ({ games, since, played, at }) => ({ games, since, played, at });
+  await ipad.sync();
+  assert.deepEqual(only(await mine()), { games: 1, since: T - 9e6, played: T - 8e6, at: T }); // la fecha es la de la partida, no la de cuando se guardó
+  const phone = new Device(url);
+  await phone.follow(ipad.code);
+  navigator.onLine = false;
+  for (const [d, id, at] of [[ipad, 'IPAD', 5e6], [phone, 'FONO', 4e6], [phone, 'FONO', 3e6]]) { d.set(PLAYS, addPlay(d.all[PLAYS], id, T - at)); await d.sync(); }
+  assert.equal((await ipad.use((c) => c.status())).plays.games, 2);
+  navigator.onLine = true;
+  for (let i = 0; i < 2; i++) { await phone.sync(); await ipad.sync(); }
+  for (const d of [ipad, phone]) assert.deepEqual(readPlays(d.all[PLAYS]), { games: 4, since: T - 9e6, played: T - 3e6 });
+  assert.deepEqual(only(await mine()), { games: 4, since: T - 9e6, played: T - 3e6, at: T });
+  // Un equipo en una versión anterior no las manda: se dice que no se sabe. Y una fecha adelantada queda en la de ahora.
+  await put(ANA, 0, 1);
+  assert.deepEqual(only((await call('GET', '/v1/avance', { key: ANA })).about), { games: null, since: null, played: null, at: T });
+  await call('PUT', '/v1/avance', { key: ANA, body: { base: 1, box: box(2), about: { ...about, games: 3, since: -4, played: T + 9e9 } } });
+  assert.deepEqual(only((await call('GET', '/v1/avance', { key: ANA })).about), { games: 3, since: null, played: T, at: T });
+});
+
+test('la lista dice de quién es cada código: sirve para recuperarlo, y sólo la ve la familia', async (t) => {
+  const { db, owners, url, call, put } = await serve(t), ipad = new Device(url, NOW), other = new Device(url, { 'carioca.estrellas': { ruby: ['facil'] } }), wiped = new Device(url);
+  await put(LEO, 0, 1); // alguien de afuera: de su código queda sólo la huella
+  await ipad.sync(); await other.sync();
+  assert.deepEqual(owners.all().map((x) => x.shown), [null, null, null]);
+  await ipad.use((c) => c.players(ROOM));
+  other.set('carioca.sala', ROOM); // lo puso en el multijugador, sin abrir la lista
+  await other.sync();
+  const { players } = await ipad.use((c) => c.players());
+  assert.deepEqual(players.map((p) => [showCode(p.code), p.name, p.avatar, p.me]), [[ipad.code, 'Ana', 'lentes', true], [other.code, '', 'risa', false]]);
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM owners').all()).includes(LEO));
+  assert.equal((await call('GET', '/v1/jugadores', { key: LEO })).status, 403);
+  // Se borró el juego: con el código de la lista vuelve todo, y antes se dice de quién es.
+  const found = await wiped.follow(showCode(players[0].code));
+  assert.deepEqual([found.name, wiped.all['carioca.partida.torneo']], ['Ana', NOW['carioca.partida.torneo']]);
+  // Un código nuevo reemplaza al de la lista.
+  const { id } = owners.find(ipad.code), fresh = owners.renew(id);
+  assert.deepEqual([owners.get(id).shown, owners.find(ipad.code)], [fresh, null]);
+});
+
+test('una base de la 1.63 se abre igual: nada se pierde, y el código aparece cuando su equipo vuelve', () => {
+  const db = openDatabase(':memory:'), hash = (x) => createHash('sha256').update(x).digest('hex');
+  db.exec('CREATE TABLE owners (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, since INTEGER NOT NULL, family INTEGER NOT NULL DEFAULT 0, moved INTEGER NOT NULL DEFAULT 0) STRICT');
+  for (const [code, family] of [[ANA, 1], [EVA, 0]]) db.prepare('INSERT INTO owners (code, since, family) VALUES (?, 5, ?)').run(hash(code), family);
+  new Owners(db);
+  const owners = new Owners(db); // y otra vez, al reiniciar
+  assert.deepEqual(owners.all().map((x) => ({ ...x })), [{ id: 1, family: 1, moved: 0, shown: null }, { id: 2, family: 0, moved: 0, shown: null }]);
+  assert.deepEqual([owners.find(ANA).id, owners.find(EVA).id], [1, 2]);
+  assert.deepEqual(owners.all().map((x) => x.shown), [ANA, null]);
 });

@@ -21,10 +21,12 @@ import { cleanStars, newStars, addStars, totalStars } from './stars.js';
 import { addDate, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains } from './feats.js';
 import { newDecks, openDeck } from './decks.js';
 import { addGame, cleanHistory } from './history.js';
+import { addPlay, openPlays, touchPlay } from './plays.js';
+import { hasPlayed } from './progress.js';
 import { openCast, openedBy } from './unlocks.js';
 import { cleanKept, keepOpen } from './kept.js';
 import { cleanSetups, keepSetup, openSetups, setupOf } from './setups.js';
-import { loadHistory, saveHistory, loadStars, saveStars, loadKept, saveKept, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings, loadMet, saveMet, loadFeats, saveFeats } from './storage.js';
+import { loadHistory, saveHistory, loadStars, saveStars, loadKept, saveKept, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings, loadMet, saveMet, loadFeats, saveFeats, loadDevice, loadPlays, savePlays, readAll } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { showPrizes } from '../ui/prizes.js';
 import { deckPair } from '../ui/deck-picker.js';
@@ -72,7 +74,7 @@ const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0];
 export class App {
   /**
    * cloud: el avance en línea (cloud.js), para los ajustes.
-   * extra: un modo que vive aparte (el multijugador), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla.
+   * extra: un modo que vive aparte (el multijugador), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla, y se cuentan sus partidas.
    */
   constructor(root, cloud, extra = null) {
     this.root = root;
@@ -99,6 +101,9 @@ export class App {
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
     sortSavedGame(scoringOf);
+    this.plays = openPlays(loadPlays(), hasPlayed(readAll()), Date.now()); // partidas jugadas y cuándo fue la última
+    if (this.plays) savePlays(this.plays);
+    this.seen = null; // por dónde iba la mesa abierta
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
     this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
@@ -117,12 +122,15 @@ export class App {
       /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring, level }. */
       take: (screen, look) => { if (this.table !== screen) this.table?.destroy(); this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
       menu: () => { this.inExtra = true; this.showMenu(); },
+      playing: (state) => this.#playing(state),
+      finished: () => this.#count(),
     });
   }
 
   showMenu() {
     this.table?.destroy();
     this.table = null;
+    this.seen = null;
     stayAwake(false);
     const saves = Object.fromEntries(Object.keys(SCORING).map((id) => [id, this.#saved(id)]));
     // Lo que está a medias tiene su nivel, y ese es el del modo hasta que se empiece otro.
@@ -161,9 +169,29 @@ export class App {
     this.celebrating = false;
   }
 
+  #count() { savePlays(this.plays = addPlay(this.plays, loadDevice(), Date.now())); }
+  /** La mesa guardó cómo va. Sólo abrirla no es jugar: tiene que haber pasado algún turno. */
+  #playing({ roundIndex, turnCount }) {
+    const now = `${roundIndex}.${turnCount}`, moved = this.seen !== null && this.seen !== now;
+    this.seen = now;
+    if (!moved) return;
+    const next = touchPlay(this.plays, loadDevice(), Date.now());
+    if (next !== this.plays) savePlays(this.plays = next);
+  }
+  #saveGame(mode, data) {
+    if (!data) return clearGame(mode);
+    saveGame(mode, data);
+    if (data.state) this.#playing(data.state);
+  }
+  /** Terminó una partida, un duelo del torneo o una fecha del tour: la cuenta, y los rivales se acordarán. */
+  #ended({ state, ranking }) {
+    this.#count();
+    saveHistory(addGame(cleanHistory(loadHistory()), state, ranking));
+  }
+
   /** Partida terminada: guarda el resultado y las estrellas nuevas, y las devuelve para celebrarlas. */
   #award(game) {
-    saveHistory(addGame(cleanHistory(loadHistory()), game.state, game.ranking));
+    this.#ended(game);
     const id = scoringOf(game.state.scoring), won = newStars(this.stars[id], game.state, game.places);
     if (won.length) {
       const sum = this.#total();
@@ -253,8 +281,8 @@ export class App {
     dress(s);
     if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
     this.table = new TournamentRun(this.root, tournament, me, {
-      save: (data) => (data ? saveGame(TOURNAMENT, data) : clearGame(TOURNAMENT)),
-      duel: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
+      save: (data) => this.#saveGame(TOURNAMENT, data),
+      duel: (game) => this.#ended(game),
       meet: (id) => saveMet([id, ...loadMet().filter((x) => x !== id)]),
       stake: () => atStake(this.feats, level),
       reach: (n, final) => this.#reached(level, n, final),
@@ -279,8 +307,8 @@ export class App {
     dress(s);
     if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
     this.table = new LeagueRun(this.root, league, me, {
-      save: (data) => saveGame(LEAGUE, data),
-      match: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
+      save: (data) => this.#saveGame(LEAGUE, data),
+      match: (game) => this.#ended(game),
       date: (l) => this.#played(l),
       exit: (saved) => { this.showMenu(); if (saved) toast('Tour guardado', 2200); },
       again: (l) => this.#newLeague(tallyOf(l), l),
@@ -347,7 +375,7 @@ export class App {
     const mode = scoringOf(game.state.scoring);
     this.table = new TableController(this.root, game, {
       ui,
-      onSave: (data) => (data ? saveGame(mode, data) : clearGame(mode)),
+      onSave: (data) => this.#saveGame(mode, data),
       onFinish: () => this.#award(game),
       onExit: (saved) => { this.showMenu(); if (saved) toast('Partida guardada', 2200); },
       onRematch: () => this.#rematch(game),

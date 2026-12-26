@@ -19,6 +19,7 @@ export class Link {
 
   open() {
     this.wanted = true;
+    this.cuts = 0; // si antes no se pudo, esto es empezar de nuevo, no volver de un corte
     this.#dial();
   }
 
@@ -28,6 +29,7 @@ export class Link {
     clearTimeout(this.retry);
     this.#hangUp();
     this.#set(this.cuts ? 'lost' : 'opening');
+    if (!this.wanted) return;
     let ws;
     try { ws = new this.Socket(`${this.url.replace(/^http/, 'ws')}/rooms`); } catch { return this.#later(); }
     this.ws = ws;
@@ -57,7 +59,10 @@ export class Link {
     if (FINAL.has(why)) { this.wanted = false; return this.#set('closed', why); }
     this.#later();
   }
-  #later() { this.#set('lost'); this.retry = setTimeout(() => this.#dial(), AGAIN[Math.min(this.cuts++, AGAIN.length - 1)]); }
+  #later() {
+    this.retry = setTimeout(() => this.#dial(), AGAIN[Math.min(this.cuts++, AGAIN.length - 1)]);
+    this.#set('lost'); // al final: quien lo oye puede preferir cerrar, y ahí se cancela el intento
+  }
 
   /** Si no contestan pronto, la conexión está muerta aunque parezca abierta: pasa al volver de un bloqueo o al cambiar de red. */
   #expect() { clearTimeout(this.deaf); this.deaf = setTimeout(() => this.#cut(), DEAF); }

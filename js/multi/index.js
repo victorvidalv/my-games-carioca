@@ -35,7 +35,7 @@ export class Multi {
   get tab() { return { id: MODE, icon: 'people', name: 'Multijugador', short: 'Juntos', going: !!this.saved.seat }; }
   get look() { return { scoring: MODE, level: this.room?.setup.level ?? 'normal' }; }
 
-  /** app: { root, me(), take(pantalla, look), menu() }. */
+  /** app: { root, me(), take(pantalla, look), menu(), playing(partida) cada vez que cambia, finished() al terminar una }. */
   attach(app) {
     this.app = app;
     if (typeof document === 'undefined') return;
@@ -139,7 +139,8 @@ export class Multi {
     this.table = new OnlineTable(this.app.root, m, {
       room: this.room, ui: seat?.game === m.game ? seat.ui : null,
       send: (message) => this.link.send(message),
-      save: (ui, state) => this.#keep({ seat: { game: m.game, ui, label: `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`, faces: state.players.map(({ character }) => ({ character })) } }),
+      save: (ui, state) => { this.app.playing(state); this.#keep({ seat: { game: m.game, ui, label: `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`, faces: state.players.map(({ character }) => ({ character })) } }); },
+      over: (state) => this.#over(m.game, state),
       exit: () => this.#askExit(),
       done: (next) => this.#done(next),
     });
@@ -152,6 +153,14 @@ export class Multi {
     if (table !== this.table || !choice) return;
     if (choice === 'leave') return this.#leave();
     this.#home();
+  }
+
+  /** La cuenta entre las jugadas, una sola vez: se puede cerrar el juego y volver mientras se mira el final. */
+  #over(game, { scores }) {
+    const counted = `${game}:${scores.flat().join()}`;
+    if (this.saved.counted === counted) return;
+    this.#keep({ counted });
+    this.app.finished();
   }
 
   /** Terminó la partida: a la sala, por si hay revancha, o al inicio. */

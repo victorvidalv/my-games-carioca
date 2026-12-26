@@ -1,6 +1,8 @@
 // Voces de los dieciséis personajes que sólo existen en el multijugador (INVITED.calle, en app/skins.js): la gente de una cuadra que saca una mesa a la vereda.
-// Hay un solo personaje por mesa y dos personas de verdad, que ven el mismo globo. Por eso nadie contesta (no hay ':re') y toda frase en segunda
-// persona lleva {tu}: la persona que hizo la jugada. {otro} es la otra persona. Sin {tu} ni {otro}, la frase tiene que servirle a cualquiera de las dos.
+// Hay una o dos CPU y dos o tres personas de verdad, que ven el mismo globo. Por eso nadie contesta (no hay ':re') y toda frase en segunda persona
+// lleva {tu}: la persona que hizo la jugada. {otro} es quien aparece con ella en la escena (el que botó la carta, el que quedó pegado), que puede ser
+// la otra CPU; si la escena no trae a nadie más, es la otra persona, y entre tres la frase no sale. Sin {tu} ni {otro}, tiene que servirle a cualquiera.
+// Ninguna dice cuántos hay en la mesa: pueden ser tres o cuatro.
 // Nadie se burla de quien se va, tarda o queda con muchos puntos: juega la familia.
 export const cast = {
   // Howard: cocinero de carrito. Alimenta a todo el mundo, quiera o no. Mide la vida en salsas y servilletas.
@@ -117,7 +119,7 @@ export const cast = {
   } },
   // Chester: rapero de improvisación. Contesta en rima, corta y sin herir a nadie. Cuando no le sale, lo admite rimando igual.
   chester: { only: true, talk: -11, react: 550, likes: { end: 3, start: 2 }, lines: {
-    hello: ['Llegó Chester, suelten el estrés', 'Con {tu} y {otro}, ya somos tres', 'Mesa en la vereda y nadie se queda'], think: ['Busco la rima… se me encima…', 'Dame un segundo, que me confundo…'],
+    hello: ['Llegó Chester, suelten el estrés', 'Con {tu} y {otro}, ¡qué mesa es!', 'Mesa en la vereda y nadie se queda'], think: ['Busco la rima… se me encima…', 'Dame un segundo, que me confundo…'],
     iDraw: ['Carta fea, ¿quién la desea?', 'Pedí un as y no hubo más', 'Ni fu ni fa, esta se va'], iTake: ['La vi pasar y la hice rimar', 'Justo en el beat, me sirve a mí'], iDownFirst: ['Abro la mesa, ¡vaya sorpresa!', 'Primero en bajar, primero en rapear'], iDown: ['Bajo mi juego y no es por ruego', 'Todo en su lugar, listo pa’ sonar'],
     iDownLast: ['Llegué al final, pero no tan mal'], youOpen: ['{tu} ya bajó y ni me avisó', '{tu} abrió el show, ¡tremendo flow!'], youDown: ['Bajó {tu}, ¡qué actitud!', '{tu} bajó y la calle aplaudió'], youDownFast: ['{tu} va veloz, me dejó sin voz'], youDownBefore: ['Mi verso espera en la escalera'],
     fedYou: ['La boté yo y {tu} la gozó', 'Qué mal botar, qué buen rimar'], fedYouAgain: ['Van {veces}, {tu}. ¡Me lo mereces!', '{veces} le di. ¿Y quién me da a mí?'], heFedYou: ['{otro} la da y {tu} ya está', 'Qué dupla son, ¡buen corazón!'],
@@ -187,7 +189,7 @@ export const cast = {
   } },
   // Wendy: campeona de salto de cuerda. Cuenta, salta y anima a todo el mundo por igual. Convierte cualquier cosa en canción de cuerda.
   wendy: { only: true, talk: -12, react: 400, likes: { low: 3, end: 2 }, lines: {
-    hello: ['¡{tu} y {otro}, a la cuerda!', 'Saltan dos, salto yo, ¡y empezó!', '¡Ya hice cien saltos hoy!'], think: ['Espero que pase la cuerda…', 'Uno, dos… ¿entro o no entro?…'],
+    hello: ['¡{tu} y {otro}, a la cuerda!', 'Entro, salto, giro, ¡y empezó!', '¡Ya hice cien saltos hoy!'], think: ['Espero que pase la cuerda…', 'Uno, dos… ¿entro o no entro?…'],
     iDraw: ['Me enredé', 'Pisé la cuerda', 'Salto en falso'], iTake: ['¡Entré justo!', '¡La salté y la agarré!'], iDownFirst: ['¡Primer salto!', '¡Entro, entro, entré!'], iDown: ['¡Doble salto!', '¡Y sin pisar la cuerda!'],
     iDownLast: ['¡Me costó entrar, pero salto!'], youOpen: ['¡{tu} saltó primero! ¡Bravo!', '¡Qué entrada, {tu}!'], youDown: ['¡Eso, {tu}! ¡Arriba!', '¡Otro salto perfecto, {tu}!'], youDownFast: ['¡{tu} saltó antes de la cuenta!'], youDownBefore: ['¡Yo todavía cuento para entrar!'],
     fedYou: ['¡Te giré la cuerda, {tu}!', 'Ay, solté una punta'], fedYouAgain: ['¡{veces} vueltas te di, {tu}!', 'Van {veces}. ¡Salta, {tu}, salta!'], heFedYou: ['¡{otro} gira y {tu} salta!', '¡Así se juega a la cuerda!'],

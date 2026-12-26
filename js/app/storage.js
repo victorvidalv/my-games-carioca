@@ -1,4 +1,5 @@
 import { SCORING } from '../engine/scoring.js';
+import { newCode } from './save-code.js';
 
 let closed = false; // con el avance recién cambiado por otro, lo que hay en pantalla ya no se guarda: falta sólo volver a cargar
 const read = (key, fallback) => {
@@ -48,16 +49,29 @@ export const saveMet = (ids) => write('carioca.enfrentados', ids);
 /** Lo ganado en el torneo, para sus logros (feats.js). */
 export const loadFeats = () => read('carioca.logros', null);
 export const saveFeats = (feats) => write('carioca.logros', feats);
+/** Cuántas partidas se han jugado y cuándo fue la última (plays.js). */
+export const PLAYS = 'carioca.jugadas';
+export const loadPlays = () => read(PLAYS, null);
+export const savePlays = (plays) => write(PLAYS, plays);
 
 // ── Todo junto, para el avance en línea (progress.js, merge.js) ─────────
 const MODES = Object.keys(SCORING);
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id]));
 export const STAR_KEYS = Object.fromEntries(MODES.map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
-export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
-const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
+export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
+const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
-export const HERE = [LINK, ROOM, SEAT, BEFORE, DONE];
+export const HERE = [LINK, ROOM, SEAT, DEVICE, BEFORE, DONE];
+
+/** Con qué nombre cuenta sus partidas este equipo. Se inventa una vez. */
+export function loadDevice() {
+  const saved = read(DEVICE, null);
+  if (saved) return saved;
+  const id = newCode();
+  write(DEVICE, id);
+  return id;
+}
 
 /** El código del avance de este equipo y qué fue lo último que se igualó (cloud.js), o null. Los de la 1.60 eran de otra forma (con url) y no alcanzaron a usarse. */
 export const loadLink = () => { const link = read(LINK, null); return link?.url ? null : link; };
