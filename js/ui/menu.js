@@ -17,11 +17,12 @@ import { profileButton } from './profile.js';
 import { deckButton } from './deck-picker.js';
 import { musicButton } from './music-player.js';
 import { featRow } from './feats.js';
+import { settingsButton } from './settings.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
-export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable }) {
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). */
+export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable, cloud }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -103,7 +104,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
       fan,
       h('h1', {}, 'Carioca'),
       go,
-      h('p.version', {}, `Versión ${RELEASE}`, install.line)),
+      h('div.foot', {}, h('p.version', {}, `Versión ${RELEASE}`, install.line), settingsButton(cloud))),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, title, tally), chairs),
       h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update)))), install.bar), picker.element);

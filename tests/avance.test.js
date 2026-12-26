@@ -1,0 +1,173 @@
+// El avance en línea: que nada se pierda al juntar dos equipos, que lo dañado no entre y que lo guardado en versiones anteriores siga sirviendo.
+// tests/avances/<versión>.json: lo que esas versiones dejaban guardado, jugando de verdad en cada una. No se tocan: son los avances que hay por ahí.
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { mixed, playMatch } from './partida.js';
+import { createRng } from '../js/engine/rng.js';
+import { RELEASE } from '../js/app/release.js';
+import { cleanProgress, describeProgress, isNewer, isSound, pack, unpack } from '../js/app/progress.js';
+import { isChanged, mergeProgress, sumsOf } from '../js/app/merge.js';
+import { openSave, summary } from '../js/app/saves.js';
+import { GAME_KEYS, HERE, KEYS, loadLink, readAll, replaceAll, saveStars, tryReplaced } from '../js/app/storage.js';
+import { readCode } from '../js/app/cloud.js';
+
+const data = new Map();
+let room = Infinity; // letras que caben
+globalThis.localStorage = {
+  getItem: (k) => data.get(k) ?? null, removeItem: (k) => data.delete(k),
+  setItem(k, v) { if ([...data].reduce((n, [x, y]) => n + (x === k ? 0 : y.length), v.length) > room) throw new Error('QuotaExceededError'); data.set(k, String(v)); },
+};
+const put = (all) => { data.clear(); for (const [k, v] of Object.entries(all)) data.set(k, JSON.stringify(v)); };
+beforeEach(() => { room = Infinity; data.clear(); tryReplaced(() => {}); });
+
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const OLD = Object.fromEntries(readdirSync('tests/avances').map((f) => [f.replace('.json', ''), JSON.parse(readFileSync(`tests/avances/${f}`, 'utf8'))]));
+const NOW = OLD['1.59'];
+const with_ = (all, more) => ({ ...copy(all), ...copy(more) });
+
+test('todo lo que el juego guarda está anotado: viaja con la persona o es sólo del equipo', () => {
+  const session = ['carioca.actualizado', 'carioca.al-dia', 'carioca.rescate'], known = [...KEYS, ...HERE, ...session];
+  for (const f of readdirSync('js', { recursive: true }).filter((x) => x.endsWith('.js')))
+    for (const [, key] of readFileSync(`js/${f}`, 'utf8').matchAll(/['"`](carioca\.[a-z-]+)/g)) assert.ok(known.includes(key), `${key} (${f}) no está en KEYS ni en HERE`);
+});
+
+test('lo guardado en cada versión anterior pasa entero, y sus partidas se pueden seguir', () => {
+  assert.ok(Object.keys(OLD).length >= 11);
+  for (const [version, all] of Object.entries(OLD)) {
+    const { data: got } = unpack(copy(pack(all, version)), RELEASE);
+    assert.deepEqual(Object.keys(got).sort(), Object.keys(all).sort(), version);
+    for (const [key, mode] of Object.entries(GAME_KEYS)) {
+      if (!all[key]) continue;
+      if (all[key].state) assert.ok(got[key].state, `${version}: se perdió la partida de ${mode}`);
+      assert.ok(summary(openSave(mode, got[key])).label, `${version} ${mode}`);
+    }
+    assert.ok(describeProgress(got).stars >= 6, version);
+  }
+});
+
+test('una partida se puede seguir en cualquier momento, en todos los modos', () => {
+  for (let g = 0; g < 12; g++) {
+    let steps = 0;
+    playMatch({ ...mixed(g), level: 'facil' }, (e, s) => { if (steps++ % 5 === 0) assert.ok(isSound(copy(s)), `${s.scoring}, ${s.phase}`); });
+  }
+});
+
+test('lo dañado no entra: ni rompe la lectura ni deja una partida imposible', () => {
+  const rng = createRng(77), junk = [null, -1, 1e9, '<img src=x onerror=alert(1)>', [], {}, true, NaN];
+  let dropped = 0;
+  for (let i = 0; i < 1500; i++) {
+    const all = copy(Object.values(OLD)[i % Object.keys(OLD).length]);
+    let at = all, key = null, parent = null;
+    for (let deep = 0; at && typeof at === 'object' && (deep === 0 || rng() < .8); deep++) { const keys = Object.keys(at); if (!keys.length) break; parent = at; key = keys[Math.floor(rng() * keys.length)]; at = at[key]; }
+    parent[key] = junk[Math.floor(rng() * junk.length)];
+    const { data: got } = unpack(copy(pack(all, '1.40')), RELEASE);
+    for (const [k, mode] of Object.entries(GAME_KEYS)) { if (!got[k]) { dropped++; continue; } const save = openSave(mode, got[k]); assert.ok(save); summary(save); if (got[k].state) assert.ok(isSound(got[k].state)); }
+    describeProgress(got);
+    mergeProgress(cleanProgress(NOW), got, null);
+  }
+  assert.ok(dropped > 50);
+  for (const box of [null, 5, [], {}, { app: 'otro', version: '1.2', data: {} }, { app: 'carioca', version: '1.x', data: {} }, { app: 'carioca', version: '1.2', data: [] }]) assert.equal(unpack(box, RELEASE).trouble, 'ajeno');
+});
+
+test('lo de una versión más nueva no se toca', () => {
+  assert.deepEqual([isNewer('1.60', '1.9'), isNewer('1.60', '1.60'), isNewer('2.0', '1.99'), isNewer('1.59', '1.60')], [true, false, true, false]);
+  const [major, minor] = RELEASE.split('.').map(Number);
+  assert.equal(unpack(pack(NOW, `${major}.${minor + 1}`), RELEASE).trouble, 'nuevo');
+});
+
+test('juntar suma estrellas, logros y lo abierto: nunca bajan, en ningún orden', () => {
+  const a = { 'carioca.estrellas': { ruby: ['facil'], charlie: ['normal'] }, 'carioca.estrellas.eliminatoria': { facil: 5, normal: 2 }, 'carioca.abiertos': { clasica: ['ruby'], mazos: ['clasico'] }, 'carioca.logros': { wins: { facil: 3 }, pure: {}, sweeps: {}, before: 1, league: { dates: 4, streak: 4, best: { facil: 3 } } } };
+  const b = { 'carioca.estrellas': { ruby: ['experto'] }, 'carioca.estrellas.eliminatoria': { facil: 1, normal: 4 }, 'carioca.abiertos': { clasica: ['grace'], torneo: ['ruby'], mazos: [] }, 'carioca.logros': { wins: { normal: 1 }, pure: { normal: 1 }, sweeps: {}, before: 0, league: { dates: 15, streak: 1, best: { facil: 9, normal: 1 } } } };
+  for (const sums of [null, sumsOf(a), sumsOf(b), {}]) for (const [x, y] of [[a, b], [b, a]]) {
+    const out = mergeProgress(x, y, sums);
+    assert.deepEqual([out['carioca.estrellas'].ruby.toSorted(), out['carioca.estrellas'].charlie], [['experto', 'facil'], ['normal']]);
+    assert.deepEqual([out['carioca.estrellas.eliminatoria'].facil, out['carioca.estrellas.eliminatoria'].normal], [5, 4]);
+    assert.deepEqual([out['carioca.abiertos'].clasica.toSorted(), out['carioca.abiertos'].torneo, out['carioca.abiertos'].mazos], [['grace', 'ruby'], ['ruby'], ['clasico']]);
+    const { wins, pure, league } = out['carioca.logros'];
+    assert.deepEqual([wins.facil, wins.normal, pure.normal, league.dates, league.streak, league.best.facil, league.best.normal], [3, 1, 1, 15, 4, 3, 1]);
+    assert.ok(!isChanged(mergeProgress(out, x, sums), sumsOf(out)), 'juntar de nuevo no cambia nada');
+  }
+});
+
+test('un equipo nuevo toma lo que hay en línea, y uno con avance que se conecta por primera vez lo sube', () => {
+  const mine = cleanProgress(NOW), empty = { 'carioca.ajustes': { name: 'Tú', avatar: 'risa', volume: .2, scoring: 'clasica' }, 'carioca.abiertos': { mazos: ['clasico'] } };
+  const out = mergeProgress(empty, mine, null);
+  for (const key of Object.keys(mine).filter((k) => !/ajustes|logros|abiertos|eliminatoria$/.test(k))) assert.deepEqual(out[key], mine[key], key);
+  assert.deepEqual([out['carioca.ajustes'].name, out['carioca.ajustes'].avatar, out['carioca.ajustes'].volume], ['Ana', 'lentes', .2]); // el volumen es de cada equipo
+  assert.deepEqual(mergeProgress(mine, {}, null), mine);
+});
+
+test('lo que cambió en un solo lado manda, también si se terminó y ya no está', () => {
+  const base = cleanProgress(NOW), sums = sumsOf(base), other = with_(base, { 'carioca.frases': ['x'] });
+  delete other['carioca.partida'];
+  other['carioca.ajustes'].name = 'Anita';
+  const here = with_(base, { 'carioca.voz': { a: 'b' } });
+  for (const out of [mergeProgress(here, other, sums), mergeProgress(other, here, sums)]) {
+    assert.deepEqual([out['carioca.partida'], out['carioca.frases'], out['carioca.voz'], out['carioca.ajustes'].name], [undefined, ['x'], { a: 'b' }, 'Anita']);
+    assert.deepEqual(out['carioca.partida.torneo'], base['carioca.partida.torneo']);
+  }
+});
+
+test('si una partida avanzó en los dos equipos, queda la que va más adelante', () => {
+  const base = cleanProgress(NOW);
+  const later = (key, n) => { const all = copy(base); all[key].state.turnCount += n; return all; };
+  const ahead = (key, x, y) => [mergeProgress(x, y, {})[key], mergeProgress(y, x, null)[key]];
+  for (const key of Object.keys(GAME_KEYS)) if (base[key]?.state) for (const got of ahead(key, later(key, 3), later(key, 9))) assert.equal(got.state.turnCount, base[key].state.turnCount + 9, key);
+  const tour = 'carioca.partida.invertido', { league } = base[tour];
+  const table = Array.from({ length: 11 }, () => [[1, 1], [2, 0], [3, -1]]), at = (dates, tours = 0) => with_(base, { [tour]: { league: { ...league, tours, dates: Array(dates).fill(table) }, step: 'next' } });
+  for (const got of ahead(tour, at(3), at(9))) assert.equal(got.league.dates.length, 9);
+  for (const got of ahead(tour, at(15), at(1, 1))) assert.equal(got.league.tours, 1); // terminó uno y ya va en el siguiente
+  const none = copy(base); delete none[tour];
+  for (const got of ahead(tour, none, at(2))) assert.equal(got.league.dates.length, 2);
+});
+
+test('el volumen o la canción que suena no cuentan como un avance', () => {
+  const base = cleanProgress(NOW), sums = sumsOf(base), next = copy(base);
+  Object.assign(next['carioca.ajustes'], { volume: .9, at: 44, music: 'otra', paused: true, queue: 'tema' });
+  assert.ok(!isChanged(next, sums));
+  next['carioca.ajustes'].avatar = 'ala';
+  assert.ok(isChanged(next, sums));
+});
+
+test('cambiar el avance es todo o nada, y si el juego no abre con el nuevo vuelve el de antes', () => {
+  const before = OLD['1.49'], link = { url: 'https://x.cl', key: 'K', name: 'Ana', rev: 3 }, next = { ...link, rev: 8 }, failed = { ...link, bad: '8' };
+  const start = () => { put(before); data.set('carioca.enlace', JSON.stringify(link)); };
+  start();
+  const full = [...data.values()].reduce((n, v) => n + v.length, 0);
+  let done = 0;
+  for (room = full; room < full * 3.4; room += 1500) { // sin espacio en cada paso posible
+    tryReplaced(() => {});
+    start();
+    if (replaceAll(NOW, next, failed)) { done++; continue; }
+    assert.deepEqual([readAll(), loadLink().rev], [before, 3]);
+  }
+  assert.ok(done > 0);
+  room = Infinity;
+  start();
+  assert.ok(replaceAll(NOW, next, failed));
+  saveStars('clasica', { ruby: ['facil'] }); // la pantalla de antes todavía está abierta
+  assert.deepEqual(readAll(), NOW);
+  tryReplaced(() => {});
+  assert.deepEqual([readAll(), loadLink(), data.has('carioca.antes')], [NOW, next, false]);
+  start();
+  replaceAll(NOW, next, failed);
+  let again = 0;
+  tryReplaced(() => { throw new Error('no abre'); }, () => again++);
+  assert.deepEqual([again, readAll(), loadLink()], [1, before, failed]);
+  start();
+  replaceAll(NOW, next, failed);
+  data.delete('carioca.cargado'); data.delete('carioca.frases'); // se cortó a la mitad
+  tryReplaced(() => {});
+  assert.deepEqual([readAll(), loadLink()], [before, link]);
+  data.clear();
+  tryReplaced(() => {});
+  assert.throws(() => tryReplaced(() => { throw new Error('otra cosa'); }), /otra cosa/);
+});
+
+test('el código se pega como venga, y nunca va sin https', () => {
+  const key = 'ABCD-EFGH-JKMN-PQRS-TVWX', want = { url: 'https://juego.ejemplo.cl', key };
+  for (const x of [`juego.ejemplo.cl/${key}`, ` https://juego.ejemplo.cl/${key}\n`, `Juego.Ejemplo.cl/${key.toLowerCase()}`]) assert.deepEqual(readCode(x), want);
+  for (const x of ['', key, 'juego.ejemplo.cl', 'juego.ejemplo.cl/ABC', `http://juego.ejemplo.cl/${key}`, `juego.ejemplo.cl/${key}/otra`, `javascript:alert(1)//${key}`]) assert.equal(readCode(x), null, x);
+  assert.equal(readCode(`http://localhost:8080/${key}`).url, 'http://localhost:8080');
+});
