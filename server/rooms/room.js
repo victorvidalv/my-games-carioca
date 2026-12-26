@@ -34,7 +34,7 @@ export class Room {
     this.seq = 0; // cuenta los envíos de la partida
     data.finals ??= {};
     this.game = data.game ? Game.restore(data.game) : null; // sólo mientras se juega
-    this.talk = talk?.(this) ?? null; // lo que comenta el rival (talk.js)
+    this.talk = talk?.(this) ?? null; // lo que comenta el rival (talk/)
     if (this.game) this.#seatCpus();
   }
 
@@ -301,7 +301,10 @@ export class Room {
     return { setup, play, playing: this.playing, host: host === id, seats: Array.from(seats, (x) => x ?? null), lacking: this.lacking };
   }
 
-  #show() { for (const x of this.seats) if (this.isHere(x.id)) this.send(x.id, { t: 'room', room: this.view(x.id) }); }
+  #show() {
+    for (const x of this.seats) if (this.isHere(x.id)) this.send(x.id, { t: 'room', room: this.view(x.id) });
+    this.talk?.looked();
+  }
 
   close() { this.cancel?.(); this.talk?.stop(); }
 }

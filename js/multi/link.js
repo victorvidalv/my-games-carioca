@@ -4,7 +4,7 @@ import { VERSION } from './protocol.js';
 const AGAIN = [400, 1000, 2000, 4000, 8000]; // cuánto espera antes de volver a intentar, en ms
 const BEAT = 8000, DEAF = 5000; // cada cuánto pregunta si siguen ahí, y cuánto espera la respuesta
 /** Con esto no sirve insistir: hay que hacer algo antes. */
-export const FINAL = new Set(['code', 'tries', 'old', 'stale', 'moved']);
+export const FINAL = new Set(['code', 'tries', 'closed', 'old', 'stale', 'moved']);
 
 export class Link {
   /**

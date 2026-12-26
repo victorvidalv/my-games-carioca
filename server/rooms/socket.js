@@ -1,6 +1,7 @@
-// La sala por WebSocket, en /rooms: quién habla, qué pide y nada más. Las reglas están en gate.js, hall.js y room.js.
+// La sala por WebSocket, en /rooms: quién habla, qué pide y nada más. Las reglas están en hall.js y room.js; quién entra, en ../entry.js.
 // El código viaja en el primer mensaje, nunca en la dirección, para que no quede en los registros.
 import { WebSocketServer } from 'ws';
+import { Entry } from '../entry.js';
 import { VERSION, isId } from '../../js/multi/protocol.js';
 
 export const PATH = '/rooms';
@@ -8,8 +9,10 @@ const HELLO_MS = 8000, BEAT_MS = 8000; // cuánto se espera el saludo, y cada cu
 const FLOOD = { every: 1000, most: 25 }, MAX_BYTES = 4096;
 export const MAX_WAITING = 20; // conexiones sin saludar. Con más se corta la más antigua: quien juega saluda al tiro y no alcanza a quedar afuera
 
-/** gate: { check(id, código, dirección) }. open(send) → la sala (hall.js). Devuelve { hall, close }. */
-export function attachSocket({ server, gate, open, allows, from }) {
+const WHY = { 401: 'code', 429: 'tries', 503: 'closed' }; // lo que contesta entry, dicho al juego
+
+/** entry: el código de sala y sus límites. open(send) → la sala (hall.js). Devuelve { hall, close }. */
+export function attachSocket({ server, entry, open }) {
   const live = new Map(); // equipo → su conexión; una sola, la última
   const waiting = new Set(); // las que todavía no saludan
   const post = (ws, message) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message)); };
@@ -21,9 +24,9 @@ export function attachSocket({ server, gate, open, allows, from }) {
     const refuse = (status) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
     socket.on('error', () => {}); // se fue antes de que le contestaran
     if (req.url.split('?')[0] !== PATH) return refuse('404 Not Found');
-    if (!allows(req.headers.origin)) return refuse('403 Forbidden');
+    if (!entry.allows(req.headers.origin)) return refuse('403 Forbidden');
     if (waiting.size >= MAX_WAITING) waiting.values().next().value.terminate();
-    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, from(req)));
+    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, Entry.from(req)));
   };
 
   function connect(ws, where) {
@@ -49,7 +52,8 @@ export function attachSocket({ server, gate, open, allows, from }) {
       if (id) { if (live.get(id) === ws) attend(id, ws, m); return; }
       if (m.t !== 'hello') return ws.terminate();
       if (m.v !== VERSION) return bye(ws, m.v > VERSION ? 'stale' : 'old');
-      const no = isId(m.id) ? gate.check(m.id, m.code, where) : 'code';
+      // Quien ya tiene puesto vuelve con su secreto, sin gastar intentos: aunque alguien los agote probando, la partida sigue.
+      const no = !isId(m.id) ? 'code' : hall.of(m.id) ? null : WHY[entry.open(m.code, where).stop];
       if (no) return bye(ws, no);
       clearTimeout(late);
       waiting.delete(ws);
@@ -93,5 +97,5 @@ export function attachSocket({ server, gate, open, allows, from }) {
   const beat = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } } }, BEAT_MS);
   beat.unref?.();
   server.on('upgrade', upgrade);
-  return { hall, close() { clearInterval(beat); server.off('upgrade', upgrade); hall.close(); for (const ws of wss.clients) ws.terminate(); } };
+  return { hall, close() { clearInterval(beat); server.off('upgrade', upgrade); hall.close(); live.clear(); for (const ws of wss.clients) ws.terminate(); } };
 }

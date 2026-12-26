@@ -14,7 +14,7 @@
 //   play { game, seq, events, state, n? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta
 //   say { seat, text, ms, acts }        un rival comenta
 //   no { text, why? }           algo no se pudo: 'join' (entrar; paused: con fresh sí se podría) o 'act' (una jugada, y viene seguida de cómo está todo)
-//   bye { why }                 el servidor corta: 'code' (no es ése), 'tries' (demasiados intentos), 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)
+//   bye { why }                 el servidor corta: 'code' (no es ése), 'tries' (demasiados intentos), 'closed' (el servidor no tiene código), 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)
 import { SCORING } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { AVATARS } from '../app/characters.js';

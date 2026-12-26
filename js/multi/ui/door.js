@@ -6,7 +6,7 @@ import { CODE_LENGTH } from '../protocol.js';
 import { digits } from './digits.js';
 
 export class Door {
-  /** url: '' si no hay servidor. code: el que ya sirvió en este equipo. seat: la partida en que quedó, { label, faces }. note: { text, paused } que mostrar. enter(código, borrar la que está en pausa). */
+  /** url: '' si no hay servidor. code: el que ya sirvió en este equipo. seat: la partida en que quedó, { label, faces }. note: { text, paused, wrong } que mostrar. enter(código, borrar la que está en pausa). */
   constructor({ url, code = '', seat, note, enter, cancel }) {
     Object.assign(this, { url, code: code ?? '', seat, note, on: { enter, cancel } });
     this.known = this.code.length === CODE_LENGTH; // el código es el guardado: no se muestra
@@ -36,7 +36,7 @@ export class Door {
   stop(note = null) {
     this.busy = false;
     this.note = note;
-    if (note && !note.paused && !this.known) this.code = ''; // a marcarlo de nuevo
+    if (note?.wrong) { this.code = ''; this.known = false; } // a marcarlo de nuevo
     this.#paint();
   }
 

@@ -1,11 +1,11 @@
 // El multijugador: une su pestaña del inicio (ui/door.js), la sala (ui/room.js) y la mesa en línea (table.js) con lo que llega del servidor (link.js).
 // El resto del juego no lo conoce: main.js se lo entrega a la app, que sólo le presta la pestaña y la pantalla (attach).
 import { toast } from '../ui/toast.js';
-import { loadRoom, saveRoom } from '../app/storage.js';
+import { SERVER } from '../app/server.js';
+import { loadCode, loadSeat, saveCode, saveSeat } from '../app/storage.js';
 import { MODE } from './cast.js';
 import { Link } from './link.js';
 import { newId } from './protocol.js';
-import { SERVER } from './server.js';
 import { OnlineTable } from './table.js';
 import { Door } from './ui/door.js';
 import { askExit } from './ui/exit.js';
@@ -14,6 +14,7 @@ import { RoomScreen } from './ui/room.js';
 const HERE_MS = 20000; // cada cuánto, a lo más, se avisa que la persona sigue tocando la pantalla
 const WHY = {
   code: 'Ese código no es el de la sala. Revísalo y márcalo de nuevo.',
+  closed: 'La sala todavía no está abierta.',
   tries: 'Demasiados intentos. Prueba más tarde.',
   old: 'Hay una versión nueva del juego. Ciérralo y ábrelo de nuevo para jugar en línea.',
   stale: 'Falta actualizar el servidor de la sala para jugar con esta versión.',
@@ -24,7 +25,7 @@ const WHY = {
 export class Multi {
   constructor({ url = SERVER, Socket } = {}) {
     this.url = url;
-    this.saved = { id: newId(), ...loadRoom() }; // { id: el secreto de este equipo, code: el último que sirvió, seat: la partida en que está o null }
+    this.saved = { id: newId(), ...loadSeat() }; // { id: el secreto de este equipo, seat: la partida en que está o null }
     this.link = new Link({ url, Socket, hello: () => this.#hello(), on: { state: (state, why) => this.#state(state, why), message: (m) => this.#hear(m) } });
     this.room = null;
     this.table = null; // la mesa, o null si se está en la sala o en el inicio
@@ -48,14 +49,14 @@ export class Multi {
     document.addEventListener('pointerdown', () => { if (Date.now() - last > HERE_MS && this.link.send({ t: 'here' })) last = Date.now(); }, { capture: true, passive: true });
   }
 
-  #keep(patch) { saveRoom(Object.assign(this.saved, patch)); }
+  #keep(patch) { saveSeat(Object.assign(this.saved, patch)); }
 
   // ── Entrar y salir ──────────────────────────────────────────────────────
 
   /** Lo que va en el inicio cuando su pestaña está abierta. */
   door() {
     this.gate?.destroy();
-    this.gate = new Door({ url: this.url, code: this.saved.code, seat: this.saved.seat, note: this.note, enter: (code, fresh) => this.enter(code, fresh), cancel: () => this.#stop() });
+    this.gate = new Door({ url: this.url, code: loadCode(), seat: this.saved.seat, note: this.note, enter: (code, fresh) => this.enter(code, fresh), cancel: () => this.#stop() });
     this.note = null;
     return this.gate;
   }
@@ -74,7 +75,7 @@ export class Multi {
     this.link.close();
     Object.assign(this, { room: null, table: null, lobby: null });
   }
-  /** Al inicio, a su pestaña. note: { text, paused } para decir ahí por qué. */
+  /** Al inicio, a su pestaña. note: { text, paused, wrong } para decir ahí por qué. */
   #home(note = null) {
     const inside = this.room;
     this.#stop();
@@ -91,13 +92,16 @@ export class Multi {
   // ── Lo que llega ────────────────────────────────────────────────────────
 
   #state(state, why) {
-    if (state === 'closed') return this.#home({ text: WHY[why] ?? WHY.lost });
+    if (state === 'closed') {
+      if (why === 'code') saveCode(''); // el guardado ya no sirve
+      return this.#home({ text: WHY[why] ?? WHY.lost, wrong: why === 'code' });
+    }
     if (!this.room) { if (state === 'lost') this.#home({ text: WHY.lost }); return; }
     (this.table ?? this.lobby)?.signal(state === 'open');
   }
 
   #hear(m) {
-    if (m.t === 'welcome') { this.fresh = false; this.#keep({ code: this.code }); }
+    if (m.t === 'welcome') { this.fresh = false; saveCode(this.code); }
     else if (m.t === 'room') this.#seated(m.room);
     else if (m.t === 'play') this.#play(m);
     else if (m.t === 'say') this.table?.hear(m);

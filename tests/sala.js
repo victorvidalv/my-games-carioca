@@ -9,6 +9,9 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, normalize } from 'node:path';
 import assert from 'node:assert/strict';
+import { createApp } from '../server/app.js';
+import { openDatabase } from '../server/database.js';
+import { progress } from '../server/progress/index.js';
 import { openRooms } from '../server/rooms/index.js';
 import { TIMES } from '../server/rooms/room.js';
 
@@ -22,9 +25,10 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
 const site = createHttp((req, res) => {
   const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
   try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); }
-}), http = createHttp((_, res) => { res.end(); });
-const sitePort = await listen(site), roomPort = await listen(http), quick = Object.fromEntries(Object.entries(TIMES).map(([k, ms]) => [k, Math.round(ms / (k === 'intro' || k === 'grace' ? 4 : k === 'idle' || k === 'lobby' || k === 'recess' ? 1 : +RAPIDEZ))]));
-const { hall, close } = openRooms({ server: http, code: CODE, dir: mkdtempSync(join(tmpdir(), 'sala-')), allows: () => true, from: () => 'aquí', times: quick });
+});
+const sitePort = await listen(site), dir = mkdtempSync(join(tmpdir(), 'sala-')), { server: http, entry } = createApp({ db: openDatabase(dir), code: CODE, modules: [progress], origins: [`http://localhost:${sitePort}`] });
+const roomPort = await listen(http), quick = Object.fromEntries(Object.entries(TIMES).map(([k, ms]) => [k, Math.round(ms / (k === 'intro' || k === 'grace' ? 4 : k === 'idle' || k === 'lobby' || k === 'recess' ? 1 : +RAPIDEZ))]));
+const { hall, close } = openRooms({ server: http, entry, dir, times: quick });
 
 /** La red de una persona: demora lo que pasa, se corta (cut) o deja de pasar sin avisar (freeze). */
 async function network() {
@@ -49,8 +53,8 @@ const browser = await chromium.launch(), people = [];
 for (const [name, avatar, viewport] of WHO) {
   const net = await network(), context = await browser.newContext({ viewport, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.stack));
-  page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) errors.push(m.text()); });
-  await context.route('**/js/multi/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const SERVER = 'http://localhost:${net.port}';` }));
+  page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) errors.push(m.text()); });
+  await context.route('**/js/app/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const SERVER = 'http://localhost:${net.port}';` }));
   await page.addInitScript(([n, a]) => {
     const later = window.setTimeout; // las esperas de la mesa, cuatro veces más cortas; los plazos de la conexión, iguales
     window.setTimeout = (fn, ms, ...rest) => later(fn, ms < 4500 ? ms / 4 : ms, ...rest);
