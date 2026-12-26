@@ -117,11 +117,11 @@ const problems = trouble(), t0 = Date.now();
 while (Date.now() - t0 < +SEGUNDOS * 1000 && !done()) { await compare(); await wait(200); }
 over = true;
 await problems;
-await wait(+DEMORA * 2 + 2500);
-const ended = done(), finals = await Promise.all(people.map((p) => p.page.locator('dialog.finale').count()));
+const ended = done(), finals = await Promise.all(people.map((p) => p.page.waitForSelector('dialog.finale', { timeout: ended ? 25000 : 1 }).then(() => 1, () => 0))); // a quien se le cortó justo al final lo ve al volver
+const plays = await Promise.all(people.map((p) => p.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('carioca.jugadas') ?? '{}').by ?? {}).reduce((sum, x) => sum + x.n, 0)))); // la partida cuenta una vez, aunque se recargue mirando el final
 for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
 for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
-console.log({ personas: people.length, mesa: +MESA, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
+console.log({ personas: people.length, mesa: +MESA, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, cuenta: plays, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
 if (process.env.FOTOS) for (const p of people) await p.page.screenshot({ path: `${process.env.FOTOS}/${p.name}.png` });
 await browser.close(); close(); http.close(); site.close(); for (const p of people) p.net.close();
-process.exit(ended && finals.every(Boolean) && people.every((p) => !p.errors.length) ? 0 : 1);
+process.exit(ended && finals.every(Boolean) && plays.every((n) => n === 1) && people.every((p) => !p.errors.length) ? 0 : 1);

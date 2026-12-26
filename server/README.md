@@ -8,13 +8,15 @@ Guarda en línea el avance de cada persona, con copias anteriores, dice cómo va
 | `app.js` | HTTP: tamaño, origen y a qué módulo va. No conoce los módulos: se le entregan en `index.js`. |
 | `entry.js`, `limits.js` | El código de sala, con límite de intentos por dirección y entre todas. Sirve para todos los módulos. |
 | `database.js` | Abre la base. Cada módulo crea sus tablas. |
-| `progress/` | Módulo del avance. `index.js`, qué se puede pedir y los topes; `owners.js`, de quién es cada avance (de su código se guarda sólo la huella); `store.js`, cómo se guarda: leer, guardar sin pisar y copias anteriores (las 12 últimas y una por día, 45 días). |
+| `progress/` | Módulo del avance. `index.js`, qué se puede pedir y los topes; `owners.js`, de quién es cada avance (de su código se guarda sólo la huella, y a la vista sólo el de quien mostró el código de sala); `store.js`, cómo se guarda: leer, guardar sin pisar y copias anteriores (las 12 últimas y una por día, 45 días). |
 | `rooms/` | Módulo del multijugador, por WebSocket en `/rooms`. `socket.js`, la red y sus topes; `hall.js`, la única sala: quién se sienta y cuándo se cierra; `room.js`, la partida; `talk/`, lo que comentan las CPU; `store.js`, los archivos `sala.json` y `frases.json` de la carpeta de datos, para que un reinicio no corte una partida. |
 | `jugador.js` | Consola: ver los avances, volver a una copia, dar un código nuevo a quien perdió el suyo. |
 
 Un módulo es una función que recibe `{ db, clock, entry }` y devuelve sus rutas; el de la sala, que habla en vivo, se cuelga de `server` y usa `entry`. No usa nada de los otros, así que se agrega, se cambia o se saca en `index.js` sin tocar el resto.
 
 El juego es público, así que cualquiera puede guardar su avance aquí. Por eso hay topes: 300 avances, 40 nuevos por día y 8 por dirección, y 256 KB cada uno. Nadie ve a los demás sin el código de sala.
+
+Quien lo muestra entra a la lista: nombre, avatar, código de su avance, partidas terminadas y fecha de la última. Con ese código se recupera el avance de quien perdió el suyo, así que el de sala se comparte sólo con la familia.
 
 La sala exige ese código en el primer mensaje de cada conexión, y ahí corren los mismos topes de intentos. Quien ya tiene puesto vuelve con el secreto de su equipo, así que agotar los intentos no saca a nadie de una partida.
 
@@ -46,7 +48,7 @@ Sin **Auto Deploy** el servicio cambia sólo cuando se aprieta **Deploy**; el ju
 
 En **Console → Sh**. Cada avance tiene su número, que sale en la lista:
 
-    node server/jugador.js lista         todos, y cómo van
+    node server/jugador.js lista         todos: cómo van, cuánto juegan y el código de la familia
     node server/jugador.js copias 3      las copias anteriores del 3
     node server/jugador.js volver 3 12   el 3 vuelve a su copia 12
     node server/jugador.js codigo 3      un código nuevo para el 3, si perdió el suyo

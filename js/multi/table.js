@@ -19,7 +19,7 @@ const over = (s) => s.phase === 'roundEnd' || s.phase === 'gameEnd';
 
 export class OnlineTable extends TableBase {
   /**
-   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), exit(), done('again' | 'home') al terminar la partida.
+   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), over(partida) al terminar, exit(), done('again' | 'home') al terminar la partida.
    */
   constructor(root, first, opts) {
     super(root, Game.restore(first.state), opts.ui, { scores: () => showScores(this.game), exit: opts.exit });
@@ -208,6 +208,7 @@ export class OnlineTable extends TableBase {
     this.commit();
     const { winner } = this.s.result;
     if (this.s.phase === 'gameEnd') {
+      this.opts.over(this.s);
       await wait(500);
       if (!still()) return;
       hush();

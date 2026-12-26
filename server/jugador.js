@@ -1,5 +1,5 @@
 // Los avances, desde la consola del servicio. Cada uno lleva su número:
-//   node server/jugador.js lista         todos, y cómo van
+//   node server/jugador.js lista         todos: cómo van, cuánto juegan y el código de la familia
 //   node server/jugador.js copias 3      las copias anteriores del 3
 //   node server/jugador.js volver 3 12   el 3 vuelve a su copia 12. La de ahora también queda guardada
 //   node server/jugador.js codigo 3      un código nuevo para el 3, si perdió el suyo
@@ -14,10 +14,11 @@ const db = openDatabase(process.env.DATA_DIR ?? './data'), owners = new Owners(d
 const when = (at) => new Date(at).toLocaleString('es-CL', { timeZone: process.env.TZ || 'America/Santiago' });
 const stop = (text) => { console.error(text); process.exit(1); };
 const who = () => owners.get(Number(id)) ?? stop('No está ese número. Míralos con: node server/jugador.js lista');
-const says = (x) => (x ? `${x.name || 'Sin nombre'}: ${x.stars} estrellas · ${x.lines.join(' · ')} · ${when(x.at)}` : 'vacío');
+const plays = ({ games, since, played }) => (Number.isInteger(games) ? `${games} partidas${since ? ` desde ${when(since)}` : ''} · última: ${played ? when(played) : 'sin fecha'}` : 'partidas: sin datos');
+const says = (x) => (x ? `${x.name || 'Sin nombre'}: ${x.stars} estrellas · ${x.lines.join(' · ')} · ${plays(x)} · guardado ${when(x.at)}` : 'vacío');
 
 const tasks = {
-  lista() { for (const x of owners.all()) console.log(`${x.id}\t${says(progress.about(x.id))}${x.family ? ' · familia' : ''}${x.moved ? ' · pasó a otro código' : ''}`); },
+  lista() { for (const x of owners.all()) console.log(`${x.id}\t${says(progress.about(x.id))}${x.family ? ` · familia${x.shown ? ` · código ${showCode(x.shown)}` : ''}` : ''}${x.moved ? ' · pasó a otro código' : ''}`); },
   copias() { for (const x of progress.copies(who().id)) console.log(`${x.rev}\t${says({ ...x.about, at: x.at })}`); },
   volver() {
     const owner = who(), copy = progress.copy(owner.id, Number(n)) ?? stop('No está esa copia. Míralas con: node server/jugador.js copias');

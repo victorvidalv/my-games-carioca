@@ -4,8 +4,9 @@
 import { RELEASE } from './release.js';
 import { isChanged, mergeProgress, sumsOf } from './merge.js';
 import { cleanProgress, describeProgress, hasPlayed, pack, unpack } from './progress.js';
+import { readPlays } from './plays.js';
 import { newCode, readCode } from './save-code.js';
-import { loadCode, loadLink, readAll, replaceAll, saveCode, saveLink } from './storage.js';
+import { loadCode, loadLink, loadPlays, readAll, replaceAll, saveCode, saveLink } from './storage.js';
 
 const PATIENCE = 12000; // ms que se espera al servicio
 const EVERY = 2 * 60 * 1000;
@@ -33,11 +34,11 @@ export class Cloud {
     return { taken: r.status === 409, ...await r.json() };
   }
 
-  /** { key, at, trouble }; { off } si aquí se prefirió no guardar en línea; null si todavía no hay nada que guardar. */
+  /** { key, at, trouble, plays }; { off } si aquí se prefirió no guardar en línea; null si todavía no hay nada que guardar. */
   status() {
     const link = loadLink();
     if (!link || link.off) return link && { off: true };
-    return { key: link.key, at: link.at, trouble: this.trouble && TROUBLE[this.trouble] };
+    return { key: link.key, at: link.at, trouble: this.trouble && TROUBLE[this.trouble], plays: readPlays(loadPlays()) };
   }
 
   /** De quién es un código: { key, name, stars } o { error }. No cambia nada todavía. */
@@ -112,13 +113,16 @@ export class Cloud {
     }
     if (!same()) return;
     if (link.left) await this.#ask(link.left, 'salir', { method: 'POST' }).then(() => { delete link.left; }, (error) => { if (error.status) delete link.left; });
+    // Con el código de sala, puesto aquí o en el multijugador, se entra a la lista de la familia. Una vez por avance.
+    const room = loadCode(), mark = `${key} ${room}`;
+    if (room && link.joined !== mark) await this.#ask(key, 'jugadores', { method: 'POST', body: { code: room } }).then(() => { link.joined = mark; }, (error) => { if (error.status === 403) link.joined = mark; });
     if (!same()) return;
     this.trouble = null;
     delete link.fresh;
     saveLink({ ...link, at: Date.now() });
   }
 
-  /** Cómo van los que mostraron el código de sala: { players: [{ me, at, name, avatar, stars, lines }] }. { closed } si falta mostrarlo aquí, y { error } si no se pudo. code: el que acaban de escribir. */
+  /** Cómo van los que mostraron el código de sala: { players: [{ me, code, at, name, avatar, stars, lines, games, since, played }] }. { closed } si falta mostrarlo aquí, y { error } si no se pudo. code: el que acaban de escribir. */
   async players(code) {
     const { key, at } = loadLink() ?? {}, show = (text) => this.#ask(key, 'jugadores', { method: 'POST', body: { code: text } });
     if (!at) return { error: 'Primero juega algo con conexión, para que tu avance quede en línea.' };
