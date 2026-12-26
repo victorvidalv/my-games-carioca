@@ -64,5 +64,5 @@ export function gains(before, after) {
 /** Lo que se puede avanzar en la final que viene, además de ganarla. */
 export function atStake(feats, level) {
   const [, , , pure, sweep] = listFeats(feats);
-  return [!pure.levels.includes(level) && 'ganar sin comodines', !sweep.done && 'ganar 3–0'].filter(Boolean);
+  return [!pure.levels.includes(level) && 'sin comodines', !sweep.done && '3–0'].filter(Boolean);
 }
