@@ -89,7 +89,7 @@ test('la mima y el que habla en rima sólo dicen lo suyo, aunque se queden sin n
     const { lines } = VOICES[mode].cast[id], own = new Set([...Object.values(lines), ...(VOICES[mode].chats ?? []).flatMap((x) => [...(x.as === id ? [x.lines] : []), ...x.answers.filter((a) => a.as === id).map((a) => a.lines)])].flat());
     let used = [], said = 0;
     for (let g = 0; g < 12; g++) {
-      const cast = [id, 'marcus', 'grace'], d = new Dialogue({ rng: createRng(g), used, onUse: (u) => { used = u; } });
+      const cast = [id, 'marcus', 'grace'], d = new Dialogue({ rng: createRng(g), used, onUse: (u) => { used = u; }, today: () => new Date(2026, 0, 6, 1) }); // siempre a la misma hora: los saludos dependen de ella
       follow(d, { cast, scoring: mode, stage: 0, seed: 700 + g, name: 'Ana', slow: true });
       for (const x of d.said) if (x.seat === 1) { said++; assert.equal(x.acts, !!VOICES[mode].cast[id].acts); assert.ok(own.has(x.line), `${id}: «${x.line}» (${x.scene})`); }
     }

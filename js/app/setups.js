@@ -31,6 +31,3 @@ export function openSetups(s, stars, kept) {
 
 /** Lo que cambia en los ajustes al pasar a otro modo. */
 export const setupOf = (s, scoring) => ({ scoring, ...s.modes[scoring] });
-
-/** Con quién se parte el torneo: es el único rival que se elige. */
-export const firstRival = (s) => s.cast.find(Boolean);

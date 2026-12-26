@@ -60,11 +60,12 @@ export function bracketBoard(t, me, fresh = null) {
   return board;
 }
 
-/** Pantalla del cuadro. actions: [{ label, go, icon, main }]. star: nombre del nivel si se ganó su estrella. */
-export function showBracket(root, { tournament, me, fresh, title, line, star, celebrate, actions }) {
+/** Pantalla del cuadro. actions: [{ label, go, icon, main }]. done: logros recién completados. stake: los que se juegan en la final. */
+export function showBracket(root, { tournament, me, fresh, title, line, done = [], stake, celebrate, actions }) {
   const screen = h('section.tournament', { class: celebrate ? 'celebrates' : '' },
     h('header', {}, h('h1', { role: 'status' }, title), h('p', {}, line),
-      star && h('p.won-stars', {}, h('b', {}, 'Estrella nueva'), h('span', {}, icon('star'), `Torneo ${star}`))),
+      stake && h('p.stake', {}, icon('star'), stake),
+      done.length > 0 && h('p.won-stars', {}, h('b', {}, done.length > 1 ? 'Logros completos' : 'Logro completo'), done.map(({ name }) => h('span', {}, icon('star'), name)))),
     bracketBoard(tournament, me, fresh),
     h('div.tournament-actions', {}, actions.map((a) => h(`button.btn.big.${a.main ? 'solid' : 'soft'}`, { type: 'button', on: { click: a.go } }, a.icon && icon(a.icon), a.label))));
   if (celebrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) screen.prepend(confetti(70));

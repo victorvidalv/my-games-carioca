@@ -8,8 +8,8 @@ import { totalStars } from './stars.js';
 const OLD_NEEDS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 15], OLD_DECKS = { faraones: 70 };
 
 /** Agrega a lo anotado lo que está abierto con estas estrellas. */
-export function keepOpen(kept, stars, reach, needs = NEEDS, deckStars = {}) {
-  const total = totalStars(stars, reach);
+export function keepOpen(kept, stars, feats, needs = NEEDS, deckStars = {}) {
+  const total = totalStars(stars, feats);
   return {
     ...Object.fromEntries(Object.entries(ROAD).map(([mode, road]) => [mode, road.filter((id) => isOpen(id, mode, stars[mode], kept, needs))])),
     mazos: DECKS.filter((d) => deckOpen({ ...d, stars: deckStars[d.id] ?? d.stars }, total, kept.mazos)).map((d) => d.id),
@@ -17,7 +17,7 @@ export function keepOpen(kept, stars, reach, needs = NEEDS, deckStars = {}) {
 }
 
 /** Al abrir el juego. Si no hay nada anotado, parte de lo que las estrellas abrían con los números de antes. */
-export function cleanKept(saved, stars, reach) {
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return keepOpen({}, stars, reach, OLD_NEEDS, OLD_DECKS);
-  return keepOpen(Object.fromEntries(Object.entries(saved).filter(([, ids]) => Array.isArray(ids))), stars, reach);
+export function cleanKept(saved, stars, feats) {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return keepOpen({}, stars, feats, OLD_NEEDS, OLD_DECKS);
+  return keepOpen(Object.fromEntries(Object.entries(saved).filter(([, ids]) => Array.isArray(ids))), stars, feats);
 }

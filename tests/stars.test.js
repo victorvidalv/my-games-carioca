@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARACTERS, cleanCast, seatCast } from '../js/app/characters.js';
-import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS, cleanReach, addReach, reachStars, totalStars, WON } from '../js/app/stars.js';
+import { cleanFeats } from '../js/app/feats.js';
+import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS, totalStars } from '../js/app/stars.js';
 
 const game = (...cpus) => ({ players: [{ name: 'Yo', cpu: false, character: 'risa' }, ...cpus.map(([character, level]) => ({ character, level, cpu: true }))] });
 const ids = (won) => won.map((w) => `${w.id}:${w.level}`);
@@ -37,22 +38,12 @@ test('una estrella no se repite, no regala otros niveles y las cuatro completan 
   assert.equal(TOTAL_STARS, 72);
 });
 
-test('torneo: se guarda lo más lejos que se llegó en cada nivel, y sólo ganarlo da la estrella', () => {
-  let reach = cleanReach(null);
-  assert.deepEqual(reach, { facil: 0, normal: 0, dificil: 0, experto: 0 });
-  reach = addReach(addReach(reach, 'normal', 4), 'normal', 2); // perder antes no borra lo avanzado
-  assert.deepEqual([reach.normal, reachStars(reach)], [4, 0]);
-  reach = addReach(addReach(reach, 'normal', WON), 'experto', WON);
-  assert.equal(reachStars(addReach(reach, 'normal', 1)), 2);
-  for (const bad of [7, 'x', [], { normal: 'mucho', facil: 9, dificil: -1, experto: 1.5, otro: 3 }]) assert.deepEqual(cleanReach(bad), cleanReach(null));
-});
-
 test('la suma junta las estrellas de todos los modos y las del torneo', () => {
-  const none = cleanStars(null), some = cleanStars({ ruby: ['facil', 'experto'], grace: ['normal'] });
-  assert.equal(totalStars({ clasica: none, torneo: none, invertido: none }, cleanReach(null)), 0);
-  assert.equal(totalStars({ clasica: some, torneo: none, invertido: some }, cleanReach({ facil: WON, normal: 4 })), 7);
+  const feats = (wins, more) => cleanFeats({ wins, ...more }, {}), none = cleanStars(null), some = cleanStars({ ruby: ['facil', 'experto'], grace: ['normal'] });
+  assert.equal(totalStars({ clasica: none, torneo: none, invertido: none }, feats({})), 0);
+  assert.equal(totalStars({ clasica: some, torneo: none, invertido: some }, feats({ facil: 3, normal: 2 })), 7);
   const all = cleanStars(Object.fromEntries(CHARACTERS.map(({ id }) => [id, Object.keys(LEVELS)])));
-  assert.equal(totalStars({ clasica: all, torneo: all, invertido: all }, { facil: WON, normal: WON, dificil: WON, experto: WON }), 220);
+  assert.equal(totalStars({ clasica: all, torneo: all, invertido: all }, feats({ facil: 1, normal: 1, dificil: 1, experto: 3 }, { pure: { facil: 1, normal: 1, dificil: 1, experto: 1 }, sweeps: 1 })), 221);
 });
 
 test('lo guardado dañado no rompe nada', () => {

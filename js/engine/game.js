@@ -21,7 +21,7 @@ export class Game {
       version: VERSION,
       players, rounds,
       scoring: scoringOf(scoring),
-      ...(byDuel(scoring) && { goal: goalOf(rounds) }),
+      ...(byDuel(scoring) && { goal: goalOf(rounds), jokers: [0, 0] }), // jokers: comodines que cada uno ha puesto en la mesa
       rules: { ...DEFAULT_RULES, ...rules },
       rng: rng.getState(),
       roundIndex: 0,
@@ -152,6 +152,7 @@ export class Game {
       melds.push({ ...meld, owner: p });
     }
     for (const m of melds) s.melds.push({ ...m, id: s.nextMeldId++ });
+    this.#countJokers(p, ids.map((id) => byId.get(id)));
     const used = new Set(ids);
     s.hands[p] = s.hands[p].filter((c) => !used.has(c.id));
     s.downTurn[p] = s.turnCount;
@@ -169,9 +170,12 @@ export class Game {
     const bigger = extendMeld(s.melds[i], card, s.rules, side);
     if (!bigger) return err(`${cardName(card)} no calza ahí`);
     s.melds[i] = bigger;
+    this.#countJokers(p, [card]);
     s.hands[p] = s.hands[p].filter((c) => c !== card);
     return this.#checkOut([{ type: 'laidOff', player: p, card, meld: meldId }]);
   }
+
+  #countJokers(p, cards) { if (this.state.jokers) this.state.jokers[p] += cards.filter((c) => c.joker).length; }
 
   #discard(cardId) {
     const s = this.state, p = s.turn;

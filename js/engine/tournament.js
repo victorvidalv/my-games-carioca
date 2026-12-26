@@ -9,15 +9,17 @@ const VERSION = 1;
 export const ME = 'yo'; // la persona, entre los ids de los rivales
 export const SIZE = 2 ** STAGES.length;
 
-/** ids: todos los rivales posibles; juegan 15 al azar y cada uno cae en cualquier lugar del cuadro. first: con quién se parte, si se eligió. */
-export function createTournament({ ids, level, seed, first = null }) {
-  const rng = createRng(seed), chosen = ids.includes(first) ? [first] : [];
-  const slots = shuffle([ME, ...chosen, ...shuffle(ids.filter((id) => !chosen.includes(id)), rng)].slice(0, SIZE), rng);
-  if (slots.length !== SIZE) throw new Error('Faltan rivales');
-  if (chosen.length) {
-    const seat = slots.indexOf(ME) ^ 1, at = slots.indexOf(first);
-    [slots[seat], slots[at]] = [slots[at], slots[seat]];
-  }
+/**
+ * ids: todos los rivales posibles; juegan 15 al azar. met: los que la persona enfrentó últimamente, el más reciente primero.
+ * Ésos quedan fuera del cuadro mientras alcancen los demás, y si no, en la mitad contraria a la suya: ahí sólo podría tocarle uno, en la final.
+ * Mientras más rivales existan, más atrás se acuerda: siempre deja libres a los que llenan la mitad de la persona, y a uno más para que no sean siempre los mismos.
+ */
+export function createTournament({ ids, level, seed, met = [] }) {
+  const rng = createRng(seed), half = SIZE / 2;
+  const again = met.filter((id) => ids.includes(id)).slice(0, ids.length - half).reverse(), rivals = [...shuffle(ids.filter((id) => !again.includes(id)), rng), ...again].slice(0, SIZE - 1);
+  if (rivals.length !== SIZE - 1) throw new Error('Faltan rivales');
+  const mine = shuffle([ME, ...rivals.slice(0, half - 1)], rng), other = shuffle(rivals.slice(half - 1), rng);
+  const slots = rng() < .5 ? [...mine, ...other] : [...other, ...mine];
   return { version: VERSION, level, rng: rng.getState(), slots: [slots], scores: [] };
 }
 

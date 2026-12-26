@@ -5,7 +5,8 @@ import { existsSync } from 'node:fs';
 import { SPECIAL } from '../js/ui/deck-styles.js';
 import { BACKS, cardImage, FIGURES, setBack } from '../js/ui/deck.js';
 import { cardKey, createDeck } from '../js/engine/cards.js';
-import { cleanReach, cleanStars, totalStars, WON } from '../js/app/stars.js';
+import { cleanFeats } from '../js/app/feats.js';
+import { cleanStars, totalStars } from '../js/app/stars.js';
 import { CHARACTERS } from '../js/app/characters.js';
 import { LEVELS } from '../js/ai/levels.js';
 
@@ -17,7 +18,7 @@ test('son cinco mazos: el clásico viene abierto y los demás piden cada vez má
   assert.deepEqual([DECKS[0].id, DECKS[0].stars], ['clasico', 0]);
   DECKS.slice(1).forEach((d, i) => assert.ok(d.stars > DECKS[i].stars, d.id));
   const all = cleanStars(Object.fromEntries(CHARACTERS.map((c) => [c.id, LEVEL_IDS])));
-  const most = totalStars({ clasica: all, torneo: all, invertido: all }, cleanReach(Object.fromEntries(LEVEL_IDS.map((l) => [l, WON]))));
+  const most = totalStars({ clasica: all, torneo: all, invertido: all }, cleanFeats({ wins: { facil: 1, normal: 1, dificil: 1, experto: 3 }, pure: Object.fromEntries(LEVEL_IDS.map((l) => [l, 1])), sweeps: 1 }, {}));
   assert.ok(DECKS.at(-1).stars <= most / 2, `${DECKS.at(-1).stars} de ${most}`);
   assert.deepEqual(DECKS.slice(1).map((d) => d.id), SPECIAL);
 });
@@ -34,7 +35,7 @@ test('un mazo se abre justo al llegar a sus estrellas, vengan del modo que venga
   assert.deepEqual(newDecks(0, 1000).map((d) => d.id), SPECIAL);
   for (const odd of [undefined, null, 'otro', 7]) assert.equal(openDeck(odd, 1000).id, 'clasico');
   const some = cleanStars({ vincent: LEVEL_IDS, ruby: LEVEL_IDS.slice(0, 2) }), one = cleanStars({ grace: LEVEL_IDS.slice(0, 1) });
-  assert.equal(openDeck('caballeros', totalStars({ clasica: some, torneo: cleanStars(null), invertido: one }, cleanReach({ facil: WON }))).id, 'caballeros');
+  assert.equal(openDeck('caballeros', totalStars({ clasica: some, torneo: cleanStars(null), invertido: one }, cleanFeats({ wins: { facil: 5 } }, {}))).id, 'caballeros');
 });
 
 test('cada mazo tiene sus figuras y su reverso; ninguno se repite', () => {

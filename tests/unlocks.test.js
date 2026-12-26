@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARACTERS, cleanCast, getCharacter, MAX_RIVALS } from '../js/app/characters.js';
 import { FREE, isOpen, needOf, NEEDS, nextIn, openCast, openedBy, ROAD } from '../js/app/unlocks.js';
-import { addStars, cleanReach, cleanStars, countStars, newStars, WON } from '../js/app/stars.js';
+import { cleanFeats } from '../js/app/feats.js';
+import { addStars, cleanStars, countStars, newStars } from '../js/app/stars.js';
 import { cleanSetups, keepSetup, openSetups, setupOf } from '../js/app/setups.js';
 import { byDuel, SCORING } from '../js/engine/scoring.js';
 import { cleanKept, keepOpen } from '../js/app/kept.js';
 import { DECKS, isOpen as deckOpen, newDecks, openDeck } from '../js/app/decks.js';
 import { LEVELS } from '../js/ai/levels.js';
 
-const ids = CHARACTERS.map((c) => c.id), MODES = Object.keys(ROAD), none = cleanStars(null), reach0 = cleanReach(null), LEVEL_IDS = Object.keys(LEVELS);
+const ids = CHARACTERS.map((c) => c.id), MODES = Object.keys(ROAD), none = cleanStars(null), feats0 = cleanFeats(null, {}), LEVEL_IDS = Object.keys(LEVELS);
 const open = (mode, stars, kept) => ROAD[mode].filter((id) => isOpen(id, mode, stars, kept));
 /** Tantas estrellas como se pida, con los primeros del camino. */
 const some = (mode, n) => cleanStars(Object.fromEntries(ROAD[mode].map((id, i) => [id, LEVEL_IDS.slice(0, Math.max(0, n - 4 * i))])));
@@ -101,47 +102,47 @@ test('los menús recordados antes de esto se corrigen en su modo, y el torneo co
 test('al subir lo que se pide, nadie pierde a un rival ni un mazo que ya tenía', () => {
   const before = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 15];
   for (const mode of MODES) for (let n = 0; n <= 40; n++) {
-    const stars = { clasica: none, torneo: none, invertido: none, [mode]: some(mode, n) }, kept = cleanKept(null, stars, reach0);
+    const stars = { clasica: none, torneo: none, invertido: none, [mode]: some(mode, n) }, kept = cleanKept(null, stars, feats0);
     const had = ROAD[mode].filter((id, i) => i < FREE || n >= before[i - FREE]);
     for (const id of had) assert.ok(isOpen(id, mode, stars[mode], kept), `${mode} ${n} ${id}`);
-    assert.deepEqual(cleanKept(JSON.parse(JSON.stringify(kept)), stars, reach0), kept); // al abrir otra vez, lo mismo
+    assert.deepEqual(cleanKept(JSON.parse(JSON.stringify(kept)), stars, feats0), kept); // al abrir otra vez, lo mismo
     const cast = [had.at(-1), had[0], null];
     assert.deepEqual(openCast(cast, mode, stars[mode], kept), cast);
   }
   const rich = (n) => ({ clasica: some('clasica', n), torneo: some('torneo', Math.max(0, n - 72)), invertido: none });
   for (const [n, has] of [[69, false], [70, true], [99, true], [100, true]]) {
-    const kept = cleanKept(null, rich(n), reach0);
+    const kept = cleanKept(null, rich(n), feats0);
     assert.equal(openDeck('faraones', n, kept.mazos).id, has ? 'faraones' : 'clasico', String(n));
     assert.deepEqual(newDecks(n, 100, kept.mazos).map((d) => d.id), has ? [] : ['faraones']); // y no se celebra dos veces
   }
 });
 
 test('quien parte con las reglas nuevas no hereda las de antes', () => {
-  let stars = { clasica: none, torneo: none, invertido: none }, kept = cleanKept(null, stars, reach0);
+  let stars = { clasica: none, torneo: none, invertido: none }, kept = cleanKept(null, stars, feats0);
   assert.deepEqual(kept, { ...Object.fromEntries(MODES.map((m) => [m, ROAD[m].slice(0, FREE)])), mazos: ['clasico'] });
   stars = { ...stars, clasica: some('clasica', 1) };
-  kept = cleanKept(JSON.parse(JSON.stringify(kept)), stars, reach0);
+  kept = cleanKept(JSON.parse(JSON.stringify(kept)), stars, feats0);
   assert.equal(open('clasica', stars.clasica, kept).length, FREE);
   assert.equal(nextIn('clasica', stars.clasica, kept), 1);
-  const at = (n) => keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', n - 72) }, reach0).mazos;
+  const at = (n) => keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', n - 72) }, feats0).mazos;
   assert.ok(!at(99).includes(DECKS.at(-1).id));
   assert.ok(at(100).includes(DECKS.at(-1).id));
   assert.ok(!deckOpen(DECKS.at(-1), 70));
-  assert.ok(keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', 27) }, cleanReach({ facil: WON })).mazos.includes('faraones')); // la del torneo también suma
+  assert.ok(keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', 27) }, cleanFeats({ wins: { facil: 5 } }, {})).mazos.includes('faraones')); // la del torneo también suma
 });
 
 test('lo anotado dañado no rompe nada ni abre lo que no existe', () => {
-  const stars = { clasica: none, torneo: none, invertido: none }, fresh = cleanKept({}, stars, reach0);
-  for (const bad of [null, 7, 'x', [], { clasica: 'ruby' }, { clasica: ['nadie'], otro: ['ruby'], mazos: ['ninguno'] }, { mazos: null }]) assert.deepEqual(cleanKept(bad, stars, reach0), fresh);
+  const stars = { clasica: none, torneo: none, invertido: none }, fresh = cleanKept({}, stars, feats0);
+  for (const bad of [null, 7, 'x', [], { clasica: 'ruby' }, { clasica: ['nadie'], otro: ['ruby'], mazos: ['ninguno'] }, { mazos: null }]) assert.deepEqual(cleanKept(bad, stars, feats0), fresh);
 });
 
 test('nada de lo abierto se cierra después, y cada novedad se avisa una vez', () => {
   let k = 11; const int = (n) => (k = (k * 48271) % 2147483647) % n;
   for (let run = 0; run < 60; run++) {
-    let stars = { clasica: none, torneo: none, invertido: none }, kept = cleanKept(null, stars, reach0);
+    let stars = { clasica: none, torneo: none, invertido: none }, kept = cleanKept(null, stars, feats0);
     for (let g = 0; g < 40; g++) {
       const mode = MODES[int(3)], pool = open(mode, stars[mode], kept), next = { ...stars, [mode]: addStars(stars[mode], [0, 1, 2].map(() => ({ id: pool[int(pool.length)], level: LEVEL_IDS[int(4)] }))) };
-      const told = openedBy(mode, stars[mode], next[mode], kept), now = keepOpen(kept, next, reach0);
+      const told = openedBy(mode, stars[mode], next[mode], kept), now = keepOpen(kept, next, feats0);
       for (const key of [...MODES, 'mazos']) assert.ok(kept[key].every((id) => now[key].includes(id)));
       assert.deepEqual(now[mode].filter((id) => !kept[mode].includes(id)), told);
       [stars, kept] = [next, now];

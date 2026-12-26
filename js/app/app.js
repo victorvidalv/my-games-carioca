@@ -11,13 +11,14 @@ import { TableController } from './table.js';
 import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
 import { askNewGame, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
-import { cleanStars, newStars, addStars, cleanReach, addReach, reachStars, totalStars } from './stars.js';
+import { cleanStars, newStars, addStars, totalStars } from './stars.js';
+import { addReach, addWin, atStake, cleanFeats, cleanReach, gains } from './feats.js';
 import { newDecks, openDeck } from './decks.js';
 import { addGame, cleanHistory } from './history.js';
 import { openCast, openedBy } from './unlocks.js';
 import { cleanKept, keepOpen } from './kept.js';
-import { cleanSetups, firstRival, keepSetup, openSetups, setupOf } from './setups.js';
-import { loadHistory, saveHistory, loadStars, saveStars, loadKept, saveKept, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
+import { cleanSetups, keepSetup, openSetups, setupOf } from './setups.js';
+import { loadHistory, saveHistory, loadStars, saveStars, loadKept, saveKept, loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings, loadMet, saveMet, loadFeats, saveFeats } from './storage.js';
 import { toast } from '../ui/toast.js';
 import { showPrizes } from '../ui/prizes.js';
 import { deckPair } from '../ui/deck-picker.js';
@@ -88,7 +89,8 @@ export class App {
     sortSavedGame(scoringOf);
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
-    this.kept = cleanKept(loadKept(), this.stars, this.reach); // lo que ya se abrió no se vuelve a cerrar
+    this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
+    this.kept = cleanKept(loadKept(), this.stars, this.feats); // lo que ya se abrió no se vuelve a cerrar
     saveKept(this.kept);
     openSetups(st, this.stars, this.kept);
     st.deck = openDeck(st.deck, this.#total(), this.kept.mazos).id;
@@ -110,6 +112,7 @@ export class App {
       saves: Object.fromEntries(Object.entries(saves).map(([id, save]) => [id, save && this.#summary(save)])),
       stars: this.stars,
       reach: this.reach,
+      feats: this.feats,
       kept: this.kept,
       fresh: this.fresh,
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); dress(s); },
@@ -145,12 +148,12 @@ export class App {
   }
 
   /** Estrellas de todos los modos. */
-  #total() { return totalStars(this.stars, this.reach); }
+  #total() { return totalStars(this.stars, this.feats); }
 
   /** Mazos que se abrieron desde que había esa cantidad de estrellas. Con eso queda anotado todo lo nuevo. */
   #prizeDecks(before) {
     this.prizes.push(...newDecks(before, this.#total(), this.kept.mazos).map(({ id, name, color }) => ({ tag: 'Nuevo mazo', many: 'Nuevos mazos', name, color, art: h('div.prize-deck', {}, deckPair(id)) })));
-    this.kept = keepOpen(this.kept, this.stars, this.reach);
+    this.kept = keepOpen(this.kept, this.stars, this.feats);
     saveKept(this.kept);
   }
 
@@ -218,7 +221,7 @@ export class App {
   async #newTournament() {
     await this.#celebrate();
     this.table?.destroy();
-    this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, first: firstRival(this.settings), seed: newSeed() }) });
+    this.#openTournament({ tournament: createTournament({ ids: CHARACTERS.map((c) => c.id), level: this.settings.level, met: loadMet(), seed: newSeed() }) });
   }
 
   #openTournament({ tournament, game, ui }) {
@@ -231,7 +234,9 @@ export class App {
     this.table = new TournamentRun(this.root, tournament, me, {
       save: (data) => (data ? saveGame(TOURNAMENT, data) : clearGame(TOURNAMENT)),
       duel: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
-      reach: (n) => this.#reached(level, n),
+      meet: (id) => saveMet([id, ...loadMet().filter((x) => x !== id)]),
+      stake: () => atStake(this.feats, level),
+      reach: (n, final) => this.#reached(level, n, final),
       exit: (saved) => { this.showMenu(); if (saved) toast('Torneo guardado', 2200); },
       again: () => this.#newTournament(),
     });
@@ -239,15 +244,18 @@ export class App {
     this.table.start(game, ui);
   }
 
-  /** Guarda el mejor avance del nivel. Devuelve si con esto se ganó su estrella. */
-  #reached(level, n) {
-    const before = reachStars(this.reach), sum = this.#total();
+  /** Guarda el mejor avance del nivel y, si se ganó el torneo, lo que cuenta para los logros. final: cómo se ganó (readFinal) o null. Devuelve los logros que se completaron. */
+  #reached(level, n, final) {
     this.reach = addReach(this.reach, level, n);
     saveStars(TOURNAMENT, this.reach);
-    const won = reachStars(this.reach) > before;
-    if (won) this.fresh.push({ level, scoring: TOURNAMENT });
+    if (!final) return [];
+    const sum = this.#total(), before = this.feats;
+    this.feats = addWin(before, level, final);
+    saveFeats(this.feats);
+    const moved = gains(before, this.feats);
+    this.fresh.push(...moved.map(({ id, lit }) => ({ feat: id, lit, scoring: TOURNAMENT })));
     this.#prizeDecks(sum);
-    return won;
+    return moved.filter((x) => x.done);
   }
 
   #resume(saved) {
