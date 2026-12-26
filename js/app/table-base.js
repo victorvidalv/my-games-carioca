@@ -1,7 +1,7 @@
 // Lo que tiene toda mesa, juegue uno contra la CPU o varias personas en línea: la mano ordenada a gusto, la zona de armado,
 // arrastrar y tocar, abrir la ronda, mostrar lo que hace un rival y pintar. No decide de quién es el turno ni quién mueve a los demás.
-// Quien la extiende (table.js, multi/table.js) pone las jugadas: draw, discard, layDown y layOff; carryOn, que sigue al abrirse la ronda;
-// y, si quiere, save, talk, luisa y announceRound.
+// Quien la extiende (table.js, multi/table.js) dice cómo se aplica una jugada (apply), qué sigue al abrirse la ronda (carryOn) y después de
+// jugar (afterMove) y, si quiere, el resto de lo que está bajo «Lo que cada mesa hace a su manera».
 import { sortCards } from '../engine/cards.js';
 import { analyzeOpening, extendMeld, jokerSpots, layOffCards, tidy } from '../engine/melds.js';
 import { buildGroups } from '../engine/solver.js';
@@ -68,8 +68,14 @@ export class TableBase {
 
   // Lo que cada mesa hace a su manera.
   get place() { return undefined; } // la ciudad, si es una fecha del tour
+  get aside() { return null; } // quien no está jugando su puesto: { [puesto]: lo que se dice de él }
+  apply() { throw new Error('Falta decir cómo se aplica una jugada'); } // lo que contesta el motor, o null si la jugada quedó en camino
+  carryOn() {} // la ronda ya está abierta
+  afterMove() {} // la persona jugó
+  turnOver() {} // la persona botó
   save() {}
   talk() {}
+  talkAbout() {}
   luisa() {}
   announceRound() { return null; }
 
@@ -311,6 +317,75 @@ export class TableBase {
     return order;
   }
 
+  // ── Acciones en el motor ────────────────────────────────────────────────
+
+  /** Quién botó la carta que está arriba del pozo (-1: la puso el reparto). */
+  get lastGiver() { return this.s.history.findLast((x) => x.type !== 'reshuffle')?.player ?? -1; }
+
+  /** Una jugada de la persona. Devuelve lo que contesta el motor, o null si no se pudo. */
+  act(action, insertAt = null) {
+    if (this.opening) return null;
+    const res = this.apply(action);
+    if (!res) return null;
+    if (!res.ok) { play('error'); this.say(res.error, true); return null; }
+    if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
+    this.notice = null;
+    this.syncHand(insertAt);
+    this.commit();
+    return res;
+  }
+
+  draw(pile, { index = null, slot = null, from = null } = {}) {
+    const card = this.s[pile].at(-1);
+    if (!this.myTurn || this.s.phase !== 'draw' || !card) return this.say(this.myTurn ? 'Ya sacaste una carta.' : 'Espera tu turno.', true);
+    this.motion.origins.set(card.id, from ?? this.view.rect(pile));
+    if (pile === 'stock') this.motion.reveal = card.id;
+    this.fresh = card.id;
+    play(pile === 'stock' ? 'flip' : 'draw');
+    const event = { type: 'drew', player: ME, from: pile, card, giver: this.lastGiver };
+    if (slot === null) {
+      if (this.act({ type: pile === 'stock' ? 'drawStock' : 'drawDiscard' }, index)) this.talk(event);
+      return;
+    }
+    if (!this.apply({ type: pile === 'stock' ? 'drawStock' : 'drawDiscard' })?.ok) return;
+    this.syncHand();
+    this.place([card.id], slot, index);
+    this.talk(event);
+  }
+
+  discard(id) {
+    const res = id === undefined ? null : this.act({ type: 'discard', card: id });
+    if (!res) return;
+    play('discard');
+    this.fresh = null;
+    this.turnOver();
+    this.talkAbout(ME, res);
+    this.afterMove();
+  }
+
+  layDown() {
+    if (!this.slotsReady) return this.say('Completa todas las combinaciones para bajarte.', true);
+    const groups = this.ui.slots.map((s) => s.slice());
+    const res = this.act({ type: 'layDown', groups });
+    if (res) {
+      play('meld', { count: groups.flat().length });
+      this.announceFirstDown(ME);
+      this.talkAbout(ME, res);
+      this.afterMove();
+    }
+  }
+
+  layOff(ids, meld, side) {
+    const order = this.layOffOrder(ids, meld, side) ?? ids.slice(0, 1);
+    let moved = 0;
+    for (const card of order) {
+      if (!this.act({ type: 'layOff', card, meld, side })) break;
+      moved++;
+      if (!this.myTurn) break;
+    }
+    if (moved) { play('add'); this.talk({ type: 'laidOff', player: ME, count: moved, owner: this.s.melds.find((m) => m.id === meld)?.owner }); this.afterMove(); }
+  }
+
   // ── Jugadas de otros ────────────────────────────────────────────────────
 
   /** Muestra lo que hizo otro jugador; el motor ya lo aplicó. Devuelve cuánto esperar para que se alcance a ver. */
@@ -412,6 +487,7 @@ export class TableBase {
       me: ME,
       myTurn: this.myTurn,
       thinking: this.thinking,
+      aside: this.aside,
       down: this.down,
       rack: this.cardsOf(this.ui.order),
       slots: this.ui.slots.map((ids, i) => ({ cards: this.cardsOf(ids), status: this.slotStatus(i) })),

@@ -6,12 +6,13 @@
 //   setup { scoring?, level?, rival? }   sólo quien creó la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
 //   here {} · away {}           la persona está mirando el juego, o lo dejó en segundo plano
+//   ping {}                     ¿sigue ahí el servidor? Contesta pong
 // Del servidor al juego:
 //   welcome { room }            el número de la sala en que ya tiene puesto, o null
 //   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna
-//   play { game, seq, events, state }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar
+//   play { game, seq, events, state, n? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta
 //   say { seat, text, ms, acts }        un rival comenta
-//   no { text, n?, why? }       algo no se pudo; n: la jugada que lo pidió
+//   no { text, why? }           algo no se pudo: 'join' (entrar) o 'act' (una jugada, y viene seguida de cómo está todo)
 //   bye { why }                 el servidor corta: 'code', 'tries', 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)
 import { SCORING } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';

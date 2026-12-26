@@ -159,26 +159,29 @@ export class Room {
   }
 
   /** Una jugada de una persona. Devuelve por qué no se pudo, o null. */
-  act(id, action) {
+  act(id, action, n = null) {
     const i = this.seatOf(id);
     if (!this.playing || i < 0) return 'La partida ya no está en curso.';
     const clean = cleanAction(action);
     if (!clean) return 'Esa jugada no se entiende.';
     const now = this.seen.get(id);
     if (now) Object.assign(now, { since: this.clock.now(), asleep: false });
-    return this.#move(i, clean);
+    const no = this.#move(i, clean, n);
+    if (no) this.#deal(id, []); // lo que tenía en pantalla no era lo que hay
+    return no;
   }
 
-  #move(i, action) {
+  /** n: con qué número la pidió la persona; se le devuelve para que sepa que es la suya. */
+  #move(i, action, n = null) {
     const giver = this.s.history.findLast((x) => x.type !== 'reshuffle')?.player ?? -1, res = this.game.dispatch(i, action);
     if (!res.ok) return res.error;
-    this.#settle(res.events);
+    this.#settle(res.events, { i, n });
     this.talk?.moved(i, res.events, giver);
     return null;
   }
 
   /** Después de cada cambio: se guarda, se reparte lo que ve cada uno y sigue quien corresponda. */
-  #settle(events) {
+  #settle(events, by = null) {
     this.data.game = this.s;
     this.changed();
     this.seq++;
@@ -186,7 +189,7 @@ export class Room {
     this.restUntil = this.clock.now() + (last === 'drew' ? 0 : last === 'laidDown' ? this.times.meld : this.times.fly);
     if (this.s.phase === 'gameEnd') this.seats.forEach((x) => { if (this.isHere(x.id)) this.looking.add(x.id); });
     if (this.s.phase === 'roundEnd') { this.ready.clear(); this.endedAt = this.clock.now(); }
-    for (const x of this.seats) if (this.isHere(x.id)) this.#deal(x.id, events);
+    for (const x of this.seats) if (this.isHere(x.id)) this.#deal(x.id, events, by && this.seats[by.i] === x ? by.n : null);
     this.#go();
   }
 
@@ -197,9 +200,9 @@ export class Room {
     this.#go();
   }
 
-  #deal(id, events) {
+  #deal(id, events, ack = null) {
     const i = this.seatOf(id), n = this.s.players.length;
-    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
+    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
   }
 
   nextRound(id) {

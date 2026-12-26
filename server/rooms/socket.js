@@ -46,6 +46,7 @@ export function attachRooms({ server, open, allows, from, store, clock = realClo
       if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
       if (id) {
         if (live.get(id) !== ws) return;
+        if (m.t === 'ping') return post(ws, { t: 'pong' });
         try { return hear(id, ws, m); } catch (e) { console.error('Falló un mensaje', m.t, e); return ws.terminate(); } // al volver a entrar le llega todo como está
       }
       if (m.t !== 'hello' || ws.greeted) return;
@@ -78,7 +79,7 @@ export function attachRooms({ server, open, allows, from, store, clock = realClo
       case 'leave': rooms.leave(id); return post(ws, { t: 'room', room: null });
       case 'setup': return no(room.setup(id, m));
       case 'start': return no(room.start(id));
-      case 'act': return no(room.act(id, m.action), { n: m.n, why: 'act' });
+      case 'act': return no(room.act(id, m.action, Number.isSafeInteger(m.n) ? m.n : null), { why: 'act' });
       case 'ready': return room.nextRound(id);
       case 'again': return room.again(id);
       case 'here': return room.here(id);

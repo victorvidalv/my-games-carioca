@@ -71,70 +71,8 @@ export class TableController extends TableBase {
   save() { this.opts.onSave({ state: this.s, ui: this.ui }); }
   luisa(voice, guess) { this.talker.luisa(voice, guess); }
   carryOn() { this.runCpus(); }
-
-  // ── Acciones en el motor ────────────────────────────────────────────────
-
-  act(action, insertAt = null) {
-    if (this.opening) return null;
-    const res = this.game.dispatch(ME, action);
-    if (!res.ok) { play('error'); this.say(res.error, true); return null; }
-    if (res.events.some((x) => x.type === 'reshuffled')) play('shuffle');
-    this.notice = null;
-    this.syncHand(insertAt);
-    this.commit();
-    return res;
-  }
-
-  draw(pile, { index = null, slot = null, from = null } = {}) {
-    const card = this.s[pile].at(-1);
-    if (!this.myTurn || this.s.phase !== 'draw' || !card) return this.say(this.myTurn ? 'Ya sacaste una carta.' : 'Espera tu turno.', true);
-    this.motion.origins.set(card.id, from ?? this.view.rect(pile));
-    if (pile === 'stock') this.motion.reveal = card.id;
-    this.fresh = card.id;
-    play(pile === 'stock' ? 'flip' : 'draw');
-    const event = { type: 'drew', player: ME, from: pile, card, giver: this.lastGiver };
-    if (slot === null) {
-      if (this.act({ type: pile === 'stock' ? 'drawStock' : 'drawDiscard' }, index)) this.talk(event);
-      return;
-    }
-    this.game.dispatch(ME, { type: pile === 'stock' ? 'drawStock' : 'drawDiscard' });
-    this.syncHand();
-    this.place([card.id], slot, index);
-    this.talk(event);
-  }
-
-  discard(id) {
-    const res = id === undefined ? null : this.act({ type: 'discard', card: id });
-    if (!res) return;
-    play('discard');
-    this.fresh = null;
-    clearTimeout(this.slowTimer);
-    this.talkAbout(ME, res);
-    this.afterMove();
-  }
-
-  layDown() {
-    if (!this.slotsReady) return this.say('Completa todas las combinaciones para bajarte.', true);
-    const groups = this.ui.slots.map((s) => s.slice());
-    const res = this.act({ type: 'layDown', groups });
-    if (res) {
-      play('meld', { count: groups.flat().length });
-      this.announceFirstDown(ME);
-      this.talkAbout(ME, res);
-      this.afterMove();
-    }
-  }
-
-  layOff(ids, meld, side) {
-    const order = this.layOffOrder(ids, meld, side) ?? ids.slice(0, 1);
-    let moved = 0;
-    for (const card of order) {
-      if (!this.act({ type: 'layOff', card, meld, side })) break;
-      moved++;
-      if (!this.myTurn) break;
-    }
-    if (moved) { play('add'); this.talk({ type: 'laidOff', player: ME, count: moved, owner: this.s.melds.find((m) => m.id === meld)?.owner }); this.afterMove(); }
-  }
+  apply(action) { return this.game.dispatch(ME, action); }
+  turnOver() { clearTimeout(this.slowTimer); }
 
   /** Devuelve lo que tarda en decirlo (announcer.js), o null si no hay nada que decir. */
   announceRound() {
@@ -159,9 +97,6 @@ export class TableController extends TableBase {
     showCheer({ text: line.text, face: pose(face, this.opts.city.wear), ms: CHEER_MS });
     this.talker.luisa(line.voice.then((ms) => Math.max(ms, CHEER_MS)), CHEER_MS); // los globos esperan a que termine
   }
-
-  /** Quién botó la carta que está arriba del pozo (-1: la puso el reparto). */
-  get lastGiver() { return this.s.history.findLast((x) => x.type !== 'reshuffle')?.player ?? -1; }
 
   /** Les cuenta a los rivales lo que acaba de pasar; ellos ven si lo comentan. */
   talk(event) { this.talker.tell({ ...event, over: this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd' }, this.s); }
