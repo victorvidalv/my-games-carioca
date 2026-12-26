@@ -32,18 +32,12 @@ export const ROUNDS = [
   { id: 'real', name: 'Escala real', needs: ['real'] },
 ];
 
-/** Rondas de la partida más larga, en orden. */
+/** Las rondas de siempre, en orden. Hasta la 1.50 se podía elegir jugar 8, 9 o las 10. */
 export const FULL_GAME = ROUNDS.filter((r) => !r.optional).map((r) => r.id);
-
-/** Largo de la partida: cada uno se salta las rondas que más demoran. La escala real sola es cerca del 40 % de la larga. */
-export const LENGTHS = {
-  corta: { name: 'Corta', skip: ['3e', 'real'] },
-  normal: { name: 'Normal', skip: ['real'] },
-  larga: { name: 'Larga', skip: [] },
-};
-/** Torneo invertido: siempre las mismas cinco, de la más difícil a la más fácil. Sin la escala real, que sola duraría más que las otras juntas. */
+/** Las ocho de una partida, igual en la Clásica, la Copa y cada fecha de la Liga: quedan fuera las dos que más demoran. Las guardadas de 9 o 10 se terminan con las que tenían. */
+export const GAME_ROUNDS = FULL_GAME.filter((id) => id !== '3e' && id !== 'real');
+/** Copa invertida, el modo que había antes de la Liga (hasta la 1.50): cinco rondas, de la más difícil a la más fácil. Puede quedar alguna guardada. */
 export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];
-export const gameRounds = (length, scoring) => (scoring === 'invertido' ? [...INVERTED] : FULL_GAME.filter((id) => !(LENGTHS[length] ?? LENGTHS.normal).skip.includes(id)));
 /** Rondas de un duelo del torneo. Son de las que dejan bajarse a los dos: en las de 12 o 13 cartas, quien pierde se queda siempre sin bajar. */
 const DUEL = ['2t', '1t1e', '3t'];
 /** Fases del torneo, de 16 jugadores a la final, que es más larga. El duelo termina apenas alguien junta las que necesita: las últimas rondas sólo se juegan si van parejos. */
@@ -55,8 +49,6 @@ export const STAGES = [
 ];
 /** Rondas ganadas que bastan para llevarse un duelo: 2 de 3, 3 de 5. */
 export const goalOf = (rounds) => (rounds.length >> 1) + 1;
-/** Largo de una partida clásica o de copa según sus rondas. */
-export const lengthOf = (rounds) => (rounds.includes('real') ? 'larga' : rounds.includes('3e') ? 'normal' : 'corta');
 
 export const getRound = (id) => ROUNDS.find((r) => r.id === id);
 /** Cartas exactas que lleva cada combinación al bajarse. */

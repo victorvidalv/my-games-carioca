@@ -28,12 +28,12 @@ function step(row, players, table) {
     h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`)));
 }
 
-/** stars: estrellas recién ganadas. Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
-export function showFinale(game, stars, onReveal) {
+/** stars: estrellas recién ganadas. league: { date, points } si es una fecha de la liga: ahí se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
+export function showFinale(game, stars, onReveal, league = null) {
   const { players, rounds, scores, scoring } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste la copa invertida!' : '¡Ganaste la copa!' : `Gana ${players[winners[0]].name}`;
+  const title = tie ? '¡Empate!' : won && league ? `¡Ganaste la fecha ${league.date}!` : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste la copa invertida!' : '¡Ganaste la copa!' : `Gana ${players[winners[0]].name}`;
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
   // En la copa la distancia se mide en puntos de copa; si ahí van iguales, decidieron los de cartas.
@@ -48,18 +48,19 @@ export function showFinale(game, stars, onReveal) {
   // En el podio el primero va al centro: 2º, 1º, 3º y 4º.
   const [first, next, ...rest] = table;
   return new Promise((resolve) => {
-    let choice = 'home';
+    let choice = league ? 'next' : 'home';
     const pick = (what) => () => { choice = what; dlg.close(); };
     const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''}` },
       h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line),
+        league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en la liga`),
         stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'),
           stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)))),
       h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players, table))),
       h('p.finale-last', {}, last),
       h('div.finale-actions', {},
-        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('rematch') } }, 'Revancha'),
+        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick(league ? 'next' : 'rematch') } }, league ? 'Ver resultados' : 'Revancha'),
         h('button.btn.soft.big', { type: 'button', on: { click: () => showFinalScores(game) } }, icon('scores'), 'Ver puntajes'),
-        h('button.btn.soft.big', { type: 'button', on: { click: pick('home') } }, icon('home'), 'Inicio')));
+        !league && h('button.btn.soft.big', { type: 'button', on: { click: pick('home') } }, icon('home'), 'Inicio')));
     dlg.addEventListener('cancel', (e) => e.preventDefault()); // se sale eligiendo, no por accidente
     const reveal = setTimeout(() => {
       dlg.classList.add('shown');

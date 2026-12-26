@@ -13,5 +13,5 @@ export function featRow({ name, about, goal, have, done, levels }, lit = []) {
   const missing = levels && Object.keys(LEVELS).filter((id) => !levels.includes(id)).map((id) => LEVELS[id].name);
   return h('li.feat', { class: `${done ? 'done' : ''} ${done && lit.length ? 'fresh' : ''}`, 'aria-label': `${name}. ${about}. ${done ? 'Completo' : `${have} de ${goal}${have && missing ? `, falta ${LIST.format(missing)}` : ''}`}` },
     h('span.feat-star', {}, icon('star')), h('div', {}, h('strong', {}, name), h('small', {}, about)),
-    h('span.feat-dots', {}, dots), h('b', {}, String(have), h('small', {}, `/${goal}`)));
+    goal > 5 ? h('span.feat-bar', { style: `--part:${have / goal}` }) : h('span.feat-dots', {}, dots), h('b', {}, String(have), h('small', {}, `/${goal}`)));
 }

@@ -6,7 +6,7 @@ import { fits } from '../js/ai/layoff.js';
 import { wanted } from '../js/ai/reader.js';
 import { cardPoints } from '../js/engine/scoring.js';
 import { createRng, shuffle } from '../js/engine/rng.js';
-import { gameRounds, STAGES } from '../js/engine/rules.js';
+import { GAME_ROUNDS, STAGES } from '../js/engine/rules.js';
 
 /** Lo que se nota, en este orden: { etiqueta: [se cuenta, de un total de] }; con % salvo los que son promedios. */
 export const SIGNS = {
@@ -27,7 +27,7 @@ export function watchStyles({ level, games, players = 4, scoring = 'clasica', se
   const duel = scoring === 'eliminatoria', n = duel ? 2 : players;
   for (let g = 0; g < games; g++) {
     const seats = shuffle(Object.keys(STYLES), draw).slice(0, n), rng = createRng(seed * 977 + g), cpus = seats.map((id) => new Cpu(level, rng, id));
-    const rounds = duel ? [...STAGES[g % STAGES.length].rounds] : gameRounds('normal', scoring);
+    const rounds = duel ? [...STAGES[g % STAGES.length].rounds] : [...GAME_ROUNDS];
     const game = Game.create({ players: seats.map(() => ({})), rounds, scoring, seed: seed * 100003 + g }), s = game.state;
     while (s.phase !== 'gameEnd') {
       if (s.phase === 'roundEnd') { game.dispatch(0, { type: 'nextRound' }); continue; }

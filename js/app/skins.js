@@ -87,4 +87,21 @@ export const INVITED = {
     raymond: { name: 'Raymond', color: '#c98f3f', plays: 'espera' },    // hijo del Sol
     natalie: { name: 'Natalie', color: '#4f8a88', plays: 'disimula' },  // jinete de la estepa
   },
+  // Liga: con catorce más son 32, y en sus quince fechas nadie se repite.
+  invertido: {
+    harriet: { name: 'Harriet', color: '#b5774a', plays: 'remata' },    // domadora
+    chester: { name: 'Chester', color: '#a35a5a', plays: 'corre' },     // hombre bala
+    mabel: { name: 'Mabel', color: '#6a9f7a', plays: 'aligera' },       // zancuda
+    oscar: { name: 'Oscar', color: '#7a6fa8', plays: 'disimula' },      // ventrílocuo con su muñeco
+    rosalind: { name: 'Rosalind', color: '#a84f6f', plays: 'arriesga' }, // tragasables
+    felix: { name: 'Felix', color: '#4f8fb0', plays: 'calcula' },       // el que arma la carpa: planos y nudos
+    agnes: { name: 'Agnes', color: '#cf8f7a', plays: 'curiosea' },      // vendedora de algodón de azúcar
+    rupert: { name: 'Rupert', color: '#8f8a55', plays: 'calcula' },     // director de pulgas amaestradas
+    daphne: { name: 'Daphne', color: '#4f9fa0', plays: 'disimula' },    // contorsionista vestida de sirena
+    mortimer: { name: 'Mortimer', color: '#7f7a8a', plays: 'espera' },  // sastre del circo
+    winifred: { name: 'Winifred', color: '#a8705a', plays: 'bloquea' }, // mujer barbuda
+    barnaby: { name: 'Barnaby', color: '#5f8fa5', plays: 'improvisa' }, // malabarista
+    lottie: { name: 'Lottie', color: '#c07f9f', plays: 'remata' },      // acróbata a caballo
+    clifford: { name: 'Clifford', color: '#b59a5f', plays: 'espera' },  // faquir
+  },
 };

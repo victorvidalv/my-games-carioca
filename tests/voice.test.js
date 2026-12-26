@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, DUEL_LINES } from '../js/audio/voice.js';
-import { FULL_GAME, INVERTED, LENGTHS, STAGES, gameRounds, goalOf, lengthOf, getRound } from '../js/engine/rules.js';
+import { FULL_GAME, GAME_ROUNDS, INVERTED, STAGES, goalOf, getRound } from '../js/engine/rules.js';
 
 const MODES = ['clasica', 'torneo'];
 // En torneo la escala sucia dice otra cosa según sea o no la última: total cambia y con eso salen todas.
@@ -91,19 +91,17 @@ test('no repite la última y no apura a quien se acaba de bajar', () => {
   assert.ok(firstDownLines(false).every((x) => !/ya se bajaron/.test(x.text)));
 });
 
-test('corta, normal y larga: 8, 9 y 10 rondas', () => {
-  assert.deepEqual(Object.keys(LENGTHS).map((l) => gameRounds(l).length), [8, 9, 10]);
-  assert.deepEqual(gameRounds('larga'), FULL_GAME);
-  assert.deepEqual(gameRounds('normal'), FULL_GAME.filter((id) => id !== 'real'));
-  assert.deepEqual(gameRounds('corta'), FULL_GAME.filter((id) => id !== 'real' && id !== '3e'));
-  for (const l of Object.keys(LENGTHS)) assert.equal(lengthOf(gameRounds(l)), l);
-  assert.deepEqual(gameRounds(null), gameRounds('normal'));
+test('las partidas son siempre de 8 rondas', () => {
+  assert.deepEqual(GAME_ROUNDS, FULL_GAME.filter((id) => id !== 'real' && id !== '3e'));
+  assert.equal(GAME_ROUNDS.length, 8);
 });
 
-test('en ningún largo la voz se equivoca de número de ronda', () => {
+// Las de 9 y 10 rondas se podían elegir hasta la 1.50, y puede quedar alguna guardada.
+const PLAYED = { ocho: GAME_ROUNDS, nueve: FULL_GAME.filter((id) => id !== 'real'), diez: FULL_GAME };
+test('la voz no se equivoca de número de ronda, tampoco en las guardadas de 9 y 10', () => {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima'];
-  for (const l of Object.keys(LENGTHS)) for (const mode of [...MODES, 'invertido']) {
-    const rounds = gameRounds(l, mode);
+  for (const [l, all] of Object.entries(PLAYED)) for (const mode of [...MODES, 'invertido']) {
+    const rounds = mode === 'invertido' ? INVERTED : all;
     rounds.forEach((id, i) => {
       const lines = roundLines(id, i + 1, rounds.length, mode);
       assert.ok(lines.length >= 2, `${l} ${id}: quedan ${lines.length}`);
@@ -130,7 +128,7 @@ test('el final del torneo sólo cuenta lo que pasó', () => {
   }
 });
 
-test('el invertido son siempre las mismas cinco rondas, de la más difícil a la más fácil', () => {
-  for (const l of [...Object.keys(LENGTHS), null]) assert.deepEqual(gameRounds(l, 'invertido'), ['sucia', '4t', '3e', '1t2e', '2t1e']);
+test('la copa invertida que quede guardada conserva sus cinco rondas, de la más difícil a la más fácil', () => {
+  assert.deepEqual(INVERTED, ['sucia', '4t', '3e', '1t2e', '2t1e']);
   assert.deepEqual(INVERTED, FULL_GAME.slice(4, 9).reverse());
 });

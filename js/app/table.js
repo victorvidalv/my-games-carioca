@@ -14,9 +14,10 @@ import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { showDuelRound, showDuelScores } from '../ui/duel-end.js';
 import { play, hushVoice } from '../audio/index.js';
-import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, duelRoundLines } from '../audio/voice.js';
+import { roundLines, endLines, cupEndLines, leagueEndLines, leagueRoundLines, pointLines, firstDownLines, duelRoundLines } from '../audio/voice.js';
 import { announce } from './announcer.js';
-import { gameRounds, lengthOf, STAGES } from '../engine/rules.js';
+import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
+import { POINTS } from '../engine/league.js';
 import { byCups, duelWinner, duelWins } from '../engine/scoring.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { Talker } from './talker.js';
@@ -39,7 +40,7 @@ const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, 
 
 let dnd = null, current = null; // un solo juego de listeners para toda la app
 
-/** opts.stage: fase del torneo, si es un duelo. */
+/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha de la liga, desde 1, si es una de ellas. */
 export class TableController {
   constructor(root, game, opts) {
     this.game = game;
@@ -82,7 +83,7 @@ export class TableController {
   /** En qué va: la ronda de la partida o, en un duelo, la fase y la ronda, que se repite si empataron. */
   get label() {
     const { roundIndex: i, rounds, scores } = this.s;
-    if (!this.game.duel) return `Ronda ${i + 1} de ${rounds.length}`;
+    if (!this.game.duel) return `${this.opts.league ? `Fecha ${this.opts.league} · ` : ''}Ronda ${i + 1} de ${rounds.length}`;
     // Con la ronda recién terminada, scores ya trae su resultado: sólo cuentan las anteriores.
     const before = scores.slice(0, i), wins = duelWins(before);
     const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins.every((n) => n === this.game.goal - 1) ? `Van ${versus(...wins)}` : `Ronda ${wins[0] + wins[1] + 1}`;
@@ -412,8 +413,10 @@ export class TableController {
       const wins = duelWins(scores), again = scores.length > 0 && duelWinner(scores.at(-1)) === null;
       return (!again && announce(`duelo-${wins.join('-')}`, duelRoundLines(id, wins, this.game.goal))) || announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
     }
+    if (this.opts.league) return announce(`ronda-${id}`, leagueRoundLines(id, i + 1, rounds.length));
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
-    return rounds.join() !== gameRounds(lengthOf(rounds), this.s.scoring).join() ? null : announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
+    const usual = this.s.scoring === 'invertido' ? INVERTED : FULL_GAME.filter((x) => rounds.includes(x));
+    return rounds.join() !== usual.join() ? null : announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
   }
 
   /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
@@ -525,11 +528,12 @@ export class TableController {
     if (!this.alive) return;
     if (over && !duel) {
       this.talker.stop();
-      const stars = this.opts.onFinish();
-      this.opts.onSave(null);
-      const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length));
+      const { league } = this.opts, stars = this.opts.onFinish();
+      if (!league) this.opts.onSave(null);
+      const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length), league && { date: league, points: POINTS[this.game.places[ME] - 1] });
       hushVoice();
       if (!this.alive) return;
+      if (choice === 'next') return this.opts.onDone();
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
     }
     const { winner } = this.s.result;
@@ -554,7 +558,7 @@ export class TableController {
     play(won ? 'finale' : 'lose');
     const mine = ranking.find((r) => r.player === ME);
     const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
-    announce(`final-${how}`, byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
+    announce(`final-${how}`, this.opts.league ? leagueEndLines(how) : byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────

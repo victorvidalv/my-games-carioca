@@ -5,7 +5,7 @@ import { FREE, isOpen, needOf, NEEDS, nextIn, openCast, openedBy, ROAD } from '.
 import { cleanFeats } from '../js/app/feats.js';
 import { addStars, cleanStars, countStars, newStars } from '../js/app/stars.js';
 import { cleanSetups, keepSetup, openSetups, setupOf } from '../js/app/setups.js';
-import { byDuel, SCORING } from '../js/engine/scoring.js';
+import { byDuel, byLeague, SCORING } from '../js/engine/scoring.js';
 import { cleanKept, keepOpen } from '../js/app/kept.js';
 import { DECKS, isOpen as deckOpen, newDecks, openDeck } from '../js/app/decks.js';
 import { LEVELS } from '../js/ai/levels.js';
@@ -15,11 +15,11 @@ const open = (mode, stars, kept) => ROAD[mode].filter((id) => isOpen(id, mode, s
 /** Tantas estrellas como se pida, con los primeros del camino. */
 const some = (mode, n) => cleanStars(Object.fromEntries(ROAD[mode].map((id, i) => [id, LEVEL_IDS.slice(0, Math.max(0, n - 4 * i))])));
 
-test('cada modo con estrellas por rival tiene su orden con los 18, y el torneo los tiene a todos', () => {
-  assert.deepEqual(MODES, Object.keys(SCORING).filter((id) => !byDuel(id)));
+test('cada modo en que se eligen rivales tiene su orden con los 18, y el torneo y la liga los tienen a todos', () => {
+  assert.deepEqual(MODES, Object.keys(SCORING).filter((id) => !byDuel(id) && !byLeague(id)));
   for (const mode of MODES) assert.deepEqual([...ROAD[mode]].sort(), [...ids].sort(), mode);
   assert.equal(FREE + NEEDS.length, ids.length);
-  for (const id of ids) { assert.equal(needOf(id, 'eliminatoria'), 0); assert.ok(isOpen(id, 'eliminatoria', undefined)); }
+  for (const id of ids) for (const mode of ['eliminatoria', 'invertido']) { assert.equal(needOf(id, mode), 0); assert.ok(isOpen(id, mode, undefined)); }
 });
 
 test('sin estrellas hay seis rivales, uno por forma de jugar, y están los que vienen elegidos de fábrica', () => {
@@ -77,7 +77,7 @@ test('quien ya tenía estrellas ve abierto lo que le corresponde, y a quien ya l
 test('los puestos nunca quedan con un rival cerrado, repetido ni con menos gente', () => {
   let k = 7; const int = (n) => (k = (k * 48271) % 2147483647) % n;
   for (let i = 0; i < 3000; i++) {
-    const mode = MODES[i % 3], cast = cleanCast(Array.from({ length: 3 }, () => (int(4) ? ids[int(18)] : null)));
+    const mode = MODES[i % MODES.length], cast = cleanCast(Array.from({ length: 3 }, () => (int(4) ? ids[int(18)] : null)));
     const stars = cleanStars(Object.fromEntries(ids.filter(() => !int(9)).map((id) => [id, ['facil']]))), now = openCast(cast, mode, stars), seated = now.filter(Boolean);
     assert.deepEqual(now.map(Boolean), cast.map(Boolean));
     assert.equal(new Set(seated).size, seated.length);
@@ -88,7 +88,7 @@ test('los puestos nunca quedan con un rival cerrado, repetido ni con menos gente
 });
 
 test('los menús recordados antes de esto se corrigen en su modo, y el torneo conserva a su primer rival', () => {
-  const s = { scoring: 'torneo', cast: ['naomi', 'morgan', null], level: 'normal', length: 'corta', modes: { eliminatoria: { cast: ['naomi', null, null] }, clasica: { cast: [null, 'damian', 'ruby'] } } };
+  const s = { scoring: 'torneo', cast: ['naomi', 'morgan', null], level: 'normal', modes: { eliminatoria: { cast: ['naomi', null, null] }, clasica: { cast: [null, 'damian', 'ruby'] } } };
   cleanSetups(s);
   openSetups(s, { clasica: cleanStars({ damian: ['facil'] }), torneo: none, invertido: none });
   assert.deepEqual(s.cast, ['scarlett', 'charlie', null]);
@@ -141,7 +141,7 @@ test('nada de lo abierto se cierra después, y cada novedad se avisa una vez', (
   for (let run = 0; run < 60; run++) {
     let stars = { clasica: none, torneo: none, invertido: none }, kept = cleanKept(null, stars, feats0);
     for (let g = 0; g < 40; g++) {
-      const mode = MODES[int(3)], pool = open(mode, stars[mode], kept), next = { ...stars, [mode]: addStars(stars[mode], [0, 1, 2].map(() => ({ id: pool[int(pool.length)], level: LEVEL_IDS[int(4)] }))) };
+      const mode = MODES[int(MODES.length)], pool = open(mode, stars[mode], kept), next = { ...stars, [mode]: addStars(stars[mode], [0, 1, 2].map(() => ({ id: pool[int(pool.length)], level: LEVEL_IDS[int(4)] }))) };
       const told = openedBy(mode, stars[mode], next[mode], kept), now = keepOpen(kept, next, feats0);
       for (const key of [...MODES, 'mazos']) assert.ok(kept[key].every((id) => now[key].includes(id)));
       assert.deepEqual(now[mode].filter((id) => !kept[mode].includes(id)), told);

@@ -1,11 +1,11 @@
-// Voces de la Copa invertida: una noche de circo. Los personajes, con sus nombres, en app/skins.js.
+// Voces de la Liga, que antes fue la Copa invertida: una noche de circo. Los personajes, con sus nombres, en app/skins.js.
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
 
 export default {
   common: {
-    hello: ['¡Pasen, que empieza la función!', 'Aquí se parte por lo difícil', 'Buena función, {tu}'],
-    nextRound: ['Sigue la función', 'Lo más difícil ya pasó', 'Otro número, otra suerte'], last: ['Último acto, {tu}', 'Se viene el gran final'],
+    hello: ['¡Pasen, que empieza la función!', 'Aquí cada punto cuenta', 'Buena función, {tu}'],
+    nextRound: ['Sigue la función', 'Otra ronda, otra pirueta', 'Otro número, otra suerte'], last: ['Último acto, {tu}', 'Se viene el gran final'],
     youWonLast: ['Qué buen número hiciste, {tu}'], iWonLast: ['Ese número me salió redondo'], youLead: ['Los aplausos son para {tu}'], iLead: ['Hoy la función es mía'],
     think: ['Redoble de tambores…'], iDown: ['Y ahora, mi gran número'], youDown: ['¡Aplausos para {tu}!'], reshuffle: ['La función se alarga'], slow: ['El público te espera, {tu}'],
   },

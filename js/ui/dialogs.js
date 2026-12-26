@@ -51,12 +51,16 @@ export function askNewGame(game) {
   const { roundIndex, rounds, scoring } = game.state;
   const mine = game.ranking.find((x) => x.player === 0);
   const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de copa')}` : 'recién empezando';
-  return askErase('¿Borrar la partida guardada?', `En ${SCORING[scoringOf(scoring)].name} estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`, 'Seguir la guardada', 'Borrar y empezar otra');
+  return askErase('¿Borrar la partida guardada?', `En ${scoring === 'invertido' ? 'la copa invertida' : SCORING[scoringOf(scoring)].name} estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`, 'Seguir la guardada', 'Borrar y empezar otra');
 }
 
 /** Lo mismo con un torneo a medias. saved: { at, score, rival, level }. */
 export const askNewTournament = ({ at, score, rival, level }) => askErase('¿Borrar el torneo guardado?',
   `Estás en ${at} del torneo ${level}, contra ${rival.name}${score ? ` y van ${score}` : ''}. Si empiezas otro, este se pierde.`, 'Seguir el guardado', 'Borrar y empezar otro');
+
+/** Lo mismo con una liga a medias. saved: { place, points, played, level }. */
+export const askNewLeague = ({ place, points, played, level }) => askErase('¿Borrar la liga guardada?',
+  `${played ? `Llevas ${played} ${played === 1 ? 'fecha' : 'fechas'} de la liga ${level} y vas ${place}º con ${count(points)}` : `Tienes empezada una liga ${level}`}. Si empiezas otra, esta se pierde.`, 'Seguir la guardada', 'Borrar y empezar otra');
 
 function askErase(title, text, resume, erase) {
   return new Promise((resolve) => {

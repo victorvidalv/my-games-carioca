@@ -1,7 +1,8 @@
 // Une las pantallas: menú ↔ mesa. También guarda ajustes y partida.
 import { Game } from '../engine/game.js';
-import { gameRounds, lengthOf, LENGTHS } from '../engine/rules.js';
-import { byDuel, SCORING, scoringOf } from '../engine/scoring.js';
+import { GAME_ROUNDS } from '../engine/rules.js';
+import { byDuel, byLeague, SCORING, scoringOf } from '../engine/scoring.js';
+import { ME, isOver, standings } from '../engine/league.js';
 import { createTournament } from '../engine/tournament.js';
 import { LEVELS } from '../ai/levels.js';
 import { CHARACTERS, cleanCast, seatCast, getCharacter, getAvatar, nameRivals, portrait, rosterOf, showMode } from './characters.js';
@@ -9,10 +10,12 @@ import { setBack, setDeck } from '../ui/deck.js';
 import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
-import { askNewGame, askNewTournament } from '../ui/dialogs.js';
+import { LeagueRun, newLeague, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-run.js';
+import { peekLeague } from '../ui/league.js';
+import { askNewGame, askNewLeague, askNewTournament } from '../ui/dialogs.js';
 import { stayAwake } from './awake.js';
 import { cleanStars, newStars, addStars, totalStars } from './stars.js';
-import { addReach, addWin, atStake, cleanFeats, cleanReach, gains } from './feats.js';
+import { addDate, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains } from './feats.js';
 import { newDecks, openDeck } from './decks.js';
 import { addGame, cleanHistory } from './history.js';
 import { openCast, openedBy } from './unlocks.js';
@@ -31,9 +34,8 @@ const DEFAULTS = {
   avatar: 'risa',
   cast: null,  // un personaje o null (nadie) por puesto
   level: null, // el mismo para todos los rivales
-  length: null, // corta, normal o larga
-  scoring: null, // clasica, torneo (la copa), invertido (la copa invertida) o eliminatoria (el torneo)
-  modes: null, // rivales, nivel y largo de cada modo (setups.js); los de arriba son los del modo elegido
+  scoring: null, // clasica, torneo (la copa), invertido (la liga) o eliminatoria (el torneo)
+  modes: null, // rivales y nivel de cada modo (setups.js); los de arriba son los del modo elegido
   deck: 'clasico', // el mazo, el mismo en todos los modos (decks.js)
   music: null, // el tema; el primero sale al azar
   at: 0,       // en qué segundo quedó al salir
@@ -67,9 +69,8 @@ export class App {
   constructor(root) {
     this.root = root;
     this.settings = loadSettings(DEFAULTS);
-    // La versión 1.12 guardaba sólo si se jugaba la escala real.
-    if (!Object.hasOwn(LENGTHS, this.settings.length)) this.settings.length = this.settings.real ? 'larga' : 'corta';
-    delete this.settings.real;
+    delete this.settings.real; // hasta la 1.50 se elegía cuántas rondas jugar
+    delete this.settings.length;
     this.settings.scoring = scoringOf(this.settings.scoring);
     // Hasta la 1.19 cada rival tenía su nivel: queda el del primero que estaba elegido.
     const { settings: st } = this;
@@ -110,6 +111,7 @@ export class App {
     renderMenu(this.root, {
       settings: this.settings,
       saves: Object.fromEntries(Object.entries(saves).map(([id, save]) => [id, save && this.#summary(save)])),
+      league: saves[LEAGUE]?.league ? describeLeague(saves[LEAGUE]) : null,
       stars: this.stars,
       reach: this.reach,
       feats: this.feats,
@@ -118,6 +120,7 @@ export class App {
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); dress(s); },
       onStart: () => this.#askStart(current()),
       onResume: () => this.#resume(current()),
+      onTable: () => peekLeague(saves[LEAGUE].league, this.#me()),
     });
     this.fresh = [];
     this.#celebrate().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva
@@ -159,6 +162,10 @@ export class App {
 
   /** Lo que el inicio dice de algo guardado. */
   #summary(saved) {
+    if (saved.league) {
+      const { where, round, rivals, over } = describeLeague(saved);
+      return over ? null : { label: round ? `${where}, ronda ${round}` : where, faces: rivals };
+    }
     if (saved.tournament) {
       const { where, rival } = describe(saved);
       return { label: where, faces: [rival] };
@@ -167,10 +174,11 @@ export class App {
     return { label: `Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
   }
 
-  /** Lo que quedó a medias en un modo: { game, ui }, y en el torneo también tournament. null si no hay o no se puede leer. */
+  /** Lo que quedó a medias en un modo: { game, ui }, y también tournament o league. En la liga puede ser una copa invertida de antes de la 1.51: { game, ui }. null si no hay o no se puede leer. */
   #saved(scoring) {
     const data = loadGame(scoring);
     if (byDuel(scoring)) return readSaved(data);
+    if (byLeague(scoring) && data?.league) return readLeague(data);
     try { return data && { game: Game.restore(data.state), ui: data.ui }; } catch { return null; }
   }
 
@@ -182,18 +190,26 @@ export class App {
       else if (choice === 'resume') this.#resume(saved);
       return;
     }
+    if (byLeague(this.settings.scoring)) {
+      const going = saved?.league ? !describeLeague(saved).over : saved && saved.game.state.phase !== 'gameEnd';
+      const choice = !going ? 'new' : await (saved.league ? askNewLeague(describeLeague(saved)) : askNewGame(saved.game));
+      if (choice === 'new') this.#newLeague(saved?.league);
+      else if (choice === 'resume') this.#resume(saved);
+      return;
+    }
     if (!saved || saved.game.state.phase === 'gameEnd') return this.#start();
     const choice = await askNewGame(saved.game);
     if (choice === 'new') this.#start();
     else if (choice === 'resume') this.#resume(saved);
   }
 
-  /** Otra partida con los mismos rivales, niveles, rondas y puntuación. */
+  /** Otra partida con los mismos rivales, niveles y puntuación. Después de una copa invertida guardada viene la liga. */
   async #rematch({ state }) {
     await this.#celebrate();
     this.table.destroy();
+    if (byLeague(state.scoring)) return this.#newLeague();
     this.#open(Game.create({
-      players: state.players.map((p) => ({ ...p })), rounds: gameRounds(lengthOf(state.rounds), state.scoring), scoring: state.scoring,
+      players: state.players.map((p) => ({ ...p })), rounds: [...GAME_ROUNDS], scoring: state.scoring,
       seed: newSeed(),
     }));
   }
@@ -211,7 +227,7 @@ export class App {
     }
     const game = Game.create({
       players,
-      rounds: gameRounds(s.length, s.scoring),
+      rounds: [...GAME_ROUNDS],
       scoring: s.scoring,
       seed: newSeed(),
     });
@@ -244,6 +260,41 @@ export class App {
     this.table.start(game, ui);
   }
 
+  async #newLeague(last = null) {
+    await this.#celebrate();
+    this.table?.destroy();
+    this.#openLeague({ league: newLeague(this.settings.level, last, newSeed()) });
+  }
+
+  #openLeague({ league, game, ui }) {
+    const { level } = league, s = this.settings, me = this.#me();
+    Object.assign(s, setupOf(s, LEAGUE), { level });
+    keepSetup(s);
+    saveSettings(s);
+    dress(s);
+    if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
+    this.table = new LeagueRun(this.root, league, me, {
+      save: (data) => saveGame(LEAGUE, data),
+      match: ({ state, ranking }) => saveHistory(addGame(cleanHistory(loadHistory()), state, ranking)),
+      date: (l) => this.#played(l),
+      exit: (saved) => { this.showMenu(); if (saved) toast('Liga guardada', 2200); },
+      again: (l) => this.#newLeague(l),
+    });
+    stayAwake(true);
+    this.table.start(game, ui);
+  }
+
+  /** Lo que una fecha suma a los logros de la liga. Devuelve los que se completaron. */
+  #played(league) {
+    const sum = this.#total(), before = this.feats, mine = standings(league).find((r) => r.id === ME);
+    this.feats = addDate(before, league.level, mine.form, isOver(league) ? mine.place : null);
+    saveFeats(this.feats);
+    const moved = leagueGains(before, this.feats);
+    this.fresh.push(...moved.map(({ id, lit }) => ({ feat: id, lit, scoring: LEAGUE })));
+    this.#prizeDecks(sum);
+    return moved.filter((x) => x.done);
+  }
+
   /** Guarda el mejor avance del nivel y, si se ganó el torneo, lo que cuenta para los logros. final: cómo se ganó (readFinal) o null. Devuelve los logros que se completaron. */
   #reached(level, n, final) {
     this.reach = addReach(this.reach, level, n);
@@ -260,6 +311,7 @@ export class App {
 
   #resume(saved) {
     if (saved.tournament) return this.#openTournament(saved);
+    if (saved.league) return this.#openLeague(saved);
     const { game, ui } = saved;
     try {
       // Partidas guardadas antes de que hubiera personajes: se les asigna uno a cada rival.
@@ -273,14 +325,13 @@ export class App {
     catch { clearGame(scoringOf(game.state.scoring)); this.showMenu(); }
   }
 
-  /** El inicio recuerda lo último que se jugó en cada modo, también si era una partida guardada: rivales, nivel, largo y puntuación. */
-  #remember({ players, rounds, scoring }) {
+  /** El inicio recuerda lo último que se jugó en cada modo, también si era una partida guardada: rivales, nivel y puntuación. */
+  #remember({ players, scoring }) {
     const rivals = players.filter((p) => p.cpu), s = this.settings;
     s.cast = seatCast(s.cast, rivals.map((p) => p.character));
     if (Object.hasOwn(LEVELS, rivals[0]?.level)) s.level = rivals[0].level;
     s.scoring = scoringOf(scoring);
     s.cast = openCast(s.cast, s.scoring, this.stars[s.scoring], this.kept);
-    if (s.scoring !== 'invertido') s.length = lengthOf(rounds); // el invertido no elige largo: queda el que había
     keepSetup(s);
     saveSettings(s);
     dress(s);

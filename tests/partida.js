@@ -4,7 +4,7 @@ import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
 import { byCups } from '../js/engine/scoring.js';
-import { gameRounds, STAGES } from '../js/engine/rules.js';
+import { GAME_ROUNDS, STAGES } from '../js/engine/rules.js';
 import { getCharacter, rosterOf } from '../js/app/characters.js';
 
 // De table.js y round-intro.js: letrero de ronda, barajar, repartir y dar vuelta; letrero de turno; pensar; vuelo; bajada; cierre y resumen.
@@ -24,7 +24,7 @@ export const mixed = (g) => { const scoring = MODES[g % 4], all = rosterOf(scori
 export function playMatch({ cast, scoring = 'clasica', rounds, stage = 0, seed, name = 'Ana', level = 'normal', mute = false, slow = false }, on) {
   const players = [{ name, character: 'risa' }, ...cast.map((character) => ({ name: getCharacter(character, scoring).name, character, cpu: true, level }))];
   const duel = scoring === 'eliminatoria', final = duel && stage === STAGES.length - 1;
-  const game = Game.create({ players, scoring, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : gameRounds('corta', scoring)), seed });
+  const game = Game.create({ players, scoring, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : [...GAME_ROUNDS]), seed });
   const rng = createRng(seed * 7 + 1), pace = createRng(seed * 13 + 5); // los tiempos no tocan la suerte de la partida
   const cpus = players.map((p) => new Cpu(level, rng, getCharacter(p.character, scoring).plays));
   const between = ([a, b]) => a + pace() * (b - a), ponder = () => PACE.think * (.7 + pace() * .8);
