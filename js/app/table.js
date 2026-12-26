@@ -9,12 +9,12 @@ import { TableView } from '../ui/table-view.js';
 import { createDnd } from '../ui/dnd.js';
 import { fly } from '../ui/anim.js';
 import { showScores } from '../ui/dialogs.js';
-import { tied } from '../ui/points.js';
+import { tied, versus } from '../ui/points.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { showDuelRound, showDuelScores } from '../ui/duel-end.js';
 import { play, hushVoice } from '../audio/index.js';
-import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, duelLines } from '../audio/voice.js';
+import { roundLines, endLines, cupEndLines, pointLines, firstDownLines, duelRoundLines } from '../audio/voice.js';
 import { announce } from './announcer.js';
 import { gameRounds, lengthOf, STAGES } from '../engine/rules.js';
 import { byCups, duelWinner, duelWins } from '../engine/scoring.js';
@@ -85,7 +85,7 @@ export class TableController {
     if (!this.game.duel) return `Ronda ${i + 1} de ${rounds.length}`;
     // Con la ronda recién terminada, scores ya trae su resultado: sólo cuentan las anteriores.
     const before = scores.slice(0, i), wins = duelWins(before);
-    const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins[0] && wins[1] ? 'Van 1–1' : `Ronda ${wins[0] + wins[1] + 1}`;
+    const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins.every((n) => n === this.game.goal - 1) ? `Van ${versus(...wins)}` : `Ronda ${wins[0] + wins[1] + 1}`;
     return `${STAGES[this.opts.stage].name} · ${which}`;
   }
 
@@ -408,9 +408,9 @@ export class TableController {
   announceRound() {
     const { rounds, roundIndex: i, scores } = this.s, id = rounds[i];
     if (this.game.duel) {
-      // El 1–1 se anuncia una vez: si la definición se repite, sólo se dice lo que toca.
-      const tie = duelWins(scores).every((n) => n === 1) && duelWinner(scores.at(-1)) !== null && announce('torneo-igual', duelLines('igual'));
-      return tie || announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
+      // Lo que se dice del marcador va una vez: si la ronda se repite por empate, sólo se dice lo que toca.
+      const wins = duelWins(scores), again = scores.length > 0 && duelWinner(scores.at(-1)) === null;
+      return (!again && announce(`duelo-${wins.join('-')}`, duelRoundLines(id, wins, this.game.goal))) || announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
     }
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
     return rounds.join() !== gameRounds(lengthOf(rounds), this.s.scoring).join() ? null : announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));

@@ -1,5 +1,3 @@
-import { DUEL_WINS } from './rules.js';
-
 /** Puntos que suma una carta que te queda en la mano. Gana quien junta menos. */
 export function cardPoints(c) {
   if (c.joker) return 30;
@@ -18,7 +16,7 @@ export const SCORING = {
   clasica: { name: 'Clásica', rule: 'Gana quien termina con menos puntos.' },
   torneo: { name: 'Copa', cups: true, rule: CUP_RULE },
   invertido: { name: 'Copa invertida', short: 'Invertida', cups: true, rule: CUP_RULE, about: 'Copa corta que parte por la ronda más difícil. Se puntúa igual.' },
-  eliminatoria: { name: 'Torneo', duel: true, rule: 'Gana el duelo quien se lleva 2 rondas. Los puntos de cartas no cuentan.', about: 'Duelos de a dos, al mejor de 3 rondas. Quien pierde queda fuera.' },
+  eliminatoria: { name: 'Torneo', duel: true, rule: 'Gana el duelo quien se lleva más rondas. Los puntos de cartas no cuentan.', about: 'Duelos de a dos, al mejor de 3 rondas; la final, de 5. Quien pierde queda fuera.' },
 };
 /** ¿Se juega por puntos de copa? */
 export const byCups = (id) => !!SCORING[scoringOf(id)].cups;
@@ -34,7 +32,8 @@ export const cups = (scores, players) =>
 export const duelWinner = ([a, b]) => (a === b ? null : a < b ? 0 : 1);
 /** Rondas de duelo que lleva ganadas cada uno. */
 export const duelWins = (scores) => [0, 1].map((p) => scores.filter((r) => duelWinner(r) === p).length);
-export const duelOver = (scores) => Math.max(...duelWins(scores)) >= DUEL_WINS;
+/** goal: rondas ganadas que hacen falta. */
+export const duelOver = (scores, goal) => Math.max(...duelWins(scores)) >= goal;
 
 /** Ordena filas { total, cup, wins } y les pone su lugar; con el mismo resultado lo comparten. cup es null si no se juega por copas; wins sólo está en los duelos, y ahí las cartas no desempatan. */
 export function rank(rows) {

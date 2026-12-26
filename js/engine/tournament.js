@@ -3,7 +3,7 @@
 //   slots[f]   quiénes juegan la fase f, de a pares: 16, 8, 4, 2 y, al final, quien gana el torneo
 //   scores[f]  marcador de cada duelo de esa fase, en el mismo orden: [[2, 1], [0, 2]…]
 import { createRng, shuffle } from './rng.js';
-import { DUEL_WINS, STAGES } from './rules.js';
+import { goalOf, STAGES } from './rules.js';
 
 const VERSION = 1;
 export const ME = 'yo'; // la persona, entre los ids de los rivales
@@ -37,19 +37,19 @@ export function myDuel(t, stage = stageOf(t)) {
 }
 
 /** Un duelo ajeno: cada ronda se sortea con la misma opción para los dos, hasta que uno junta las que necesita. */
-function draw(rng) {
+function draw(rng, goal) {
   const score = [0, 0];
-  while (Math.max(...score) < DUEL_WINS) score[rng() < .5 ? 0 : 1]++;
+  while (Math.max(...score) < goal) score[rng() < .5 ? 0 : 1]++;
   return score;
 }
 
-/** Anota el duelo de la persona y sortea los demás de la fase. Si quedó fuera, el torneo sigue sin ella hasta la final. */
-export function settle(t, mine, theirs) {
-  if (!myDuel(t) || Math.max(mine, theirs) !== DUEL_WINS || Math.min(mine, theirs) >= DUEL_WINS || Math.min(mine, theirs) < 0) throw new Error('Resultado inválido');
+/** Anota el duelo de la persona y sortea los demás de la fase. Si quedó fuera, el torneo sigue sin ella hasta la final. goal: rondas que hacían falta, si no eran las de la fase. */
+export function settle(t, mine, theirs, goal = goalOf(STAGES[stageOf(t)]?.rounds ?? [])) {
+  if (!myDuel(t) || Math.max(mine, theirs) !== goal || Math.min(mine, theirs) >= goal || Math.min(mine, theirs) < 0) throw new Error('Resultado inválido');
   const rng = createRng(t.rng), slots = t.slots.slice(), scores = t.scores.slice();
   do {
     const now = slots.at(-1), at = now.indexOf(ME);
-    const played = Array.from({ length: now.length / 2 }, (_, m) => (at >> 1 !== m ? draw(rng) : at % 2 ? [theirs, mine] : [mine, theirs]));
+    const played = Array.from({ length: now.length / 2 }, (_, m) => (at >> 1 !== m ? draw(rng, goalOf(STAGES[scores.length].rounds)) : at % 2 ? [theirs, mine] : [mine, theirs]));
     scores.push(played);
     slots.push(played.map(([a, b], m) => now[m * 2 + (a > b ? 0 : 1)]));
   } while (!slots.at(-1).includes(ME) && scores.length < STAGES.length);
