@@ -12,6 +12,7 @@ import { WORDS, facts, fitsAll, mark, spoken } from './preview.js';
 
 const { FIRST, ARRIVE, WATCH, ALSO, STAKE, OUTFIT, TIPS, RESULT, WARNED, LAST, TABLE, LEAVE, GOODBYE, MEMORY, LAST_PAGE, NEW_NOTEBOOK } = LINES;
 const OUTFIT_ODDS = .7; // qué tan seguido comenta su ropa cuando estrena traje
+const PAST_ODDS = .35; // y de un rival, cómo les fue en el tour anterior: con casi todos ya jugó
 
 const pts = (n) => (n > 0 ? `${n} ${n === 1 ? 'punto' : 'puntos'}` : null);
 const known = (name) => (name.trim() && name.trim().toLowerCase() !== 'tú' ? name.trim() : null);
@@ -60,11 +61,12 @@ export function brief(l, who, date = dateOf(l), voice = new Voice(l.heard)) {
     const names = { tu, ciudad: city.name, antes: from?.name, medio: from?.by, quedan: WORDS[DATES - d], racha: WORDS[f.meRun], sequia: WORDS[f.meDry] };
     const about = (f, scenes) => {
       const to = rivalsOf(l, d)[1] === f.id ? 'gives' : 'takes', tips = TIPS[playsOf(f.id)].filter((x) => !x.to || x.to === to).map((x) => x.t ?? x);
-      const { text, mood } = voice.scene(scenes, { ...f, past: l.before?.[f.id] }, { ...names, quien: nameOf(f.id), n: WORDS[f.run >= 3 ? f.run : f.dry], lugar: `${f.place}º`, puntos: pts(f.gap) }, rng);
+      const { text, mood } = voice.scene(scenes, { ...f, past: rng() < PAST_ODDS ? l.before?.[f.id] : null }, { ...names, quien: nameOf(f.id), n: WORDS[f.run >= 3 ? f.run : f.dry], lugar: `${f.place}º`, puntos: pts(f.gap) }, rng);
       return { text: `${text} ${voice.pick(tips, names, rng)}`, mood, about: f.id };
     };
     const behind = f.meLeader ? 0 : table[0].points - f.mePoints;
-    const now = { again, second, played: d, last: f.last, meLeader: f.meLeader, meRun: f.meRun, meDry: f.meDry, reach: !f.meLeader && behind <= 2, podium: nearPodium(table, f.mePoints, 1), race: !f.meLeader && behind <= 4 };
+    // De una racha, buena o mala, se habla cada tres fechas: a la tercera, a la sexta…
+    const now = { again, second, played: d, last: f.last, meLeader: f.meLeader, meRun: f.meRun % 3 ? 0 : f.meRun, meDry: f.meDry % 3 ? 0 : f.meDry, reach: !f.meLeader && behind <= 2, podium: nearPodium(table, f.mePoints, 1), race: !f.meLeader && behind <= 4 };
     const page = isInverted(d) ? city.turned : d === 0 && second ? NEW_NOTEBOOK : city.page, change = city.wear && city.wear !== from?.wear, gala = f.last;
     out = [
       d ? voice.say(ARRIVE[mine[d - 1]], names, rng) : voice.scene(FIRST, now, names, rng, named),

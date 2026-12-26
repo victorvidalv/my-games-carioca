@@ -1,0 +1,110 @@
+// Tessa: que todo lo que dice sea cierto, corto y completo, que no se repita en un tour y que varios tours seguidos se lean distintos.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { DATES, ME, dateOf, isInverted, isOver, rivalsOf, settle, standings, tablesOf } from '../js/engine/league.js';
+import { createRng } from '../js/engine/rng.js';
+import { STYLES } from '../js/ai/styles.js';
+import { known, newLeague } from '../js/app/league-save.js';
+import { CITIES } from '../js/talk/cities.js';
+import * as LINES from '../js/talk/coach-lines.js';
+import { brief, goodbye, onTheWay, review } from '../js/talk/coach.js';
+import { Memory, keyOf } from '../js/talk/memory.js';
+import { LOOKS, MOODS, looks } from '../js/ui/tessa.js';
+
+const who = known('Ana');
+/** Un tour entero con esta suerte: [antes de cada fecha], [después], [viajes] y el final. */
+function tour(last, seed, win, name = 'Ana') {
+  const me = known(name), rng = createRng(seed * 31), out = [];
+  let l = newLeague('normal', last, seed, name);
+  while (!isOver(l)) {
+    const d = dateOf(l), before = brief(l, me), travel = d ? onTheWay(l, me) : null, place = rng() < win ? 1 : rng() < .5 ? 2 : 3, rest = [1, 2, 3].filter((x) => x !== place);
+    if (rng() < .5) rest.reverse();
+    l = settle(l, { places: [place, ...rest], cups: [1, 0, -1] });
+    out.push({ d, before, travel, after: review(l, me), at: l });
+  }
+  return { l, dates: out, end: goodbye(l, me), all: [...out.flatMap((x) => [...x.before, x.travel, ...x.after].filter(Boolean)), ...goodbye(l, me)].map((x) => x.text) };
+}
+const LUCK = [0, .2, .4, .6, .85, 1];
+
+test('cada ciudad tiene de qué hablar, y su traje, su fondo y sus expresiones existen', () => {
+  assert.equal(CITIES.length, DATES);
+  for (const [d, c] of CITIES.entries()) {
+    assert.ok(c.sight.length >= 4, `${c.name}: faltan frases de la ciudad`);
+    if (d < DATES - 1) assert.ok((isInverted(d) ? c.turned : c.page).length >= 3, `${c.name}: faltan páginas de la libreta`);
+    if (c.wear) assert.ok(LINES.OUTFIT[c.wear].length >= 4, c.wear);
+    assert.ok(existsSync(`img/tour/${c.id}.webp`));
+    for (const [mood] of [...c.sight, ...c.page ?? [], ...c.turned ?? []]) assert.ok(MOODS.includes(mood), `${c.name}: ${mood}`);
+  }
+  for (const id of Object.keys(STYLES)) assert.ok(LINES.TIPS[id]?.length >= 8, `faltan consejos para ${id}`);
+});
+
+test('en una conversación no cambia de traje ni repite la imagen en dos líneas seguidas', () => {
+  for (const wear of Object.keys(LOOKS)) for (const mood of LOOKS[wear]) for (const file of looks([mood], wear)) assert.ok(existsSync(file), file);
+  for (let seed = 1; seed <= 12; seed++) for (const { d, before, after } of tour(null, seed, LUCK[seed % 6]).dates) for (const lines of [before, after]) {
+    const faces = looks(lines.map((x) => x.mood), CITIES[d].wear), dressed = faces.map((x) => /tessa-(abrigo|lluvia|calor|gala)-/.exec(x)?.[1] ?? 'normal');
+    faces.forEach((x, i) => assert.notEqual(x, faces[i - 1]));
+    assert.equal(new Set(dressed).size, 1);
+  }
+});
+
+test('lo que cuenta es cierto, corto y completo, vaya como vaya el tour', () => {
+  for (let seed = 1; seed <= 60; seed++) for (const name of ['Ana', '']) {
+    const { dates, end, l } = tour(seed % 2 ? null : tour(null, seed + 500, .5, name).l, seed, LUCK[seed % 6], name);
+    for (const { d, before, travel, after, at } of dates) {
+      const lines = [...before, ...after, ...(travel ? [travel] : [])], table = standings(at), mine = table.find((r) => r.id === ME), prior = standings(at, d), then = prior.find((r) => r.id === ME);
+      assert.ok(before.length >= 4 && before.length <= 7, `${before.length} líneas`);
+      for (const { text, mood } of lines) { assert.ok(!/[{}]|undefined|null|NaN/.test(text), text); assert.ok(text.length <= 175, `${text.length}: ${text}`); assert.ok(MOODS.includes(mood), mood); assert.match(text, /[.!?…»]$/, text); }
+      const about = before.filter((x) => x.about), heard = before.map((x) => x.text).join(' '), told = after.map((x) => x.text).join(' ');
+      assert.deepEqual(about.map((x) => x.about).sort(), rivalsOf(at, d).sort());
+      for (const x of about) assert.ok(x.text.includes(who.nameOf(x.about)), x.text);
+      assert.ok(heard.includes(CITIES[d].name) || name === '' || d > 0, heard);
+      if (isInverted(d)) assert.match(heard, /escala sucia/, heard);
+      else assert.doesNotMatch(heard, /rondas van al revés|juega al revés|escala sucia/, heard);
+      if (/vas (primero|en la punta)|en la punta y es la última|nadie arriba de ti|Desde la punta/i.test(heard)) assert.equal(then.place, 1, heard);
+      if (/que va primero|va en la punta! Ganarle|quien manda en la tabla/.test(heard)) assert.ok(rivalsOf(at, d).includes(prior[0].id), heard);
+      const place = mine.form.at(-1);
+      if (d < DATES - 1) { assert.doesNotMatch(after[0].text, place === 1 ? /segundo|sin puntos|un punto/i : /¡ganaste|tres puntos|mesa ganada/i, `${place}º: ${after[0].text}`); }
+      if (/sigues en la punta|la punta es tuya|quedas en la punta/i.test(told)) assert.equal(mine.place, 1, told);
+      if (/ya nadie te alcanza|ya no te alcanzan/.test(told)) assert.ok(mine.points - table[1].points > 3 * (DATES - d - 1), told);
+      const feared = tablesOf(at, d)[0].find((x) => x.id === after[1]?.about);
+      if (feared) assert.equal(LINES.WARNED[place < feared.place ? 'won' : 'lost'].some(([, t]) => t.replaceAll('{quien}', who.nameOf(feared.id)).replaceAll('{tu}', name) === after[1].text), true, after[1].text);
+    }
+    assert.equal(end.length, 3);
+    for (const { text } of end) assert.ok(!/[{}]|undefined|null/.test(text), text);
+    if (/tour es tuyo|Ganaste el tour|copa es nuestra|Arriba de todos|Ganamos el mundo/i.test(end[0].text)) assert.equal(standings(l)[0].id, ME);
+  }
+});
+
+test('con el mismo tour dice siempre lo mismo, así que cerrar y volver no lo cambia', () => {
+  const { l } = tour(null, 7, .5), back = JSON.parse(JSON.stringify({ ...l, dates: l.dates.slice(0, 6) }));
+  assert.deepEqual(brief(back, who), brief({ ...l, dates: l.dates.slice(0, 6) }, who));
+  assert.deepEqual(brief(l, who, 5), brief(l, who, 5));
+});
+
+test('jugando seis tours seguidos, casi nada se repite de uno al siguiente, y nada dentro del mismo', () => {
+  for (const win of LUCK) {
+    let last = null, before = [];
+    for (let n = 1; n <= 6; n++) {
+      const { l, all } = tour(last, n * 17, win);
+      assert.equal(new Set(all).size, all.length, `se repitió en el mismo tour: ${all.filter((x, i) => all.indexOf(x) !== i)}`);
+      const fresh = newLeague('normal', l, 1, 'Ana').heard.length - l.heard.length;
+      const again = all.filter((x) => before.includes(x)).length / all.length;
+      if (n === 2) assert.ok(again < .02, `${(100 * again).toFixed(1)} % igual al tour anterior (ganando ${win})`);
+      assert.ok(again < .12, `${(100 * again).toFixed(1)} % igual al tour anterior en el ${n}.º (ganando ${win})`);
+      if (process.env.VER) console.log(`ganando ${win}, tour ${n}: ${all.length} líneas, ${(100 * again).toFixed(1)} % iguales al anterior, ${fresh} frases nunca oídas`);
+      last = l; before = all;
+    }
+  }
+});
+
+test('la memoria prefiere lo nunca dicho, después lo más antiguo, y no crece sin límite', () => {
+  const rng = createRng(1), a = new Memory(['uno', 'dos'].map(keyOf));
+  assert.equal(a.pick(['uno', 'dos', 'tres'], rng), 'tres');
+  assert.equal(a.pick(['uno', 'dos', 'tres'], rng), 'uno');
+  assert.equal(a.pick(['uno', 'dos', 'tres'], rng), 'dos');
+  assert.deepEqual(Memory.join(['a', keyOf('uno')], ['uno', 'dos']), ['a', keyOf('uno'), keyOf('dos')]);
+  assert.ok(Memory.join(Array.from({ length: 5000 }, (_, i) => String(i)), ['x']).length <= 1200);
+  const texts = Object.values(LINES).flatMap(function flat(x) { return typeof x === 'string' ? [x] : x.t ? [x.t] : x && typeof x === 'object' ? Object.values(x).flatMap(flat) : []; }).filter((x) => x.length > 12);
+  assert.equal(new Set(texts.map(keyOf)).size, new Set(texts).size, 'dos frases con la misma clave');
+});
