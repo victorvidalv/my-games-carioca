@@ -1,6 +1,6 @@
 // Lo que los rivales saben del tour mientras se juega una fecha: los puntos con que llegó cada uno y lo que pasaría si la partida terminara como va.
 import { DATES, ME, POINTS, dateOf, rivalsOf, standings } from '../engine/league.js';
-import { ranking } from '../engine/scoring.js';
+import { tableOf } from '../engine/scoring.js';
 
 /** Con qué llegan a la mesa los tres, en el orden de la mesa: { last: es la última fecha, seats: [{ points, top: va primero, run: fechas seguidas que viene ganando }] }. */
 export function seasonOf(l) {
@@ -17,7 +17,7 @@ export function seasonOf(l) {
  * top: quién va primero en el tour, 'me' o 'you', y cómo le va hoy en topNow (su lugar en la partida). fechas: las seguidas que lleva la persona, si hoy también va ganando.
  */
 export function seasonFacts({ last, seats }, s, seat) {
-  const table = ranking(s.scores, s.players.length, s.scoring), now = (p) => table.find((x) => x.player === p).place, then = (p) => seats[p].points + POINTS[now(p) - 1];
+  const table = tableOf(s), now = (p) => table.find((x) => x.player === p).place, then = (p) => seats[p].points + POINTS[now(p) - 1];
   const was = seats[seat].points - seats[0].points, gap = then(seat) - then(0), top = seats[seat].top ? 'me' : seats[0].top ? 'you' : undefined;
   return {
     lastDate: last, race: was <= 0 && gap > 0 ? 'passYou' : was >= 0 && gap < 0 ? 'youPass' : gap === 0 ? 'even' : gap === -1 ? 'behind' : gap === 1 ? 'ahead' : undefined,

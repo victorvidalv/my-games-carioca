@@ -21,7 +21,7 @@ export function playLeague(level, seed, edge = 0) {
     const t = rivalsOf(l).map((id) => tierOf(l, id)[0]), odds = GOOD[level], [w, s] = odds[t.join('')] ?? odds[t.toReversed().join('')] ?? odds.mm, r = rng(), win = Math.min(.97, w + edge);
     const me = r < win ? 1 : r < win + s * (1 - win) / (1 - w) ? 2 : 3, others = [1, 2, 3].filter((x) => x !== me);
     if (rng() < .5) others.reverse();
-    l = settle(l, { places: [me, ...others], cups: [0, 0, 0] });
+    l = settle(l, { places: [me, ...others], marks: [0, 0, 0] });
     const table = standings(l), mine = table.find((x) => x.id === ME);
     lead.push(table[0].id); mean.push(table[0].points - mine.points);
   }

@@ -16,9 +16,9 @@ import { leagueEndLines, leagueRoundLines, tourEndLines, travelLines } from '../
 
 const LEVEL_IDS = Object.keys(LEVELS), ids = rosterOf(MODE), copy = (x) => JSON.parse(JSON.stringify(x));
 const ORDERS = [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]];
-const start = (seed = 1, level = 'normal') => createLeague({ ids, level, seed });
+const start = (seed = 1, level = 'normal', tally) => createLeague({ ids, level, seed, tally });
 /** Juega fechas con lo que diga pick(fecha) para la persona y sus rivales. */
-function run(l, dates, pick) { while (dates-- && !isOver(l)) l = settle(l, { places: pick(dateOf(l)), cups: [1, 0, -1] }); return l; }
+function run(l, dates, pick) { while (dates-- && !isOver(l)) l = settle(l, { places: pick(dateOf(l)), marks: [1, 0, -1] }); return l; }
 const lucky = (seed) => { const rng = createRng(seed); return () => ORDERS[Math.floor(rng() * 6)]; };
 const always = () => [1, 2, 3];
 
@@ -52,19 +52,42 @@ test('la tabla suma 3, 1 y 0, y desempata por fechas ganadas y después por punt
       assert.equal(r.points, 3 * r.wins + r.seconds);
       assert.equal(r.form.length, n);
       const above = table[i - 1];
-      if (above) assert.ok(above.points > r.points || above.points === r.points && (above.wins > r.wins || above.wins === r.wins && above.cup >= r.cup));
+      if (above) assert.ok(above.points > r.points || above.points === r.points && (above.wins > r.wins || above.wins === r.wins && above.mark >= r.mark));
       if (above) assert.ok(above.place <= r.place);
     });
     assert.equal(table.reduce((a, r) => a + r.points, 0), n * 11 * 4);
   }
 });
 
+test('un tour clásico: el mismo tour, con las otras mesas en puntos de cartas y a igual puntaje y victorias, antes quien juntó menos', () => {
+  const copa = run(start(3), DATES, lucky(3)), l = run(start(3, 'normal', 'clasico'), DATES, lucky(3));
+  assert.deepEqual([copa.tally, l.tally], ['copa', 'clasico']);
+  const places = (x) => x.dates.map((d) => d.map((t) => t.map(([place]) => place)));
+  assert.deepEqual([l.seats, l.tiers, l.order, places(l)], [copa.seats, copa.tiers, copa.order, places(copa)], 'cambia la cuenta, no los rivales ni quién gana');
+  for (let d = 0; d < DATES; d++) for (const [a, b, c] of tablesOf(l, d).slice(1)) assert.ok(0 < a.mark && a.mark <= b.mark && b.mark <= c.mark && c.mark < 800, 'gana quien junta menos');
+  for (let d = 0; d < DATES; d++) for (const [a, b, c] of tablesOf(copa, d).slice(1)) assert.ok(a.mark >= b.mark && b.mark >= c.mark);
+  const table = standings(l);
+  let ties = 0;
+  table.forEach((r, i) => { const up = table[i - 1]; if (up && up.points === r.points && up.wins === r.wins) { ties++; assert.ok(up.mark <= r.mark); } });
+  assert.ok(ties > 0);
+});
+
+test('los tours empezados antes de poder elegir el puntaje siguen de copa, igual que siempre', () => {
+  const old = copy(run(start(7), 6, lucky(7)));
+  delete old.tally; // así se guardaban
+  const back = restoreLeague(old, ids, LEVEL_IDS), now = run(start(7), 6, lucky(7));
+  assert.ok(back);
+  assert.deepEqual(standings(back), standings(now));
+  assert.deepEqual(run(back, 9, lucky(8)).dates, run(now, 9, lucky(8)).dates);
+  assert.equal(restoreLeague({ ...old, tally: 'otro' }, ids, LEVEL_IDS), null);
+});
+
 test('lo que la persona hace en la mesa queda tal cual en la tabla, también si empatan', () => {
   let l = start(5);
   const [a, b] = rivalsOf(l);
-  l = settle(l, { places: [2, 3, 1], cups: [1, -2, 4] });
-  assert.deepEqual(tablesOf(l, 0)[0], [{ id: b, place: 1, cup: 4, points: 3 }, { id: ME, place: 2, cup: 1, points: 1 }, { id: a, place: 3, cup: -2, points: 0 }]);
-  l = settle(l, { places: [1, 1, 3], cups: [2, 2, 0] });
+  l = settle(l, { places: [2, 3, 1], marks: [1, -2, 4] });
+  assert.deepEqual(tablesOf(l, 0)[0], [{ id: b, place: 1, mark: 4, points: 3 }, { id: ME, place: 2, mark: 1, points: 1 }, { id: a, place: 3, mark: -2, points: 0 }]);
+  l = settle(l, { places: [1, 1, 3], marks: [2, 2, 0] });
   assert.deepEqual(standings(l).find((r) => r.id === ME).form, [2, 1]);
   assert.equal(standings(l).find((r) => r.id === ME).points, 4);
 });
@@ -101,8 +124,8 @@ test('el ritmo de los de arriba: en Fácil, cerca de 13, 11 y 10 fechas ganadas,
 test('quien ganó el tour anterior parte el siguiente como favorito', () => {
   const l = run(start(2), DATES, () => [3, 1, 2]), champion = standings(l)[0].id;
   assert.notEqual(champion, ME);
-  for (let seed = 1; seed < 30; seed++) assert.equal(tierOf(newLeague('facil', l, seed), champion), 'favorito');
-  assert.equal(newLeague('facil', run(start(2), 3, always), 5).level, 'facil'); // una a medias no tiene campeón
+  for (let seed = 1; seed < 30; seed++) assert.equal(tierOf(newLeague({ level: 'facil' }, l, seed), champion), 'favorito');
+  assert.equal(newLeague({ level: 'facil' }, run(start(2), 3, always), 5).level, 'facil'); // una a medias no tiene campeón
 });
 
 test('se guarda y se sigue en cualquier fecha, y continúa igual que si no se hubiera cerrado', () => {
@@ -114,7 +137,7 @@ test('se guarda y se sigue en cualquier fecha, y continúa igual que si no se hu
     assert.deepEqual(copy(a), copy(b));
   }
   assert.ok(isOver(a));
-  assert.throws(() => settle(a, { places: [1, 2, 3], cups: [0, 0, 0] }));
+  assert.throws(() => settle(a, { places: [1, 2, 3], marks: [0, 0, 0] }));
   assert.ok(JSON.stringify(a).length < 12000, 'cabe holgada en el equipo');
 });
 

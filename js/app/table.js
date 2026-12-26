@@ -18,7 +18,7 @@ import { roundLines, endLines, cupEndLines, leagueEndLines, leagueRoundLines, po
 import { announce, canExclaim, exclaim } from './announcer.js';
 import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
 import { POINTS } from '../engine/league.js';
-import { byCups, duelWinner, duelWins } from '../engine/scoring.js';
+import { duelWinner, duelWins } from '../engine/scoring.js';
 import { cheerFor, faceFor } from '../talk/cheer.js';
 import { showCheer, hideCheer } from '../ui/cheer.js';
 import { bubbled, canSpeak } from '../ui/speech.js';
@@ -555,7 +555,7 @@ export class TableController {
       return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
     }
     const { winner } = this.s.result;
-    if (byCups(this.s.scoring) && winner !== null) this.talker.luisa(announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME)), VOICE_MS.point);
+    if (this.game.ranking[0].cup !== null && winner !== null) this.talker.luisa(announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME)), VOICE_MS.point);
     if (over) this.opts.onFinish(); // el resultado del duelo queda guardado antes de mostrarlo
     const summary = duel ? showDuelRound(this.game, this.opts.stage) : showRoundEnd(this.game, play);
     this.talk({ type: 'roundEnd' }); // con el resumen ya abierto, que es donde se comenta
@@ -576,7 +576,7 @@ export class TableController {
     play(won ? 'finale' : 'lose');
     const mine = ranking.find((r) => r.player === ME);
     const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
-    announce(`final-${how}`, this.opts.league ? leagueEndLines(mine.place, won && how === 'tie') : byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
+    announce(`final-${how}`, this.opts.league ? leagueEndLines(mine.place, won && how === 'tie') : mine.cup !== null ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────

@@ -8,9 +8,15 @@ export const cup = (n) => h('span.cup', {}, icon('cup'), h('b', {}, signed(n)));
 /** Rondas ganadas de un duelo: una luz por cada una de las que hacen falta. */
 export const pips = (wins, goal) => h('span.pips', { 'aria-hidden': 'true' }, Array.from({ length: goal }, (_, i) => h('i', { class: i < wins ? 'on' : '' })));
 export const versus = (mine, theirs) => `${mine}–${theirs}`;
+/** Rondas ganadas, escritas. */
+export const roundsOf = (n) => `${n} ${n === 1 ? 'ronda ganada' : 'rondas ganadas'}`;
+/** Lo mismo donde hay poco lugar. */
+export const shortRounds = (n) => `${n} ${n === 1 ? 'ronda' : 'rondas'}`;
 /** Lo que se ve junto a un nombre en la mesa. */
 export const standing = (row) => (row.wins !== undefined ? [pips(row.wins, row.goal)] : [row.cup !== null && cup(row.cup), h('small', {}, `${row.total} pts`)]);
 /** ¿Otro va con las mismas copas? Entonces deciden los puntos de cartas y hay que verlos. */
 export const tied = (row, table) => row.cup !== null && table.some((x) => x !== row && x.cup === row.cup);
+/** Lo mismo en un tour clásico: van con los mismos puntos y deciden las rondas ganadas. */
+export const evened = (row, table) => row.won !== undefined && table.some((x) => x !== row && x.total === row.total);
 /** Fila de la tabla de posiciones dicha en palabras. */
-export const spoken = ({ total, cup: c, wins }) => (wins !== undefined ? `${wins} ${wins === 1 ? 'ronda ganada' : 'rondas ganadas'}` : c === null ? count(total) : `${count(c, ' de copa')}, ${count(total, ' en cartas')}`);
+export const spoken = ({ total, cup: c, wins, won }) => (wins !== undefined ? roundsOf(wins) : won !== undefined ? `${count(total)}, ${roundsOf(won)}` : c === null ? count(total) : `${count(c, ' de copa')}, ${count(total, ' en cartas')}`);

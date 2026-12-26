@@ -13,11 +13,11 @@ export const MODE = 'invertido';
 export const known = (name) => ({ name, nameOf: (id) => getCharacter(id, MODE).name, playsOf: (id) => getCharacter(id, MODE).plays });
 
 /**
- * Un tour nuevo. last: el anterior, si lo hubo: quien lo ganó parte de favorito, y se recuerda cómo le fue a la persona con cada rival (before),
+ * Un tour nuevo, con su nivel y su puntaje. last: el anterior, si lo hubo: quien lo ganó parte de favorito, y se recuerda cómo le fue a la persona con cada rival (before),
  * cuántos ha terminado (tours) y qué frases ya oyó (heard), para no repetírselas.
  */
-export function newLeague(level, last, seed, name = '') {
-  const over = last && isOver(last), league = createLeague({ ids: rosterOf(MODE), level, seed, champion: over ? standings(last)[0].id : null });
+export function newLeague({ level, tally }, last, seed, name = '') {
+  const over = last && isOver(last), league = createLeague({ ids: rosterOf(MODE), level, tally, seed, champion: over ? standings(last)[0].id : null });
   return { ...league, before: last ? meetings(last) : {}, tours: (last?.tours ?? 0) + (over ? 1 : 0), heard: last ? heard(last, known(name)) : [] };
 }
 

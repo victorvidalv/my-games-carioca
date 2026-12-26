@@ -3,7 +3,6 @@
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
-import { byCups } from '../js/engine/scoring.js';
 import { GAME_ROUNDS, STAGES } from '../js/engine/rules.js';
 import { getCharacter, rosterOf } from '../js/app/characters.js';
 
@@ -16,17 +15,17 @@ const VOICE = { round: 3500, down: 1900, point: 2500 }; // lo que duran los audi
 const MODES = ['clasica', 'torneo', 'invertido', 'eliminatoria'];
 /** Con qué llegan tres a una fecha del tour (js/talk/season.js), inventado: casi siempre parejos, a veces con alguien en la punta o en racha. */
 export const aSeason = (g) => { const rng = createRng(500 + g), n = (k) => Math.floor(rng() * k), base = n(30), top = n(5); return { last: g % 3 === 0, seats: [0, 1, 2].map((i) => ({ points: base + (i === top ? 4 : n(4)), top: i === top, run: n(4) })) }; };
-/** Mesas variadas: los cuatro modos, de 1 a 3 rivales (en el tour, siempre 2) y todos los personajes. */
-export const mixed = (g) => { const scoring = MODES[g % 4], all = rosterOf(scoring); return { scoring, season: scoring === 'invertido' ? aSeason(g) : undefined, stage: Math.floor(g / 4) % 4, seed: 4000 + g, cast: Array.from({ length: scoring === 'eliminatoria' ? 1 : scoring === 'invertido' ? 2 : 1 + Math.floor(g / 4) % 3 }, (_, i) => all[(scoring === 'eliminatoria' ? Math.floor(g / 4) * 7 : g * 5 + i * 7) % all.length]) }; };
+/** Mesas variadas: los cuatro modos, el tour con sus dos puntajes, de 1 a 3 rivales (en el tour, siempre 2) y todos los personajes. */
+export const mixed = (g) => { const scoring = MODES[g % 4], all = rosterOf(scoring); return { scoring, tally: Math.floor(g / 4) % 2 ? 'clasico' : 'copa', season: scoring === 'invertido' ? aSeason(g) : undefined, stage: Math.floor(g / 4) % 4, seed: 4000 + g, cast: Array.from({ length: scoring === 'eliminatoria' ? 1 : scoring === 'invertido' ? 2 : 1 + Math.floor(g / 4) % 3 }, (_, i) => all[(scoring === 'eliminatoria' ? Math.floor(g / 4) * 7 : g * 5 + i * 7) % all.length]) }; };
 
 /**
  * on(event, state, t): lo mismo que recibe Dialogue.on, con 'luisa' ({ until }) incluida. mute: sin la voz de Luisa. slow: cada tanto la persona se queda pensando.
  * Devuelve { game, ms }.
  */
-export function playMatch({ cast, scoring = 'clasica', rounds, stage = 0, season, seed, name = 'Ana', level = 'normal', mute = false, slow = false }, on) {
+export function playMatch({ cast, scoring = 'clasica', tally, rounds, stage = 0, season, seed, name = 'Ana', level = 'normal', mute = false, slow = false }, on) {
   const players = [{ name, character: 'risa' }, ...cast.map((character) => ({ name: getCharacter(character, scoring).name, character, cpu: true, level }))];
   const duel = scoring === 'eliminatoria', final = duel && stage === STAGES.length - 1;
-  const game = Game.create({ players, scoring, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : [...GAME_ROUNDS]), seed });
+  const game = Game.create({ players, scoring, tally, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : [...GAME_ROUNDS]), seed });
   const rng = createRng(seed * 7 + 1), pace = createRng(seed * 13 + 5); // los tiempos no tocan la suerte de la partida
   const cpus = players.map((p) => new Cpu(level, rng, getCharacter(p.character, scoring).plays));
   const between = ([a, b]) => a + pace() * (b - a), ponder = () => PACE.think * (.7 + pace() * .8);
@@ -41,7 +40,7 @@ export function playMatch({ cast, scoring = 'clasica', rounds, stage = 0, season
     if (ended) {
       t += PACE.close;
       const over = s.phase === 'gameEnd';
-      if (byCups(scoring) && s.result.winner !== null && !over) luisa(VOICE.point);
+      if (game.ranking[0].cup !== null && s.result.winner !== null && !over) luisa(VOICE.point);
       tell({ type: over && !duel ? 'gameEnd' : 'roundEnd' });
       t += PACE.panel;
       tell({ type: 'pause' });

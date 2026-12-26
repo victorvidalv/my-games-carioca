@@ -78,7 +78,7 @@ export class LeagueRun {
   #start() {
     this.#play(Game.create({
       players: [{ ...this.me, cpu: false }, ...rivalsOf(this.l).map((id) => ({ name: getCharacter(id, MODE).name, cpu: true, level: PLAYS_AT[this.l.level][tierOf(this.l, id)], character: id }))],
-      rounds: [...GAME_ROUNDS], scoring: MODE, seed: crypto.getRandomValues(new Int32Array(1))[0],
+      rounds: [...GAME_ROUNDS], scoring: MODE, tally: this.l.tally, seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
 
@@ -91,7 +91,7 @@ export class LeagueRun {
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
-        this.l = settle(this.l, { places: game.places, cups: game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup) });
+        this.l = settle(this.l, { places: game.places, marks: game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup ?? x.total) });
         this.done = this.on.date(this.l);
         this.on.match(game);
         this.#save({ step: 'review' });

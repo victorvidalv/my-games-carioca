@@ -1,10 +1,11 @@
 // La memoria de la partida: mira cada jugada y dice qué recordaría cualquiera en la mesa.
 // No sabe de frases ni de pantalla. Sólo usa lo que todos ven: nunca las cartas de una mano, sólo cuántas quedan.
 // Casi todo sale del estado del juego, así que sigue ahí al retomar una partida guardada.
-import { byDuel, ranking } from '../engine/scoring.js';
+import { byDuel, tableOf } from '../engine/scoring.js';
 
 const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
 const TELLS = new Set(['start', 'turn', 'slow', 'drew', 'laidDown', 'laidOff', 'discarded', 'roundEnd']);
+const NEAR = 20; // en un tour clásico, los puntos que da vuelta una carta
 const only = (list, test) => (list.filter(test).length === 1 ? list.findIndex(test) : undefined);
 
 /** Cómo terminó una ronda, según lo que sumó cada uno: sólo quien cierra queda en 0. */
@@ -42,10 +43,11 @@ export class Chronicle {
     if (e.type === 'start') {
       f.play = round;
       if (s.scores.length) {
-        const table = ranking(s.scores, n, s.scoring), { won, stuck, pts, streak } = ending(s.scores, s.scores.length - 1);
+        const table = tableOf(s), { won, stuck, pts, streak } = ending(s.scores, s.scores.length - 1);
         Object.assign(f.seats, { won, stuck, leader: table[1].place > 1 ? table[0].player : undefined });
         Object.assign(f, { pts, streak });
         if (f.lastRound && table[0].cup !== null) f.tight = table[1].cup >= table[0].cup - 1;
+        else if (f.lastRound && table[0].won !== undefined) f.tight = table[1].total - table[0].total <= NEAR;
       }
     }
     if (e.type === 'turn') {

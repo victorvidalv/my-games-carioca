@@ -2,8 +2,8 @@ import { h } from './dom.js';
 import { getRound } from '../engine/rules.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
-import { SCORING, scoringOf } from '../engine/scoring.js';
-import { cup, tied } from './points.js';
+import { ruleOf } from '../engine/scoring.js';
+import { cup, evened, shortRounds, tied } from './points.js';
 import { picture, avatar } from './card-view.js';
 
 function open(cls, title, body, button) {
@@ -22,7 +22,7 @@ function scoreTable(game, hands = null) {
   const { players, scores, rounds, phase } = game.state;
   const total = game.totals, best = scores.length ? game.winners : [], cups = game.ranking[0].cup === null ? null : game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup);
   const foot = (label, cells, mark) => h('tr', { class: mark ? 'decides' : '' }, h('th', {}, label), cells.map((t, p) => h('td', { class: mark && best.includes(p) ? 'best' : '' }, mark && best.includes(p) && icon('crown'), t)));
-  const table = game.ranking, byCards = best.length === 1 && tied(table[0], table) ? ', por menos puntos' : '';
+  const table = game.ranking, why = best.length > 1 ? '' : tied(table[0], table) ? ', por menos puntos' : evened(table[0], table) ? ', por más rondas' : '';
   const last = scores.length - 1, closer = scores[last]?.indexOf(0) ?? -1, over = phase === 'gameEnd';
   const tag = best.length > 1 ? (over ? 'Empate' : 'Van empatados') : best[0] === 0 ? (over ? '¡Ganaste!' : 'Vas ganando') : over ? 'Ganó la partida' : 'Va ganando';
   const summary = last >= 0 && h('div.summary', {},
@@ -31,10 +31,10 @@ function scoreTable(game, hands = null) {
     h('ol.standings', {}, table.map((row) => { const { player: i, total: t, cup: c, place } = row; return h('li', { class: `${place === 1 ? 'first' : ''} ${over ? 'final' : ''}` },
       h('b.place', {}, `${place}º`),
       avatar(players[i]) ?? h('span.avatar.initial', { 'aria-hidden': 'true' }, players[i].name.trim().charAt(0).toUpperCase()),
-      h('div.name', {}, h('strong', {}, players[i].name), place === 1 && h('small', {}, tag + byCards)),
+      h('div.name', {}, h('strong', {}, players[i].name), place === 1 && h('small', {}, tag + why)),
       h('div.left-cards', {}, hands?.[i].length ? sortCards(hands[i]).map((c) => picture(c)) : ''),
       h('span.round-points', {}, `+${scores[last][i]}`, h('small', {}, 'esta ronda')),
-      c === null ? h('span.total', {}, String(t), h('small', {}, 'en total')) : h('span.total', {}, cup(c), h('small', { class: tied(row, table) ? 'breaks' : '' }, `${t} pts`))); })));
+      c === null ? h('span.total', {}, String(t), h('small', {}, evened(row, table) ? shortRounds(row.won) : 'en total')) : h('span.total', {}, cup(c), h('small', { class: tied(row, table) ? 'breaks' : '' }, `${t} pts`))); })));
   return h('div', {}, summary, h('div.scroll', {}, h('table.scores', {},
     h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), players.map((p) => h('th', {}, avatar(p), p.name)))),
     h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
@@ -42,6 +42,6 @@ function scoreTable(game, hands = null) {
     h('tfoot', {}, foot('Total', total.map(String), !cups), cups && foot('Copa', cups.map(cup), true)))));
 }
 
-export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, SCORING[scoringOf(game.state.scoring)].rule)], 'Volver a la mesa');
+export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, ruleOf(game.state))], 'Volver a la mesa');
 
 export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la partida', scoreTable(game, game.state.hands), 'Volver');

@@ -179,11 +179,13 @@ league('leagueLastPass', (r) => r.final && r.was[r.me] <= r.was[0] && r.then[r.m
 const REMEMBERED = ['pastBeatMe', 'pastIWon', 'pastClose', 'pastLow', 'pastStreak', 'pastDrought', 'heardWin', 'heardLoss', 'pastPoints', 'heardPoints', 'pastRevenge', 'pastDefend'];
 const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
 const counts = (x, n) => !x.line.includes('{veces}') || new RegExp(`(?<!\\p{L})${NUMBERS[n]}(?!\\p{L})`, 'iu').test(x.text);
-/** Quién va mejor, calculado aquí: copas o puntos, o rondas ganadas en un duelo. */
+const wins0 = (s, i) => s.scores.filter((r) => r[i] === 0).length;
+/** Quién va mejor, calculado aquí: copas o puntos, o rondas ganadas en un duelo. En un tour clásico, puntos y después rondas ganadas; estrecho es a 20 puntos o menos. */
 function standings(s) {
   const sum = seats(s).map((i) => s.scores.reduce((a, r) => a + r[i], 0)), wins = seats(s).map((i) => s.scores.filter((r) => r.every((v, j) => j === i || v > r[i])).length);
   const cup = sum.map((t, i) => s.scores.filter((r) => r[i] === 0).length - Math.floor(t / 100));
   if (s.scoring === 'eliminatoria') return { better: (a, b) => wins[a] > wins[b] };
+  if (s.tally === 'clasico') { const best = seats(s).map((i) => sum[i] - wins0(s, i) / 100), top = [...sum].sort((a, b) => a - b); return { better: (a, b) => best[a] < best[b], gap: (top[1] - top[0]) / 20 }; }
   if (s.scoring === 'clasica') return { better: (a, b) => sum[a] < sum[b], gap: Infinity };
   const order = seats(s).sort((a, b) => cup[b] - cup[a] || sum[a] - sum[b]);
   return { better: (a, b) => cup[a] > cup[b] || (cup[a] === cup[b] && sum[a] < sum[b]), gap: cup[order[0]] - cup[order[1]] };
