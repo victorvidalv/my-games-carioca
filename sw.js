@@ -1,9 +1,11 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se guarda entera en su propia caché, y
 // la anterior sigue sirviendo hasta que la nueva está completa: nunca se mezclan archivos de dos versiones.
+// Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
+// instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-2d80533d12af';
+const VERSION = 'carioca-a9b4d9b527ed';
 const FILES = {
-  'index.html': ['ab521f75f1', 1188],
+  'index.html': ['d874fcfae8', 1557],
   'manifest.webmanifest': ['0c4d2901c9', 581],
   'css/base.css': ['19931a1000', 14144],
   'css/decks.css': ['dc72de5a94', 6886],
@@ -11,7 +13,7 @@ const FILES = {
   'css/menu.css': ['1585749ec6', 26579],
   'css/music.css': ['e13dabaec5', 6635],
   'css/table.css': ['56b387de7a', 40403],
-  'css/tour.css': ['8aa8476f1d', 14171],
+  'css/tour.css': ['b340643c6b', 14300],
   'css/tournament.css': ['3a93fb1498', 15929],
   'js/ai/clues.js': ['9b452a01bd', 5212],
   'js/ai/cpu.js': ['a6dce414f9', 3379],
@@ -24,7 +26,7 @@ const FILES = {
   'js/ai/outlook.js': ['eb2470fef7', 2300],
   'js/ai/reader.js': ['9fe251171a', 2354],
   'js/ai/styles.js': ['d05da68f32', 5035],
-  'js/app/announcer.js': ['2a604574b5', 1010],
+  'js/app/announcer.js': ['31631bdbbf', 1027],
   'js/app/app.js': ['2cc1cd67d4', 17090],
   'js/app/awake.js': ['aade3bb538', 1325],
   'js/app/characters.js': ['9031430884', 4708],
@@ -32,19 +34,19 @@ const FILES = {
   'js/app/feats.js': ['eac293c4ed', 7544],
   'js/app/history.js': ['e45707a716', 2427],
   'js/app/kept.js': ['8534ce7e67', 1346],
-  'js/app/league-run.js': ['32cf66565a', 7418],
+  'js/app/league-run.js': ['f3fb473483', 7451],
   'js/app/league-save.js': ['46082b6d68', 3399],
-  'js/app/offline.js': ['a9ed94874c', 3290],
-  'js/app/release.js': ['57957d93fa', 124],
+  'js/app/offline.js': ['272b8caeed', 4070],
+  'js/app/release.js': ['2db1092201', 124],
   'js/app/setups.js': ['5523a56bd5', 1426],
   'js/app/skins.js': ['e554bd980f', 8699],
   'js/app/stars.js': ['7fee4db5b4', 2214],
   'js/app/storage.js': ['c438c3c449', 3070],
-  'js/app/table.js': ['c8e482b67e', 30299],
+  'js/app/table.js': ['195bd59dbc', 30343],
   'js/app/talker.js': ['b6320bdd8f', 1860],
   'js/app/tournament-run.js': ['f9a0bc8739', 6047],
   'js/app/unlocks.js': ['b9ad95d388', 2840],
-  'js/app/updates.js': ['a40344da42', 2948],
+  'js/app/updates.js': ['7b882a0df0', 3709],
   'js/audio/cartas.wav': ['715fd9d635', 23084],
   'js/audio/fx.js': ['e5ef259368', 5723],
   'js/audio/index.js': ['482eed2c06', 7065],
@@ -53,7 +55,7 @@ const FILES = {
   'js/audio/music.js': ['2128ffc6a7', 2874],
   'js/audio/playlist.js': ['1ae80fb3f3', 4694],
   'js/audio/songs.js': ['b812b15984', 5174],
-  'js/audio/tessa.js': ['28471d605c', 3814],
+  'js/audio/tessa.js': ['29f74721c4', 4637],
   'js/audio/viaje-avion.m4a': ['f8cd0102c0', 30042],
   'js/audio/viaje-barco.m4a': ['20b27f2207', 29929],
   'js/audio/viaje-tren.m4a': ['41ce4a7187', 26874],
@@ -68,8 +70,8 @@ const FILES = {
   'js/engine/scoring.js': ['b2248b241a', 3430],
   'js/engine/solver.js': ['f9a84288a3', 7922],
   'js/engine/tournament.js': ['5bfaf62d60', 4641],
-  'js/main.js': ['8c8bb447b4', 1558],
-  'js/talk/cheer.js': ['dbf7f06843', 3457],
+  'js/main.js': ['8daec0c06d', 1569],
+  'js/talk/cheer.js': ['4209c094cc', 5533],
   'js/talk/chronicle.js': ['574d36c579', 5656],
   'js/talk/cities.js': ['446e3f52a6', 16879],
   'js/talk/coach-lines.js': ['183a0eba20', 56347],
@@ -97,7 +99,7 @@ const FILES = {
   'js/ui/bracket.js': ['43283e7f71', 6636],
   'js/ui/card-view.js': ['b694ed42c2', 2482],
   'js/ui/cheer.js': ['27faed4c4e', 1394],
-  'js/ui/coach-talk.js': ['f2a40866eb', 3280],
+  'js/ui/coach-talk.js': ['026cb0c511', 3337],
   'js/ui/deck-picker.js': ['9976acad67', 3419],
   'js/ui/deck-styles.js': ['b0865173c7', 2866],
   'js/ui/deck.js': ['2e0cf55cde', 8393],
@@ -126,7 +128,7 @@ const FILES = {
   'js/ui/segmented.js': ['4ca64bad8d', 512],
   'js/ui/speech.js': ['e777251bd9', 2496],
   'js/ui/table-view.js': ['31ad4c60bb', 14886],
-  'js/ui/tessa.js': ['01bddc1e3a', 2210],
+  'js/ui/tessa.js': ['8bf0f223ce', 3326],
   'js/ui/toast.js': ['70802af73f', 274],
   'js/ui/tone.js': ['34e6d2d766', 785],
   'js/ui/travel.js': ['d802374f89', 5101],
@@ -384,6 +386,52 @@ const FILES = {
   'img/decks/samurai/50.webp': ['188a4b1489', 27832],
   'img/decks/samurai/51.webp': ['a5c61a92cc', 24674],
   'img/decks/samurai/52.webp': ['865c64e642', 25376],
+  'img/league/mesa-abrigo-asombro.webp': ['ebf3daf9db', 27680],
+  'img/league/mesa-abrigo-bravo.webp': ['1334791a36', 31010],
+  'img/league/mesa-abrigo-confio.webp': ['c68d302aa8', 30210],
+  'img/league/mesa-abrigo-dedos.webp': ['15d7847724', 28268],
+  'img/league/mesa-abrigo-grito.webp': ['92d663db83', 28662],
+  'img/league/mesa-abrigo-ojos.webp': ['596f876064', 27940],
+  'img/league/mesa-abrigo-respira.webp': ['47b6ce913e', 28694],
+  'img/league/mesa-abrigo-silencio.webp': ['b0a9adea51', 27254],
+  'img/league/mesa-abrigo-unas.webp': ['83d346d818', 28996],
+  'img/league/mesa-asombro.webp': ['e41f069c37', 26946],
+  'img/league/mesa-bravo.webp': ['4ef38bf291', 29628],
+  'img/league/mesa-calor-asombro.webp': ['b01fc7af55', 31792],
+  'img/league/mesa-calor-bravo.webp': ['db4ba9ed31', 34856],
+  'img/league/mesa-calor-confio.webp': ['3073fd228e', 33434],
+  'img/league/mesa-calor-dedos.webp': ['470ffd1e6e', 33440],
+  'img/league/mesa-calor-grito.webp': ['8dcd3df30b', 32948],
+  'img/league/mesa-calor-ojos.webp': ['49cd8612c9', 31498],
+  'img/league/mesa-calor-respira.webp': ['1a5098f752', 32538],
+  'img/league/mesa-calor-silencio.webp': ['22b390c4d5', 33266],
+  'img/league/mesa-calor-unas.webp': ['60b09eeed3', 33348],
+  'img/league/mesa-confio.webp': ['2228a3d0ee', 28580],
+  'img/league/mesa-dedos.webp': ['8e2384155f', 27272],
+  'img/league/mesa-gala-asombro.webp': ['792f82e4f4', 29410],
+  'img/league/mesa-gala-bravo.webp': ['fce1acbbea', 32554],
+  'img/league/mesa-gala-confio.webp': ['3fb506d4ba', 32016],
+  'img/league/mesa-gala-dedos.webp': ['8240d0c04e', 30060],
+  'img/league/mesa-gala-grito.webp': ['fef10df838', 30870],
+  'img/league/mesa-gala-ojos.webp': ['c5333c6260', 29398],
+  'img/league/mesa-gala-respira.webp': ['4953ec3727', 31220],
+  'img/league/mesa-gala-silencio.webp': ['c25bbae663', 29150],
+  'img/league/mesa-gala-unas.webp': ['f27ecd3b9f', 31622],
+  'img/league/mesa-grito.webp': ['af9ac1774c', 27846],
+  'img/league/mesa-lluvia-asombro.webp': ['52deaf1e84', 27706],
+  'img/league/mesa-lluvia-bravo.webp': ['0a6f03bb91', 29396],
+  'img/league/mesa-lluvia-confio.webp': ['9651ca7f8a', 28940],
+  'img/league/mesa-lluvia-dedos.webp': ['3d3a62af3b', 27504],
+  'img/league/mesa-lluvia-grito.webp': ['ca56adc04f', 28640],
+  'img/league/mesa-lluvia-ojos.webp': ['495048729a', 27000],
+  'img/league/mesa-lluvia-respira.webp': ['c575e38502', 27736],
+  'img/league/mesa-lluvia-silencio.webp': ['76c07fb924', 26398],
+  'img/league/mesa-lluvia-unas.webp': ['75dcaeb7d6', 28218],
+  'img/league/mesa-ojos.webp': ['f8268b629d', 26482],
+  'img/league/mesa-respira.webp': ['ee68db599c', 27278],
+  'img/league/mesa-silencio.webp': ['126f0490a9', 27074],
+  'img/league/mesa-unas.webp': ['4b71a69781', 28456],
+  'img/league/tessa-abrazo.webp': ['7610e9d0f3', 93586],
   'img/league/tessa-abrigo-alerta.webp': ['b3ccaa4b22', 92956],
   'img/league/tessa-abrigo-animo.webp': ['d7b453aaeb', 89836],
   'img/league/tessa-abrigo-consejo.webp': ['c99a6dca36', 91050],
@@ -391,6 +439,9 @@ const FILES = {
   'img/league/tessa-abrigo-gana.webp': ['4a56368dce', 91430],
   'img/league/tessa-abrigo-hola.webp': ['3723d3d580', 101792],
   'img/league/tessa-abrigo-libreta.webp': ['79b1d27483', 93784],
+  'img/league/tessa-abrigo-muestra.webp': ['07ceb417cc', 112946],
+  'img/league/tessa-abrigo-nervios.webp': ['59168d2225', 98144],
+  'img/league/tessa-abrigo-piensa.webp': ['48359bd80f', 109660],
   'img/league/tessa-abrigo-pulgar.webp': ['417a436627', 95884],
   'img/league/tessa-abrigo-traje.webp': ['f1c898bb9f', 89220],
   'img/league/tessa-alerta.webp': ['660b998ee4', 77338],
@@ -403,6 +454,9 @@ const FILES = {
   'img/league/tessa-calor-gana.webp': ['c228abcc3b', 94362],
   'img/league/tessa-calor-hola.webp': ['4c4905d9f3', 108266],
   'img/league/tessa-calor-libreta.webp': ['771a7802e1', 99488],
+  'img/league/tessa-calor-muestra.webp': ['196de99651', 110788],
+  'img/league/tessa-calor-nervios.webp': ['afd5a5d827', 92312],
+  'img/league/tessa-calor-piensa.webp': ['27ecf9acbb', 107134],
   'img/league/tessa-calor-pulgar.webp': ['42c7e8a7aa', 106442],
   'img/league/tessa-calor-traje.webp': ['8573decf8b', 104484],
   'img/league/tessa-campeon.webp': ['cbc4ddaad3', 75556],
@@ -414,8 +468,11 @@ const FILES = {
   'img/league/tessa-gala-consejo.webp': ['02ff051cf0', 89406],
   'img/league/tessa-gala-decidida.webp': ['b0611ce9fc', 96792],
   'img/league/tessa-gala-gana.webp': ['293eefe0de', 93016],
+  'img/league/tessa-gala-hola.webp': ['5e865321de', 113976],
   'img/league/tessa-gala-libreta.webp': ['2d4bfb9535', 94872],
+  'img/league/tessa-gala-muestra.webp': ['f9a4909b7f', 111616],
   'img/league/tessa-gala-nervios.webp': ['8bb2097c42', 82552],
+  'img/league/tessa-gala-piensa.webp': ['d4e9a6b06b', 106282],
   'img/league/tessa-gala-pulgar.webp': ['478e52ce8c', 98992],
   'img/league/tessa-gala-traje.webp': ['6ad7061016', 92190],
   'img/league/tessa-gana.webp': ['934d77a93c', 89346],
@@ -428,10 +485,15 @@ const FILES = {
   'img/league/tessa-lluvia-gana.webp': ['8ad4046208', 83258],
   'img/league/tessa-lluvia-hola.webp': ['5e9559e72a', 92680],
   'img/league/tessa-lluvia-libreta.webp': ['49f5fba2fc', 84942],
+  'img/league/tessa-lluvia-muestra.webp': ['2908618c52', 98412],
+  'img/league/tessa-lluvia-nervios.webp': ['5445df9899', 80330],
+  'img/league/tessa-lluvia-piensa.webp': ['6723aec1bc', 88720],
   'img/league/tessa-lluvia-pulgar.webp': ['b36b0d9eca', 87174],
   'img/league/tessa-lluvia-traje.webp': ['0bf008ce72', 101260],
   'img/league/tessa-megafono.webp': ['31198fc796', 95578],
+  'img/league/tessa-muestra.webp': ['4c16e47c9e', 91926],
   'img/league/tessa-nervios.webp': ['8ef3727adc', 66770],
+  'img/league/tessa-piensa.webp': ['80d0300a27', 85480],
   'img/league/tessa-pulgar.webp': ['12009d83c3', 91944],
   'img/league/tessa-punta.webp': ['da19b5e506', 85160],
   'img/league/tessa-reves.webp': ['f685e2039d', 66694],
@@ -652,6 +714,7 @@ const FILES = {
   'voice/vg4.m4a': ['b01c0c76e4', 23212],
   'voice/vp1.m4a': ['f87196e545', 21687],
   'voice/vp2.m4a': ['33b4dfd875', 23378],
+  'voice/y-a-remontar.m4a': ['d6e4bd571d', 6330],
   'voice/y-a-ver.m4a': ['bf3ffdfc1b', 10882],
   'voice/y-abriste.m4a': ['7dd24a5789', 8530],
   'voice/y-animo.m4a': ['b2cac9a2b6', 5148],
@@ -660,152 +723,202 @@ const FILES = {
   'voice/y-asi-se-juega.m4a': ['cbf7afafcb', 8335],
   'voice/y-ay.m4a': ['f382732883', 7955],
   'voice/y-bajada.m4a': ['fb5b598921', 8995],
+  'voice/y-bien-jugado.m4a': ['94509cc955', 9707],
   'voice/y-bien.m4a': ['dbecd697f2', 9007],
+  'voice/y-borron.m4a': ['6ea763e294', 12011],
   'voice/y-bravo.m4a': ['86c26162e2', 6546],
   'voice/y-calma.m4a': ['ca4502a5ee', 12502],
   'voice/y-calor.m4a': ['14f6703561', 10214],
   'voice/y-con-todo.m4a': ['1d960f9e09', 9278],
   'voice/y-concentracion.m4a': ['aaedb278e1', 7126],
   'voice/y-confio.m4a': ['e487593d0b', 8216],
-  'voice/y-dejemos-todo.m4a': ['21b5375116', 8829],
+  'voice/y-contigo.m4a': ['95acc54eb9', 9912],
+  'voice/y-dar-algo.m4a': ['cd8c5aa8cf', 8740],
+  'voice/y-dedos.m4a': ['2d5e6ca440', 9257],
+  'voice/y-disfrutar.m4a': ['bf47548006', 11412],
+  'voice/y-es-ahora.m4a': ['9d5736b7ac', 10459],
   'voice/y-esa-ya-se-fue.m4a': ['b595b2d134', 12775],
-  'voice/y-esa.m4a': ['cb27ee47b4', 13463],
   'voice/y-escucha.m4a': ['e92f2488b0', 6531],
-  'voice/y-esfuerzo.m4a': ['f9cb316f83', 9386],
   'voice/y-eso.m4a': ['10ffff9eba', 5828],
   'voice/y-frio.m4a': ['922a3944be', 11349],
   'voice/y-ganaste.m4a': ['1b9526fbe5', 6580],
   'voice/y-hola.m4a': ['a55026d168', 6650],
   'voice/y-la-ultima.m4a': ['792c685431', 10209],
+  'voice/y-lapiz.m4a': ['920dfbc75c', 12045],
   'voice/y-llegaste.m4a': ['8cbf046dc1', 6754],
   'voice/y-lo-lograste.m4a': ['d81209a871', 10531],
-  'voice/y-mano.m4a': ['5365b9ef56', 10979],
+  'voice/y-lo-sabia.m4a': ['c5e42c72cc', 7070],
+  'voice/y-maletas.m4a': ['6e673ab1e9', 8885],
   'voice/y-me-gusta.m4a': ['f1d1e9c5f6', 7202],
   'voice/y-mira-quien.m4a': ['76f7b958f3', 7260],
   'voice/y-mitad.m4a': ['c016037f00', 8096],
   'voice/y-mmm.m4a': ['93a7f516fa', 4971],
   'voice/y-nadie-respire.m4a': ['740b634b6b', 7049],
+  'voice/y-nadie-se-rinde.m4a': ['8ebc468710', 9825],
   'voice/y-nervios.m4a': ['7c6acd7367', 8644],
-  'voice/y-ni-yo.m4a': ['e1d80ced39', 12155],
+  'voice/y-ni-me-creo.m4a': ['1a8ffda460', 10510],
+  'voice/y-ni-yo-la-vi.m4a': ['0c390f8fd6', 9650],
   'voice/y-no-aflojes.m4a': ['e2aa1588b2', 12078],
+  'voice/y-no-lo-creo.m4a': ['1dadba7cf2', 10201],
   'voice/y-no-puedo-mirar.m4a': ['ca233b80a3', 9374],
-  'voice/y-no-te-rindas.m4a': ['f8394ac55b', 8306],
   'voice/y-nos-toca.m4a': ['bc1665ae9e', 7885],
   'voice/y-nos-vamos.m4a': ['eb10279400', 6805],
   'voice/y-nuestra.m4a': ['117cb3f04b', 10872],
   'voice/y-ojo.m4a': ['7adfb22e7a', 4702],
   'voice/y-otra-igual.m4a': ['836295ef14', 8765],
+  'voice/y-otra-mitad.m4a': ['ed4b69ef86', 9586],
   'voice/y-paraguas.m4a': ['9aa7c4eaec', 8092],
+  'voice/y-partimos.m4a': ['10947573f2', 10464],
   'voice/y-paso-a-paso.m4a': ['3f1f43eac0', 6759],
   'voice/y-poquito.m4a': ['61eb846c6b', 7939],
   'voice/y-por-fin.m4a': ['ac4c354a2f', 6757],
   'voice/y-primero.m4a': ['37da186e6b', 8525],
   'voice/y-que-lindo.m4a': ['b0d3b95d4c', 7494],
+  'voice/y-que-mano.m4a': ['bc26f4242c', 12861],
   'voice/y-que-ronda.m4a': ['eb5ed65dfd', 9476],
   'voice/y-que-tal.m4a': ['e4e5b4fa2e', 6225],
   'voice/y-que-vista.m4a': ['d5d77da23b', 6984],
-  'voice/y-queda-juego.m4a': ['44e07be90f', 11847],
+  'voice/y-quien-baja.m4a': ['746bd6d775', 7144],
   'voice/y-quien-te-pare.m4a': ['7fd3a7f787', 13460],
-  'voice/y-remontar.m4a': ['1214356e88', 7118],
+  'voice/y-recien.m4a': ['8f2ced3faf', 10258],
   'voice/y-respira.m4a': ['51208eed04', 7090],
-  'voice/y-revancha.m4a': ['2c6102690c', 10253],
   'voice/y-ronda-larga.m4a': ['e547f4e4fe', 14169],
+  'voice/y-salimos.m4a': ['4b3a4a9e88', 8978],
+  'voice/y-salsa.m4a': ['b978e1b400', 9718],
+  'voice/y-saltando.m4a': ['03b978cfda', 8825],
   'voice/y-se-da-vuelta.m4a': ['88558bc2fb', 10414],
-  'voice/y-se-viene.m4a': ['62a099e21a', 11360],
   'voice/y-si.m4a': ['4b488f39a8', 8511],
+  'voice/y-sin-rendirse.m4a': ['71b5432f55', 8587],
   'voice/y-soy-tessa.m4a': ['822b194128', 8466],
   'voice/y-soy-yo.m4a': ['efcc70baf1', 9350],
+  'voice/y-tan-rapido.m4a': ['c47ee1d43b', 14283],
+  'voice/y-tiembla.m4a': ['fec7c31a66', 9987],
   'voice/y-tu-puedes.m4a': ['8691f6e15c', 6598],
+  'voice/y-ultimo-esfuerzo.m4a': ['a37a1f9638', 8977],
   'voice/y-unas.m4a': ['a336daf0ff', 10212],
   'voice/y-vas-ganando.m4a': ['a83292e4e8', 11354],
   'voice/y-vas-primero.m4a': ['1c2248276a', 6120],
+  'voice/y-viene.m4a': ['2026c6b0d6', 10784],
   'voice/y-ya-casi.m4a': ['9a86f46ea1', 11553],
   'voice/y-ya-paso.m4a': ['cad1a9e591', 11091],
   'voice/y-ya-vendra.m4a': ['709fe34a5a', 9319],
+  'voice/y-yo-sigo.m4a': ['0f2f0f25a8', 8056],
 };
 // En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.
 const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 const HOME = 'index.html';
 const NAMES = Object.keys(FILES);
 const OWN = new Set(NAMES.map((f) => new URL(f, location.href).href));
-const weigh = (names) => names.reduce((sum, f) => sum + FILES[f][1], 0);
-const TOTAL = weigh(NAMES);
 const AT_ONCE = 8;        // descargas a la vez: más, con mala señal, se estorban y ninguna termina
-const PATIENCE = 90000;   // un archivo que no llega en este tiempo se da por perdido y se pide de nuevo después
+const PATIENCE = 45000;   // un archivo que no llega en este tiempo se da por perdido y se pide de nuevo después
+const DONE = 'completa';  // marca que se pone en la caché de una versión cuando no le falta nada
 
 const stamp = async (data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data)).slice(0, 5)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const weigh = (names, files) => names.reduce((sum, f) => sum + files[f][1], 0);
 
+async function send(message) {
+  for (const page of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) page.postMessage(message);
+}
 // Cuánto va, para la barra del inicio (js/app/offline.js). trouble: 'red' o 'espacio' si algo la detuvo.
-let going = null, installing = false;
-async function tell() {
-  const update = installing && !!self.registration.active; // hay otra versión en uso, y sirve
-  for (const page of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) page.postMessage({ avance: { ...going, update } });
-}
+// update: es de una versión nueva, y mientras tanto la que está en uso sirve.
+const tell = (going) => send({ avance: { ...going } }).catch(() => {});
 
-async function missing(cache) {
+async function missing(cache, files) {
   const have = new Set((await cache.keys()).map((r) => r.url));
-  return NAMES.filter((f) => !have.has(new URL(f, location.href).href));
+  return Object.keys(files).filter((f) => !have.has(new URL(f, location.href).href));
 }
 
-async function download(f) {
+async function download(f, mark) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
   try {
     const res = await fetch(f, { cache: 'reload', signal: stop.signal });
     if (!res.ok) throw new Error(`${f}: ${res.status}`);
     const copy = res.clone();
-    // Mientras se publica, el servidor puede entregar un archivo de la versión anterior: ese no se guarda.
-    if (await stamp(await res.arrayBuffer()) !== FILES[f][0] && !DEV) throw new Error(`${f}: no es de esta versión`);
+    // Mientras se publica, el servidor puede entregar un archivo de otra versión: ese no se guarda.
+    if (await stamp(await res.arrayBuffer()) !== mark && !DEV) throw new Error(`${f}: no es de esta versión`);
     return copy;
   } finally { clearTimeout(timer); }
 }
 
 /**
- * Completa la caché de esta versión. Cada archivo se guarda apenas llega y ya comprobado, así que una descarga
- * cortada sigue donde iba. Lo que no cambió se copia de la versión anterior, sin bajarlo otra vez.
+ * Completa la caché de una versión: la propia o la que viene. Cada archivo se guarda apenas llega y ya comprobado,
+ * así que una descarga cortada sigue donde iba. Lo que no cambió se copia de otra versión, sin bajarlo otra vez.
  */
-let filling = null;
-const fill = () => (filling ??= work().finally(() => { filling = null; }));
-async function work() {
-  const cache = await caches.open(VERSION);
-  const older = await Promise.all((await caches.keys()).filter((k) => k.startsWith('carioca-') && k !== VERSION).map((k) => caches.open(k)));
+const jobs = new Map(); // versión → { going, run }: nadie completa dos veces lo mismo
+function fill(version, files, update) {
+  if (!jobs.has(version)) {
+    const job = { going: { done: 0, total: weigh(Object.keys(files), files), trouble: null, update } };
+    jobs.set(version, job);
+    job.run = work(version, files, job.going).finally(() => jobs.delete(version));
+  }
+  return jobs.get(version).run;
+}
+async function work(version, files, going) {
+  const cache = await caches.open(version);
+  const others = await Promise.all((await caches.keys()).filter((k) => k.startsWith('carioca-') && k !== version).map((k) => caches.open(k)));
   const kept = async (f) => {
-    for (const c of older) {
+    for (const c of others) {
       const res = await c.match(f);
-      if (res && await stamp(await res.clone().arrayBuffer()) === FILES[f][0]) return res;
+      if (res && await stamp(await res.clone().arrayBuffer()) === files[f][0]) return res;
     }
   };
-  const queue = DEV ? [...NAMES] : await missing(cache);
+  const queue = DEV ? Object.keys(files) : await missing(cache, files);
   let failure = null, full = false, told = 0;
-  going = { done: TOTAL - weigh(queue), total: TOTAL, trouble: null };
+  going.done = going.total - weigh(queue, files);
   const one = async (f) => {
-    const res = (!DEV && await kept(f)) || await download(f);
+    const res = (!DEV && await kept(f)) || await download(f, files[f][0]);
     try { await cache.put(f, res); } catch (err) { full = true; throw err; }
-    going.done += FILES[f][1];
-    if (Date.now() - told > 200) { told = Date.now(); tell(); }
+    going.done += files[f][1];
+    if (Date.now() - told > 200) { told = Date.now(); tell(going); }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     while (queue.length && !full) await one(queue.shift()).catch((err) => { failure = err; });
   }));
   // Si entretanto el navegador borró la caché, lo descargado no sirve: se dice, y se empieza de nuevo.
-  if (!failure && !await caches.has(VERSION)) failure = new Error('Se borró lo guardado');
+  if (!failure && !await caches.has(version)) failure = new Error('Se borró lo guardado');
+  if (!failure) await cache.put(DONE, new Response('')).catch((err) => { full = true; failure = err; });
   if (failure) going.trouble = full ? 'espacio' : 'red';
-  await tell();
+  tell(going);
   if (failure) throw failure;
 }
 
-self.addEventListener('install', (e) => { installing = true; e.waitUntil(fill()); });
-
-/** Lo guardado, contado de nuevo: el navegador apaga y prende este proceso cuando quiere. */
-async function count() {
-  if (filling) return;
-  going = { done: TOTAL - weigh(await missing(await caches.open(VERSION))), total: TOTAL, trouble: null };
+/** Cómo va la versión en uso; si le falta algo, se completa. */
+async function report() {
+  const job = jobs.get(VERSION);
+  if (job) { tell(job.going); return job.run.catch(() => {}); }
+  const left = await missing(await caches.open(VERSION), FILES), total = weigh(NAMES, FILES);
+  tell({ done: total - weigh(left, FILES), total, trouble: null, update: false });
+  if (left.length || !await isWhole()) await fill(VERSION, FILES, false).then(() => { whole = true; }, () => {});
 }
 
+/** Lee qué trae la versión publicada y la deja completa y guardada, para que instalarla después sea un instante. */
+async function prepare() {
+  try {
+    const next = await (await fetch('sw.js', { cache: 'no-store' })).text(), version = next.match(/const VERSION = '([^']+)'/)?.[1];
+    const files = Object.fromEntries([...next.matchAll(/^ {2}'([^']+)': \['(\w+)', (\d+)\],$/gm)].map((m) => [m[1], [m[2], +m[3]]]));
+    if (version && version !== VERSION && files[HOME]) await fill(version, files, true);
+    await send({ busca: 'lista' });
+  } catch { await send({ busca: 'falla' }); }
+}
+
+/**
+ * Instalar una versión nueva sobre otra. Safari lo intenta por su cuenta al abrir la app, a veces antes de que esté
+ * bajada: si la que está en uso sabe prepararla (se nota en su marca), se rechaza al tiro y se instala cuando esté lista.
+ * Desde versiones anteriores a la 1.56, que no saben, hay que bajarla aquí mismo.
+ */
+async function install() {
+  const marked = async (key) => !!await (await caches.open(key)).match(DONE);
+  if (await marked(VERSION)) return;
+  for (const key of await caches.keys()) if (key.startsWith('carioca-') && key !== VERSION && await marked(key)) throw new Error('Todavía no está bajada');
+  await fill(VERSION, FILES, true);
+}
+// La primera vez no hay nada que cuidar: se instala de inmediato y se completa después.
+self.addEventListener('install', (e) => { if (self.registration.active) e.waitUntil(install()); });
+
 self.addEventListener('message', (e) => {
-  // La página decide cuándo cambiar de versión, para no cortar una partida.
-  if (e.data === 'activar') self.skipWaiting();
-  // La página pregunta cómo va. Si a la versión en uso le falta algo, se completa.
-  if (e.data === 'avance') e.waitUntil(count().then(tell).then(() => { if (going.done < TOTAL && !filling) return fill().catch(() => {}); }));
+  if (e.data === 'activar') self.skipWaiting(); // la página decide cuándo cambiar de versión, para no cortar una partida
+  if (e.data === 'avance') e.waitUntil(report());
+  if (e.data === 'buscar') e.waitUntil(prepare());
 });
 
 self.addEventListener('activate', (e) => {
@@ -813,6 +926,9 @@ self.addEventListener('activate', (e) => {
     .then((keys) => Promise.all(keys.filter((k) => k.startsWith('carioca-') && k !== VERSION).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+let whole = null; // ¿está completa la versión en uso? Mientras no, manda la red, para no mezclarla con lo que haya publicado
+const isWhole = async () => (whole ||= !!await (await caches.open(VERSION)).match(DONE));
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
@@ -825,7 +941,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const saved = () => cache.match(home ? HOME : request, { ignoreSearch: true });
-    if (DEV) return fetch(request, { cache: 'no-cache' }).catch(async (err) => (await saved()) ?? Promise.reject(err));
+    if (DEV || !await isWhole()) return fetch(request.url, { cache: 'no-cache' }).catch(async (err) => (await saved()) ?? Promise.reject(err));
     return (await saved()) ?? fetch(request);
   })());
 });

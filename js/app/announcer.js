@@ -12,11 +12,11 @@ export function announce(key, lines) {
   return playVoice(line.file);
 }
 
-/** Tessa exclama algo de esa ocasión: { text, voice }, con la misma promesa; o null si todo lo que podría decir está muy fresco. */
+/** Tessa exclama algo de esa ocasión: { id, text, voice }, con la misma promesa; o null si todo lo que podría decir está muy fresco. */
 export function exclaim(occasion) {
   const line = pickTessa(occasion, loadCheers());
   if (!line) return null;
   rememberCheer(line.id);
-  return { text: line.text, voice: playVoice(line.file) };
+  return { id: line.id, text: line.text, voice: playVoice(line.file) };
 }
 export const canExclaim = (occasion) => !!pickTessa(occasion, loadCheers());

@@ -19,10 +19,10 @@ import { announce, canExclaim, exclaim } from './announcer.js';
 import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
 import { POINTS } from '../engine/league.js';
 import { byCups, duelWinner, duelWins } from '../engine/scoring.js';
-import { cheerFor } from '../talk/cheer.js';
+import { cheerFor, faceFor } from '../talk/cheer.js';
 import { showCheer, hideCheer } from '../ui/cheer.js';
 import { bubbled, canSpeak } from '../ui/speech.js';
-import { look } from '../ui/tessa.js';
+import { pose } from '../ui/tessa.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { Talker } from './talker.js';
 import { showRound, shuffleShow, flipToDiscard, clearIntro } from '../ui/round-intro.js';
@@ -428,10 +428,10 @@ export class TableController {
   /** En el tour, Tessa se asoma mientras juega un rival, si pasó algo que lo merezca y nadie más está hablando. */
   cheer() {
     if (!this.opts.league || voiceBusy() || !canSpeak() || bubbled()) return;
-    const memo = this.ui.tessa ??= { said: [], tried: [] }, now = cheerFor(this.s, memo, Math.random, canExclaim), line = now && exclaim(now.id);
+    const memo = this.ui.tessa ??= { said: [], tried: [] }, now = cheerFor(this.s, memo, Math.random, canExclaim), line = now && exclaim(now.id), face = line && faceFor(line.id, memo);
     this.save();
     if (!line) return;
-    showCheer({ text: line.text, face: look(now.mood, this.opts.city.wear), ms: CHEER_MS });
+    showCheer({ text: line.text, face: pose(face, this.opts.city.wear), ms: CHEER_MS });
     this.talker.luisa(line.voice.then((ms) => Math.max(ms, CHEER_MS)), CHEER_MS); // los globos esperan a que termine
   }
 

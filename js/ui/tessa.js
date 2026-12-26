@@ -1,10 +1,13 @@
-// Las imágenes de Tessa: img/league/tessa-<expresión>.webp con su ropa de siempre y tessa-<traje>-<expresión>.webp con la de cada clima (wear en talk/cities.js).
+// Las imágenes de Tessa, en img/league. En las conversaciones sale de medio cuerpo: tessa-<expresión>.webp con su ropa de siempre y tessa-<traje>-<expresión>.webp con la de
+// cada clima (wear en talk/cities.js). En la mesa sale en un retrato chico, con poses que sólo se ven ahí: mesa-<pose>.webp y mesa-<traje>-<pose>.webp.
 // En una misma conversación nunca cambia de traje: si a uno le falta la expresión, usa la más parecida que sí tenga.
 export const LOOKS = {
-  normal: ['hola', 'consejo', 'libreta', 'alerta', 'reves', 'decidida', 'gana', 'punta', 'pulgar', 'animo', 'nervios', 'campeon', 'megafono', 'aplauso', 'sorpresa', 'despedida'],
-  ...Object.fromEntries(['abrigo', 'lluvia', 'calor'].map((wear) => [wear, ['hola', 'traje', 'consejo', 'libreta', 'alerta', 'decidida', 'gana', 'pulgar', 'animo']])),
-  gala: ['traje', 'consejo', 'libreta', 'nervios', 'decidida', 'gana', 'pulgar', 'animo', 'campeon'],
+  normal: ['hola', 'abrazo', 'consejo', 'piensa', 'libreta', 'muestra', 'alerta', 'reves', 'decidida', 'gana', 'punta', 'pulgar', 'animo', 'nervios', 'campeon', 'megafono', 'aplauso', 'sorpresa', 'despedida'],
+  ...Object.fromEntries(['abrigo', 'lluvia', 'calor'].map((wear) => [wear, ['hola', 'traje', 'consejo', 'piensa', 'libreta', 'muestra', 'alerta', 'nervios', 'decidida', 'gana', 'pulgar', 'animo']])),
+  gala: ['hola', 'traje', 'consejo', 'piensa', 'libreta', 'muestra', 'nervios', 'decidida', 'gana', 'pulgar', 'animo', 'campeon'],
 };
+/** Dos imágenes para lo mismo: se turnan, así lo que más dice no sale siempre igual. */
+const TWIN = { hola: 'abrazo', consejo: 'piensa', libreta: 'muestra' };
 /** Para cada expresión, las que se le parecen, de más a menos: para cuando falta y para no mostrar la misma dos líneas seguidas. */
 const NEAR = {
   hola: ['traje', 'pulgar', 'gana'], consejo: ['libreta', 'decidida', 'pulgar'], libreta: ['consejo', 'pulgar', 'hola'], alerta: ['nervios', 'consejo', 'decidida'],
@@ -13,16 +16,22 @@ const NEAR = {
   megafono: ['gana', 'punta', 'decidida'], aplauso: ['gana', 'pulgar', 'campeon'], sorpresa: ['gana', 'pulgar', 'animo'], despedida: ['hola', 'pulgar', 'gana'],
 };
 export const MOODS = Object.keys(NEAR);
-const file = (wear, mood) => `img/league/tessa-${wear === 'normal' ? '' : `${wear}-`}${mood}.webp`;
+const dress = (wear) => (LOOKS[wear] ? wear : 'normal');
+const file = (kind, wear, name) => `img/league/${kind}-${wear === 'normal' ? '' : `${wear}-`}${name}.webp`;
 
-/** Las imágenes de una conversación, una por expresión pedida. */
-export function looks(moods, wear = 'normal') {
-  const kit = LOOKS[wear] ? wear : 'normal', has = LOOKS[kit];
-  let last = null;
+/** Las imágenes de una conversación, una por expresión pedida. turn: qué número de conversación es, para que no partan todas con la misma de las dos. */
+export function looks(moods, wear = 'normal', turn = 0) {
+  const kit = dress(wear), has = LOOKS[kit], shown = [];
   return moods.map((mood) => {
-    const able = [mood, ...NEAR[mood]].filter((x) => has.includes(x));
-    last = able.find((x) => x !== last) ?? able[0] ?? has[0];
-    return file(kit, last);
+    const same = [mood, TWIN[mood]].filter((x) => has.includes(x)), last = shown.at(-1);
+    if (turn % 2) same.reverse();
+    const next = same.find((x) => !shown.includes(x)) ?? same.find((x) => x !== last) ?? NEAR[mood].find((x) => has.includes(x) && x !== last) ?? same[0];
+    shown.push(next);
+    return file('tessa', kit, next);
   });
 }
 export const look = (mood, wear) => looks([mood], wear)[0];
+
+/** Las de la mesa: se tapa los ojos, cruza los dedos, pide silencio, grita, celebra, se asombra, respira hondo, se come las uñas y te apunta. Qué pose va con cada frase lo dice talk/cheer.js. */
+export const POSES = ['ojos', 'dedos', 'silencio', 'grito', 'bravo', 'asombro', 'respira', 'unas', 'confio'];
+export const pose = (name, wear) => file('mesa', dress(wear), name);

@@ -139,9 +139,9 @@ test('la copa invertida que quede guardada conserva sus cinco rondas, de la más
   assert.deepEqual(INVERTED, FULL_GAME.slice(4, 9).reverse());
 });
 
-test('Tessa tiene 70 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
+test('Tessa tiene 89 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
   const all = Object.keys(TESSA).flatMap(tessaLines);
-  assert.equal(new Set(all.map((x) => x.id)).size, 70);
+  assert.equal(new Set(all.map((x) => x.id)).size, 89);
   for (const { text } of all) assert.ok(text.length <= 26, text);
   const used = [], ways = Object.keys(TESSA);
   let quiet = 0, r = 7;
