@@ -28,12 +28,12 @@ function step(row, players, table) {
     h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`)));
 }
 
-/** stars: estrellas recién ganadas. league: { date, points } si es una fecha del tour: ahí se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
+/** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
 export function showFinale(game, stars, onReveal, league = null) {
   const { players, rounds, scores, scoring } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = tie ? '¡Empate!' : won && league ? `¡Ganaste la fecha ${league.date}!` : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste la copa invertida!' : '¡Ganaste la copa!' : `Gana ${players[winners[0]].name}`;
+  const title = league ? (won ? `¡${tie ? 'Empataste' : 'Ganaste'} en ${league.city.name}!` : `${mine.place === 2 ? 'Segundo' : 'Tercer'} lugar en ${league.city.name}`) : tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste la copa invertida!' : '¡Ganaste la copa!' : `Gana ${players[winners[0]].name}`;
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
   // En la copa la distancia se mide en puntos de copa; si ahí van iguales, decidieron los de cartas.
@@ -42,7 +42,7 @@ export function showFinale(game, stars, onReveal, league = null) {
   const level = (x) => x.cup !== null && x.cup === table[0].cup;
   const line = tie ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)} comparten el primer lugar`
     : won ? (level(second) ? byCards(second.player, 'Ganas', second) : `Le sacaste ${gap(second)} de ventaja a ${players[second.player].name}`)
-      : level(mine) ? byCards(winners[0], 'Gana', mine) : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
+      : level(mine) ? byCards(winners[0], 'Gana', mine) : league ? `Gana ${names[0]}. Quedaste a ${gap(mine)}` : `Quedaste en ${mine.place}º lugar, a ${gap(mine)}`;
   const closer = scores.at(-1).indexOf(0);
   const last = `Última ronda, ${getRound(rounds.at(-1)).name.toLowerCase()}: ${closer < 0 ? 'nadie cerró' : closer ? `cerró ${players[closer].name}` : 'cerraste tú'}`;
   // En el podio el primero va al centro: 2º, 1º, 3º y 4º.
@@ -50,7 +50,7 @@ export function showFinale(game, stars, onReveal, league = null) {
   return new Promise((resolve) => {
     let choice = league ? 'next' : 'home';
     const pick = (what) => () => { choice = what; dlg.close(); };
-    const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''}` },
+    const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''} ${league ? 'in-city' : ''}`, style: league ? `--city:url(../img/tour/${league.city.id}.webp)` : '' },
       h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line),
         league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en el tour`),
         stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'),

@@ -10,6 +10,8 @@ let ctx = null, mix = null, player = null;
 let prefs = { music: null, at: 0, paused: true, queue: 'todos', round: null, volume: .5 };
 const listeners = new Set();
 const RETRY_MS = 10000;
+const SCENE_GAIN = .5;
+const lower = (gain, t, time) => { for (const x of [mix.duck, mix.scene]) x.gain.setTargetAtTime(gain, t, time); };
 
 function apply() {
   if (!ctx) return;
@@ -67,6 +69,26 @@ export function play(name, options) {
   return () => bus.gain.setTargetAtTime(0, ctx.currentTime, .008);
 }
 
+/** Un sonido de ambiente grabado, como el tren del viaje: bajo, y más bajo si alguien habla. Devuelve cómo apagarlo. */
+export function playScene(file) {
+  let off = false, stop = () => {};
+  (async () => {
+    try {
+      const data = await (await fetch(file)).arrayBuffer();
+      if (!ctx || off || document.hidden) return;
+      const buffer = await ctx.decodeAudioData(data);
+      if (off || ctx.state !== 'running') return;
+      const node = ctx.createBufferSource(), g = ctx.createGain();
+      node.buffer = buffer;
+      g.gain.value = SCENE_GAIN;
+      node.connect(g).connect(mix.scene);
+      node.start();
+      stop = () => { g.gain.setTargetAtTime(0, ctx.currentTime, .09); node.stop(ctx.currentTime + .6); };
+    } catch { /* el viaje se ve igual */ }
+  })();
+  return () => { if (off) return; off = true; stop(); };
+}
+
 // ── Voz ──────────────────────────────────────────────────────────────────
 
 let speech = 0, speaking = null, asked = 0; // turno de palabra: lo último que se pide reemplaza a lo anterior
@@ -85,7 +107,7 @@ export async function playVoice(file) {
     const node = ctx.createBufferSource(), t = ctx.currentTime;
     node.buffer = buffer;
     node.connect(mix.voice);
-    mix.duck.gain.setTargetAtTime(.3, t, .08);
+    lower(.3, t, .08);
     node.onended = () => { if (speaking === node) endVoice(); };
     speaking = node;
     node.start(t + .1);
@@ -95,7 +117,7 @@ export async function playVoice(file) {
 
 function endVoice() {
   speaking = null;
-  mix.duck.gain.setTargetAtTime(1, ctx.currentTime, .3);
+  lower(1, ctx.currentTime, .3);
 }
 
 /** Alguien está hablando, o está por hacerlo. */

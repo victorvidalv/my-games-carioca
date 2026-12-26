@@ -24,7 +24,10 @@ export function createMixer(ctx) {
   // La música pasa por `duck`, que la baja mientras habla la voz.
   const music = channel(0), duck = ctx.createGain();
   duck.connect(music);
-  return { fx: channel(.1), music, duck, voice: channel(.05) };
+  // Los sonidos de ambiente también bajan mientras habla la voz.
+  const fx = channel(.1), scene = ctx.createGain();
+  scene.connect(fx);
+  return { fx, music, duck, scene, voice: channel(.05) };
 }
 
 const noises = new WeakMap();

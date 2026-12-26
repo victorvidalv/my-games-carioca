@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { DATES, INVERTED_DATES, ME, POINTS, SEATS, createLeague, dateOf, isInverted, isOver, placeOf, restoreLeague, rivalsOf, roundsOf, settle, standings, tablesOf, tierOf } from '../js/engine/league.js';
+import { DATES, ME, POINTS, SEATS, createLeague, dateOf, isOver, placeOf, restoreLeague, rivalsOf, settle, standings, tablesOf, tierOf } from '../js/engine/league.js';
 import { Game } from '../js/engine/game.js';
 import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
@@ -37,9 +37,8 @@ test('quince fechas contra quince parejas distintas, y ningún par de jugadores 
   }
 });
 
-test('siempre son ocho rondas, y las fechas invertidas son las mismas al revés', () => {
+test('siempre son ocho rondas, de la más fácil a la más difícil', () => {
   assert.deepEqual(GAME_ROUNDS, ['2t', '1t1e', '2e', '3t', '2t1e', '1t2e', '4t', 'sucia']);
-  for (let d = 0; d < DATES; d++) assert.deepEqual(roundsOf(d), INVERTED_DATES.includes(d + 1) ? GAME_ROUNDS.toReversed() : GAME_ROUNDS);
 });
 
 test('la tabla suma 3, 1 y 0, y desempata por fechas ganadas y después por puntos de copa', () => {
@@ -128,7 +127,7 @@ test('un tour guardado dañado no se abre a medias', () => {
 });
 
 /** Una partida de la fecha que toca, a medio jugar. */
-const match = (l, more = {}) => Game.create({ players: [{ name: 'Ana', character: 'risa' }, ...rivalsOf(l).map((character) => ({ name: character, character, cpu: true, level: 'normal' }))], rounds: roundsOf(dateOf(l)), scoring: MODE, seed: 4, ...more });
+const match = (l, more = {}) => Game.create({ players: [{ name: 'Ana', character: 'risa' }, ...rivalsOf(l).map((character) => ({ name: character, character, cpu: true, level: 'normal' }))], rounds: [...GAME_ROUNDS], scoring: MODE, seed: 4, ...more });
 
 test('al volver se sigue la partida de la fecha; si la guardada no corresponde, la fecha parte de nuevo y el tour no se pierde', () => {
   const l = run(start(8), 5, lucky(8)), game = match(l), saved = readSaved(copy({ league: l, state: game.state, ui: { sort: 1 } }));
@@ -226,11 +225,11 @@ test('lo que dicen antes de cada fecha es cierto, corto y no se repite en todo e
   assert.ok(new Set([1, 2, 3, 4, 5, 6].map(first)).size > 2, 'cada tour parte distinto');
 });
 
-test('la voz no se equivoca de ronda en ninguna fecha, ni ofrece revancha', () => {
+test('la voz no se equivoca de ronda en ninguna fecha, ni en una guardada con las rondas de la 1.53, ni ofrece revancha', () => {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava'];
-  for (let d = 0; d < DATES; d++) roundsOf(d).forEach((id, i, all) => {
+  for (let d = 0; d < DATES; d++) for (const order of [GAME_ROUNDS, GAME_ROUNDS.toReversed()]) order.forEach((id, i, all) => {
     const lines = leagueRoundLines(id, i + 1, all.length, d + 1);
-    assert.ok(lines.length, `fecha ${d + 1}, ${id}`);
+    if (order === GAME_ROUNDS) assert.ok(lines.length, `fecha ${d + 1}, ${id}`);
     for (const { text } of lines) {
       const t = text.toLowerCase();
       words.forEach((w, k) => { if (t.includes(`${w} ronda`)) assert.equal(k, i, text); });
@@ -241,8 +240,8 @@ test('la voz no se equivoca de ronda en ninguna fecha, ni ofrece revancha', () =
       if (/comienza el tour/.test(t)) assert.equal(d, 0, text);
       if (/nueva ciudad/.test(t)) assert.ok(d > 0, text);
       if (/última fecha/.test(t)) assert.equal(d, DATES - 1, text);
-      if (/al revés|invertida/.test(t)) assert.ok(isInverted(d), text);
-      if (i === 0 || i === 7) assert.ok(t.includes(id === '2t' ? 'dos tríos' : 'escala sucia') || d && isInverted(d), text);
+      assert.doesNotMatch(t, /al revés|invertida/);
+      if (i === 0 || i === 7) assert.ok(t.includes(id === '2t' ? 'dos tríos' : 'escala sucia'), text);
       if (/mitad/.test(t)) assert.ok(i === 3 || i === 4, text);
     }
   });

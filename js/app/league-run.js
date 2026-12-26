@@ -1,10 +1,11 @@
 // El tour de punta a punta: llegada a la ciudad, próximo encuentro, partida, resultados y viaje a la que sigue… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
 import { Game } from '../engine/game.js';
-import { dateOf, isOver, placeOf, rivalsOf, roundsOf, settle, tierOf } from '../engine/league.js';
+import { dateOf, isOver, placeOf, rivalsOf, settle, tierOf } from '../engine/league.js';
+import { GAME_ROUNDS } from '../engine/rules.js';
 import { MODE, known } from './league-save.js';
 import { TableController } from './table.js';
 import { getCharacter } from './characters.js';
-import { hushVoice, play } from '../audio/index.js';
+import { hushVoice, play, playScene } from '../audio/index.js';
 import { tourEndLines, travelLines } from '../audio/voice.js';
 import { announce, exclaim } from './announcer.js';
 import { CITIES } from '../talk/cities.js';
@@ -13,6 +14,9 @@ import { remarks } from '../talk/preview.js';
 import { seasonOf } from '../talk/season.js';
 import { showTalk } from '../ui/coach-talk.js';
 import { showEnding, showNext, showResults } from '../ui/league.js';
+import { showPostcard } from '../ui/postcard.js';
+import { showRoute } from '../ui/route.js';
+import { setTone } from '../ui/tone.js';
 import { showTravel } from '../ui/travel.js';
 
 // Con qué nivel se sienta cada rival, según el del tour: quien viene ganando en la tabla también es más difícil en la mesa.
@@ -22,6 +26,8 @@ const PLAYS_AT = {
   dificil: { favorito: 'experto', mediano: 'dificil', debil: 'normal' },
   experto: { favorito: 'experto', mediano: 'experto', debil: 'dificil' },
 };
+
+const CRAFT_MS = 1400; // lo que suena la nave antes de que alguien hable
 
 /** La voz de Tessa en una conversación: al pasar de línea, lo que estuviera sonando se corta. */
 const say = (cue) => { hushVoice(); if (cue) exclaim(cue); };
@@ -34,20 +40,30 @@ export class LeagueRun {
   constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null, done: [] }); }
 
   /** Sigue la partida guardada o vuelve a donde quedó. step: 'review' (la fecha terminó y falta contarla), 'travel', 'arrive' o 'next'. */
-  start(game = null, ui, step = 'arrive') {
+  start(game = null, ui, step = null) {
+    setTone(CITIES[Math.max(0, dateOf(this.l) - (step === 'review' || step === 'travel' || isOver(this.l) ? 1 : 0))]);
     if (game) return this.#play(game, ui);
     if (step === 'review' && dateOf(this.l)) return this.#review();
     if (isOver(this.l)) return this.#ending();
     if (step === 'travel' && dateOf(this.l)) return this.#travel();
     if (step === 'next') return this.#next();
-    this.#arrive();
+    if (step) return this.#arrive();
+    this.#land(); // un tour nuevo
   }
 
-  destroy() { this.table?.destroy(); this.table = null; hushVoice(); }
+  destroy() { this.table?.destroy(); this.table = null; hushVoice(); setTone(null); }
 
   #save(more = {}) { this.on.save({ league: this.l, ...more }); }
 
-  /** Llegan a la ciudad: Tessa cuenta qué viene. */
+  /** Bajan del tren, del barco o del avión: la postal de la ciudad y, después, Tessa. */
+  #land() {
+    const date = dateOf(this.l);
+    setTone(CITIES[date]);
+    this.#save({ step: 'arrive' });
+    showPostcard(this.root, { date, done: () => this.#arrive() });
+  }
+
+  /** Tessa cuenta qué viene. */
   #arrive() {
     const date = dateOf(this.l);
     this.#save({ step: 'arrive' });
@@ -62,7 +78,7 @@ export class LeagueRun {
   #start() {
     this.#play(Game.create({
       players: [{ ...this.me, cpu: false }, ...rivalsOf(this.l).map((id) => ({ name: getCharacter(id, MODE).name, cpu: true, level: PLAYS_AT[this.l.level][tierOf(this.l, id)], character: id }))],
-      rounds: roundsOf(dateOf(this.l)), scoring: MODE, seed: crypto.getRandomValues(new Int32Array(1))[0],
+      rounds: [...GAME_ROUNDS], scoring: MODE, seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
 
@@ -71,7 +87,7 @@ export class LeagueRun {
     let settled = false; // con el resultado anotado, la mesa ya no guarda más
     this.table = new TableController(this.root, game, {
       ui,
-      league: dateOf(this.l) + 1, season: seasonOf(this.l), wear: CITIES[dateOf(this.l)].wear,
+      league: dateOf(this.l) + 1, season: seasonOf(this.l), city: CITIES[dateOf(this.l)],
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
@@ -105,21 +121,27 @@ export class LeagueRun {
     play('settle');
   }
 
-  /** Tessa avisa que parten, no siempre, y Luisa anuncia la parada. */
+  /** Primero se oye el tren, el barco o el avión; después Tessa avisa que parten, no siempre, y Luisa anuncia la parada. */
   #travel() {
     let there = false;
-    const to = CITIES[dateOf(this.l)].id;
-    showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => { there = true; hushVoice(); this.#arrive(); } });
-    const off = exclaim('viaje')?.voice ?? Promise.resolve(0);
-    off.then((ms) => setTimeout(() => { if (!there) announce('viaje', travelLines(to)); }, ms));
+    const to = CITIES[dateOf(this.l)].id, { by } = CITIES[dateOf(this.l) - 1], still = playScene(`js/audio/viaje-${by.replace('ó', 'o')}.m4a`);
+    showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => { there = true; hushVoice(); still(); this.#land(); } });
+    setTimeout(async () => {
+      const ms = there ? 0 : await (exclaim('viaje')?.voice ?? 0);
+      setTimeout(() => { if (!there) announce('viaje', travelLines(to)); }, ms);
+    }, CRAFT_MS);
   }
 
-  /** La última conversación, y el podio. */
-  #farewell() { showTalk(this.root, { say, lines: goodbye(this.l, known(this.me.name)), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
+  /** La última conversación, la ruta completa y el podio. */
+  #farewell() { showTalk(this.root, { say, lines: goodbye(this.l, known(this.me.name)), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#route(() => this.#ending()) }); }
 
-  #ending() {
+  #route(go) { hushVoice(); showRoute(this.root, { league: this.l, go, arrive: (place) => play('count', { step: [9, 5, 1][place - 1] }) }); }
+
+  /** again: vuelve de mirar la ruta, sin celebrar otra vez. */
+  #ending(again = false) {
     this.#save();
-    showEnding(this.root, { league: this.l, me: this.me, done: this.done, actions: [{ label: 'Otro tour', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
+    showEnding(this.root, { league: this.l, me: this.me, done: this.done, actions: [{ label: 'Otro tour', main: true, go: () => this.on.again(this.l) }, { label: 'Mi ruta', go: () => this.#route(() => this.#ending(true)) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
+    if (again) return;
     play(placeOf(this.l) <= 3 ? 'finale' : 'win');
     announce('tour', tourEndLines(placeOf(this.l)));
   }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/audio/tessa.js';
 import { CITIES } from '../js/talk/cities.js';
-import { DATES, roundsOf } from '../js/engine/league.js';
+import { DATES } from '../js/engine/league.js';
 import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
 import { FULL_GAME, GAME_ROUNDS, INVERTED, STAGES, goalOf, getRound } from '../js/engine/rules.js';
 
@@ -39,7 +39,7 @@ test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
 });
 
 // Las del tour, con las de la clásica que comparte.
-const tourLines = [...Array.from({ length: DATES }, (_, d) => roundsOf(d).flatMap((id, i) => leagueRoundLines(id, i + 1, 8, d + 1))).flat(), ...[1, 2, 3].flatMap((p) => [...leagueEndLines(p), ...tourEndLines(p)]), ...tourEndLines(4), ...CITIES.slice(1).flatMap((c) => travelLines(c.id))];
+const tourLines = [...Array.from({ length: DATES }, (_, d) => GAME_ROUNDS.flatMap((id, i) => leagueRoundLines(id, i + 1, 8, d + 1))).flat(), ...[1, 2, 3].flatMap((p) => [...leagueEndLines(p), ...tourEndLines(p)]), ...tourEndLines(4), ...CITIES.slice(1).flatMap((c) => travelLines(c.id))];
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
   const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...Object.keys(TESSA).flatMap(tessaLines)];

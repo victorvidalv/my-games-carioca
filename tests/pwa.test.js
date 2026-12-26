@@ -15,6 +15,19 @@ test('el service worker guarda todos los archivos de la app', () => {
       if (/\.(js|css|webp|svg|m4a|wav)$/.test(f)) assert.ok(listed.includes(`${dir}/${f}`), `falta ${dir}/${f} en sw.js`);
 });
 
+test('ningún archivo usa una constante de otro sin importarla', () => {
+  const files = readdirSync('js', { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => [f, readFileSync(`js/${f}`, 'utf8')]);
+  const shared = new Set(files.flatMap(([, code]) => [...code.matchAll(/^export const ([A-Z][A-Z_]+)\b/gm)].map((m) => m[1])));
+  for (const [f, code] of files) {
+    const bare = code.replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
+    const imported = new Set([...bare.matchAll(/^(?:im|ex)port ([^;]*?) from/gm)].flatMap((m) => m[1].match(/\b[A-Z][A-Z_]+\b/g) ?? []));
+    for (const name of shared) {
+      if (imported.has(name) || new RegExp(`\\b${name}\\s*=[^=]|\\{[^{}=]*\\b${name}\\b[^{}=]*\\}\\s*=[^=]`).test(bare)) continue;
+      assert.doesNotMatch(bare, new RegExp(`(?<!\\w|(?<!\\.\\.)\\.)${name}\\b(?!\\s*:)`), `${f} usa ${name}`);
+    }
+  }
+});
+
 test('la versión corresponde al contenido (si falla: npm run sellar)', () => {
   const sw = readFileSync('sw.js', 'utf8');
   assert.ok(sw === sealed(sw), 'corre `npm run sellar`');
