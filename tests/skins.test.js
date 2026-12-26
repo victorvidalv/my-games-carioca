@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { CHARACTERS, getCharacter, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
+import { AVATARS, CHARACTERS, getAvatar, getCharacter, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
 import { INVITED, SKINS } from '../js/app/skins.js';
 import { cleanStars } from '../js/app/stars.js';
 import { createRng } from '../js/engine/rng.js';
@@ -42,6 +42,17 @@ test('el modo en pantalla decide quién es cada rival; la persona no cambia', ()
   showMode('clasica');
   assert.equal(portrait('scarlett'), 'img/characters/scarlett.webp');
   assert.equal(getCharacter('nadie'), undefined);
+});
+
+test('los avatares de quien juega: los que ya se podían elegir siguen, cada uno con sus imágenes y sin confundirse con un rival', () => {
+  const mine = AVATARS.map((a) => a.id), rivals = MODES.flatMap((mode) => rosterOf(mode));
+  assert.equal(new Set(mine).size, mine.length);
+  assert.equal(getAvatar('uno que no existe').id, 'risa');
+  // Están en partidas y ajustes guardados: no se pueden quitar ni renombrar.
+  for (const id of ['risa', 'paja', 'guino', 'afro', 'rubia', 'lentes', 'rulos', 'ala', 'traje']) assert.equal(getAvatar(id).id, id);
+  for (const id of mine) assert.ok(!rivals.includes(id), id);
+  const files = AVATARS.flatMap((a) => [portrait(a.id), headshot(a.id)]);
+  assert.deepEqual(readdirSync('img/players').map((f) => `img/players/${f}`).sort(), files.sort());
 });
 
 test('una partida guardada antes de este cambio toma los nombres de su modo', () => {

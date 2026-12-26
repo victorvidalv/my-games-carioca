@@ -23,12 +23,13 @@ export function profileButton(settings, onPick) {
     };
     const pick = (patch) => { onPick(patch); paint(); };
     wear(getAvatar(settings.avatar));
-    optionDialog('Tu jugador', button, h('div.you', {}, frame,
+    const dlg = optionDialog('Tu jugador', button, h('div.you', {}, frame,
       h('input.text', { type: 'text', maxlength: 14, value: typed(), placeholder: 'Escribe tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done',
         on: { input: (e) => pick({ name: e.target.value }), keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } } }),
       h('div.avatars', { role: 'radiogroup', 'aria-label': 'Tu avatar' }, AVATARS.map((a) => h('label', { style: `--c:${a.color}`, title: a.label },
         h('input', { type: 'radio', name: 'avatar', 'aria-label': a.label, checked: a.id === settings.avatar, on: { change: () => { pick({ avatar: a.id }); wear(a); } } }),
         h('img', { src: headshot(a.id), alt: '', draggable: false }))))));
+    dlg.classList.add('chooser');
   }
   paint();
   return button;
