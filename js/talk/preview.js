@@ -4,6 +4,7 @@
 // Van de lo más llamativo a lo más general: se usa la primera que calce y todavía tenga algo nuevo que decir.
 import { DATES, ME, dateOf, isInverted, rivalsOf, standings } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';
+import { Memory } from './memory.js';
 
 const MANY = [1, 99];
 export const PREVIEWS = [
@@ -37,16 +38,16 @@ export function facts(l, id, date = dateOf(l)) {
   const table = standings(l, date), r = table.find((x) => x.id === id), me = table.find((x) => x.id === ME), topped = (x) => date > 0 && x.place === 1 && table[1].points < x.points;
   return {
     played: date, last: date === DATES - 1, inverted: isInverted(date), place: r.place, mePlace: me.place, leader: topped(r), meLeader: topped(me), above: r.points > me.points, gap: Math.abs(r.points - me.points),
-    run: trailing(r.form, (p) => p === 1), dry: trailing(r.form, (p) => p > 1), mePoints: me.points, meRun: trailing(me.form, (p) => p === 1), lastPlace: r.form.at(-1),
+    run: trailing(r.form, (p) => p === 1), dry: trailing(r.form, (p) => p > 1), mePoints: me.points, meRun: trailing(me.form, (p) => p === 1), meDry: trailing(me.form, (p) => p > 1), lastPlace: r.form.at(-1),
   };
 }
 export const fitsAll = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : f[k] === want));
 const COUNTED = { streak: 'run', yourStreak: 'meRun', drought: 'dry' };
 export const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce'];
 
-/** Lo que dice cada uno de los dos rivales de una fecha. Sale siempre lo mismo para el mismo tour y no se repite ninguna frase en él. */
-export function remarks(l, name, date = dateOf(l)) {
-  const used = new Set(), named = name.trim() && name.trim().toLowerCase() !== 'tú' ? name.trim() : null;
+/** Lo que dice cada uno de los dos rivales de una fecha. Sale siempre lo mismo para el mismo tour, no se repite ninguna frase en él y prefiere las que no se oyeron en los anteriores. */
+export function remarks(l, name, date = dateOf(l), memory = new Memory(l.heard)) {
+  const named = name.trim() && name.trim().toLowerCase() !== 'tú' ? name.trim() : null;
   let now = [];
   for (let d = 0; d <= date; d++) {
     const rng = createRng(mark(l) + d * 977), said = new Set();
@@ -54,10 +55,10 @@ export function remarks(l, name, date = dateOf(l)) {
       const f = facts(l, id, d);
       const able = PREVIEWS.filter((x) => fitsAll(x.when, f));
       for (const scene of [...able.filter((x) => !said.has(x.id)), ...able]) { // ojalá los dos no hablen de lo mismo
-        const lines = scene.lines.filter((t) => !used.has(t) && (named || !t.includes('{tu}')));
+        const lines = scene.lines.filter((t) => !memory.now.has(t) && (named || !t.includes('{tu}')));
         if (!lines.length) continue;
-        const line = lines[Math.floor(rng() * lines.length)], n = WORDS[f[COUNTED[scene.id]]];
-        said.add(scene.id); used.add(line);
+        const line = memory.pick(lines, rng), n = WORDS[f[COUNTED[scene.id]]];
+        said.add(scene.id);
         const text = line.replace('{tu}', named).replace('{n}', n);
         return { id, scene: scene.id, line, text: text[0].toUpperCase() + text.slice(1) };
       }
@@ -66,3 +67,5 @@ export function remarks(l, name, date = dateOf(l)) {
   }
   return now;
 }
+/** Todo lo que han dicho hasta esa fecha, sin completar. */
+export function spoken(l, name, date) { const memory = new Memory(l.heard); remarks(l, name, date, memory); return [...memory.now]; }

@@ -1,9 +1,9 @@
 // El tour de punta a punta: llegada a la ciudad, próximo encuentro, partida, resultados y viaje a la que sigue… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
 import { Game } from '../engine/game.js';
 import { dateOf, isOver, placeOf, rivalsOf, roundsOf, settle, tierOf } from '../engine/league.js';
-import { getCharacter } from './characters.js';
-import { MODE } from './league-save.js';
+import { MODE, known } from './league-save.js';
 import { TableController } from './table.js';
+import { getCharacter } from './characters.js';
 import { hushVoice, play } from '../audio/index.js';
 import { CITIES } from '../talk/cities.js';
 import { brief, goodbye, onTheWay, review } from '../talk/coach.js';
@@ -42,14 +42,11 @@ export class LeagueRun {
 
   #save(more = {}) { this.on.save({ league: this.l, ...more }); }
 
-  /** Con quién habla Tessa y de quiénes. */
-  get #known() { return { name: this.me.name, nameOf: (id) => getCharacter(id, MODE).name, playsOf: (id) => getCharacter(id, MODE).plays }; }
-
   /** Llegan a la ciudad: Tessa cuenta qué viene. */
   #arrive() {
     const date = dateOf(this.l);
     this.#save({ step: 'arrive' });
-    showTalk(this.root, { lines: brief(this.l, this.#known), city: CITIES[date], tag: `Fecha ${date + 1} · ${CITIES[date].name}`, done: () => this.#next() });
+    showTalk(this.root, { lines: brief(this.l, known(this.me.name)), city: CITIES[date], tag: `Fecha ${date + 1} · ${CITIES[date].name}`, done: () => this.#next() });
   }
 
   #next() {
@@ -88,7 +85,7 @@ export class LeagueRun {
   /** Terminó la fecha: Tessa cuenta cómo les fue y siguen los resultados. */
   #review() {
     const date = dateOf(this.l);
-    showTalk(this.root, { lines: review(this.l, this.#known), city: CITIES[date - 1], tag: `Fecha ${date} · ${CITIES[date - 1].name}`, done: () => this.#results() });
+    showTalk(this.root, { lines: review(this.l, known(this.me.name)), city: CITIES[date - 1], tag: `Fecha ${date} · ${CITIES[date - 1].name}`, done: () => this.#results() });
   }
 
   #results() {
@@ -103,10 +100,10 @@ export class LeagueRun {
     play('settle');
   }
 
-  #travel() { showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, this.#known), go: () => this.#arrive() }); }
+  #travel() { showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => this.#arrive() }); }
 
   /** La última conversación, y el podio. */
-  #farewell() { showTalk(this.root, { lines: goodbye(this.l, this.#known), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
+  #farewell() { showTalk(this.root, { lines: goodbye(this.l, known(this.me.name)), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
 
   #ending() {
     this.#save();

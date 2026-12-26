@@ -264,7 +264,7 @@ export class App {
   async #newLeague(last = null) {
     await this.#celebrate();
     this.table?.destroy();
-    this.#openLeague({ league: newLeague(this.settings.level, last, newSeed()) });
+    this.#openLeague({ league: newLeague(this.settings.level, last, newSeed(), this.settings.name) });
   }
 
   #openLeague({ league, game, ui, step }) {

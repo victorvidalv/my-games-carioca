@@ -8,6 +8,7 @@ import { LEVELS } from '../ai/levels.js';
 import { DATES, ME, dateOf, isInverted, isOver, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { CITIES } from '../talk/cities.js';
 import { getCharacter, portrait } from '../app/characters.js';
+import { look } from './tessa.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PAST = 3; // fechas anteriores que se muestran de cada uno
@@ -103,7 +104,7 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
   show(root, h('section.tournament.league.in-city.next-match', view(date),
     h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · Nivel ${LEVELS[l.level].name}${inverted ? ' · Rondas al revés' : ''}`), track(l)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
-    actionRow([{ label: 'Continuar', main: true, go }, { label: 'Oír a Tessa', face: 'img/league/tessa-hola.webp', go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
+    actionRow([{ label: 'Continuar', main: true, go }, { label: 'Oír a Tessa', face: look('hola', CITIES[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
 }
 
 /** La clasificación sobre el inicio. */

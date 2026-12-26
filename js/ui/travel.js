@@ -2,6 +2,7 @@
 import { h } from './dom.js';
 import { LAND } from './world.js';
 import { CITIES } from '../talk/cities.js';
+import { look } from './tessa.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TIME = 3600; // ms que dura el viaje
@@ -91,7 +92,7 @@ export function showTravel(root, { date, says, go }) {
   const from = CITIES[date - 1], to = CITIES[date], { svg, run } = mapOf(date - 1);
   const screen = h('section.travel', { 'aria-label': `Viaje de ${from.name} a ${to.name}` }, svg,
     h('header', {}, h('h1', {}, `De ${from.name} a ${to.name}`), h('p', {}, `${thousands(distance(from.at, to.at))} km en ${from.by} · Ciudad ${date + 1} de ${CITIES.length}`)),
-    h('div.travel-foot', {}, h('div.coach', { role: 'note' }, h('img', { src: `img/league/tessa-${says.mood}.webp`, alt: '' }), h('p', {}, h('b', {}, 'Tessa'), says.text)),
+    h('div.travel-foot', {}, h('div.coach', { role: 'note' }, h('img', { src: look(says.mood, from.wear), alt: '' }), h('p', {}, h('b', {}, 'Tessa'), says.text)),
       h('button.btn.solid.big', { type: 'button', on: { click: go } }, 'Continuar')));
   root.replaceChildren(screen);
   screen.querySelector('.btn').focus({ preventScroll: true, focusVisible: false });

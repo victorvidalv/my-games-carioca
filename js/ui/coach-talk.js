@@ -1,13 +1,14 @@
 // Tessa habla: ella en grande sobre la ciudad, una línea a la vez, y al otro lado el rival que nombra. Se avanza con «Continuar» o tocando donde sea.
 import { h } from './dom.js';
 import { getCharacter, portrait } from '../app/characters.js';
+import { looks } from './tessa.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PACE = 16; // ms por letra
 
 /** lines: [{ text, mood, about }] (talk/coach.js). city: la de la fecha. tag: qué se lee arriba. done: al terminar o saltar. */
 export function showTalk(root, { lines, city, tag, done }) {
-  const face = (mood) => `img/league/tessa-${mood}.webp`;
+  const faces = looks(lines.map((x) => x.mood), city.wear);
   const tessa = h('img.tessa', { alt: '' }), rival = h('div.about', { 'aria-hidden': 'true' }), said = h('span'), rest = h('span.unsaid', { 'aria-hidden': 'true' }), loud = h('p.sr-only', { role: 'status' });
   const next = h('button.btn.solid', { type: 'button' }, 'Continuar'), skip = h('button.btn.soft.skip', { type: 'button' }, 'Saltar');
   const steps = h('i.steps', { 'aria-hidden': 'true' }, lines.map(() => h('i')));
@@ -15,13 +16,13 @@ export function showTalk(root, { lines, city, tag, done }) {
     h('header', {}, h('h1', {}, tag), skip), rival, tessa,
     h('div.talk-box', {}, h('b.speaker', {}, 'Tessa'), h('p', { 'aria-hidden': 'true' }, said, rest), loud, h('footer', {}, steps, next)));
   let at = -1, timer = 0, finished = false;
-  for (const x of lines) { new Image().src = face(x.mood); if (x.about) new Image().src = portrait(x.about); }
+  for (const src of [...faces, ...lines.filter((x) => x.about).map((x) => portrait(x.about))]) new Image().src = src;
 
   const all = () => { clearInterval(timer); timer = 0; said.textContent = lines[at].text; rest.textContent = ''; };
   const end = () => { if (finished) return; finished = true; clearInterval(timer); done(); };
   const show = () => {
-    const { text, mood, about } = lines[at], before = rival.dataset.id ?? '';
-    if (tessa.getAttribute('src') !== face(mood)) { tessa.src = face(mood); if (!calm.matches) tessa.animate([{ transform: 'translateY(10px) scale(.985)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }); }
+    const { text, about } = lines[at], before = rival.dataset.id ?? '';
+    if (tessa.getAttribute('src') !== faces[at]) { tessa.src = faces[at]; if (!calm.matches) tessa.animate([{ transform: 'translateY(10px) scale(.985)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }); }
     if (before !== (about ?? '')) {
       rival.dataset.id = about ?? '';
       const c = about && getCharacter(about);
