@@ -10,7 +10,7 @@ const NEAR = {
   hola: ['traje', 'pulgar', 'gana'], consejo: ['libreta', 'decidida', 'pulgar'], libreta: ['consejo', 'pulgar', 'hola'], alerta: ['nervios', 'consejo', 'decidida'],
   reves: ['consejo', 'libreta', 'alerta'], decidida: ['animo', 'consejo', 'gana'], gana: ['punta', 'pulgar', 'campeon', 'hola'], punta: ['gana', 'pulgar', 'decidida'],
   pulgar: ['hola', 'gana', 'consejo'], animo: ['decidida', 'pulgar', 'consejo'], nervios: ['alerta', 'animo', 'consejo'], campeon: ['gana', 'punta', 'pulgar'], traje: ['hola', 'pulgar', 'consejo'],
-  megafono: ['gana', 'punta', 'decidida'], aplauso: ['gana', 'pulgar', 'campeon'], sorpresa: ['alerta', 'gana', 'nervios'], despedida: ['hola', 'pulgar', 'gana'],
+  megafono: ['gana', 'punta', 'decidida'], aplauso: ['gana', 'pulgar', 'campeon'], sorpresa: ['gana', 'pulgar', 'animo'], despedida: ['hola', 'pulgar', 'gana'],
 };
 export const MOODS = Object.keys(NEAR);
 const file = (wear, mood) => `img/league/tessa-${wear === 'normal' ? '' : `${wear}-`}${mood}.webp`;

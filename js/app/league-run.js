@@ -6,7 +6,7 @@ import { TableController } from './table.js';
 import { getCharacter } from './characters.js';
 import { hushVoice, play } from '../audio/index.js';
 import { tourEndLines, travelLines } from '../audio/voice.js';
-import { announce } from './announcer.js';
+import { announce, exclaim } from './announcer.js';
 import { CITIES } from '../talk/cities.js';
 import { brief, goodbye, onTheWay, review } from '../talk/coach.js';
 import { remarks } from '../talk/preview.js';
@@ -22,6 +22,9 @@ const PLAYS_AT = {
   dificil: { favorito: 'experto', mediano: 'dificil', debil: 'normal' },
   experto: { favorito: 'experto', mediano: 'experto', debil: 'dificil' },
 };
+
+/** La voz de Tessa en una conversación: al pasar de línea, lo que estuviera sonando se corta. */
+const say = (cue) => { hushVoice(); if (cue) exclaim(cue); };
 
 export class LeagueRun {
   /**
@@ -48,7 +51,7 @@ export class LeagueRun {
   #arrive() {
     const date = dateOf(this.l);
     this.#save({ step: 'arrive' });
-    showTalk(this.root, { lines: brief(this.l, known(this.me.name)), city: CITIES[date], tag: `Fecha ${date + 1} · ${CITIES[date].name}`, done: () => this.#next() });
+    showTalk(this.root, { say, lines: brief(this.l, known(this.me.name)), city: CITIES[date], tag: `Fecha ${date + 1} · ${CITIES[date].name}`, done: () => this.#next() });
   }
 
   #next() {
@@ -68,7 +71,7 @@ export class LeagueRun {
     let settled = false; // con el resultado anotado, la mesa ya no guarda más
     this.table = new TableController(this.root, game, {
       ui,
-      league: dateOf(this.l) + 1, season: seasonOf(this.l),
+      league: dateOf(this.l) + 1, season: seasonOf(this.l), wear: CITIES[dateOf(this.l)].wear,
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
@@ -87,7 +90,7 @@ export class LeagueRun {
   /** Terminó la fecha: Tessa cuenta cómo les fue y siguen los resultados. */
   #review() {
     const date = dateOf(this.l);
-    showTalk(this.root, { lines: review(this.l, known(this.me.name)), city: CITIES[date - 1], tag: `Fecha ${date} · ${CITIES[date - 1].name}`, done: () => this.#results() });
+    showTalk(this.root, { say, lines: review(this.l, known(this.me.name)), city: CITIES[date - 1], tag: `Fecha ${date} · ${CITIES[date - 1].name}`, done: () => this.#results() });
   }
 
   #results() {
@@ -102,13 +105,17 @@ export class LeagueRun {
     play('settle');
   }
 
+  /** Tessa avisa que parten, no siempre, y Luisa anuncia la parada. */
   #travel() {
-    showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => { hushVoice(); this.#arrive(); } });
-    announce('viaje', travelLines(CITIES[dateOf(this.l)].id));
+    let there = false;
+    const to = CITIES[dateOf(this.l)].id;
+    showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => { there = true; hushVoice(); this.#arrive(); } });
+    const off = exclaim('viaje')?.voice ?? Promise.resolve(0);
+    off.then((ms) => setTimeout(() => { if (!there) announce('viaje', travelLines(to)); }, ms));
   }
 
   /** La última conversación, y el podio. */
-  #farewell() { showTalk(this.root, { lines: goodbye(this.l, known(this.me.name)), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
+  #farewell() { showTalk(this.root, { say, lines: goodbye(this.l, known(this.me.name)), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
 
   #ending() {
     this.#save();

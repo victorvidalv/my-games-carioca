@@ -13,12 +13,16 @@ import { tied, versus } from '../ui/points.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { showDuelRound, showDuelScores } from '../ui/duel-end.js';
-import { play, hushVoice } from '../audio/index.js';
+import { play, hushVoice, voiceBusy } from '../audio/index.js';
 import { roundLines, endLines, cupEndLines, leagueEndLines, leagueRoundLines, pointLines, firstDownLines, duelRoundLines } from '../audio/voice.js';
-import { announce } from './announcer.js';
+import { announce, canExclaim, exclaim } from './announcer.js';
 import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
 import { POINTS } from '../engine/league.js';
 import { byCups, duelWinner, duelWins } from '../engine/scoring.js';
+import { cheerFor } from '../talk/cheer.js';
+import { showCheer, hideCheer } from '../ui/cheer.js';
+import { bubbled, canSpeak } from '../ui/speech.js';
+import { look } from '../ui/tessa.js';
 import { showTurn, hideTurn } from '../ui/turn-sign.js';
 import { Talker } from './talker.js';
 import { showRound, shuffleShow, flipToDiscard, clearIntro } from '../ui/round-intro.js';
@@ -30,6 +34,7 @@ const SIGN_LEAD_MS = 1100; // el rival empieza a pensar con su letrero aún a la
 const PACE = { think: 1000, fly: 520, meld: 1500 };
 /** Nadie piensa siempre lo mismo: entre 70 % y 150 % de la pausa. */
 const ponder = (ms) => wait(ms * (.7 + Math.random() * .8));
+const CHEER_MS = 2300; // lo que se ve Tessa cuando se asoma: cabe en el turno de un rival
 const ROUND_MS = 3000; // letrero de ronda
 const DEAL_MS = 1100;
 const SLOW_MS = 30000; // turno de la persona sin jugar: alguien comenta, una vez por ronda
@@ -40,7 +45,7 @@ const newMotion = () => ({ origins: new Map(), delays: new Map(), reveal: null, 
 
 let dnd = null, current = null; // un solo juego de listeners para toda la app
 
-/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha del tour, desde 1, si es una de ellas, y opts.season: cómo llegan los tres. */
+/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha del tour, desde 1, si es una de ellas, con opts.season, cómo llegan los tres, y opts.wear, el traje de Tessa en esa ciudad. */
 export class TableController {
   constructor(root, game, opts) {
     this.game = game;
@@ -143,6 +148,7 @@ export class TableController {
     this.talker.stop();
     hushVoice();
     hideTurn();
+    hideCheer();
     clearIntro();
     clearTimeout(this.noticeTimer);
     this.view.destroy();
@@ -154,7 +160,7 @@ export class TableController {
   syncHand(insertAt = null) {
     const needs = this.game.round.needs;
     if (this.ui.round !== this.s.roundIndex || this.ui.slots.length !== needs.length) {
-      this.ui = { round: this.s.roundIndex, slots: needs.map(() => []), order: [] };
+      this.ui = { ...(this.ui.tessa && { tessa: this.ui.tessa }), round: this.s.roundIndex, slots: needs.map(() => []), order: [] };
       this.ui.order = sortCards(this.s.hands[ME], 'suit').map((c) => c.id);
     }
     const mine = new Set(this.s.hands[ME].map((c) => c.id));
@@ -419,6 +425,16 @@ export class TableController {
     return rounds.join() !== usual.join() ? null : announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
   }
 
+  /** En el tour, Tessa se asoma mientras juega un rival, si pasó algo que lo merezca y nadie más está hablando. */
+  cheer() {
+    if (!this.opts.league || voiceBusy() || !canSpeak() || bubbled()) return;
+    const memo = this.ui.tessa ??= { said: [], tried: [] }, now = cheerFor(this.s, memo, Math.random, canExclaim), line = now && exclaim(now.id);
+    this.save();
+    if (!line) return;
+    showCheer({ text: line.text, face: look(now.mood, this.opts.wear), ms: CHEER_MS });
+    this.talker.luisa(line.voice.then((ms) => Math.max(ms, CHEER_MS)), CHEER_MS); // los globos esperan a que termine
+  }
+
   /** Sólo con la primera bajada, y si la ronda sigue: al cerrar bajándose ya no hay a quién avisar. */
   announceFirstDown(player) {
     const { phase, downTurn } = this.s;
@@ -450,6 +466,7 @@ export class TableController {
     this.cpusRunning = true;
     try { await this.playCpus(); } finally { this.cpusRunning = false; }
     if (!this.alive) return;
+    hideCheer();
     if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
     else {
       play('turn');
@@ -476,6 +493,7 @@ export class TableController {
         await wait(SIGN_LEAD_MS);
         if (!this.alive) return;
         this.talk({ type: 'turn', player: p });
+        this.cheer();
       }
       if (this.thinking !== p) { this.thinking = p; this.render(); }
       await ponder(PACE.think);

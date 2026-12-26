@@ -6,8 +6,8 @@ import { looks } from './tessa.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PACE = 16; // ms por letra
 
-/** lines: [{ text, mood, about }] (talk/coach.js). city: la de la fecha. tag: qué se lee arriba. done: al terminar o saltar. */
-export function showTalk(root, { lines, city, tag, done }) {
+/** lines: [{ text, mood, about, cue }] (talk/coach.js). city: la de la fecha. tag: qué se lee arriba. say(cue): su voz al empezar una línea, o silencio si no trae. done: al terminar o saltar. */
+export function showTalk(root, { lines, city, tag, say, done }) {
   const faces = looks(lines.map((x) => x.mood), city.wear);
   const tessa = h('img.tessa', { alt: '' }), rival = h('div.about', { 'aria-hidden': 'true' }), said = h('span'), rest = h('span.unsaid', { 'aria-hidden': 'true' }), loud = h('p.sr-only', { role: 'status' });
   const next = h('button.btn.solid', { type: 'button' }, 'Continuar'), skip = h('button.btn.soft.skip', { type: 'button' }, 'Saltar');
@@ -21,7 +21,8 @@ export function showTalk(root, { lines, city, tag, done }) {
   const all = () => { clearInterval(timer); timer = 0; said.textContent = lines[at].text; rest.textContent = ''; };
   const end = () => { if (finished) return; finished = true; clearInterval(timer); done(); };
   const show = () => {
-    const { text, about } = lines[at], before = rival.dataset.id ?? '';
+    const { text, about, cue } = lines[at], before = rival.dataset.id ?? '';
+    say(cue);
     if (tessa.getAttribute('src') !== faces[at]) { tessa.src = faces[at]; if (!calm.matches) tessa.animate([{ transform: 'translateY(10px) scale(.985)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }); }
     if (before !== (about ?? '')) {
       rival.dataset.id = about ?? '';

@@ -10,6 +10,8 @@ import { CITIES } from '../js/talk/cities.js';
 import * as LINES from '../js/talk/coach-lines.js';
 import { brief, goodbye, onTheWay, review } from '../js/talk/coach.js';
 import { Memory, keyOf } from '../js/talk/memory.js';
+import { TESSA } from '../js/audio/tessa.js';
+import { LAND } from '../js/ui/world.js';
 import { LOOKS, MOODS, looks } from '../js/ui/tessa.js';
 
 const who = known('Ana');
@@ -107,4 +109,36 @@ test('la memoria prefiere lo nunca dicho, después lo más antiguo, y no crece s
   assert.ok(Memory.join(Array.from({ length: 5000 }, (_, i) => String(i)), ['x']).length <= 1200);
   const texts = Object.values(LINES).flatMap(function flat(x) { return typeof x === 'string' ? [x] : x.t ? [x.t] : x && typeof x === 'object' ? Object.values(x).flatMap(flat) : []; }).filter((x) => x.length > 12);
   assert.equal(new Set(texts.map(keyOf)).size, new Set(texts).size, 'dos frases con la misma clave');
+});
+
+test('en voz alta exclama a lo más dos veces por conversación, y siempre al llegar', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    let l = newLeague('normal', null, seed);
+    while (!isOver(l)) {
+      const before = brief(l, who).map((x) => x.cue), d = dateOf(l), wear = CITIES[d].wear, change = brief(l, who).some((x) => x.mood === 'traje');
+      assert.equal(before[0], d ? 'llega' : 'soy');
+      assert.equal(before.filter(Boolean).length, 2);
+      if (change) assert.ok(before.includes({ abrigo: 'frio', calor: 'calor', lluvia: 'lluvia', gala: 'traje' }[wear]), `${CITIES[d].name}: ${before}`);
+      l = settle(l, { places: [1 + (d + seed) % 3, ...[1, 2, 3].filter((x) => x !== 1 + (d + seed) % 3)], cups: [1, 0, 0] });
+      const after = review(l, who).map((x) => x.cue).filter(Boolean);
+      assert.deepEqual(after, [['gana', 'segundo', 'tercero'][(d + seed) % 3]]);
+      for (const c of [...before, ...after].filter(Boolean)) assert.ok(TESSA[c], c);
+    }
+  }
+});
+
+test('en el mapa, cada ciudad cae en tierra o en su orilla', () => {
+  const rings = LAND.match(/M[^M]*/g).map((ring) => {
+    const out = [];
+    let x = 0, y = 0;
+    for (const [, c, args] of ring.matchAll(/([Ml])([^Mlz]*)/g)) (args.match(/-?\d+/g) ?? []).forEach((n, i, all) => { if (i % 2) return; [x, y] = c === 'M' && !i ? [+n, +all[1]] : [x + +n, y + +all[i + 1]]; out.push([x, y]); });
+    return out;
+  });
+  for (const ring of rings) assert.ok(ring.every(([x]) => x > -1900 && x < 1950), 'ningún continente queda una vuelta más allá');
+  const inside = (px, py) => rings.some((r) => r.reduce((odd, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return (y1 > py) !== (y2 > py) && px < (x2 - x1) * (py - y1) / (y2 - y1) + x1 ? !odd : odd; }, false));
+  for (const { name, at: [lon, lat] } of CITIES) assert.ok([-8, 0, 8].some((a) => [-8, 0, 8].some((b) => inside(lon * 10 + a, -lat * 10 + b))), name);
+});
+
+test('una buena noticia nunca sale con cara de alarma, lleve el traje que lleve', () => {
+  for (const wear of Object.keys(LOOKS)) for (const mood of ['sorpresa', 'gana', 'aplauso', 'pulgar']) for (const src of looks([mood, mood], wear)) assert.doesNotMatch(src, /alerta|nervios|reves/, `${wear} ${mood}`);
 });

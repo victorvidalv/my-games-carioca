@@ -1,6 +1,6 @@
 // Juega tocando los botones de la pantalla, como una persona. En la consola:
 //   (await import('/tests/robot.js')).run(segundos, modo)
-// El modo es el elegido en el inicio: clasica, torneo (Copa), invertido (Copa invertida) o eliminatoria (Torneo).
+// El modo es el elegido en el inicio: clasica, torneo (Copa), invertido (Tour mundial) o eliminatoria (Torneo).
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

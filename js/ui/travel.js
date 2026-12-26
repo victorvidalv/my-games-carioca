@@ -52,8 +52,10 @@ const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 /** El mapa de un tramo: desde la ciudad i a la siguiente. Devuelve el elemento y run(), que hace el viaje. */
 function mapOf(i) {
   const legs = CITIES.slice(0, -1).map((_, k) => evenly(legOf(k))), leg = legs[i], from = leg[0], to = leg.at(-1);
+  // El nombre del destino va por el lado contrario al que se llega: si no, la nave lo tapa.
+  const [ax, ay] = leg.at(-30), low = to[1] - ay > Math.abs(to[0] - ax) * .5;
   const t = document.createElement('template');
-  const pin = (k) => { const [x, y] = spot(k); return `<g class="pin ${k <= i ? 'been' : k === i + 1 ? 'next' : ''}" data-x="${x}" data-y="${y}"><circle r="${k === i || k === i + 1 ? 6 : 3.500}"/>${k === i || k === i + 1 ? `<text y="${k === i + 1 ? -31 : spot(i + 1)[1] > y ? -13 : 27}">${CITIES[k].name}</text>` : ''}</g>`; };
+  const pin = (k) => { const [x, y] = spot(k); return `<g class="pin ${k <= i ? 'been' : k === i + 1 ? 'next' : ''}" data-x="${x}" data-y="${y}"><circle r="${k === i || k === i + 1 ? 6 : 3.500}"/>${k === i || k === i + 1 ? `<text y="${k === i + 1 ? (low ? 43 : -31) : spot(i + 1)[1] > y ? -13 : 27}">${CITIES[k].name}</text>` : ''}</g>`; };
   t.innerHTML = `<svg class="world" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="land"><path d="${LAND}" transform="scale(.5 ${TALL / 2})"/><path d="${LAND}" transform="translate(1800) scale(.5 ${TALL / 2})"/></g>
     <path class="ahead" d="${legs.slice(i).map(line).join('')}"/><path class="done" d="${legs.slice(0, i).map(line).join('')}"/><path class="done now"/>${CITIES.map((_, k) => pin(k)).join('')}<g class="craft ${CITIES[i].by === 'avión' ? 'flies' : ''}">${CRAFT[CITIES[i].by]}</g></svg>`;
   const svg = t.content.firstChild, now = svg.querySelector('.now'), craft = svg.querySelector('.craft'), pins = [...svg.querySelectorAll('.pin')];
@@ -64,7 +66,7 @@ function mapOf(i) {
     const { width, height } = svg.getBoundingClientRect();
     if (!width) return;
     // El tramo entero cabe entre el título y lo que dice Tessa, con aire para los nombres de las ciudades.
-    const [head, foot] = ['header', '.travel-foot'].map((x) => svg.parentNode.querySelector(x).getBoundingClientRect()), top = head.bottom + 50, room = Math.max(70, foot.top - 38 - top);
+    const [head, foot] = ['header', '.travel-foot'].map((x) => svg.parentNode.querySelector(x).getBoundingClientRect()), top = head.bottom + 50, room = Math.max(70, foot.top - (low ? 56 : 38) - top);
     const unit = Math.max(150 / width, (Math.max(...xs) - Math.min(...xs)) * 1.5 / width, (Math.max(...ys) - Math.min(...ys)) / room, 90 / height) * wide;
     svg.setAttribute('viewBox', `${mid[0] - width * unit / 2} ${mid[1] - (top + room / 2) * unit} ${width * unit} ${height * unit}`);
     const at = Math.min(leg.length - 1, Math.round(part * (leg.length - 1))), [x, y] = leg[at], [px, py] = leg[Math.max(0, at - 2)], [nx, ny] = leg[Math.min(leg.length - 1, at + 2)], back = nx < px;

@@ -8,6 +8,9 @@ let timer = null;
 /** ¿Hay dónde mostrar un globo? No con el letrero de la ronda ni con algo abierto encima de la mesa. */
 export const canSpeak = () => !document.hidden && !$('.round-sign') && !$('dialog[open]:not(.round-end)');
 
+/** ¿Hay un globo a la vista? */
+export const bubbled = () => !!$('body > .speech');
+
 export function hush() {
   clearTimeout(timer);
   $('body > .speech')?.remove();

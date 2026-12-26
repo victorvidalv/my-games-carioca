@@ -72,7 +72,7 @@ export const CITIES = [
       ['gana', 'Esa pirámide fue lo más alto del mundo por más de tres mil años. Primer lugar, y sin soltarlo. Tomemos nota.'],
       ['consejo', 'Son más de dos millones de bloques, puestos uno por uno. Nadie la hizo de una sola jugada. Tú tampoco te apures.'],
       ['nervios', 'A la Esfinge le falta la nariz, y aun así nadie le gana en cara de póquer. Obsérvala un ratito.'],
-      ['hola', 'Aquí el sol no perdona y yo no me saco el sombrero. Una hincha tiene principios.'],
+      ['hola', 'Ya se fue el sol, sigue el calor y yo no me saco el sombrero. Una hincha tiene principios.'],
     ],
     page: [
       ['libreta', '«El Cairo: esperé un siete toda la tarde. La pirámide lleva más tiempo esperando y no se queja». Página de mi abuela, textual.'],
