@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-baeadca6a4e5';
+const VERSION = 'carioca-8ea14b6ccea6';
 const FILES = {
   'index.html': ['d874fcfae8', 1557],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -16,16 +16,16 @@ const FILES = {
   'css/tour.css': ['b340643c6b', 14300],
   'css/tournament.css': ['3a93fb1498', 15929],
   'js/ai/clues.js': ['9b452a01bd', 5212],
-  'js/ai/cpu.js': ['a6dce414f9', 3379],
-  'js/ai/discard.js': ['896f28f839', 6805],
+  'js/ai/cpu.js': ['4b475309e0', 3205],
+  'js/ai/discard.js': ['9bb2e1ddeb', 7941],
   'js/ai/draw.js': ['cb2c60e88b', 2530],
-  'js/ai/laydown.js': ['7b2db1f55f', 2931],
+  'js/ai/laydown.js': ['dfec0a4b0c', 2847],
   'js/ai/layoff.js': ['a0851cf226', 3390],
-  'js/ai/levels.js': ['a4c22032dc', 2615],
+  'js/ai/levels.js': ['6326f3a364', 3013],
   'js/ai/memory.js': ['ba98796f76', 1371],
   'js/ai/outlook.js': ['eb2470fef7', 2300],
   'js/ai/reader.js': ['9fe251171a', 2354],
-  'js/ai/styles.js': ['d05da68f32', 5035],
+  'js/ai/styles.js': ['4e9a5326e2', 4956],
   'js/app/announcer.js': ['31631bdbbf', 1027],
   'js/app/app.js': ['2cc1cd67d4', 17090],
   'js/app/awake.js': ['aade3bb538', 1325],
@@ -37,7 +37,7 @@ const FILES = {
   'js/app/league-run.js': ['f3fb473483', 7451],
   'js/app/league-save.js': ['46082b6d68', 3399],
   'js/app/offline.js': ['272b8caeed', 4070],
-  'js/app/release.js': ['3a8031b84a', 124],
+  'js/app/release.js': ['62a89d473d', 124],
   'js/app/setups.js': ['5523a56bd5', 1426],
   'js/app/skins.js': ['e554bd980f', 8699],
   'js/app/stars.js': ['7fee4db5b4', 2214],
@@ -62,8 +62,8 @@ const FILES = {
   'js/audio/voice.js': ['fc206e149f', 16923],
   'js/engine/cards.js': ['44ddcec034', 1812],
   'js/engine/cost.js': ['ce92dbb96a', 4879],
-  'js/engine/game.js': ['ddb65c4dfa', 9450],
-  'js/engine/league.js': ['188709f742', 8036],
+  'js/engine/game.js': ['0edd4fcdd0', 9473],
+  'js/engine/league.js': ['21f01dbf42', 8038],
   'js/engine/melds.js': ['657aba3ae4', 8597],
   'js/engine/rng.js': ['4f3bcd72e2', 784],
   'js/engine/rules.js': ['b2358682a3', 3267],

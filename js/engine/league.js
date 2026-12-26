@@ -26,8 +26,8 @@ const tableSeats = (date) => FIRST.map((t) => t.map((seat) => moved(seat, date))
 // Entre tres, cada uno gana en proporción a su fuerza: un mediano vale 1. En los niveles altos los favoritos se despegan menos, porque todos juegan bien.
 // favorites: el primero es el que más gana. Medido con tests/tour.js.
 const FORCE = {
-  facil: { favorites: [16, 7.5, 5.5, 3], debil: .6 },
-  normal: { favorites: [4, 3, 2.5, 2], debil: .6 },
+  facil: { favorites: [12, 7, 5.5, 3], debil: .6 },
+  normal: { favorites: [3.4, 2.7, 2.3, 2], debil: .6 },
   dificil: { favorites: [1.9, 1.7, 1.5, 1.4], debil: .8 },
   experto: { favorites: [1.7, 1.6, 1.5, 1.4], debil: .9 },
 };

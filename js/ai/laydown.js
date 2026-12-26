@@ -40,14 +40,14 @@ export function planLayDown(view, { skill }) {
  * Guardarse la jugada: mientras nadie se baja, mostrar las cartas sólo ayuda a los demás.
  * Medido jugando las dos opciones miles de veces: esperar conviene si sobran varias cartas (dos tríos),
  * da lo mismo con trío y escala, y cuesta puntos en cuanto la ronda pide tres combinaciones.
- * Apenas alguien se baja, o puede cerrar, se baja también; a quien le gusta esperar se le puede pasar un turno.
+ * Apenas alguien se baja, o puede cerrar, se baja también.
  */
 export function shouldWait(view, plan, mind) {
   const spare = plan.left.length - 1; // una se bota
   const turns = (mind.skill.waits[spare] ?? (spare >= mind.style.waitsFrom ? 0 : -Infinity)) + mind.style.waits;
   if (turns <= 0 || isFull(view.needs[0])) return false;
   const memo = mind.round(view);
-  if (view.players.some((p, i) => i !== view.me && (p.down || p.count <= 4))) return memo.lingered++ < mind.style.lingers;
+  if (view.players.some((p, i) => i !== view.me && (p.down || p.count <= 4))) return false;
   memo.patience ??= Math.round(turns * (.5 + mind.rng() * .5)); // no siempre lo mismo, para que no se le adivine
   if (memo.waited >= memo.patience) return false;
   memo.waited++;
