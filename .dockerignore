@@ -1,0 +1,6 @@
+*
+!package.json
+!js
+js/audio/*.m4a
+!server
+server/data
