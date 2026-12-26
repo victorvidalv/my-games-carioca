@@ -61,7 +61,7 @@ test('antes de la final se dice sólo lo que falta en ese nivel', () => {
   assert.equal(atStake(none, 'facil').length, 2);
   const f = after([['facil', true, true]]);
   assert.deepEqual(atStake(f, 'facil'), []);
-  assert.deepEqual(atStake(f, 'normal'), ['ganar sin comodines']);
+  assert.deepEqual(atStake(f, 'normal'), ['sin comodines']);
 });
 
 test('lo ganado antes de los logros cuenta, y a nadie le bajan las estrellas', () => {
