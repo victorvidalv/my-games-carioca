@@ -1,5 +1,5 @@
 // La sala completa, con navegadores de verdad jugando entre ellos y una red mala entre medio:  node tests/sala.js
-//   PERSONAS=3 PUNTAJE=torneo DEMORA=300 CORTES=1 VUELTAS=1 node tests/sala.js
+//   PERSONAS=3 MESA=4 PUNTAJE=torneo DEMORA=300 CORTES=1 VUELTAS=1 node tests/sala.js
 // DEMORA: ms que tarda cada mensaje. CORTES=1: cada tanto a alguien se le corta, se le congela la red o se le recarga la app.
 // Necesita Playwright (NODE_PATH=$(npm root -g)) y las dependencias del servidor (npm ci --prefix server). No es parte de `npm test`.
 import { createRequire } from 'node:module';
@@ -16,7 +16,7 @@ import { openRooms } from '../server/rooms/index.js';
 import { TIMES } from '../server/rooms/room.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { PERSONAS = 2, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12 } = process.env;
+const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12 } = process.env;
 const CODE = '246810', WHO = [['Victoria', 'barba', { width: 1180, height: 820 }], ['Ana', 'rubia', { width: 820, height: 1180 }], ['Leo', 'jockey', { width: 390, height: 844 }]].slice(0, +PERSONAS);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
 
@@ -71,7 +71,8 @@ const go = async ({ page }) => {
 };
 for (const p of people) { await go(p); await p.page.waitForSelector('.menu.room'); }
 const [host] = people;
-if (PUNTAJE !== 'clasica') await host.page.click('.tally label:nth-child(2)');
+if (PUNTAJE !== 'clasica') await host.page.click('.room-tally label:nth-child(2)');
+if (+MESA === 4) await host.page.click('.room-size label:nth-child(2)');
 await host.page.waitForFunction((n) => document.querySelectorAll('div.chair:not(.free) .role').length >= n && !document.querySelector('.go .solid').disabled, people.length);
 await host.page.click('.go .solid');
 
@@ -79,6 +80,7 @@ const play = async (p) => { const r = await p.page.evaluate(async (s) => { const
 const logs = new Map(), start = (p) => logs.set(p.name, play(p));
 for (const p of people) { await p.page.waitForSelector('.table'); start(p); }
 
+assert.deepEqual(hall.room.s.players.map((x) => x.cpu), Array.from({ length: +MESA }, (_, i) => i >= people.length)); // las CPU llenan lo que falta
 const done = () => !hall.room?.playing; // la mesa queda libre al terminar
 let over = false, checks = 0, chaos = 0;
 /** Cada tanto, con la mesa quieta, lo que ve cada uno tiene que ser lo que hay en el servidor. */
@@ -86,7 +88,8 @@ const compare = async () => {
   for (const [i, p] of people.entries()) {
     const seq = hall.room?.seq, seat = hall.room?.data.seats.findIndex((x) => x.name === p.name), s = hall.room?.s;
     if (!s || seat < 0 || !['draw', 'play'].includes(s.phase)) continue;
-    const real = { hand: s.hands[seat].map((c) => c.id).sort((a, b) => a - b), counts: [1, 2].map((k) => s.hands[(seat + k) % 3].length), laid: s.melds.flatMap((m) => m.cards).length, names: [1, 2].map((k) => s.players[(seat + k) % 3].name) };
+    const n = s.players.length, rest = Array.from({ length: n - 1 }, (_, k) => (seat + k + 1) % n);
+    const real = { hand: s.hands[seat].map((c) => c.id).sort((a, b) => a - b), counts: rest.map((k) => s.hands[k].length), laid: s.melds.flatMap((m) => m.cards).length, names: rest.map((k) => s.players[k].name) };
     const still = () => Date.now() > p.net.bad && hall.room?.seq === seq && hall.room.isHere(hall.room.data.seats[seat]?.id);
     let same = false, view = null;
     for (const end = Date.now() + 5000 + DEMORA * 3; !same && still() && Date.now() < end;) { // lo que falte por mostrar toma un momento
@@ -118,7 +121,7 @@ await wait(+DEMORA * 2 + 2500);
 const ended = done(), finals = await Promise.all(people.map((p) => p.page.locator('dialog.finale').count()));
 for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
 for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
-console.log({ personas: people.length, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
+console.log({ personas: people.length, mesa: +MESA, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
 if (process.env.FOTOS) for (const p of people) await p.page.screenshot({ path: `${process.env.FOTOS}/${p.name}.png` });
 await browser.close(); close(); http.close(); site.close(); for (const p of people) p.net.close();
 process.exit(ended && finals.every(Boolean) && people.every((p) => !p.errors.length) ? 0 : 1);

@@ -9,7 +9,7 @@ Guarda en línea el avance de cada persona, con copias anteriores, dice cómo va
 | `entry.js`, `limits.js` | El código de sala, con límite de intentos por dirección y entre todas. Sirve para todos los módulos. |
 | `database.js` | Abre la base. Cada módulo crea sus tablas. |
 | `progress/` | Módulo del avance. `index.js`, qué se puede pedir y los topes; `owners.js`, de quién es cada avance (de su código se guarda sólo la huella); `store.js`, cómo se guarda: leer, guardar sin pisar y copias anteriores (las 12 últimas y una por día, 45 días). |
-| `rooms/` | Módulo del multijugador, por WebSocket en `/rooms`. `socket.js`, la red y sus topes; `hall.js`, la única sala: quién se sienta y cuándo se cierra; `room.js`, la partida; `talk/`, lo que comenta el rival; `store.js`, los archivos `sala.json` y `frases.json` de la carpeta de datos, para que un reinicio no corte una partida. |
+| `rooms/` | Módulo del multijugador, por WebSocket en `/rooms`. `socket.js`, la red y sus topes; `hall.js`, la única sala: quién se sienta y cuándo se cierra; `room.js`, la partida; `talk/`, lo que comentan las CPU; `store.js`, los archivos `sala.json` y `frases.json` de la carpeta de datos, para que un reinicio no corte una partida. |
 | `jugador.js` | Consola: ver los avances, volver a una copia, dar un código nuevo a quien perdió el suyo. |
 
 Un módulo es una función que recibe `{ db, clock, entry }` y devuelve sus rutas; el de la sala, que habla en vivo, se cuelga de `server` y usa `entry`. No usa nada de los otros, así que se agrega, se cambia o se saca en `index.js` sin tocar el resto.

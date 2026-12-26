@@ -1,4 +1,4 @@
-// Lo que sólo puede pasar con dos personas en la mesa, en el formato de js/talk/scenes.js, y se suma a esas escenas.
+// Lo que sólo puede pasar con más de una persona en la mesa, en el formato de js/talk/scenes.js, y se suma a esas escenas.
 // Las frases son todas de cada personaje (voices.js): aquí no hay nada que diría cualquiera.
 import { SCENES as SOLO } from '../../../js/talk/scenes.js';
 

@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Hall, LIMITS } from '../server/rooms/hall.js';
 import { TIMES } from '../server/rooms/room.js';
-import { cleanName, distinct } from '../js/multi/protocol.js';
+import { cleanName, cleanSetup, distinct } from '../js/multi/protocol.js';
+import { MODE, RIVALS } from '../js/multi/cast.js';
+import { getCharacter } from '../js/app/characters.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
@@ -73,19 +76,89 @@ test('tres personas juegan sin ninguna CPU, y una cuarta no cabe', () => {
   finish(t, who, room);
 });
 
-test('a nadie le llega en ningún mensaje una carta que no puede ver', () => {
-  const t = table(7), ana = t.person('a', 'Ana'), leo = t.person('b', 'Leo');
+test('en la mesa de cuatro las CPU llenan lo que falta: tres personas y una, o dos y dos', () => {
+  for (const n of [3, 2]) for (const scoring of ['clasica', 'torneo']) {
+    const t = table(20 + n), people = ['Ana', 'Leo', 'Eva'].slice(0, n).map((name) => t.person(name[0], name)), [ana] = people;
+    for (const p of people) assert.equal(p.enter(), null);
+    const room = ana.server;
+    assert.equal(room.setup('L', { table: 4 }), 'Eso lo elige quien abrió la sala.');
+    assert.equal(room.setup('A', { table: 4, scoring, level: 'experto', rival: 'howard', second: 'gloria' }), null);
+    for (const p of people) assert.deepEqual(p.room.setup, { scoring, level: 'experto', table: 4, rival: 'howard', second: 'gloria' });
+    if (n === 3) assert.equal(t.person('X', 'Otra').enter(), 'La mesa ya está completa.'); // el cuarto puesto es de la CPU
+    assert.equal(room.start('A'), null);
+    const real = room.s.players;
+    assert.deepEqual(real.map((p) => p.name), [...people.map((p) => p.who.name), ...['howard', 'gloria'].slice(0, 4 - n).map((id) => getCharacter(id, MODE).name)]);
+    assert.ok(real.slice(n).every((p) => p.cpu && p.level === 'experto'));
+    // Cada persona se ve primero y a los demás en orden de turno.
+    people.forEach((p, i) => { assert.deepEqual(p.s.players.map((x) => x.name), real.map((_, k) => real[(i + k) % 4].name)); });
+    const last = { 1: people[1], 2: people[2] }, gone = last[n - 1];
+    // A mitad de partida alguien se corta, juega el piloto y vuelve.
+    for (let i = 0; i < 9000 && room.s.roundIndex < 3; i++) if (!people.some((p) => p.turn())) t.clock.run(500);
+    room.away(gone.id);
+    const { roundIndex } = room.s, rest = people.filter((p) => p !== gone);
+    for (let i = 0; i < 9000 && room.s.roundIndex < roundIndex + 2; i++) if (!rest.some((p) => p.turn())) t.clock.run(500);
+    assert.ok(ana.room.seats[n - 1].pilot, 'juega el piloto');
+    assert.equal(gone.enter(), null);
+    assert.equal(gone.s.players[0].name, gone.who.name);
+    assert.ok(!ana.room.seats[n - 1].pilot);
+    finish(t, people, room);
+    people.forEach((p, i) => p.s.scores.forEach((row, k) => assert.deepEqual(row, ana.s.scores[k].map((_, j, all) => all[(i + j) % 4]))));
+    assert.equal(ana.s.scores.length, 8);
+    // Terminada, se puede cambiar de mesa para la revancha.
+    people.forEach((p) => room.again(p.id));
+    assert.equal(room.setup('A', { table: 3 }), null);
+    assert.equal(room.start('A'), null);
+    assert.equal(room.s.players.length, 3);
+  }
+});
+
+test('las dos CPU son siempre distintas, y lo que venga mal queda como estaba', () => {
+  const now = { scoring: 'torneo', level: 'facil', table: 4, rival: 'howard', second: 'gloria' }, set = (patch) => cleanSetup(now, patch, RIVALS);
+  assert.deepEqual(set({ rival: 'gloria' }), { ...now, rival: 'gloria', second: 'howard' });
+  assert.deepEqual(set({ second: 'howard' }), { ...now, rival: 'gloria', second: 'howard' });
+  assert.deepEqual(set({ rival: 'trevor', second: 'trevor' }), { ...now, rival: 'trevor', second: 'howard' });
+  for (const bad of [null, 7, 'x', { table: 5 }, { table: '4' }, { table: [4] }, { table: 2 }, { second: 'nadie' }, { second: ['howard'] }, { rival: {}, level: '__proto__', scoring: 'invertido' }]) assert.deepEqual(set(bad), now);
+  for (let g = 0; g < 60; g++) { const t = table(g), a = t.person('a', 'Ana'); a.enter(); assert.notEqual(a.room.setup.rival, a.room.setup.second); assert.equal(a.room.setup.table, 3); }
+});
+
+test('las salas que dejó guardadas la 1.63 siguen donde iban', () => {
+  for (const [file, ids] of [['dos-y-cpu', 'ab'], ['tres', 'abc']]) {
+    const saved = JSON.parse(readFileSync(new URL(`salas/1.63/${file}.json`, import.meta.url))), t = table(1, saved), people = [...ids].map((id) => t.person(id, saved.seats.find((x) => x.id === id).name));
+    for (const p of people) assert.equal(p.enter(), null);
+    const { server: room, s } = people[0];
+    assert.deepEqual(room.data.setup, { ...saved.setup, table: 3, second: room.data.setup.second });
+    assert.deepEqual([s.players.length, s.roundIndex, s.turnCount, s.scores], [3, saved.game.roundIndex, saved.game.turnCount, saved.game.scores], file);
+    assert.deepEqual(s.hands[0], saved.game.hands[0]);
+    finish(t, people, room);
+    assert.equal(people[0].s.scores.length, 8);
+  }
+  const t = table(2, JSON.parse(readFileSync(new URL('salas/1.63/sin-empezar.json', import.meta.url)))), ana = t.person('a', 'Ana'), leo = t.person('b', 'Leo');
   ana.enter(); leo.enter();
-  const room = ana.server;
-  room.start('a');
-  const check = () => {
-    const s = room.s, over = !s || s.phase === 'roundEnd' || s.phase === 'gameEnd', m = t.inbox.b.at(-1);
-    if (m?.t !== 'play' || over) return;
-    const text = JSON.stringify(m), past = new Set(s.history.map((x) => x.card?.id));
-    assert.ok(!text.includes('"rng"'));
-    for (const c of [...s.stock, ...s.hands[0], ...s.hands[2]]) if (!past.has(c.id)) assert.ok(!text.includes(`{"id":${c.id},"rank"`), 'se filtró una carta');
-  };
-  for (let i = 0; i < 4000 && room.playing; i++) { if (![ana, leo].some((p) => p.turn())) t.clock.run(500); check(); }
+  // Un equipo que sigue en la 1.63 sólo sabe de una CPU: elige la que quiera, y la otra se corre.
+  const { second } = ana.room.setup;
+  assert.equal(ana.server.setup('a', { rival: second }), null);
+  assert.deepEqual([ana.room.setup.rival, ana.room.setup.second], [second, 'howard']);
+  ana.server.setup('a', { table: 4 });
+  assert.equal(ana.server.start('a'), null);
+  assert.equal(ana.s.players.length, 4);
+});
+
+test('a nadie le llega en ningún mensaje una carta que no puede ver', () => {
+  for (const size of [3, 4]) {
+    const t = table(7), ana = t.person('a', 'Ana'), leo = t.person('b', 'Leo');
+    ana.enter(); leo.enter();
+    const room = ana.server;
+    room.setup('a', { table: size });
+    room.start('a');
+    const check = () => {
+      const s = room.s, over = !s || s.phase === 'roundEnd' || s.phase === 'gameEnd', m = t.inbox.b.at(-1);
+      if (m?.t !== 'play' || over) return;
+      const text = JSON.stringify(m), past = new Set(s.history.map((x) => x.card?.id));
+      assert.ok(!text.includes('"rng"'));
+      for (const c of [...s.stock, ...s.hands.filter((_, i) => i !== 1).flat()]) if (!past.has(c.id)) assert.ok(!text.includes(`{"id":${c.id},"rank"`), 'se filtró una carta');
+    };
+    for (let i = 0; i < 4000 && room.playing; i++) { if (![ana, leo].some((p) => p.turn())) t.clock.run(500); check(); }
+  }
 });
 
 test('las jugadas de otro, fuera de turno o mal formadas no pasan y no botan el servidor', () => {

@@ -63,7 +63,7 @@ export class OnlineTable extends TableBase {
   get ending() { return this.s.phase === 'gameEnd'; }
   /** Quién no está jugando su puesto, y qué se dice de él. */
   get aside() {
-    return this.ending ? null : this.room?.seats.map((x) => (!x ? null : x.left ? 'Se fue: juega la CPU' : x.here ? (x.pilot ? 'No responde: juega la CPU' : null) : x.pilot ? 'Salió: juega la CPU' : 'Salió un momento…')) ?? null;
+    return this.ending ? null : this.room?.seats.map((x) => (!x ? null : x.left || x.pilot ? 'Juega la CPU' : x.here ? null : 'Ausente…')) ?? null; // corto: con cuatro en un teléfono no cabe más
   }
   get guide() {
     if (!this.online) return { text: 'Se cortó la señal. Volviendo a la mesa…' };

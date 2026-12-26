@@ -1,4 +1,4 @@
-// Lo que comenta el rival en la mesa de dos personas y una CPU. Corre aquí para que las dos vean el mismo globo al mismo tiempo.
+// Lo que comentan las CPU de la mesa, sean una o dos. Corre aquí para que todas las personas vean el mismo globo al mismo tiempo, y nunca dos a la vez.
 // El motor es el del juego (js/talk). La sala le avisa lo que pasa y él contesta con mensajes 'say'; si no existiera, la partida sería igual.
 import { seatFrom } from '../../../js/engine/seat.js';
 import { Dialogue } from '../../../js/talk/dialogue.js';
@@ -17,7 +17,7 @@ export class Talk {
     Object.assign(this, { room, store, waits: new Set(), gone: new Set(), game: null });
   }
 
-  /** La conversación de esta partida, o null si no hay justo una CPU a la que oír. */
+  /** La conversación de esta partida, o null si no hay ninguna CPU a la que oír. */
   #of() {
     const { room } = this;
     if (this.game === room.data.play) return this.dialogue;
@@ -25,7 +25,7 @@ export class Talk {
     const people = room.s.players.flatMap((p, i) => (p.cpu ? [] : [i]));
     this.game = room.data.play;
     this.gone.clear();
-    this.dialogue = people.length === room.s.players.length - 1
+    this.dialogue = people.length < room.s.players.length
       ? new Dialogue({ rng: room.rng, used: this.store.load() ?? [], onUse: (used) => this.store.save(used), scenes: SCENES, base: {}, voices: { calle: { cast } }, people, cast: 'calle' }) : null;
     return this.dialogue;
   }

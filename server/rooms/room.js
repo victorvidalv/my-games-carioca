@@ -7,7 +7,7 @@ import { GAME_ROUNDS } from '../../js/engine/rules.js';
 import { Cpu } from '../../js/ai/cpu.js';
 import { getCharacter } from '../../js/app/characters.js';
 import { MODE, RIVALS } from '../../js/multi/cast.js';
-import { PEOPLE, SEATS, cleanAction, cleanSetup, distinct } from '../../js/multi/protocol.js';
+import { PEOPLE, cleanAction, cleanSetup, cpusFor, distinct } from '../../js/multi/protocol.js';
 
 /** Todo en ms. */
 export const TIMES = {
@@ -33,12 +33,13 @@ export class Room {
     this.ready = new Set(); // quiénes ya quieren la ronda siguiente
     this.seq = 0; // cuenta los envíos de la partida
     data.finals ??= {};
+    data.setup = cleanSetup(data.setup, null, RIVALS);
     this.game = data.game ? Game.restore(data.game) : null; // sólo mientras se juega
-    this.talk = talk?.(this) ?? null; // lo que comenta el rival (talk/)
+    this.talk = talk?.(this) ?? null; // lo que comentan las CPU (talk/)
     if (this.game) this.#seatCpus();
   }
 
-  static fresh(host, setup) { return { host, seats: [], setup: cleanSetup({ scoring: 'clasica', level: 'normal', rival: RIVALS[0] }, setup, RIVALS), game: null, play: 0 }; }
+  static fresh(host, setup) { return { host, seats: [], setup: cleanSetup(null, setup, RIVALS), game: null, play: 0 }; }
 
   // ── Quién está ──────────────────────────────────────────────────────────
 
@@ -61,7 +62,7 @@ export class Room {
     const mine = this.seats[this.seatOf(id)];
     if (mine) Object.assign(mine, { name, avatar, left: false });
     else if (this.playing) return 'La partida ya empezó.';
-    else if (this.seats.length >= SEATS) return 'La mesa ya está completa.';
+    else if (this.seats.length >= PEOPLE.most) return 'La mesa ya está completa.';
     else this.seats.push({ id, name, avatar, left: false });
     if (!this.playing) this.#nameAll();
     this.changed();
@@ -130,7 +131,7 @@ export class Room {
   get lacking() {
     const here = this.seats.filter((x) => this.isHere(x.id));
     if (this.playing) return 'La partida ya empezó.';
-    if (here.length < PEOPLE) return 'Falta que entre alguien más.';
+    if (here.length < PEOPLE.least) return 'Falta que entre alguien más.';
     if (here.some((x) => this.looking(x.id))) return 'Alguien todavía mira el final de la partida.';
     return null;
   }
@@ -141,8 +142,8 @@ export class Room {
     if (no) return no;
     this.data.seats = this.seats.filter((x) => this.isHere(x.id)); // quien ya no está no entra a la partida
     this.#nameAll();
-    const { scoring, level, rival } = this.data.setup, players = this.seats.map(({ name, avatar }) => ({ name, character: avatar, cpu: false }));
-    while (players.length < SEATS) players.push({ name: getCharacter(rival, MODE).name, character: rival, cpu: true, level });
+    const { scoring, level } = this.data.setup, players = this.seats.map(({ name, avatar }) => ({ name, character: avatar, cpu: false }));
+    for (const id of cpusFor(this.data.setup, players.length)) players.push({ name: getCharacter(id, MODE).name, character: id, cpu: true, level });
     this.game = Game.create({ players, rounds: [...GAME_ROUNDS], scoring, starter: Math.floor(this.rng() * players.length), seed: Math.floor(this.rng() * 2 ** 32) | 0 });
     this.data.play++;
     this.data.finals = {};

@@ -4,13 +4,13 @@
 //   hello { v, id, code, who, fresh? }   lo primero, y pide entrar: la versión de este protocolo, el secreto de este equipo, el código de la sala y { name, avatar }
 //                               de «Tu jugador». fresh: si hay una partida en pausa de otras personas, la borra
 //   leave {}                    deja la sala
-//   setup { scoring?, level?, rival? }   sólo quien abrió la sala, antes de empezar
+//   setup { scoring?, level?, table?, rival?, second? }   sólo quien abrió la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
 //   here {} · away {}           la persona está mirando el juego, o lo dejó en segundo plano
 //   ping {}                     ¿sigue ahí el servidor? Contesta pong
 // Del servidor al juego:
 //   welcome {}                  entró
-//   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna
+//   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna. Un servidor anterior a la 1.64 no manda table ni second: la mesa es de 3
 //   play { game, seq, events, state, n? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta
 //   say { seat, text, ms, acts }        un rival comenta
 //   no { text, why? }           algo no se pudo: 'join' (entrar; paused: con fresh sí se podría) o 'act' (una jugada, y viene seguida de cómo está todo)
@@ -20,8 +20,8 @@ import { LEVELS } from '../ai/levels.js';
 import { AVATARS } from '../app/characters.js';
 
 export const VERSION = 1;
-export const SEATS = 3; // puestos de la mesa
-export const PEOPLE = 2; // personas que hacen falta para empezar
+export const TABLES = [3, 4]; // de cuántos puestos puede ser la mesa: los que no ocupa una persona los juega una CPU
+export const PEOPLE = { least: 2, most: 3 }; // personas que hacen falta para empezar, y las que caben en cualquier mesa
 /** Los puntajes con que se juega: los mismos de la Clásica y la Copa. */
 export const SCORINGS = ['clasica', 'torneo'];
 export const NAME_MAX = 14;
@@ -52,15 +52,26 @@ export function distinct(names) {
   });
 }
 
-/** Lo que se elige en la sala; lo que venga mal queda como estaba. rivals: a quiénes se puede invitar. */
+/**
+ * Lo que se elige en la sala; lo que venga mal queda como estaba, y lo que falte (una sala guardada antes de la 1.64) se completa.
+ * rival es la primera CPU y second la que se suma si quedan dos puestos libres: nunca la misma. rivals: a quiénes se puede invitar.
+ */
 export function cleanSetup(now, patch, rivals) {
-  const pick = (key, ok) => (ok(patch?.[key]) ? patch[key] : now[key]);
-  return {
-    scoring: pick('scoring', (x) => SCORINGS.includes(x) && Object.hasOwn(SCORING, x)),
-    level: pick('level', (x) => typeof x === 'string' && Object.hasOwn(LEVELS, x)),
-    rival: pick('rival', (x) => rivals.includes(x)),
+  const pick = (key, ok, usual) => [patch?.[key], now?.[key]].find(ok) ?? usual;
+  const setup = {
+    scoring: pick('scoring', (x) => SCORINGS.includes(x) && Object.hasOwn(SCORING, x), SCORINGS[0]),
+    level: pick('level', (x) => typeof x === 'string' && Object.hasOwn(LEVELS, x), 'normal'),
+    table: pick('table', (x) => TABLES.includes(x), TABLES[0]),
+    rival: pick('rival', (x) => rivals.includes(x), rivals[0]),
+    second: pick('second', (x) => rivals.includes(x)),
   };
+  // Si se pide al que ya estaba en el otro puesto, se cambian.
+  if (setup.rival === setup.second) { if (setup.rival !== now?.rival) setup.second = now?.rival; else setup.rival = now?.second ?? setup.rival; }
+  if (!setup.second || setup.rival === setup.second) setup.second = rivals.find((x) => x !== setup.rival);
+  return setup;
 }
+/** Quiénes hacen de CPU con esa cantidad de personas, en el orden de la mesa. */
+export const cpusFor = ({ table = TABLES[0], rival, second }, people) => [rival, second].slice(0, Math.max(0, table - people));
 
 const id = Number.isInteger;
 const SHAPES = {
