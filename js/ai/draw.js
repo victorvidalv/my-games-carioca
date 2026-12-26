@@ -22,15 +22,15 @@ export function wantsDiscard(view, mind) {
   const count = tally(hand), now = costOf(count, needs, rules);
   count[cardKey(top)]++;
   const then = costOf(count, needs, rules, now);
-  if (then < now) return then === 0 || !mind.round(view).letGo;
+  if (then < now) return then === 0 || (then <= style.shy && !mind.round(view).letGo);
   // Lo demás no lo acerca todavía: nunca dos turnos seguidos, o el mazo dejaría de avanzar.
-  const memo = mind.round(view);
-  if (memo.letGo || memo.whim) { memo.whim = false; return false; }
-  return memo.whim = (skill.picks > 0 && opensDoors(count, top, now, view, skill)) || tempting(top, view, style);
+  const memo = mind.round(view), picks = style.picks ?? skill.picks ?? 0;
+  if (style.shy < Infinity || memo.letGo || memo.whim) { memo.whim = false; return false; }
+  return memo.whim = (picks > 0 && opensDoors(count, top, now, view, skill, picks)) || tempting(top, view, style);
 }
 
 /** Deja la mano con tantas más salidas que rinde más que una carta a ciegas. */
-function opensDoors(count, top, now, view, skill) {
+function opensDoors(count, top, now, view, skill, picks) {
   const { needs, rules } = view, deck = unseen(view, skill.memory), added = cardKey(top);
   let best = Infinity;
   for (let k = 0; k < 52; k++) {
@@ -40,7 +40,7 @@ function opensDoors(count, top, now, view, skill) {
     count[k]++;
   }
   count[added]--;
-  return best < turnsToGo(count, view, deck, now) - skill.picks;
+  return best < turnsToGo(count, view, deck, now) - picks;
 }
 
 /** Por gusto: una carta nueva que combina bien con lo que ya tiene. */

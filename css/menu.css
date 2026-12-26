@@ -81,6 +81,10 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 .rival-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px; }
 .rival strong { left: 11px; bottom: 31px; font-size: 19px; } .rival .stars { left: 9px; bottom: 9px; } .rival .stars .icon { width: 17px; height: 17px; }
 .rival:not(:has(.stars)) strong { bottom: 11px; }
+/* A qué juega, en una palabra: sobrio, porque el color y el dorado ya dicen otras cosas */
+.rival > small { position: absolute; z-index: 1; left: 9px; bottom: 58px; padding: 2px 10px 3px; border-radius: 99px; background: color-mix(in srgb, var(--felt-0) 72%, transparent); font-size: 15px; font-weight: 600; line-height: 1.25; } .rival:not(:has(.stars)) > small { bottom: 38px; } .rival.shut > small { display: none; }
+@media (max-width: 560px), (max-height: 500px) { .rival > small { left: 11px; bottom: 25px; padding: 0; background: none; font-size: 13px; text-shadow: 0 1px 3px #000; } .rival strong { bottom: 39px; } .rival:not(:has(.stars)) > small { bottom: 8px; } .rival:not(:has(.stars)) strong { bottom: 22px; } .rival .stars { bottom: 7px; } .rival .stars .icon { width: 15px; height: 15px; } .rival::after { inset-block-start: 38%; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .rival img { left: 70%; } .rival .mastery { left: 7px; top: 5px; width: 25px; height: 25px; } .rival .mastery .icon { width: 16px; height: 16px; } }
 .rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
 .rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:disabled em { display: block; }
 .rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }

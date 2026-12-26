@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, cleanCast, MAX_RIVALS } from '../js/app/characters.js';
+import { CHARACTERS, cleanCast, getCharacter, MAX_RIVALS } from '../js/app/characters.js';
 import { FREE, isOpen, needOf, NEEDS, nextIn, openCast, openedBy, ROAD } from '../js/app/unlocks.js';
 import { addStars, cleanReach, cleanStars, countStars, newStars, WON } from '../js/app/stars.js';
 import { cleanSetups, keepSetup, openSetups, setupOf } from '../js/app/setups.js';
@@ -8,7 +8,6 @@ import { byDuel, SCORING } from '../js/engine/scoring.js';
 import { cleanKept, keepOpen } from '../js/app/kept.js';
 import { DECKS, isOpen as deckOpen, newDecks, openDeck } from '../js/app/decks.js';
 import { LEVELS } from '../js/ai/levels.js';
-import { getStyle } from '../js/ai/styles.js';
 
 const ids = CHARACTERS.map((c) => c.id), MODES = Object.keys(ROAD), none = cleanStars(null), reach0 = cleanReach(null), LEVEL_IDS = Object.keys(LEVELS);
 const open = (mode, stars, kept) => ROAD[mode].filter((id) => isOpen(id, mode, stars, kept));
@@ -26,7 +25,7 @@ test('sin estrellas hay seis rivales, uno por forma de jugar, y están los que v
   for (const mode of MODES) {
     const free = open(mode, none);
     assert.equal(free.length, FREE);
-    assert.equal(new Set(free.map((id) => JSON.stringify(getStyle(id)))).size, FREE, mode);
+    assert.equal(new Set(free.map((id) => getCharacter(id, mode).plays)).size, FREE, mode);
     assert.deepEqual(openCast(cleanCast(null), mode, none), cleanCast(null));
   }
 });
