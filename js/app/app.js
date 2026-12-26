@@ -11,7 +11,7 @@ import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
 import { LeagueRun } from './league-run.js';
-import { newLeague, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-save.js';
+import { newLeague, ongoing, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-save.js';
 import { peekLeague } from '../ui/league.js';
 import { askLevel } from '../ui/ask-level.js';
 import { stayAwake } from './awake.js';
@@ -175,8 +175,8 @@ export class App {
   #summary(saved) {
     const level = LEVELS[levelOf(saved)].name;
     if (saved.league) {
-      const { brief, rivals, over } = describeLeague(saved);
-      return over ? null : { label: `${level} · ${brief}`, faces: rivals };
+      const now = ongoing(saved);
+      return now && { label: `${level} · Fecha ${now.date}, ${now.city}`, faces: describeLeague(saved).rivals };
     }
     if (saved.tournament) {
       const { where, rival } = describe(saved);

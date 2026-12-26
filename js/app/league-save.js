@@ -32,3 +32,10 @@ export function describe({ league, game, step }) {
     rivals: over ? [] : rivalsOf(league, late ? n - 1 : n).map((id) => ({ name: getCharacter(id, MODE).name, character: id })), level: LEVELS[league.level].name,
   };
 }
+
+/** El tour en curso, en datos: { level: id del nivel, date: fecha desde 1, city, place, points }, o null si no hay o ya terminó. */
+export function ongoing(saved) {
+  if (!saved?.league || describe(saved).over) return null;
+  const { league, step } = saved, date = Math.min(dateOf(league) + (step === 'review' ? 0 : 1), DATES), mine = standings(league).find((r) => r.id === ME);
+  return { level: league.level, date, city: CITIES[date - 1].name, place: mine.place, points: mine.points };
+}

@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
 import { showOffline } from '../app/offline.js';
-import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
+import { byDuel, byLeague } from '../engine/scoring.js';
 import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
@@ -18,7 +18,7 @@ import { deckButton } from './deck-picker.js';
 import { musicButton } from './music-player.js';
 import { featRow } from './feats.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
-import { CHARACTERS, getAvatar, getCharacter, portrait } from '../app/characters.js';
+import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 
 /** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
 export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable }) {

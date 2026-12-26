@@ -43,16 +43,16 @@
 /* Los modos, en pestañas: siempre arriba y en el mismo lugar. El punto avisa que ahí hay algo a medias */
 .menu > .scoring { flex: none; width: min(760px, 100%); margin: 0 auto; } .scoring span { position: relative; grid-auto-flow: column; align-items: center; gap: 9px; min-height: 52px; } .scoring .icon { width: 23px; height: 23px; }
 .going { width: 9px; height: 9px; border-radius: 50%; background: var(--go); box-shadow: 0 0 0 3px color-mix(in srgb, var(--go) 28%, transparent); } .scoring label:nth-child(1) { --go: #ffd766; } .scoring label:nth-child(2) { --go: #86d6ff; } .scoring label:nth-child(3) { --go: #c9a2ff; } .scoring label:nth-child(4) { --go: #84e291; } .scoring :checked + span .going { --go: var(--accent); }
-.scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; } .scoring label:nth-child(3) .icon { color: #84e291; } .scoring label:nth-child(4) .icon { color: #c9a2ff; }
-.scoring label:nth-child(1) :checked + span .icon { color: #b07d08; } .scoring label:nth-child(2) :checked + span .icon { color: #1c74a8; } .scoring label:nth-child(3) :checked + span .icon { color: #1d7a3c; } .scoring label:nth-child(4) :checked + span .icon { color: #6a3fb0; }
+.scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; } .scoring label:nth-child(3) .icon { color: #c9a2ff; } .scoring label:nth-child(4) .icon { color: #84e291; }
+.scoring label:nth-child(1) :checked + span .icon { color: #b07d08; } .scoring label:nth-child(2) :checked + span .icon { color: #1c74a8; } .scoring label:nth-child(3) :checked + span .icon { color: #6a3fb0; } .scoring label:nth-child(4) :checked + span .icon { color: #1d7a3c; }
 /* Teléfono acostado: todo más bajo, para que «Listo» quede a la vista */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .dlg-options { padding: 14px 20px; } .dlg-options[open] { gap: 8px; } .dlg-options h2 { font-size: 22px; } .dlg-options p { min-height: 0; font-size: 15px; } .dlg-options .big { min-height: 46px; } .scoring span { min-height: 38px; } .ask-level h3 { margin: 0; font-size: 18px; } .levels button { min-height: 64px; gap: 5px; } .dlg-options .lose { padding: 6px 14px; } }
-/* Nivel: cuántas barras se encienden dice cuánto cuesta */
 /* Al empezar algo nuevo: sólo la dificultad, y si algo se pierde, se dice ahí */
 .ask-level { width: min(680px, 94vw) !important; } .dlg-options.ask-level p { min-height: 0; color: var(--muted); } .ask-level h3 { margin-top: 6px; font: 700 22px/1.2 var(--serif); }
 .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .levels button { display: grid; place-content: center; justify-items: center; gap: 9px; min-height: 104px; border-radius: 20px; background: color-mix(in srgb, var(--felt-1) 60%, transparent); box-shadow: inset 0 0 0 1.5px #ffffff2e; transition: transform .18s var(--spring), background .2s; } .levels button:active { transform: scale(.95); } .levels strong { font-size: 19px; font-weight: 600; }
 .levels [aria-pressed="true"] { background: linear-gradient(#fffdf6, #f3ead3); color: var(--ink); } .levels [aria-pressed="true"] .bars b { background: #1c1a1424; } .levels [aria-pressed="true"] .bars .on { background: var(--accent); }
 .dlg-options .lose { padding: 11px 16px; border-radius: 16px; background: #0000003d; color: var(--text); } .ask-level .ask-actions .btn { flex: 1 1 200px; } .ask-level .ask-actions .soft { flex: 1 1 130px; }
+/* Nivel: cuántas barras se encienden dice cuánto cuesta */
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 22px; } .bars b { width: 7px; border-radius: 3px; background: #ffffff30; transition: background .2s; }
 .bars b:nth-child(1) { height: 8px; } .bars b:nth-child(2) { height: 13px; } .bars b:nth-child(3) { height: 17px; } .bars b:nth-child(4) { height: 22px; }
 .bars .on { background: #f0c75e; }
@@ -135,7 +135,7 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (min-width: 700px) and (min-height: 700px) and (max-aspect-ratio: 1/1) { .menu { padding-inline: 5vw; } .stage { grid-template-columns: minmax(0, 760px); gap: 34px; } .fan { width: 150px; } .cover h1 { font-size: 84px; } .chairs { --chair: clamp(230px, 27vh, 360px); } }
 /* Teléfono acostado: el inicio entero cabe sin deslizar */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-  .menu { padding: 8px clamp(20px, 5vw, 60px); gap: 8px; } .stage { gap: clamp(20px, 5vw, 60px); } .cover { gap: 9px; } .cover h1 { font-size: 42px; } .fan { width: 58px; margin: 12px 0 10px; } .menu:has(.resume) .fan { width: 42px; margin: 6px 0; }
+  .menu { padding: 8px clamp(20px, 5vw, 60px); gap: 8px; } .stage { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(20px, 5vw, 60px); } .cover { gap: 9px; } .cover h1 { font-size: 42px; } .fan { width: 58px; margin: 12px 0 10px; } .menu:has(.resume) .fan { width: 42px; margin: 6px 0; }
   .go .btn { min-height: 54px; } .go { gap: 8px; } .go .soft { min-height: 44px; } .setup { gap: 10px; } .setup h2 { font-size: 21px; } .roster-head { margin-bottom: 8px; } .chairs { gap: 10px; } .duo .opener { min-height: 52px; } .duo .avatar, .duo .disc { --size: 38px; }
   .chairs { --chair: clamp(150px, 52vh, 230px); }
 }

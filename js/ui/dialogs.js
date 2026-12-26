@@ -3,7 +3,7 @@ import { getRound } from '../engine/rules.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
 import { SCORING, scoringOf } from '../engine/scoring.js';
-import { count, cup, tied } from './points.js';
+import { cup, tied } from './points.js';
 import { picture, avatar } from './card-view.js';
 
 function open(cls, title, body, button) {
