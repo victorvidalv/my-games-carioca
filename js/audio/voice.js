@@ -1,5 +1,5 @@
 // Voz que anuncia cada ronda, la primera bajada y el final; la copa, la copa invertida, el torneo y el tour tienen frases propias. Los audios están en voice/, uno por frase.
-import { FULL_GAME, INVERTED } from '../engine/rules.js';
+import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../engine/rules.js';
 import { CITIES } from '../talk/cities.js';
 
 const ROUND_LINES = [
@@ -118,10 +118,8 @@ const DUEL_ROUND = [
 const TOUR = {
   first: { 'm1-a': '¡Comienza el tour mundial! Quince ciudades por delante. ¡Dos tríos!' },
   open: { 'm1-b': '¡Nueva ciudad, nueva mesa! Dos tríos.', 'm1-c': '¡Tres puntos en juego! Dos tríos para abrir.', 'r1-a': ROUND_LINES[0][0], 'r1-b': ROUND_LINES[0][1], 'r1-c': ROUND_LINES[0][2] },
-  upside: { 'm2-a': '¡Hoy vamos al revés! De entrada, escala sucia.', 'm2-b': 'Fecha invertida: ¡partimos con lo más difícil!' },
   last: { m3: '¡Última fecha del tour! Aquí se decide todo. Dos tríos.' },
   close: { 'm8-a': '¡Última ronda! Escala sucia, y a sumar.' },
-  closeUpside: { 'm8-b': '¡Última ronda! Dos tríos, y se acaba.' },
   end: { 1: { mg1: '¡Ganaste la fecha! Tres puntos para ti.', g2: END.win[1] }, 2: { mg2: 'Segundo lugar. ¡Un punto a la tabla!' }, 3: { mg3: 'Esta fecha se escapó. ¡Arriba!', p2: END.lose[1] } },
   champion: { mt1: '¡Ganaste el tour mundial! ¡El mundo es tuyo!' },
   podium: { mt2: '¡Terminaste en el podio del tour mundial!' },
@@ -146,11 +144,10 @@ export function roundLines(id, number, total, scoring) {
   };
   return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => fits(x.text));
 }
-/** Las que abren una ronda de una fecha del tour (date: desde 1). La primera y la última ronda tienen las suyas; en las demás, las de la clásica que en ese lugar sean ciertas, porque las rondas pueden ir al revés. */
+/** Las que abren una ronda de una fecha del tour (date: desde 1). La primera y la última ronda tienen las suyas; en las demás, las de la clásica que en ese lugar sean ciertas. Una fecha guardada en la 1.53 puede llevar las rondas en el orden contrario: tampoco ahí dice algo falso, y si no hay frase calla. */
 export function leagueRoundLines(id, number, total, date) {
-  const upside = id === (number === 1 ? 'sucia' : '2t');
-  if (number === 1) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : upside ? TOUR.upside : TOUR.open);
-  if (number === total) return lineUp(upside ? TOUR.closeUpside : TOUR.close);
+  if (number === 1 && id === GAME_ROUNDS[0]) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : TOUR.open);
+  if (number === total && id === GAME_ROUNDS.at(-1)) return lineUp(TOUR.close);
   const n = FULL_GAME.indexOf(id), only = [[/comenzamos|partimos|empezar/i, false], [/mitad/i, number === total / 2 || number === total / 2 + 1], [/penúltima|casi terminamos/i, number === total - 1], [/no decaiga/i, number > 2]];
   return ROUND_LINES[n].map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter(({ text }) => {
     const said = ORDINALS.findIndex((o) => new RegExp(`${o} ronda`, 'i').test(text));

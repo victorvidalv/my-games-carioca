@@ -1,7 +1,6 @@
 // Las quince ciudades del tour, en orden de fecha, y lo que Tessa cuenta en cada una. Sus fondos están en img/tour/<id>.webp.
 //   sight   algo cierto de la ciudad, llevado a la partida
 //   page    la página de esa ciudad en la libreta de su abuela, que hizo el mismo tour: es la historia que une las quince fechas. Río es la página en blanco: se cuenta en coach-lines.js
-//   turned  en las fechas de rondas al revés (engine/league.js), en vez de la página
 //   tone    matiz y croma (oklch) del paño mientras se está ahí (ui/tone.js): los de su fondo o los de algo típico, distintos de los de la ciudad anterior
 //   wear    cómo viste Tessa ahí (ui/tessa.js); sin él, como siempre
 //   at      longitud y latitud, para el mapa del viaje · by: en qué se sigue a la próxima · via: por dónde pasa el barco, para no cruzar tierra
@@ -51,10 +50,10 @@ export const CITIES = [
       ['libreta', 'Hay más de cuatrocientos puentes y yo me perdí en el segundo. Por eso llevo la libreta y tú, las cartas.'],
       ['pulgar', 'En carnaval aquí todos usan máscara. En tu mesa también: ponte la tuya y que nadie sepa qué te falta.'],
     ],
-    turned: [
-      ['reves', 'La ciudad se ve al revés en el agua, y hoy las rondas también van al revés: partes con la escala sucia y terminas con dos tríos.'],
-      ['reves', 'Mi abuela escribió la página de Venecia de cabeza. Ahora entiendo: hoy se juega al revés. Primero la escala sucia, lo más difícil.'],
-      ['reves', 'Mira el canal: todo dado vuelta. Tu partida de hoy también. Primero la escala sucia, y al final los dos tríos.'],
+    page: [
+      ['libreta', '«Venecia: me mojé los zapatos, no las cartas». Mi abuela siempre supo qué cuidar.'],
+      ['pulgar', 'Mi abuela anotó: «En Venecia todo va con calma, y todo llega». Espera tu carta sin desesperarte.'],
+      ['libreta', 'En la página de Venecia hay un boleto de góndola y una frase: «Perdí el rumbo tres veces. La partida, ninguna».'],
     ] },
   { id: 'estambul', name: 'Estambul', country: 'Turquía', tone: [8, .052], at: [28.98, 41.01], by: 'barco', via: [[27.2, 40.5], [25.6, 39.3], [25.4, 37.6], [27.4, 35.6], [29.4, 32.6]],
     sight: [
@@ -109,12 +108,12 @@ export const CITIES = [
       ['consejo', 'Iban a construir esa ópera en cuatro años y tardaron catorce. Mírala ahora. Lo bueno se arma de a poco.'],
       ['gana', 'Aquí amanece antes que en casi todo el mundo. Si ganas hoy, ganamos primero que nadie.'],
       ['hola', 'Una cacatúa me robó media tostada mirándome a los ojos. Esa sí que sabe competir.'],
-      ['pulgar', 'Aquí las estaciones van al revés que en París. No supe qué meter en la maleta, así que traje todo.'],
+      ['pulgar', 'Cuando en París es invierno, aquí es verano. No supe qué meter en la maleta, así que traje todo.'],
     ],
-    turned: [
-      ['reves', 'Estamos al otro lado del globo, y hoy las rondas también: primero la escala sucia, y los dos tríos al final.'],
-      ['reves', 'Mi abuela dibujó Sídney patas arriba. Será por eso que hoy se juega al revés, de la escala sucia a los dos tríos.'],
-      ['reves', 'Hemisferio contrario, rondas contrarias. Partes con la escala sucia, así que la paciencia va primero.'],
+    page: [
+      ['libreta', '«Sídney: crucé medio mundo para jugar ocho rondas. Valió la pena cada una». Mi abuela no exageraba. Bueno, poquito.'],
+      ['pulgar', 'Mi abuela dibujó un canguro en esta página. Abajo puso: «Si tu plan no resulta, salta a otro».'],
+      ['animo', 'Mi abuela mandó una postal desde Sídney y llegó a su casa antes que la postal. Escribió: «Paciencia». Con las cartas también sirve.'],
     ] },
   { id: 'nueva-york', name: 'Nueva York', country: 'Estados Unidos', tone: [282, .036], wear: 'abrigo', at: [-74, 40.71], by: 'barco', via: [[-66, 41], [-45, 46], [-20, 49.6], [-6, 49.4], [-1, 50.4]],
     sight: [
@@ -133,7 +132,7 @@ export const CITIES = [
       ['consejo', 'Big Ben no es la torre ni el reloj: es la campana. Moraleja: mira bien qué es cada cosa antes de botarla.'],
       ['hola', 'Llueve, para, llueve, para. Decidí no cerrar más el paraguas. Ni adentro.'],
       ['libreta', 'En la Torre cuidan a unos cuervos: cuentan que, si se van, cae el reino. Yo cuido esta libreta igual.'],
-      ['gana', 'El metro más antiguo del mundo es el de aquí, de 1863. Me subí al revés y conocí lugares preciosos.'],
+      ['gana', 'El metro más antiguo del mundo es el de aquí, de 1863. Me subí hacia el lado equivocado y conocí lugares preciosos.'],
     ],
     page: [
       ['pulgar', '«Londres: vi a alguien sonreír con dos jokers en la mano. No sonrías con dos jokers en la mano». Consejo de mi abuela.'],
@@ -162,7 +161,7 @@ export const CITIES = [
     page: [
       ['libreta', 'A mi abuela le dijo un cuentacuentos: «El final no se adivina, se juega». Lo anotó dos veces.'],
       ['pulgar', '«Marrakech: compré una lámpara. No salió ningún genio. Tendré que jugar bien». Ay, abuela.'],
-      ['animo', 'La página de Marrakech dice solamente: «Ya casi». Se me aprieta la guata cada vez que la leo.'],
+      ['animo', 'La página de Marrakech dice solamente: «Ya casi». Se me hace un nudo en la panza cada vez que la leo.'],
     ] },
   { id: 'buenos-aires', name: 'Buenos Aires', country: 'Argentina', tone: [322, .066], at: [-58.38, -34.6], by: 'barco', via: [[-55.5, -35.6], [-52.4, -34], [-47.5, -28.5], [-44.8, -24.6]],
     sight: [
@@ -171,10 +170,10 @@ export const CITIES = [
       ['consejo', 'En el tango también se camina hacia atrás. No es retroceder: es elegancia.'],
       ['nervios', 'Queda esta y queda Río. Compré alfajores para los nervios. Ya no quedan.'],
     ],
-    turned: [
-      ['reves', 'Penúltima parada, y al revés: partes con la escala sucia y terminas con dos tríos. Como en el tango, un paso atrás para avanzar.'],
-      ['reves', 'Esta es la última página con letra de mi abuela, y la escribió de abajo hacia arriba. Como hoy las rondas: primero la escala sucia.'],
-      ['reves', 'La última fecha invertida del tour. Primero la escala sucia, y después todo es más fácil. Bueno, no todo: después viene Río.'],
+    page: [
+      ['libreta', 'Esta es la última página con letra de mi abuela: «Buenos Aires: aprendí dos pasos de tango y a no apurar una buena mano».'],
+      ['reves', '«Buenos Aires: en el tango todos fueron para un lado y yo para el otro. Me aplaudieron igual». Así era mi abuela.'],
+      ['animo', 'Lo último que mi abuela escribió fue aquí: «Mañana, Río. Planché el vestido y barajé dos veces». Después no escribió más.'],
     ] },
   { id: 'rio-de-janeiro', name: 'Río de Janeiro', country: 'Brasil', tone: [212, .05], wear: 'gala', at: [-43.17, -22.95],
     sight: [

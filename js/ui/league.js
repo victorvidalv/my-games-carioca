@@ -5,7 +5,7 @@ import { avatar } from './card-view.js';
 import { count } from './points.js';
 import { confetti } from './finale.js';
 import { LEVELS } from '../ai/levels.js';
-import { DATES, ME, dateOf, isInverted, isOver, rivalsOf, standings, tablesOf } from '../engine/league.js';
+import { DATES, ME, dateOf, isOver, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { CITIES } from '../talk/cities.js';
 import { getCharacter, portrait } from '../app/characters.js';
 import { look } from './tessa.js';
@@ -89,7 +89,7 @@ export function showEnding(root, { league: l, me, done = [], actions }) {
 
 /** Antes de cada partida: tell vuelve a lo que contó Tessa. Los tres que se sientan, cómo van, sus fechas anteriores y qué dicen los rivales. */
 export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
-  const date = dateOf(l), table = standings(l), [left, right] = rivalsOf(l), inverted = isInverted(date);
+  const date = dateOf(l), table = standings(l), [left, right] = rivalsOf(l);
   const card = (id) => {
     const p = personOf(id, me), r = table.find((x) => x.id === id), c = getCharacter(p.character), said = remarks.find((x) => x.id === id)?.text;
     const past = Array.from({ length: Math.min(PAST, date) }, (_, i) => date - 1 - i).map((d) => {
@@ -102,7 +102,7 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
         past.length > 0 && h('ul', {}, past)));
   };
   show(root, h('section.tournament.league.in-city.next-match', view(date),
-    h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · Nivel ${LEVELS[l.level].name}${inverted ? ' · Rondas al revés' : ''}`), track(l)),
+    h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · Nivel ${LEVELS[l.level].name}`), track(l)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
     actionRow([{ label: 'Continuar', main: true, go }, { label: 'Oír a Tessa', face: look('hola', CITIES[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
 }

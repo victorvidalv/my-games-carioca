@@ -22,11 +22,6 @@ const MY_SEAT = 30;
 const moved = (seat, date) => (seat > 29 ? seat : seat < 15 ? (seat + date) % 15 : 15 + (seat + date) % 15);
 const tableSeats = (date) => FIRST.map((t) => t.map((seat) => moved(seat, date)));
 
-/** Fechas invertidas: las mismas ocho rondas, de la más difícil a la más fácil. */
-export const INVERTED_DATES = [4, 9, 14];
-export const isInverted = (date) => INVERTED_DATES.includes(date + 1);
-export const roundsOf = (date) => (isInverted(date) ? GAME_ROUNDS.toReversed() : [...GAME_ROUNDS]);
-
 // ── Fuerza ──────────────────────────────────────────────────────────────
 // Entre tres, cada uno gana en proporción a su fuerza: un mediano vale 1. En los niveles altos los favoritos se despegan menos, porque todos juegan bien.
 // favorites: el primero es el que más gana. Medido con tests/tour.js.

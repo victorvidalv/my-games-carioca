@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/engine/game.js';
-import { roundsOf } from '../js/engine/league.js';
+import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { TESSA } from '../js/audio/tessa.js';
@@ -16,7 +16,7 @@ test('cada ocasión tiene sus frases y su cara', () => {
 test('una por ronda, cinco por partida, y lo que dice es cierto', () => {
   const seen = new Set(), counts = [];
   for (let seed = 1; seed <= 24; seed++) {
-    const rng = createRng(seed), game = Game.create({ players: [0, 1, 2].map((i) => ({ name: `J${i}`, cpu: i > 0, level: 'normal' })), rounds: roundsOf(seed % 4 ? 0 : 3), scoring: 'invertido', seed });
+    const rng = createRng(seed), game = Game.create({ players: [0, 1, 2].map((i) => ({ name: `J${i}`, cpu: i > 0, level: 'normal' })), rounds: [...GAME_ROUNDS], scoring: 'invertido', seed });
     const cpus = [0, 1, 2].map(() => new Cpu('normal', rng)), said = [];
     let memo = { said: [], tried: [] }, turn = '';
     while (game.state.phase !== 'gameEnd') {

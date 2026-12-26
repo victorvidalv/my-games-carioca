@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { DATES, ME, dateOf, isInverted, isOver, rivalsOf, settle, standings, tablesOf } from '../js/engine/league.js';
+import { DATES, ME, dateOf, isOver, rivalsOf, settle, standings, tablesOf } from '../js/engine/league.js';
 import { createRng } from '../js/engine/rng.js';
 import { STYLES } from '../js/ai/styles.js';
 import { known, newLeague } from '../js/app/league-save.js';
@@ -33,12 +33,46 @@ test('cada ciudad tiene de qué hablar, y su traje, su fondo y sus expresiones e
   assert.equal(CITIES.length, DATES);
   for (const [d, c] of CITIES.entries()) {
     assert.ok(c.sight.length >= 4, `${c.name}: faltan frases de la ciudad`);
-    if (d < DATES - 1) assert.ok((isInverted(d) ? c.turned : c.page).length >= 3, `${c.name}: faltan páginas de la libreta`);
+    if (d < DATES - 1) assert.ok(c.page.length >= 3, `${c.name}: faltan páginas de la libreta`);
     if (c.wear) assert.ok(LINES.OUTFIT[c.wear].length >= 4, c.wear);
     assert.ok(existsSync(`img/tour/${c.id}.webp`));
-    for (const [mood] of [...c.sight, ...c.page ?? [], ...c.turned ?? []]) assert.ok(MOODS.includes(mood), `${c.name}: ${mood}`);
+    for (const [mood] of [...c.sight, ...c.page ?? []]) assert.ok(MOODS.includes(mood), `${c.name}: ${mood}`);
   }
   for (const id of Object.keys(STYLES)) assert.ok(LINES.TIPS[id]?.length >= 8, `faltan consejos para ${id}`);
+});
+
+test('ningún texto suyo habla de un orden al revés, de otro modo ni saluda de día, y dice de qué son los números', () => {
+  const all = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(all) : []), said = [...all(LINES), ...all(CITIES)];
+  assert.ok(said.length > 700, `${said.length}`);
+  for (const t of said) {
+    assert.doesNotMatch(t, /al revés|invertid|escala sucia|\bcopa\b|torneo|buenos días/i, t);
+    assert.doesNotMatch(t, /\{(racha|sequia|n)\} (sin ganar|al hilo)/, t);
+    // Las ciudades no tienen género: El Cairo y Río no son «ella» ni «nuestra».
+    assert.doesNotMatch(t, /\{(ciudad|antes|siguiente|primera)\} (es|fue) (nuestra|preciosa)/, t);
+  }
+});
+
+test('si empata arriba o con el rival de quien avisó, no dice que uno quedó delante del otro', () => {
+  const me = who, plain = (t, id) => t.replaceAll('{quien}', id && me.nameOf(id)).replaceAll('{tu}', 'Ana');
+  for (let seed = 1; seed <= 12; seed++) for (const places of [[1, 1, 3], [1, 3, 1], [2, 2, 1], [1, 1, 1]]) {
+    let l = newLeague('normal', null, seed, 'Ana');
+    for (let d = 0; d < 3; d++) l = settle(l, { places, cups: places.map((p) => 2 - p) });
+    const [how, about] = review(l, me), theirs = tablesOf(l, 2)[0].find((x) => x.id === about.about).place;
+    if (places[0] === 1) assert.ok(LINES.RESULT.tie.map((t) => plain(t)).includes(how.text), how.text);
+    assert.ok(LINES.WARNED[theirs === places[0] ? 'tied' : places[0] < theirs ? 'won' : 'lost'].some(([, t]) => plain(t, about.about) === about.text), about.text);
+  }
+});
+
+test('con el podio ya en la mano no dice que todavía puede entrar', () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    let l = newLeague('normal', null, seed, 'Ana');
+    const rng = createRng(seed);
+    while (dateOf(l) < DATES - 1) l = settle(l, { places: rng() < .7 ? [1, 2, 3] : [2, 1, 3], cups: [1, 0, -1] });
+    const mine = standings(l).find((r) => r.id === ME), text = [...review(l, who), ...brief(l, who)].map((x) => x.text).join(' ');
+    if (mine.place <= 3) { seen++; assert.doesNotMatch(text, /puedes (terminar|entrar) entre los tres|te puede subir|el podio está a tu alcance|un lugar en el podio/, text); }
+  }
+  assert.ok(seen > 10, `${seen}`);
 });
 
 test('en una conversación no cambia de traje ni repite la imagen en dos líneas seguidas', () => {
@@ -61,8 +95,7 @@ test('lo que cuenta es cierto, corto y completo, vaya como vaya el tour', () => 
       assert.deepEqual(about.map((x) => x.about).sort(), rivalsOf(at, d).sort());
       for (const x of about) assert.ok(x.text.includes(who.nameOf(x.about)), x.text);
       assert.ok(heard.includes(CITIES[d].name) || name === '' || d > 0, heard);
-      if (isInverted(d)) assert.match(heard, /escala sucia/, heard);
-      else assert.doesNotMatch(heard, /rondas van al revés|juega al revés|escala sucia/, heard);
+      assert.doesNotMatch(heard, /al revés|invertid|escala sucia/i, heard);
       if (/vas (primero|en la punta)|en la punta y es la última|nadie arriba de ti|Desde la punta/i.test(heard)) assert.equal(then.place, 1, heard);
       if (/que va primero|va en la punta! Ganarle|quien manda en la tabla/.test(heard)) assert.ok(rivalsOf(at, d).includes(prior[0].id), heard);
       const place = mine.form.at(-1);

@@ -1,6 +1,6 @@
 // El tour de punta a punta: llegada a la ciudad, próximo encuentro, partida, resultados y viaje a la que sigue… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
 import { Game } from '../engine/game.js';
-import { dateOf, isOver, placeOf, rivalsOf, roundsOf, settle, tierOf } from '../engine/league.js';
+import { dateOf, isOver, placeOf, rivalsOf, settle, tierOf } from '../engine/league.js';
 import { MODE, known } from './league-save.js';
 import { TableController } from './table.js';
 import { getCharacter } from './characters.js';
@@ -77,7 +77,7 @@ export class LeagueRun {
   #start() {
     this.#play(Game.create({
       players: [{ ...this.me, cpu: false }, ...rivalsOf(this.l).map((id) => ({ name: getCharacter(id, MODE).name, cpu: true, level: PLAYS_AT[this.l.level][tierOf(this.l, id)], character: id }))],
-      rounds: roundsOf(dateOf(this.l)), scoring: MODE, seed: crypto.getRandomValues(new Int32Array(1))[0],
+      rounds: [...GAME_ROUNDS], scoring: MODE, seed: crypto.getRandomValues(new Int32Array(1))[0],
     }));
   }
 

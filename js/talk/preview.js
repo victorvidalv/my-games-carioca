@@ -2,7 +2,7 @@
 //   when   qué tiene que pasar. Los hechos los arma facts(); un par [desde, hasta] es un rango.
 //   lines  sin suponer el género de nadie. {tu}: el nombre de la persona; si no lo puso, esas no salen. {n}: el número del que se habla.
 // Van de lo más llamativo a lo más general: se usa la primera que calce y todavía tenga algo nuevo que decir.
-import { DATES, ME, dateOf, isInverted, rivalsOf, standings } from '../engine/league.js';
+import { DATES, ME, dateOf, rivalsOf, standings } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';
 import { Memory } from './memory.js';
 
@@ -21,13 +21,13 @@ export const PREVIEWS = [
   { id: 'drought', when: { dry: [4, 14] }, lines: ['Hace {n} fechas que no gano. Hoy toca', '{n} fechas sin ganar. Se acabó', 'Llevo {n} sin ganar. Las cartas me deben', 'Van {n} sin ganar. Ya aprendí mucho', '{n} fechas de mala mano. Hoy cambia', 'Con {n} sin ganar, tengo hambre', 'Llevo {n} esperando esta mesa', '{n} sin ganar, y sigo viniendo', 'Ni una en {n} fechas. Paciencia', 'Cuento {n} sin ganar. No quiero otra'] },
   { id: 'closeUp', when: { above: true, gap: [1, 2] }, lines: ['Estás a una mesa de alcanzarme. Mal ahí', 'Te llevo poco. Suficiente', 'Siento tus pasos en la tabla', 'Voy apenas arriba. No pienso bajar', 'Vienes cerca. Voy a apurarme', 'Tan cerca no me gustas, {tu}', 'Me sigues de cerca. Mira y aprende', 'Entre tú y yo no cabe un as'] },
   { id: 'closeDown', when: { above: false, gap: [1, 2] }, lines: ['Si gano hoy, te alcanzo', 'Estoy a una mesa de ti', 'Me falta poco para pasarte, {tu}', 'Te veo la espalda desde aquí', 'Un buen día y te paso', 'Voy justo detrás de ti. ¿Lo sentiste?', 'Tu lugar me quedaría perfecto', 'No te des vuelta, que ya llego', 'Estoy a nada de tu puesto'] },
-  { id: 'inverted', when: { inverted: true }, lines: ['Hoy parte por la más difícil. Me gusta', 'Al revés también se gana', '¿Escala sucia de entrada? Buen provecho', 'Hoy lo peor va primero. Perfecto', 'Practiqué de atrás para adelante', 'Escala sucia sin calentar. Qué cruel', 'Al revés me salen mejor las cosas', 'Partimos por el final. Me ordena'] },
   { id: 'justWon', when: { lastPlace: 1 }, lines: ['Vengo de ganar y quiero repetir', 'La última fue mía. Esta también', 'Traigo la mano caliente de la otra fecha', 'Gané la otra y le tomé el gusto', 'Todavía me felicitan por la última', 'Una ganada pide otra', 'Me acostumbro rápido a ganar', 'Vine a hacer lo mismo que la otra vez', 'Los tres puntos me sientan bien'] },
   { id: 'justLast', when: { lastPlace: 3 }, lines: ['La otra fecha me fue mal. Ya pasó', 'Vengo de quedar al final. Hoy no', 'De la última mejor no hablemos', 'Caí en la otra. Vengo a cobrármela', 'Dormí mal por la última. Hoy despierto', 'Tercero una vez. Dos, no', 'Borrón y cuenta nueva', 'Ya toqué fondo. Ahora se sube', 'Vengo con ganas de desquite'] },
   { id: 'justSecond', when: { lastPlace: 2 }, lines: ['Saqué un punto. Me supo a poco', 'La otra se me fue por nada', 'Un punto suma, pero tres suman más', 'Segundo la otra vez. No me gustó', 'Me quedé a un paso. Hoy lo doy', 'Vengo de un punto. Quiero tres', 'Casi gano la última. Casi', 'El segundo lugar no se celebra', 'Me faltó una carta en la otra'] },
   { id: 'far', when: { above: true, gap: [9, 99] }, lines: ['Te llevo ventaja, pero no me confío', 'Mira la tabla. Ahora mira tus cartas'] },
   { id: 'low', when: { place: [22, 33], played: [3, 14] }, lines: ['Vengo de abajo. Sin nada que perder', 'La tabla se ve distinta desde acá abajo', 'Desde aquí solo se puede subir', 'Abajo se aprende a pelear', 'Nadie me mira en la tabla. Mejor', 'Vengo de lejos. Dame espacio', 'Me sobra tabla para subir'] },
-  { id: 'any', when: { played: MANY }, lines: ['Suerte. La vas a necesitar', 'Una fecha más, tres puntos más', 'Hoy vengo por los tres puntos', 'Estudié tu juego. Un poco', 'Que gane quien mejor baraje', 'Traje mis mejores cartas. Mentira', 'Ya me aprendí tus mañas, {tu}', 'Linda ciudad para ganar', 'Con calma. O no', 'Hoy desperté con buena mano', 'Cartas nuevas, ganas viejas', 'Vine por los puntos y por la vista', 'Reparte, que se enfría la silla', 'Aquí cada punto cuenta', 'Mesa de tres, y solo uno suma tres', 'Me tocó contigo. Interesante', 'Vengo a sumar', 'A ver esas cartas'] },
+  { id: 'any', when: { played: MANY }, lines: ['Suerte. La vas a necesitar', 'Una fecha más, tres puntos más', 'Hoy vengo por los tres puntos', 'Estudié tu juego. Un poco', 'Que gane quien mejor baraje', 'Traje mis mejores cartas. Mentira', 'Ya me aprendí tus mañas, {tu}', 'Linda ciudad para ganar', 'Con calma. O no', 'Hoy desperté con buena mano', 'Cartas nuevas, ganas viejas', 'Vine por los puntos y por la vista', 'Reparte, que se enfría la silla', 'Aquí cada punto cuenta', 'Mesa de tres, y solo uno suma tres', 'Me tocó contigo. Interesante', 'Vengo a sumar', 'A ver esas cartas',
+    'Ocho rondas se pasan volando', 'Linda mesa. Lástima que la gane yo', 'Vengo sin apuro, pero vengo a ganar', 'Nada personal: son los tres puntos', 'Dormí todo el viaje. Cuidado hoy', 'Si te descuidas, me bajo primero', 'Guarda tu joker, que yo guardo el mío', 'Hoy no pienso regalar ni una carta'] },
 ];
 
 /** Un número propio de cada tour, para que en el siguiente hablen distinto. */
@@ -37,7 +37,7 @@ const trailing = (form, test) => { let n = 0; while (n < form.length && test(for
 export function facts(l, id, date = dateOf(l)) {
   const table = standings(l, date), r = table.find((x) => x.id === id), me = table.find((x) => x.id === ME), topped = (x) => date > 0 && x.place === 1 && table[1].points < x.points;
   return {
-    played: date, last: date === DATES - 1, inverted: isInverted(date), place: r.place, mePlace: me.place, leader: topped(r), meLeader: topped(me), above: r.points > me.points, gap: Math.abs(r.points - me.points),
+    played: date, last: date === DATES - 1, place: r.place, mePlace: me.place, leader: topped(r), meLeader: topped(me), above: r.points > me.points, gap: Math.abs(r.points - me.points),
     run: trailing(r.form, (p) => p === 1), dry: trailing(r.form, (p) => p > 1), mePoints: me.points, meRun: trailing(me.form, (p) => p === 1), meDry: trailing(me.form, (p) => p > 1), lastPlace: r.form.at(-1),
   };
 }
