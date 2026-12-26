@@ -25,7 +25,7 @@ export const STYLES = {
   // Anota lo que recoge el siguiente y no se lo da; prefiere botarle lo mismo que él ya botó.
   bloquea: { name: 'Bloquea', block: 1.5 },
   // Junta figuras y ases y bota las bajas: cierra más que nadie, y si lo pillan paga caro.
-  arriesga: { name: 'Arriesga', heft: [-.6, -.6, -.7, -1], caution: .35, breaks: Infinity, focus: [.4, .2, .2, 1] },
+  arriesga: { name: 'Arriesga', heft: [-.6, -.6, -.7, -1], caution: .35, breaks: Infinity, focus: [.5, .2, .2, 1] },
   // Tiene la jugada lista y no la muestra hasta que otro abre.
   espera: { name: 'Espera', waits: [4, 5, 5, 6], waitsFrom: 1, lingers: [1, 0, 0, 0], focus: [.7, 1, 1, 1] },
   // Va por la primera bajada, sin mirar a quién ayuda ni cuánto le queda en la mano.
@@ -35,11 +35,11 @@ export const STYLES = {
   // Arma con calma mientras nadie se baja; apenas alguien se baja saca cuentas y suelta lo que pesa, aunque rompa su juego.
   calcula: { name: 'Calcula', heft: [0, 0, -.5, -.5], rush: 3, breaks: [null, null, .05, .05], quits: [4, 3, null, null] },
   // Desde la primera carta suelta figuras y ases: nunca lo pillan con mucho.
-  aligera: { name: 'Aligera', heft: [1, 1.5, 2, 2], focus: [1.3, 1.2, 1, 1] },
+  aligera: { name: 'Aligera', heft: [1, 1.5, 2, 2], focus: [1.1, 1.2, 1, 1] },
   // Casi no toca el pozo: nadie sabe qué junta hasta que se baja.
-  disimula: { name: 'Disimula', shy: [0, 1, 1, 2], focus: [.2, .2, .1, 1] },
+  disimula: { name: 'Disimula', shy: [0, 1, 1, 2], focus: [.45, .2, .1, 1] },
   // Ya bajado, se guarda lo que calza y lo suelta todo junto para cerrar de golpe.
-  remata: { name: 'Remata', hoards: [5, 5, 6, 8] },
+  remata: { name: 'Remata', hoards: [5, 5, 6, 8], focus: [.85, 1, 1, 1] },
   // Cada ronda juega distinto.
   improvisa: { name: 'Improvisa', masks: true },
 };

@@ -54,7 +54,7 @@ export class Cpu {
       this.holding = false;
       const take = wantsDiscard(view, this);
       memo.took = take ? view.discardTop.id : null;
-      if (take && view.down) this.blind.layOff = false; // la tomó para agregarla
+      if (take) this.blind = {}; // la tomó para algo: no se le olvida
       return { type: take ? 'drawDiscard' : 'drawStock' };
     }
     if (!view.down && !this.blind.meld) {
@@ -66,6 +66,8 @@ export class Cpu {
       const move = this.skill.chains ? bestLayOffs(view.hand, view).moves[0] : firstLayOff(view.hand, view);
       if (move) return move;
     }
-    return { type: 'discard', card: chooseDiscard(view, this).id };
+    const card = chooseDiscard(view, this);
+    // Al ir a botarla se da cuenta de que calzaba: nadie bota lo que podía dejar en la mesa.
+    return (view.canLayOff && view.hand.length > 1 && firstLayOff([card], view)) || { type: 'discard', card: card.id };
   }
 }
