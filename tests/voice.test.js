@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/audio/tessa.js';
+import { OCCASIONS, streetLines } from '../js/multi/voice.js';
 import { CITIES } from '../js/talk/cities.js';
 import { DATES } from '../js/engine/league.js';
 import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
@@ -41,14 +42,18 @@ test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
 // Las del tour, con las de la clásica que comparte.
 const tourLines = [...Array.from({ length: DATES }, (_, d) => GAME_ROUNDS.flatMap((id, i) => leagueRoundLines(id, i + 1, 8, d + 1))).flat(), ...[1, 2, 3].flatMap((p) => [...leagueEndLines(p), ...tourEndLines(p)]), ...tourEndLines(4), ...CITIES.slice(1).flatMap((c) => travelLines(c.id))];
 
+test('en el multijugador, lo que abre la partida nombra su primera ronda', () => {
+  for (const occasion of ['open', 'rematch']) for (const { text } of streetLines(occasion)) names(text, GAME_ROUNDS[0]);
+});
+
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...Object.keys(TESSA).flatMap(tessaLines)];
+  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines)];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => `${x.file.startsWith('voice/y-')} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 4_300_000, `${total} bytes`);
+  assert.ok(total < 4_500_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {

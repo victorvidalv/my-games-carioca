@@ -1,5 +1,6 @@
 // La mesa en línea. La partida está en el servidor: aquí se ve desde el propio puesto, se piden las jugadas y se muestran las de todos, en orden.
 // Lo que se puede saber de antemano (botar, bajarse, agregar, tomar del pozo) se ve al tiro, con las mismas reglas; el servidor lo confirma o lo corrige.
+import { streetLines } from './voice.js';
 import { Game } from '../engine/game.js';
 import { roundLines, endLines, cupEndLines, pointLines } from '../audio/voice.js';
 import { play, hushVoice } from '../audio/index.js';
@@ -53,7 +54,11 @@ export class OnlineTable extends TableBase {
   get myTurn() { return super.myTurn && !this.asking; }
   save() { this.opts.save(this.ui, this.s); }
   luisa(voice) { if (voice) hush(); }
-  announceRound() { const { rounds, roundIndex: i, scoring } = this.s; return announce(`ronda-${rounds[i]}`, roundLines(rounds[i], i + 1, rounds.length, scoring)); }
+  announceRound() {
+    const { rounds, roundIndex: i, scoring } = this.s;
+    if (i === 0) return announce('sala', streetLines(this.id > 1 ? 'rematch' : 'open')); // id: cuántas partidas lleva la sala
+    return announce(`ronda-${rounds[i]}`, roundLines(rounds[i], i + 1, rounds.length, scoring));
+  }
   /** La partida terminó y se está mirando el final. */
   get ending() { return this.s.phase === 'gameEnd'; }
   /** Quién no está jugando su puesto, y qué se dice de él. */
@@ -232,6 +237,7 @@ export class OnlineTable extends TableBase {
   #celebrate() {
     const { winners, ranking } = this.game, won = winners.includes(ME), how = winners.length > 1 ? 'tie' : won ? 'win' : 'lose', mine = ranking.find((r) => r.player === ME);
     play(won ? 'finale' : 'lose');
-    announce(`final-${how}`, mine.cup !== null ? cupEndLines(how, this.s.scoring, { tiebreak: mine.cup === ranking[0].cup && tied(mine, ranking) }) : endLines(how));
+    const usual = mine.cup !== null ? cupEndLines(how, this.s.scoring, { tiebreak: mine.cup === ranking[0].cup && tied(mine, ranking) }) : endLines(how);
+    announce(`final-${how}`, [...streetLines(how), ...usual]);
   }
 }
