@@ -30,19 +30,19 @@ export const PREVIEWS = [
 ];
 
 /** Un número propio de cada liga, para que en la siguiente hablen distinto. */
-const mark = (l) => [...l.seats.join()].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 7);
+export const mark = (l) => [...l.seats.join()].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, 7);
 const trailing = (form, test) => { let n = 0; while (n < form.length && test(form[form.length - 1 - n])) n++; return n; };
 /** Cómo llega un rival a su partida con la persona. */
 export function facts(l, id, date = dateOf(l)) {
   const table = standings(l, date), r = table.find((x) => x.id === id), me = table.find((x) => x.id === ME), topped = (x) => date > 0 && x.place === 1 && table[1].points < x.points;
   return {
     played: date, last: date === DATES - 1, inverted: isInverted(date), place: r.place, mePlace: me.place, leader: topped(r), meLeader: topped(me), above: r.points > me.points, gap: Math.abs(r.points - me.points),
-    run: trailing(r.form, (p) => p === 1), dry: trailing(r.form, (p) => p > 1), meRun: trailing(me.form, (p) => p === 1), lastPlace: r.form.at(-1),
+    run: trailing(r.form, (p) => p === 1), dry: trailing(r.form, (p) => p > 1), mePoints: me.points, meRun: trailing(me.form, (p) => p === 1), lastPlace: r.form.at(-1),
   };
 }
-const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : f[k] === want));
+export const fitsAll = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : f[k] === want));
 const COUNTED = { streak: 'run', yourStreak: 'meRun', drought: 'dry' };
-const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce'];
+export const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce'];
 
 /** Lo que dice cada uno de los dos rivales de una fecha. Sale siempre lo mismo para la misma liga y no se repite ninguna frase en ella. */
 export function remarks(l, name, date = dateOf(l)) {
@@ -52,7 +52,7 @@ export function remarks(l, name, date = dateOf(l)) {
     const rng = createRng(mark(l) + d * 977), said = new Set();
     now = rivalsOf(l, d).map((id) => {
       const f = facts(l, id, d);
-      const able = PREVIEWS.filter((x) => fits(x.when, f));
+      const able = PREVIEWS.filter((x) => fitsAll(x.when, f));
       for (const scene of [...able.filter((x) => !said.has(x.id)), ...able]) { // ojalá los dos no hablen de lo mismo
         const lines = scene.lines.filter((t) => !used.has(t) && (named || !t.includes('{tu}')));
         if (!lines.length) continue;

@@ -91,9 +91,9 @@ export const INVITED = {
   invertido: {
     harriet: { name: 'Harriet', color: '#b5774a', plays: 'remata' },    // domadora
     chester: { name: 'Chester', color: '#a35a5a', plays: 'corre' },     // hombre bala
-    mabel: { name: 'Mabel', color: '#6a9f7a', plays: 'aligera' },       // zancuda
+    muriel: { name: 'Muriel', color: '#6a9f7a', plays: 'aligera' },       // zancuda
     oscar: { name: 'Oscar', color: '#7a6fa8', plays: 'disimula' },      // ventrílocuo con su muñeco
-    rosalind: { name: 'Rosalind', color: '#a84f6f', plays: 'arriesga' }, // tragasables
+    cordelia: { name: 'Cordelia', color: '#a84f6f', plays: 'arriesga' }, // tragasables
     felix: { name: 'Felix', color: '#4f8fb0', plays: 'calcula' },       // el que arma la carpa: planos y nudos
     agnes: { name: 'Agnes', color: '#cf8f7a', plays: 'curiosea' },      // vendedora de algodón de azúcar
     rupert: { name: 'Rupert', color: '#8f8a55', plays: 'calcula' },     // director de pulgas amaestradas
