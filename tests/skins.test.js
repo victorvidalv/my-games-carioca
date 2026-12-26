@@ -92,7 +92,7 @@ test('cada modo guarda sus propios recuerdos', () => {
 test('las frases de un modo son cortas, propias, y sólo salen en él', () => {
   const lines = Object.fromEntries(SCENES.map((x) => [x.id, x.lines])), all = Object.values(VOICES).flatMap((m) => Object.values(m.common).flat());
   for (const [mode, { common }] of Object.entries(VOICES)) {
-    assert.ok(Object.hasOwn(SKINS, mode), mode);
+    assert.ok(MODES.includes(mode), mode);
     for (const [id, own] of Object.entries(common)) {
       assert.ok(lines[id], id);
       assert.ok(own.length * 3 <= lines[id].length + own.length, `${mode} ${id}: son un toque, no la mayoría`);
@@ -109,9 +109,9 @@ test('las frases de un modo son cortas, propias, y sólo salen en él', () => {
 });
 
 test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', () => {
-  assert.deepEqual(Object.keys(VOICES).sort(), Object.keys(SKINS).sort());
+  assert.deepEqual(Object.keys(VOICES).sort(), [...MODES].sort());
   assert.deepEqual(Object.keys(BASE).sort(), [...ids].sort());
-  for (const mode of Object.keys(SKINS)) {
+  for (const mode of MODES) {
     assert.deepEqual(Object.keys(VOICES[mode].cast).sort(), [...ids].sort(), mode);
     for (const id of ids) {
       const { lines } = VOICES[mode].cast[id];

@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se descarga entera
 // a su propia caché y se verifica antes de usarse: nunca se mezclan archivos de dos versiones.
 // VERSION es la huella de FILES: la escribe `npm run sellar`.
-const VERSION = 'carioca-49f28c8c2a01';
+const VERSION = 'carioca-b949dcfa4503';
 const FILES = [
   'index.html', 'manifest.webmanifest',
   'css/base.css', 'css/menu.css', 'css/music.css', 'css/table.css', 'css/tournament.css', 'css/decks.css',
@@ -24,7 +24,7 @@ const FILES = [
   'js/audio/index.js', 'js/audio/mixer.js', 'js/audio/fx.js', 'js/audio/music.js', 'js/audio/library.js', 'js/audio/songs.js', 'js/audio/voice.js', 'js/audio/playlist.js',
   'js/ai/clues.js', 'js/ai/cpu.js', 'js/ai/discard.js', 'js/ai/draw.js', 'js/ai/laydown.js', 'js/ai/layoff.js', 'js/ai/levels.js', 'js/ai/memory.js', 'js/ai/outlook.js', 'js/ai/reader.js', 'js/ai/styles.js',
   'js/engine/cards.js', 'js/engine/cost.js', 'js/engine/game.js', 'js/engine/melds.js', 'js/engine/rng.js', 'js/engine/rules.js', 'js/engine/scoring.js', 'js/engine/solver.js', 'js/engine/tournament.js',
-  'js/talk/chronicle.js', 'js/talk/dialogue.js', 'js/talk/director.js', 'js/talk/past.js', 'js/talk/phrases.js', 'js/talk/scenes.js', 'js/talk/voices/base.js', 'js/talk/voices/eliminatoria.js', 'js/talk/voices/idle.js', 'js/talk/voices/index.js', 'js/talk/voices/invertido.js', 'js/talk/voices/torneo.js',
+  'js/talk/chronicle.js', 'js/talk/dialogue.js', 'js/talk/director.js', 'js/talk/past.js', 'js/talk/phrases.js', 'js/talk/scenes.js', 'js/talk/voices/base.js', 'js/talk/voices/clasica.js', 'js/talk/voices/eliminatoria.js', 'js/talk/voices/idle.js', 'js/talk/voices/index.js', 'js/talk/voices/invertido.js', 'js/talk/voices/torneo.js',
   'js/ui/anim.js', 'js/ui/card-view.js', 'js/ui/deck.js', 'js/ui/deck-styles.js', 'js/ui/deck-picker.js', 'js/ui/dialogs.js', 'js/ui/dnd.js', 'js/ui/dom.js', 'js/ui/figures.js', 'js/ui/finale.js', 'js/ui/icons.js', 'js/ui/game-mode.js', 'js/ui/option-dialog.js', 'js/ui/profile.js', 'js/ui/segmented.js', 'js/ui/points.js', 'js/ui/menu.js', 'js/ui/rival-picker.js', 'js/ui/music-player.js', 'js/ui/round-end.js', 'js/ui/round-intro.js',  'js/ui/speech.js', 'js/ui/table-view.js', 'js/ui/toast.js', 'js/ui/turn-sign.js', 'js/ui/bracket.js', 'js/ui/duel-end.js', 'js/app/unlocks.js', 'js/app/kept.js', 'js/ui/prizes.js',
 ];
 // En desarrollo manda la red, para ver los cambios al recargar; sin red también usa la caché.

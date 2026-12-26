@@ -57,12 +57,12 @@ test('cada personaje tiene su manera de hablar', () => {
   for (const v of [...Object.values(BASE), ...Object.values(VOICES).flatMap((m) => Object.values(m.cast))]) for (const f of Object.keys(v.likes ?? {})) assert.ok(families.has(f), f);
 });
 
-// Los modos que ya tienen voz para cada rival. Al terminar otro, se suma aquí.
+// En los cuatro modos cada rival tiene su voz.
 test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente tiene algo suyo, y se oye', () => {
   const OFTEN = ['hello', 'think', 'iDraw', 'iDownFirst', 'iDown', 'youOpen', 'youDown', 'youDownFast', 'heDown', 'fedYou', 'fedYouAgain', 'fedMeAgain', 'downFedByMe', 'youOne', 'iOne', 'slow', 'iWon', 'youWon', 'heWon', 'soClose', 'stuck', 'last'];
   // De a dos no hay otro rival de quien hablar, y se saluda y se cierra de otra manera.
   const DUEL = [...OFTEN.filter((x) => !['hello', 'heDown', 'heWon', 'stuck'].includes(x)), 'helloDuel', 'helloStage', 'helloFinal', 'duelWon', 'duelLost'];
-  for (const mode of ['torneo', 'invertido', 'eliminatoria']) {
+  for (const mode of Object.keys(VOICES)) {
     const often = mode === 'eliminatoria' ? DUEL : OFTEN, seats = mode === 'eliminatoria' ? [0] : [0, 6, 12];
     const own = Object.fromEntries(CHARACTERS.map(({ id }) => [id, [BASE[id], VOICES[mode].cast[id]].map((v) => v.lines)]));
     for (const { id } of CHARACTERS) assert.deepEqual(often.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
