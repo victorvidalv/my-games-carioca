@@ -25,15 +25,15 @@ Un módulo es una función que recibe `{ db, clock, players }` y devuelve sus ru
 
 ## Instalarlo en Easypanel
 
-1. Proyecto nuevo, `carioca`, y dentro un servicio de tipo **App**, `servidor`.
-2. **Source → GitHub**: `victorvidalv/my-games-carioca`, rama `main`, Build Path `/`. Es público: no pide clave.
+1. Un servicio de tipo **App**, `my-game-carioca`, en cualquier proyecto (el plan gratis admite tres).
+2. **Source → GitHub**: `victorvidalv/my-games-carioca`, rama `main`, Build Path `/`. Es público: no pide clave. Apaga **Commit Status**: si no, cada despliegue queda anotado a la vista en GitHub.
 3. **Build → Dockerfile**, con la ruta `server/Dockerfile`.
 4. **Environment**: `DOMAIN=$(PRIMARY_DOMAIN)`
 5. **Storage → Volume**: nombre `datos`, ruta `/data`. Sin esto, el avance se pierde en cada instalación.
-6. **Domains**: el dominio con HTTPS, hacia el puerto `8080`.
-7. En los ajustes de despliegue, sin «Zero downtime» y con una sola réplica: dos procesos no deben escribir la misma base.
+6. **Domains**: el dominio con HTTPS, hacia el puerto `8080` (viene en 80).
+7. **Advanced**: sin «Zero Downtime» y con una sola réplica: dos procesos no deben escribir la misma base.
 8. **Deploy**. En `https://DOMINIO/salud` tiene que decir `{"ok":true}`.
-9. En **Shell**, una vez por persona: `node server/jugador.js nuevo "Nombre"`. El código se muestra una sola vez.
+9. En **Console → Sh**, una vez por persona: `node server/jugador.js nuevo "Nombre"`. El código se muestra una sola vez.
 
 Sin **Auto Deploy** el servicio cambia sólo cuando se aprieta **Deploy**; el juego se publica aparte.
 
@@ -49,7 +49,7 @@ Al volver a una copia, las estrellas y los logros que ya estén en el equipo se 
 
 ## Respaldar
 
-Todo está en el volumen `datos`. Easypanel puede respaldarlo solo: **Storage → Volume Backups**.
+Todo está en el volumen `datos`. Easypanel lo copia en **Storage → Volume Backups**: a mano en el plan gratis, y solo cada cierto tiempo con licencia.
 
 ## Probarlo aquí
 
