@@ -118,6 +118,7 @@ while (Date.now() - t0 < +SEGUNDOS * 1000 && !done()) { await compare(); await w
 over = true;
 await problems;
 const ended = done(), finals = await Promise.all(people.map((p) => p.page.waitForSelector('dialog.finale', { timeout: ended ? 25000 : 1 }).then(() => 1, () => 0))); // a quien se le cortó justo al final lo ve al volver
+if (ended && finals[0]) { await go(host); finals[0] = await host.page.waitForSelector('dialog.finale', { timeout: 25000 }).then(() => 1, () => 0); }
 const plays = await Promise.all(people.map((p) => p.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('carioca.jugadas') ?? '{}').by ?? {}).reduce((sum, x) => sum + x.n, 0)))); // la partida cuenta una vez, aunque se recargue mirando el final
 for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
 for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
