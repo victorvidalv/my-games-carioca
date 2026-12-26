@@ -56,7 +56,7 @@ export class Dialogue {
   /** Quien habla: lo suyo en este modo y, debajo, lo de su oficio. */
   #voice(s, seat) {
     const id = s.players[seat].character, mode = Object.hasOwn(this.voices, s.scoring) ? this.voices[s.scoring] : null, base = this.base[id] ?? {}, skin = mode?.cast[id] ?? {};
-    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(base.lines?.[scene] ?? [])], common: (scene) => mode?.common?.[scene] ?? [] };
+    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : mode?.common?.[scene] ?? []) };
   }
 
   #consider(f, s, t) {
@@ -98,14 +98,15 @@ export class Dialogue {
     return null;
   }
 
-  #line(id, { lines = [], also, when }, { seat, seen, voice, asker }, s, taken = []) {
+  #line(id, { lines = [], also, when, as }, { seat, seen, voice, asker }, s, taken = []) {
+    if (voice.only && !as) lines = []; // la mima no puede decir lo que diría cualquiera
     const you = s.players[0].name.trim(), wide = [also ?? []].flat();
     // {otro}: a quien se contesta o, si la escena lo nombra, el jugador que en ella aparece como 'other'.
     const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? null;
     const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos };
-    const general = (scene) => this.scenes.find((x) => x.id === scene)?.lines ?? [];
+    const general = (scene) => (voice.only ? [] : this.scenes.find((x) => x.id === scene)?.lines ?? []);
     const line = pick({ own: voice.own(id), common: [...lines, ...voice.common(id)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },
       names, { used: [...this.used, ...taken], crowd: seen.crowd, rng: this.rng });
-    return line && { seat, line, text: fill(line, names), scene: id, about, re: asker ?? null };
+    return line && { seat, line, acts: !!voice.acts, text: fill(line, names), scene: id, about, re: asker ?? null };
   }
 }

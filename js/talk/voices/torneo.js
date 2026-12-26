@@ -1,6 +1,6 @@
 // Voces de la Copa: a bordo de un transatlántico de los años veinte. Los personajes, con sus nombres, en app/skins.js.
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
-const IDLE = { family: 'chat', familyMax: 1, max: 1, weight: 42, when: { on: 'turn', actor: 'other', crowd: true } };
+import { IDLE } from './idle.js';
 
 export default {
   common: {
@@ -10,7 +10,7 @@ export default {
     reshuffle: ['Este viaje va para largo'], slow: ['El barco no se va, {tu}'],
   },
 
-  // Sólo con la mesa en silencio hace rato, y nunca en el turno de la persona. Son las únicas frases que nombran a alguien: por eso van atadas a quienes participan.
+  // Las únicas frases que nombran a alguien de este modo: por eso van atadas a quienes participan.
   chats: [
     { ...IDLE, id: 'chat-hat', as: 'ruby', with: 'scarlett', lines: ['Edmund, ¿duermes con sombrero?'], answers: [{ as: 'scarlett', lines: ['Solo en alta mar'] }] },
     { ...IDLE, id: 'chat-tip', as: 'charlie', with: 'scarlett', lines: ['Edmund, me debe tres propinas'], answers: [{ as: 'scarlett', lines: ['Las llevo en el otro frac'] }] },

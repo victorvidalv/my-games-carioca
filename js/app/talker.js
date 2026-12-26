@@ -29,7 +29,7 @@ export class Talker {
   }
 
   #show(lines) {
-    for (const x of lines) speak(x.seat, this.state.players[x.seat], x.text, x.to - x.at);
+    for (const x of lines) speak(x.seat, this.state.players[x.seat], x.text, x.to - x.at, x.acts);
     this.#wait();
   }
   #wait() {
