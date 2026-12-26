@@ -63,6 +63,7 @@ export class Game {
       players: s.players.map((pl, i) => ({ count: s.hands[i].length, down: s.downTurn[i] !== null })),
       turn: s.turn,
       phase: s.phase,
+      duel: this.duel,
       needs: this.round.needs,
       rules: s.rules,
       melds: s.melds.slice(),

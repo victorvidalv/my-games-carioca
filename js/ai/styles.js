@@ -9,7 +9,6 @@
 //  quits      en los niveles que no calculan: con tantas cartas por juntar o más, y alguien abajo, deja de armar y suelta lo alto
 //  waits      turnos de más (o de menos) que se guarda la jugada mientras nadie se baja
 //  waitsFrom  se la guarda también cuando le sobrarían al menos estas cartas
-//  lingers    turnos que se le pasan esperando cuando otro ya se bajó
 //  hoards     ya bajado, turnos que se guarda lo que calza para soltarlo todo de una vez
 //  curious    toma del pozo cartas que combinan aunque no lo acerquen todavía
 //  picks      toma del pozo si le ahorra al menos esos turnos (si no se dice, lo de su nivel)
@@ -20,26 +19,26 @@
 import { isFull } from '../engine/rules.js';
 import { LEVELS } from './levels.js';
 
-const PLAIN = { block: null, caution: 1, heft: 0, rush: null, breaks: null, quits: Infinity, waits: 0, waitsFrom: Infinity, lingers: 0, hoards: 0, curious: 0, picks: null, shy: Infinity, masks: false, focus: 1, eyes: 1 };
+const PLAIN = { block: null, caution: 1, heft: 0, rush: null, breaks: null, quits: Infinity, waits: 0, waitsFrom: Infinity, hoards: 0, curious: 0, picks: null, shy: Infinity, masks: false, focus: 1, eyes: 1 };
 export const STYLES = {
   // Anota lo que recoge el siguiente y no se lo da; prefiere botarle lo mismo que él ya botó.
-  bloquea: { name: 'Bloquea', block: 1.5 },
+  bloquea: { name: 'Bloquea', block: [1.5, 1.5, 2, 1], focus: [.9, 1, 1, 1] },
   // Junta figuras y ases y bota las bajas: cierra más que nadie, y si lo pillan paga caro.
-  arriesga: { name: 'Arriesga', heft: [-.6, -.6, -.7, -1], caution: .35, breaks: Infinity, focus: [.5, .2, .2, 1] },
+  arriesga: { name: 'Arriesga', heft: [-.6, -.6, -.7, -.9], caution: [.35, .35, .35, .5], breaks: Infinity, focus: [.5, .2, .2, 1] },
   // Tiene la jugada lista y no la muestra hasta que otro abre.
-  espera: { name: 'Espera', waits: [4, 5, 5, 6], waitsFrom: 1, lingers: [1, 0, 0, 0], focus: [.7, 1, 1, 1] },
+  espera: { name: 'Espera', waits: [4, 5, 5, 4], waitsFrom: 1 },
   // Va por la primera bajada, sin mirar a quién ayuda ni cuánto le queda en la mano.
   corre: { name: 'Corre', waits: -9, block: 0, caution: .6, curious: .5, picks: [null, .8, .6, .8], eyes: [.7, .5, .5, 1] },
   // Se tienta con el pozo: toma cartas que combinan, aunque se le note lo que junta.
-  curiosea: { name: 'Curiosea', curious: [2, 1.5, 2.5, 2.5], picks: [null, null, .2, .2], focus: [1.3, .9, .4, 1], eyes: [.6, .5, 1, 1] },
+  curiosea: { name: 'Curiosea', curious: [2, 1.5, 2.5, 1], picks: [null, null, .2, .6], focus: [1.15, .9, .4, 1], eyes: [.6, .5, 1, 1] },
   // Arma con calma mientras nadie se baja; apenas alguien se baja saca cuentas y suelta lo que pesa, aunque rompa su juego.
   calcula: { name: 'Calcula', heft: [0, 0, -.5, -.5], rush: 3, breaks: [null, null, .05, .05], quits: [4, 3, null, null] },
   // Desde la primera carta suelta figuras y ases: nunca lo pillan con mucho.
   aligera: { name: 'Aligera', heft: [1, 1.5, 2, 2], focus: [1.1, 1.2, 1, 1] },
   // Casi no toca el pozo: nadie sabe qué junta hasta que se baja.
-  disimula: { name: 'Disimula', shy: [0, 1, 1, 2], focus: [.45, .2, .1, 1] },
+  disimula: { name: 'Disimula', shy: [0, 1, 1, 2], focus: [.7, .2, .1, 1] },
   // Ya bajado, se guarda lo que calza y lo suelta todo junto para cerrar de golpe.
-  remata: { name: 'Remata', hoards: [5, 5, 6, 8], focus: [.85, 1, 1, 1] },
+  remata: { name: 'Remata', hoards: [5, 5, 6, 5], focus: [.85, 1, 1, 1] },
   // Cada ronda juega distinto.
   improvisa: { name: 'Improvisa', masks: true },
 };

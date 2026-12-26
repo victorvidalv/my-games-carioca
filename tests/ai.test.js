@@ -71,9 +71,30 @@ test('Experto cambia de plan: con el cierre encima suelta lo que pesa aunque rom
   assert.ok([1, 12, 13].includes(deck[play.card].rank), 'bota una carta pesada');
 });
 
-test('no le regala el cierre al siguiente', () => {
-  const v = view('10s 9d', { needs: ['trio', 'trio'], down: true, canLayOff: false, melds: [meld('trio', '10h 10c 10d', 1)], players: [{ count: 2, down: true }, down(1), up] });
-  assert.equal(deck[new Cpu('experto', steady).next(v).card].rank, 9);
+test('ningún nivel ni estilo le regala el cierre al siguiente, ni con todos los descuidos posibles', () => {
+  const melds = [meld('trio', '10h 10c 10d', 1)], needs = ['trio', 'trio'], rngs = [steady, () => 0, () => .5];
+  const rank = (level, style, rng, cards, over) => deck[new Cpu(level, rng, style).next(view(cards, { needs, melds, ...over })).card].rank;
+  for (const level of Object.keys(LEVELS)) for (const style of [null, ...Object.keys(STYLES)]) for (const rng of rngs) for (const left of [1, 2]) {
+    const players = [up, down(left), up], who = `${level}, ${style}, le quedan ${left}`;
+    assert.equal(rank(level, style, rng, '10s 9d', { down: true, players }), 9, `${who}: recién bajado`);
+    // Aunque el 10 sea lo más suelto que tiene y botar otra le rompa un par.
+    assert.notEqual(rank(level, style, rng, '10s 9d 9h 5c 5d 2s 2h', { players }), 10, `${who}: armando`);
+    assert.notEqual(rank(level, style, rng, '10s 9d 9h 5c 5d 2s 2h', { players: players.slice(0, 2) }), 10, `${who}: en un duelo`);
+  }
+  // Si es la única que queda no hay cómo evitarlo.
+  assert.equal(rank('experto', null, steady, '10s', { down: true, players: [{ count: 1, down: true }, down(1), up] }), 10);
+});
+
+test('nadie bota un comodín que podrá agregar después, ni devuelve altiro lo que tomó si le da lo mismo otra', () => {
+  const melds = [meld('escala', '4h 5h 6h 7h', 1)], needs = ['trio', 'escala'];
+  for (const level of Object.keys(LEVELS)) for (const style of [null, ...Object.keys(STYLES)]) for (const rng of [steady, () => 0]) {
+    const who = `${level}, ${style}`, cpu = new Cpu(level, rng, style);
+    assert.ok(!deck[cpu.next(view('* 2d Ks', { needs, melds, down: true, players: [{ count: 3, down: true }, down(5), up] })).card].joker, `${who}: comodín ya bajado`);
+    assert.ok(!deck[cpu.next(view('* * * 9s 9h 4c 5c 2d Ks', { needs: ['trio', 'trio'] })).card].joker, `${who}: tres comodines`);
+  }
+  const cpu = new Cpu('facil', () => 0, 'curiosea'), [king] = hand('Kd'), cards = '9s 9h 4c 5c 2d Js 7h';
+  cpu.memo = { ...cpu.round(view(cards)), turn: 5, fresh: { [king.id]: 4 } };
+  assert.notEqual(cpu.next(view(`${cards} Kd`)).card, king.id);
 });
 
 test('encadena cartas en la mesa y usa el comodín de puente', () => {
@@ -94,7 +115,7 @@ test('trata igual a todos los asientos: no sabe cuál es la persona', () => {
     if (s.phase === 'roundEnd') { game.dispatch(0, { type: 'nextRound' }); continue; }
     const p = s.turn, v = game.view(p), turn = (i) => (i < 0 ? i : (i + 1) % 3);
     const moved = { ...v, me: turn(p), turn: turn(p), players: v.players.map((_, i) => v.players[(i + 2) % 3]), history: v.history.map((h) => (h.type === 'reshuffle' ? h : { ...h, player: turn(h.player) })) };
-    const twin = Object.assign(new Cpu('experto', steady, 'bloquea'), structuredClone({ blind: cpus[p].blind, memo: cpus[p].memo }));
+    const twin = Object.assign(new Cpu('experto', steady, 'bloquea'), structuredClone({ memo: cpus[p].memo }));
     const move = cpus[p].next(v);
     assert.deepEqual(twin.next(moved), move);
     assert.ok(game.dispatch(p, move).ok);
@@ -141,9 +162,9 @@ test('ni el más distraído deja pasar una jugada clara del pozo, ni bota lo que
   assert.equal(cpu.next(view(`${cards} 5d`, { players: [up, down(3), up] })).type, 'layDown');
 });
 
-test('Difícil y Experto no hacen tonterías a la vista', () => {
+test('ningún nivel hace tonterías a la vista', () => {
   const ids = Object.keys(STYLES);
-  for (const level of ['dificil', 'experto']) for (let g = 0; g < 20; g++) {
+  for (const level of Object.keys(LEVELS)) for (let g = 0; g < 20; g++) {
     const n = 2 + (g % 3), rng = createRng(900 + g), game = Game.create({ players: Array(n).fill({}), rounds: FULL_GAME, seed: 900 + g }), s = game.state;
     const cpus = Array.from({ length: n }, (_, i) => new Cpu(level, rng, ids[(g + i) % ids.length]));
     while (s.phase !== 'gameEnd') {
@@ -158,7 +179,7 @@ test('Difícil y Experto no hacen tonterías a la vista', () => {
           assert.ok(!v.players.some((x) => x.down), `${level}: tiene todo, otro ya se bajó y sigue esperando`);
           assert.equal(solve(v.hand.filter((c) => c !== card), v.needs, R).cost, 0, `${level}: desarma su juego listo`);
         }
-        if (v.down && next.down && next.count === 1 && !v.hand.every(fitsTable)) assert.ok(!fitsTable(card), `${level}: regala el cierre`);
+        if (next.down && next.count <= 2 && !v.hand.every(fitsTable)) assert.ok(!fitsTable(card), `${level}: regala el cierre`);
       }
       assert.ok(game.dispatch(p, a).ok);
     }
