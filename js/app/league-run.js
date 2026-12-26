@@ -5,6 +5,8 @@ import { MODE, known } from './league-save.js';
 import { TableController } from './table.js';
 import { getCharacter } from './characters.js';
 import { hushVoice, play } from '../audio/index.js';
+import { tourEndLines, travelLines } from '../audio/voice.js';
+import { announce } from './announcer.js';
 import { CITIES } from '../talk/cities.js';
 import { brief, goodbye, onTheWay, review } from '../talk/coach.js';
 import { remarks } from '../talk/preview.js';
@@ -100,7 +102,10 @@ export class LeagueRun {
     play('settle');
   }
 
-  #travel() { showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => this.#arrive() }); }
+  #travel() {
+    showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, known(this.me.name)), go: () => { hushVoice(); this.#arrive(); } });
+    announce('viaje', travelLines(CITIES[dateOf(this.l)].id));
+  }
 
   /** La última conversación, y el podio. */
   #farewell() { showTalk(this.root, { lines: goodbye(this.l, known(this.me.name)), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
@@ -109,5 +114,6 @@ export class LeagueRun {
     this.#save();
     showEnding(this.root, { league: this.l, me: this.me, done: this.done, actions: [{ label: 'Otro tour', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
     play(placeOf(this.l) <= 3 ? 'finale' : 'win');
+    announce('tour', tourEndLines(placeOf(this.l)));
   }
 }

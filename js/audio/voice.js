@@ -1,5 +1,6 @@
-// Voz que anuncia cada ronda, la primera bajada y el final; la copa, la copa invertida y el torneo tienen frases propias. Los audios están en voice/, uno por frase.
+// Voz que anuncia cada ronda, la primera bajada y el final; la copa, la copa invertida, el torneo y el tour tienen frases propias. Los audios están en voice/, uno por frase.
 import { FULL_GAME, INVERTED } from '../engine/rules.js';
+import { CITIES } from '../talk/cities.js';
 
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
@@ -113,6 +114,20 @@ const DUEL_ROUND = [
   ['sucia', '1–1', { di1: '¡Uno a uno! Todo se define con la escala sucia.', di2: 'Van iguales. ¡La escala sucia decide!', di3: '¡Duelo empatado! A la definición: escala sucia.', di4: '¡No hay mañana! Escala sucia para seguir.' }, 2],
 ];
 
+// El tour mundial. Las de las ciudades salen de su nombre (travelLines).
+const TOUR = {
+  first: { 'm1-a': '¡Comienza el tour mundial! Quince ciudades por delante. ¡Dos tríos!' },
+  open: { 'm1-b': '¡Nueva ciudad, nueva mesa! Dos tríos.', 'm1-c': '¡Tres puntos en juego! Dos tríos para abrir.', 'r1-a': ROUND_LINES[0][0], 'r1-b': ROUND_LINES[0][1], 'r1-c': ROUND_LINES[0][2] },
+  upside: { 'm2-a': '¡Hoy vamos al revés! De entrada, escala sucia.', 'm2-b': 'Fecha invertida: ¡partimos con lo más difícil!' },
+  last: { m3: '¡Última fecha del tour! Aquí se decide todo. Dos tríos.' },
+  close: { 'm8-a': '¡Última ronda! Escala sucia, y a sumar.' },
+  closeUpside: { 'm8-b': '¡Última ronda! Dos tríos, y se acaba.' },
+  end: { 1: { mg1: '¡Ganaste la fecha! Tres puntos para ti.', g2: END.win[1] }, 2: { mg2: 'Segundo lugar. ¡Un punto a la tabla!' }, 3: { mg3: 'Esta fecha se escapó. ¡Arriba!', p2: END.lose[1] } },
+  champion: { mt1: '¡Ganaste el tour mundial! ¡El mundo es tuyo!' },
+  podium: { mt2: '¡Terminaste en el podio del tour mundial!' },
+  over: { mt3: 'Terminó el tour mundial. ¡Qué viaje!' },
+};
+
 const file = (id) => `voice/${id}.m4a`;
 const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
 const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
@@ -131,19 +146,26 @@ export function roundLines(id, number, total, scoring) {
   };
   return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => fits(x.text));
 }
-/** En una fecha del tour las rondas pueden ir al revés: sirven las de la clásica que no digan en qué va, o que en ese lugar sean ciertas. */
-export function leagueRoundLines(id, number, total) {
-  const n = FULL_GAME.indexOf(id), only = [[/comenzamos|partimos|empezar/i, number === 1], [/mitad/i, number === total / 2 || number === total / 2 + 1], [/penúltima|casi terminamos/i, number === total - 1], [/no decaiga/i, number > 2]];
+/** Las que abren una ronda de una fecha del tour (date: desde 1). La primera y la última ronda tienen las suyas; en las demás, las de la clásica que en ese lugar sean ciertas, porque las rondas pueden ir al revés. */
+export function leagueRoundLines(id, number, total, date) {
+  const upside = id === (number === 1 ? 'sucia' : '2t');
+  if (number === 1) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : upside ? TOUR.upside : TOUR.open);
+  if (number === total) return lineUp(upside ? TOUR.closeUpside : TOUR.close);
+  const n = FULL_GAME.indexOf(id), only = [[/comenzamos|partimos|empezar/i, false], [/mitad/i, number === total / 2 || number === total / 2 + 1], [/penúltima|casi terminamos/i, number === total - 1], [/no decaiga/i, number > 2]];
   return ROUND_LINES[n].map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter(({ text }) => {
     const said = ORDINALS.findIndex((o) => new RegExp(`${o} ronda`, 'i').test(text));
     return (said < 0 || said === number - 1) && only.every(([about, ok]) => ok || !about.test(text));
   });
 }
+/** Al partir hacia una ciudad del tour. */
+export const travelLines = (cityId) => lineUp({ [`m-${cityId}`]: `${cityId === CITIES.at(-1).id ? 'Última' : 'Próxima'} parada: ${CITIES.find((c) => c.id === cityId).name}.` });
+/** Final de una fecha del tour, según el lugar; tie: la persona compartió el primero. */
+export const leagueEndLines = (place, tie = false) => (tie ? endLines('tie') : lineUp(TOUR.end[place]));
+/** Final del tour, según el lugar en la tabla. */
+export const tourEndLines = (place) => lineUp(place === 1 ? TOUR.champion : place <= 3 ? TOUR.podium : TOUR.over);
 export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, file: file(`b${i + 1}`) })).filter((x) => byRival || !x.rival);
 /** how: 'win' | 'lose' | 'tie' */
 export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));
-/** Final de una fecha del tour: la siguiente no es una revancha. */
-export const leagueEndLines = (how) => endLines(how).filter((x) => !/revancha/.test(x.text));
 /** Final de la copa. stars: estrellas nuevas; tiebreak: a la persona se la decidieron los puntos de cartas. */
 export function cupEndLines(how, scoring, { stars = 0, tiebreak = false } = {}) {
   const lines = CUP_END[scoring][how].map(({ id, text, when }) => ({ text, when, file: file(id) }));

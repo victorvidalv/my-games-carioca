@@ -1,7 +1,8 @@
 // El tour: calendario, puntos, tabla, historial de los rivales, guardado, logros y lo que dicen antes de cada fecha.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DATES, INVERTED_DATES, ME, POINTS, SEATS, createLeague, dateOf, isOver, placeOf, restoreLeague, rivalsOf, roundsOf, settle, standings, tablesOf, tierOf } from '../js/engine/league.js';
+import { existsSync } from 'node:fs';
+import { DATES, INVERTED_DATES, ME, POINTS, SEATS, createLeague, dateOf, isInverted, isOver, placeOf, restoreLeague, rivalsOf, roundsOf, settle, standings, tablesOf, tierOf } from '../js/engine/league.js';
 import { Game } from '../js/engine/game.js';
 import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
@@ -9,8 +10,9 @@ import { LEVELS } from '../js/ai/levels.js';
 import { rosterOf } from '../js/app/characters.js';
 import { MODE, describe, newLeague, readSaved } from '../js/app/league-save.js';
 import { addDate, cleanFeats, countLeague, featStars, leagueGains, listLeague } from '../js/app/feats.js';
+import { CITIES } from '../js/talk/cities.js';
 import { PREVIEWS, facts, remarks } from '../js/talk/preview.js';
-import { leagueEndLines, leagueRoundLines } from '../js/audio/voice.js';
+import { leagueEndLines, leagueRoundLines, tourEndLines, travelLines } from '../js/audio/voice.js';
 
 const LEVEL_IDS = Object.keys(LEVELS), ids = rosterOf(MODE), copy = (x) => JSON.parse(JSON.stringify(x));
 const ORDERS = [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]];
@@ -227,17 +229,24 @@ test('lo que dicen antes de cada fecha es cierto, corto y no se repite en todo e
 test('la voz no se equivoca de ronda en ninguna fecha, ni ofrece revancha', () => {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava'];
   for (let d = 0; d < DATES; d++) roundsOf(d).forEach((id, i, all) => {
-    const lines = leagueRoundLines(id, i + 1, all.length);
-    // Las de dos tríos hablan todas de empezar: cuando cierran una fecha invertida, falta grabar una y Luisa calla.
-    if (id !== '2t' || i === 0) assert.ok(lines.length, `fecha ${d + 1}, ${id}`);
+    const lines = leagueRoundLines(id, i + 1, all.length, d + 1);
+    assert.ok(lines.length, `fecha ${d + 1}, ${id}`);
     for (const { text } of lines) {
       const t = text.toLowerCase();
       words.forEach((w, k) => { if (t.includes(`${w} ronda`)) assert.equal(k, i, text); });
       if (/comenzamos|partimos|empezar/.test(t)) assert.equal(i, 0, text);
       if (/penúltima|casi terminamos/.test(t)) assert.equal(i, 6, text);
-      if (/ronda final|la última|copa/.test(t)) assert.fail(text);
+      if (/ronda final|la última y|copa/.test(t)) assert.fail(text);
+      if (/última ronda/.test(t)) assert.equal(i, 7, text);
+      if (/comienza el tour/.test(t)) assert.equal(d, 0, text);
+      if (/nueva ciudad/.test(t)) assert.ok(d > 0, text);
+      if (/última fecha/.test(t)) assert.equal(d, DATES - 1, text);
+      if (/al revés|invertida/.test(t)) assert.ok(isInverted(d), text);
+      if (i === 0 || i === 7) assert.ok(t.includes(id === '2t' ? 'dos tríos' : 'escala sucia') || d && isInverted(d), text);
       if (/mitad/.test(t)) assert.ok(i === 3 || i === 4, text);
     }
   });
-  for (const how of ['win', 'lose', 'tie']) { const lines = leagueEndLines(how); assert.ok(lines.length && lines.every((x) => !/revancha|copa/i.test(x.text))); }
+  const all = [...[1, 2, 3].flatMap((p) => leagueEndLines(p)), ...leagueEndLines(1, true), ...[1, 2, 3, 4, 33].flatMap((p) => tourEndLines(p)), ...CITIES.slice(1).flatMap((c) => travelLines(c.id))];
+  for (const x of all) { assert.ok(x.text && existsSync(x.file), x.file); assert.doesNotMatch(x.text, /revancha|copa/i); }
+  assert.match(travelLines('rio-de-janeiro')[0].text, /^Última parada/);
 });

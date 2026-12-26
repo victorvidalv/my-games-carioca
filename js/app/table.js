@@ -413,7 +413,7 @@ export class TableController {
       const wins = duelWins(scores), again = scores.length > 0 && duelWinner(scores.at(-1)) === null;
       return (!again && announce(`duelo-${wins.join('-')}`, duelRoundLines(id, wins, this.game.goal))) || announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
     }
-    if (this.opts.league) return announce(`ronda-${id}`, leagueRoundLines(id, i + 1, rounds.length));
+    if (this.opts.league) return announce(`ronda-${id}`, leagueRoundLines(id, i + 1, rounds.length, this.opts.league));
     // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
     const usual = this.s.scoring === 'invertido' ? INVERTED : FULL_GAME.filter((x) => rounds.includes(x));
     return rounds.join() !== usual.join() ? null : announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
@@ -558,7 +558,7 @@ export class TableController {
     play(won ? 'finale' : 'lose');
     const mine = ranking.find((r) => r.player === ME);
     const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
-    announce(`final-${how}`, this.opts.league ? leagueEndLines(how) : byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
+    announce(`final-${how}`, this.opts.league ? leagueEndLines(mine.place, won && how === 'tie') : byCups(this.s.scoring) ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
   }
 
   // ── Pintado ─────────────────────────────────────────────────────────────
