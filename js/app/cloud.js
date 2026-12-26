@@ -1,78 +1,91 @@
-// El avance en línea: cada tanto, este equipo y el servidor de la casa (servidor/) quedan con lo mismo. No conoce la pantalla.
-// Se juega siempre con lo guardado aquí: sin conexión, o si el servidor no contesta, no pasa nada y se intenta más tarde.
+// El avance en línea: cada tanto, este equipo y el servicio (server/) quedan con lo mismo, sin que nadie haga nada. No conoce la pantalla.
+// Se juega siempre con lo guardado aquí: sin conexión, o si el servicio no contesta, no pasa nada y se intenta más tarde.
+// Apenas hay algo jugado el equipo inventa un código para su avance (save-code.js). Con ese código se sigue en otro equipo, o en éste si se borró el juego.
 import { RELEASE } from './release.js';
 import { isChanged, mergeProgress, sumsOf } from './merge.js';
-import { cleanProgress, describeProgress, pack, unpack } from './progress.js';
-import { loadLink, readAll, replaceAll, saveLink } from './storage.js';
+import { cleanProgress, describeProgress, hasPlayed, pack, unpack } from './progress.js';
+import { newCode, readCode } from './save-code.js';
+import { loadCode, loadLink, readAll, replaceAll, saveCode, saveLink } from './storage.js';
 
-const PATIENCE = 12000; // ms que se espera al servidor
+const PATIENCE = 12000; // ms que se espera al servicio
 const EVERY = 2 * 60 * 1000;
 const TRIES = 3;
 
-/** Lo que se pega es una sola línea: la dirección y la clave, `juego.ejemplo.cl/ABCD-EFGH-…`. Devuelve { url, key }, o null si no lo es. */
-export function readCode(text) {
-  const [, plain, host, key] = /^\s*(?:https:\/\/|(http:\/\/)(?=localhost[:/]|127\.))?([\w.-]+(?::\d+)?)\/([\w-]{16,64})\s*$/i.exec(text) ?? [];
-  return host ? { url: `${plain ? 'http' : 'https'}://${host.toLowerCase()}`, key: key.toUpperCase() } : null;
-}
+class Refused extends Error { constructor(status) { super(`El servicio contestó ${status}`); this.status = status; } }
 
-class Refused extends Error { constructor(status) { super(`El servidor contestó ${status}`); this.status = status; } }
-
-async function ask({ url, key }, path, body) {
-  const r = await fetch(`${url}/v1/${path}`, {
-    method: body ? 'PUT' : 'GET', headers: { Authorization: `Bearer ${key}`, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body),
-    cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(PATIENCE),
-  });
-  if (!r.ok && r.status !== 409) throw new Refused(r.status);
-  return { taken: r.status === 409, ...await r.json() };
-}
-
-const TROUBLE = { nuevo: 'Actualiza el juego para seguir guardando en línea', ajeno: 'El servidor contestó algo que no se entiende', malo: 'Lo que hay en línea no se pudo abrir en este equipo', codigo: 'El código ya no sirve', red: 'Se guarda en línea al volver la conexión' };
-const troubleOf = ({ status }) => (status === 401 ? 'codigo' : status >= 400 && status < 429 ? 'ajeno' : 'red');
+const TROUBLE = { nuevo: 'Actualiza el juego para seguir guardando en línea', ajeno: 'El servicio contestó algo que no se entiende', malo: 'Lo que hay en línea no se pudo abrir en este equipo', red: 'Se guarda en línea al volver la conexión' };
+const troubleOf = ({ status }) => (status >= 400 && status < 429 ? 'ajeno' : 'red');
+const WAIT = 'Demasiados intentos. Espera unos minutos.', FAR = 'No se pudo llegar al servicio. Revisa tu conexión y prueba de nuevo.';
 
 export class Cloud {
   trouble = null;
   busy = null;
 
-  /** canChange(): ¿se puede cambiar el avance ahora? Sólo en el inicio, sin nada abierto. onChange(): el avance es otro, hay que volver a cargar. */
-  constructor({ canChange, onChange }) { Object.assign(this, { canChange, onChange }); }
+  /** server: dónde está el servicio. canChange(): ¿se puede cambiar el avance ahora? Sólo en el inicio, sin nada abierto. onChange(): el avance es otro, hay que volver a cargar. */
+  constructor({ server, canChange, onChange }) { Object.assign(this, { server, canChange, onChange }); }
 
-  /** { name, at, trouble }, o null si este equipo no está conectado. */
-  status() {
-    const link = loadLink();
-    return link && { name: link.name, at: link.at, trouble: this.trouble && TROUBLE[this.trouble] };
+  async #ask(key, path, { method = 'GET', body } = {}) {
+    const r = await fetch(`${this.server}/v1/${path}`, {
+      method, headers: { Authorization: `Bearer ${key}`, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body),
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(PATIENCE),
+    });
+    if (!r.ok && r.status !== 409) throw new Refused(r.status);
+    return { taken: r.status === 409, ...await r.json() };
   }
 
-  /** De quién es un código: { link, name, stars } o { error }. No cambia nada todavía. */
+  /** { key, at, trouble }; { off } si aquí se prefirió no guardar en línea; null si todavía no hay nada que guardar. */
+  status() {
+    const link = loadLink();
+    if (!link || link.off) return link && { off: true };
+    return { key: link.key, at: link.at, trouble: this.trouble && TROUBLE[this.trouble] };
+  }
+
+  /** De quién es un código: { key, name, stars } o { error }. No cambia nada todavía. */
   async check(text) {
-    const code = readCode(text);
-    if (!code) return { error: 'Ese código no está completo. Cópialo entero y pégalo de nuevo.' };
+    const key = readCode(text), link = loadLink();
+    if (!key) return { error: 'Al código le faltan o le sobran letras. Son ocho, como K7M2-P9XD.' };
+    if (link?.key === key && !link.off) return { error: 'Ese es el código de este equipo.' };
     try {
-      const { name, box } = await ask(code, 'avance'), got = box && unpack(box, RELEASE);
-      return { link: code, name, stars: got?.data ? describeProgress(got.data).stars : null };
-    } catch (error) {
-      if (error.status === 429) return { error: 'Demasiados intentos. Espera unos minutos.' };
-      return { error: error.status === 401 ? 'Ese código no existe. Revisa que esté entero.' : 'No se pudo llegar al servidor. Revisa tu conexión y prueba de nuevo.' };
+      const { about } = await this.#ask(key, 'avance');
+      return { key, name: about?.name ?? '', stars: about?.stars ?? 0 };
+    } catch ({ status }) {
+      return { error: status === 401 ? 'Ese código no existe. Revísalo en el otro equipo.' : status === 429 ? WAIT : FAR };
     }
   }
 
-  /** Conecta este equipo. Lo de aquí y lo de allá se juntan. */
-  async connect({ link, name }) {
+  /** Sigue con otro código. Lo de aquí y lo de allá se juntan, y el de antes queda en desuso. */
+  async use(key) {
+    const before = loadLink();
     this.trouble = null;
-    saveLink({ ...link, name, rev: 0, sums: null, at: null });
+    saveLink({ key, rev: 0, sums: null, at: null, left: before?.at && before.key !== key ? before.key : before?.left });
     await this.busy; // la de antes, si la había
     await this.sync(true);
   }
-  /** Este equipo deja de guardar en línea. Lo de aquí y lo de allá quedan como están. */
-  leave() { this.trouble = null; saveLink(null); }
+  /** No guardar más en línea desde este equipo, o volver a hacerlo. Lo de aquí y lo de allá quedan como están. */
+  async turn(on) {
+    this.trouble = null;
+    const { off, ...link } = loadLink() ?? {};
+    saveLink(on ? (link.key ? link : null) : { ...link, off: true });
+    if (on) await this.sync(true);
+  }
 
   /** Iguala los dos lados. Uno a la vez. asked: lo acaba de pedir la persona. */
   sync(asked = false) { return this.busy ??= this.#sync(asked).catch((error) => { this.trouble = troubleOf(error); }).finally(() => { this.busy = null; }); }
 
   async #sync(asked) {
-    const link = loadLink();
-    if (!link || navigator.onLine === false) return;
-    const same = () => loadLink()?.key === link.key; // mientras se esperaba pudieron desconectarlo
-    let there = await ask(link, `avance?rev=${link.rev}`);
+    let link = loadLink();
+    if (link?.off) return;
+    if (!link) {
+      if (!hasPlayed(readAll())) return;
+      saveLink(link = { key: newCode(), rev: 0, sums: null, at: null, fresh: true });
+    }
+    if (globalThis.navigator?.onLine === false) return;
+    const { key } = link, same = () => { const now = loadLink(); return now?.key === key && !now.off; }; // mientras se esperaba pudieron cambiarlo
+    let there = link.fresh ? { rev: 0 } : await this.#ask(key, `avance?rev=${link.rev}`).catch((error) => {
+      if (error.status !== 401) throw error;
+      Object.assign(link, { rev: 0, sums: null }); // allá ya no está: se sube de nuevo, con el mismo código
+      return { rev: 0 };
+    });
     for (let i = 0; i < TRIES && same(); i++) {
       let { rev, sums } = link;
       if (there.rev !== rev && there.box) {
@@ -84,27 +97,40 @@ export class Cloud {
         sums = sumsOf(got.data);
         if (isChanged(both, sumsOf(mine))) {
           if (!asked && !this.canChange()) return; // se está jugando: al volver al inicio
-          if (!replaceAll(both, { ...link, name: there.name, rev: there.rev, sums, at: Date.now() }, { ...link, bad })) { this.trouble = 'malo'; return; }
+          if (!replaceAll(both, { ...link, rev: there.rev, sums, at: Date.now() }, { ...link, bad })) { this.trouble = 'malo'; return; }
           this.onChange();
           return;
         }
         Object.assign(link, { rev: there.rev, sums });
       }
-      link.name = there.name;
       const mine = readAll();
       if (!isChanged(mine, sums)) break;
-      there = await ask(link, 'avance', { base: link.rev, box: pack(mine, RELEASE), about: describeProgress(mine) });
+      there = await this.#ask(key, 'avance', { method: 'PUT', body: { base: link.rev, box: pack(mine, RELEASE), about: describeProgress(mine) } });
       if (there.taken) continue; // otro equipo guardó recién: se junta con eso
       Object.assign(link, { rev: there.rev, sums: sumsOf(mine) });
       break;
     }
     if (!same()) return;
+    if (link.left) await this.#ask(link.left, 'salir', { method: 'POST' }).then(() => { delete link.left; }, (error) => { if (error.status) delete link.left; });
+    if (!same()) return;
     this.trouble = null;
+    delete link.fresh;
     saveLink({ ...link, at: Date.now() });
   }
 
-  /** Cómo van todos: [{ name, me, at, avatar, stars, lines }]. */
-  async players() { return (await ask(loadLink(), 'jugadores')).players; }
+  /** Cómo van los que mostraron el código de sala: { players: [{ me, at, name, avatar, stars, lines }] }. { closed } si falta mostrarlo aquí, y { error } si no se pudo. code: el que acaban de escribir. */
+  async players(code) {
+    const { key, at } = loadLink() ?? {}, show = (text) => this.#ask(key, 'jugadores', { method: 'POST', body: { code: text } });
+    if (!at) return { error: 'Primero juega algo con conexión, para que tu avance quede en línea.' };
+    try {
+      if (code) { const out = await show(code); saveCode(code); return out; }
+      try { return await this.#ask(key, 'jugadores'); } catch (error) { if (error.status !== 403) throw error; }
+      return loadCode() ? await show(loadCode()) : { closed: true };
+    } catch ({ status }) {
+      if (status === 403) return { closed: true, error: 'Ese no es el código de sala.' };
+      return { error: status === 429 ? WAIT : 'Ahora no hay conexión. Prueba más tarde.' };
+    }
+  }
 
   /** De vez en cuando: al abrir, al salir de la app y al volver a ella o a la conexión, y cada dos minutos. */
   follow() {

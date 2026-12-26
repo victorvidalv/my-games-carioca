@@ -1,6 +1,7 @@
 import { App } from './app/app.js';
 import { watchUpdates } from './app/updates.js';
 import { Cloud } from './app/cloud.js';
+import { SERVER } from './app/server.js';
 import { followInstall, gameSaved } from './app/offline.js';
 import { tryReplaced } from './app/storage.js';
 import { keepSongs } from './audio/library.js';
@@ -21,7 +22,7 @@ document.addEventListener('change', (event) => {
 const CAUGHT_UP = 'carioca.al-dia'; // se avisa después de volver a cargar
 // En el inicio y sin nada abierto se puede volver a cargar sin molestar.
 const idle = () => !app.table && !app.celebrating && !document.querySelector('dialog[open]');
-const cloud = new Cloud({ canChange: idle, onChange: () => { sessionStorage.setItem(CAUGHT_UP, '1'); location.reload(); } });
+const cloud = new Cloud({ server: SERVER, canChange: idle, onChange: () => { sessionStorage.setItem(CAUGHT_UP, '1'); location.reload(); } });
 
 let app;
 tryReplaced(() => { app = new App(document.getElementById('app'), cloud); app.showMenu(); }, () => location.reload());
