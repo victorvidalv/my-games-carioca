@@ -1,6 +1,7 @@
 // El tour de punta a punta: llegada a la ciudad, próximo encuentro, partida, resultados y viaje a la que sigue… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
 import { Game } from '../engine/game.js';
 import { dateOf, isOver, placeOf, rivalsOf, settle, tierOf } from '../engine/league.js';
+import { GAME_ROUNDS } from '../engine/rules.js';
 import { MODE, known } from './league-save.js';
 import { TableController } from './table.js';
 import { getCharacter } from './characters.js';

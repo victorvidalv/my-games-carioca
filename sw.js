@@ -1,7 +1,7 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se guarda entera en su propia caché, y
 // la anterior sigue sirviendo hasta que la nueva está completa: nunca se mezclan archivos de dos versiones.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-50cbeeb04b35';
+const VERSION = 'carioca-2d80533d12af';
 const FILES = {
   'index.html': ['ab521f75f1', 1188],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -32,7 +32,7 @@ const FILES = {
   'js/app/feats.js': ['eac293c4ed', 7544],
   'js/app/history.js': ['e45707a716', 2427],
   'js/app/kept.js': ['8534ce7e67', 1346],
-  'js/app/league-run.js': ['62c9d8d2f0', 7368],
+  'js/app/league-run.js': ['32cf66565a', 7418],
   'js/app/league-save.js': ['46082b6d68', 3399],
   'js/app/offline.js': ['a9ed94874c', 3290],
   'js/app/release.js': ['57957d93fa', 124],
