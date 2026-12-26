@@ -220,8 +220,8 @@ export const GOODBYE = [
 
 /** Un recuerdo del camino… */
 export const MEMORY = [
-  { mood: 'libreta', when: { wins: [2, 15] }, lines: ['Ganaste {n} fechas. La primera fue en {primera}, y desde ahí no me volví a sentar.', '{n} fechas ganadas, y la de {primera} fue la primera. Esa página la tengo doblada.', '¿Te acuerdas de {primera}? Tu primera victoria del tour. Después vinieron más: {n} en total.', 'Cuento {n} estrellas en la libreta. La de {primera} me quedó chueca, porque me temblaba la mano.'] },
-  { mood: 'libreta', when: { wins: 1 }, lines: ['Ganaste en {primera}. Esa noche no se me olvida más.', 'Una sola estrella en la libreta, la de {primera}. Y cómo brilla.', '{primera} fue nuestra. Una ciudad entera, {tu}. No todo el mundo tiene una.'] },
+  { mood: 'hola', when: { wins: [2, 15] }, lines: ['Ganaste {n} fechas. La primera fue en {primera}, y desde ahí no me volví a sentar.', '{n} fechas ganadas, y la de {primera} fue la primera. Esa página la tengo doblada.', '¿Te acuerdas de {primera}? Tu primera victoria del tour. Después vinieron más: {n} en total.', 'Cuento {n} estrellas en la libreta. La de {primera} me quedó chueca, porque me temblaba la mano.'] },
+  { mood: 'hola', when: { wins: 1 }, lines: ['Ganaste en {primera}. Esa noche no se me olvida más.', 'Una sola estrella en la libreta, la de {primera}. Y cómo brilla.', '{primera} fue nuestra. Una ciudad entera, {tu}. No todo el mundo tiene una.'] },
   { mood: 'animo', when: {}, lines: ['No ganaste ninguna fecha, y aun así te sentaste en las quince mesas. Eso no lo hace cualquiera.', 'Quince mesas sin ganar, y a la siguiente llegabas con ganas. Yo eso lo admiro, {tu}.'] },
 ];
 /** …y la última página, que es donde termina la historia de la libreta. Con otro tour ya terminado (second), la que se llena es la nueva. */

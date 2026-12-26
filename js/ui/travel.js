@@ -63,8 +63,10 @@ function mapOf(i) {
   const draw = (part, wide) => {
     const { width, height } = svg.getBoundingClientRect();
     if (!width) return;
-    const span = Math.max(150, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 1.9 * width / height, 150 * width / height * .6) * wide, unit = span / width, tall = span * height / width;
-    svg.setAttribute('viewBox', `${mid[0] - span / 2} ${mid[1] - tall * .47} ${span} ${tall}`);
+    // El tramo entero cabe entre el título y lo que dice Tessa, con aire para los nombres de las ciudades.
+    const [head, foot] = ['header', '.travel-foot'].map((x) => svg.parentNode.querySelector(x).getBoundingClientRect()), top = head.bottom + 50, room = Math.max(70, foot.top - 38 - top);
+    const unit = Math.max(150 / width, (Math.max(...xs) - Math.min(...xs)) * 1.5 / width, (Math.max(...ys) - Math.min(...ys)) / room, 90 / height) * wide;
+    svg.setAttribute('viewBox', `${mid[0] - width * unit / 2} ${mid[1] - (top + room / 2) * unit} ${width * unit} ${height * unit}`);
     const at = Math.min(leg.length - 1, Math.round(part * (leg.length - 1))), [x, y] = leg[at], [px, py] = leg[Math.max(0, at - 2)], [nx, ny] = leg[Math.min(leg.length - 1, at + 2)], back = nx < px;
     now.setAttribute('d', line(leg.slice(0, at + 1)));
     const size = unit * Math.max(2, Math.min(2.6, width / 420)), turn = CITIES[i].by === 'avión' ? `rotate(${Math.atan2(ny - py, nx - px) / RAD})` : back ? 'scale(-1 1)' : '';
