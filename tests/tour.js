@@ -6,12 +6,12 @@ import { createRng } from '../js/engine/rng.js';
 import { rosterOf } from '../js/app/characters.js';
 
 // Cada cuánto queda primero y segundo un buen jugador, según quiénes le toquen: favorito, mediano o débil. Lo jugó la CPU Experto en el lugar de la persona,
-// 300 a 800 partidas de ocho rondas por caso. Si cambian los niveles (js/ai/levels.js) o con qué nivel juega cada rival, hay que medirlo de nuevo.
+// 1000 partidas de ocho rondas por caso, con los niveles de la 1.58. Si cambian los niveles (js/ai/levels.js) o con qué nivel juega cada rival, hay que medirlo de nuevo.
 const GOOD = {
-  facil: { mm: [.79, .16], fm: [.68, .23] },
-  normal: { mm: [.535, .29], fm: [.457, .327], md: [.683, .23], dd: [.79, .16], fd: [.57, .28] },
-  dificil: { mm: [.392, .34], fm: [.396, .336], md: [.457, .327], dd: [.535, .29], fd: [.45, .32] },
-  experto: { mm: [.365, .32], fm: [.365, .32], md: [.396, .336], dd: [.392, .34], fd: [.396, .336] },
+  facil: { mm: [.775, .18], fm: [.6, .3] },
+  normal: { mm: [.533, .303], fm: [.485, .32], md: [.6, .3], dd: [.775, .18], fd: [.58, .313] },
+  dificil: { mm: [.409, .335], fm: [.402, .332], md: [.485, .32], dd: [.533, .303], fd: [.43, .343] },
+  experto: { mm: [.368, .336], fm: [.368, .336], md: [.402, .332], dd: [.409, .335], fd: [.402, .332] },
 };
 /** Un tour entero. edge: cuánto mejor (o peor) que ese buen jugador es la persona. */
 export function playLeague(level, seed, edge = 0) {

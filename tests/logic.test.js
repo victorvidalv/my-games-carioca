@@ -218,7 +218,7 @@ test('el rival ve y juega lo mismo aunque cambien las cartas ocultas', () => {
       s.stock = hidden.splice(0, s.stock.length);
       s.hands = s.hands.map((h, j) => (j === p ? h : hidden.splice(0, h.length)));
       assert.deepEqual(fake.view(p), g.view(p));
-      const twin = Object.assign(new Cpu(level, () => .5), structuredClone({ blind: cpus[p].blind, memo: cpus[p].memo }));
+      const twin = Object.assign(new Cpu(level, () => .5), structuredClone({ memo: cpus[p].memo }));
       const move = cpus[p].next(g.view(p));
       assert.deepEqual(twin.next(fake.view(p)), move);
       assert.ok(g.dispatch(p, move).ok);

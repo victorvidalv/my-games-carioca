@@ -194,7 +194,7 @@ function standings(s) {
 test('todo lo que se dice es cierto en ese momento, en los cuatro modos', () => {
   assert.deepEqual([...Object.keys(TRUE), ...REMEMBERED].sort(), SCENES.map((x) => x.id).sort(), 'cada escena tiene su comprobación');
   const seen = {}, spoke = new Set(), named = new Set();
-  for (let g = 0; g < 300; g++) {
+  for (let g = 0; g < 600; g++) {
     const setup = { ...(g % 5 ? mixed(g) : { ...COPA(g), stage: 0 }), slow: true, name: g % 7 ? 'Ana' : 'Tú' }, when = new Date(2026, 0, 1 + g, (g * 5) % 24, 30), checked = new Set();
     const d = new Dialogue({ rng: createRng(g), today: () => when });
     let round = [], from = 0;
