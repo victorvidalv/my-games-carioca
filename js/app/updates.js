@@ -3,14 +3,14 @@
 import { RELEASE } from './release.js';
 
 const EVERY = 30 * 60 * 1000;
-const AGAIN = 60 * 1000; // si la primera descarga se cortó
+const AGAIN = [5, 15, 30, 60]; // segundos de espera cada vez que una descarga se corta
 const NOTE = 'carioca.actualizado';
 
 export function watchUpdates({ canReload, say }) {
-  const idle = { apply() {} };
+  const idle = { apply() {}, retry() {} };
   if (!('serviceWorker' in navigator)) return idle;
   const sw = navigator.serviceWorker;
-  let reg = null, changed = false, told = false;
+  let reg = null, changed = false, told = false, cuts = 0, soon = null;
   let installed = !!sw.controller; // la primera instalación no es una actualización
 
   /** Pasa a la versión nueva si hay una lista y nadie está jugando. */
@@ -22,16 +22,25 @@ export function watchUpdates({ canReload, say }) {
     if (changed) { sessionStorage.setItem(NOTE, '1'); location.reload(); }
     else if (installed) reg?.waiting?.postMessage('activar');
   };
-  const follow = (worker) => worker?.addEventListener('statechange', () => { if (worker.state === 'installed') apply(); });
+  // Una descarga que se corta se retoma sola: pronto al principio, y después cada minuto.
+  const later = () => { clearTimeout(soon); soon = setTimeout(check, AGAIN[Math.min(cuts++, AGAIN.length - 1)] * 1000); };
+  const follow = (worker) => worker?.addEventListener('statechange', () => {
+    if (worker.state === 'installed') { cuts = 0; apply(); }
+    if (worker.state === 'redundant' && worker !== reg.active && !reg.waiting) later();
+  });
   const register = () => sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
-    if (r === reg) return;
-    reg = r;
-    follow(reg.installing);
-    reg.addEventListener('updatefound', () => follow(reg.installing));
+    if (r !== reg) {
+      reg = r;
+      follow(reg.installing);
+      reg.addEventListener('updatefound', () => follow(reg.installing));
+    }
     apply();
-  }).catch(() => {});
+    (reg.installing ?? reg.waiting ?? reg.active)?.postMessage('avance'); // contesta offline.js
+  }).catch(later);
   // Si la primera descarga se corta, el navegador olvida el registro: hay que hacerlo de nuevo. Sin conexión, se intenta más tarde.
   const check = () => (reg?.active || reg?.waiting || reg?.installing ? reg.update().catch(() => {}) : register());
+  /** La persona pide seguir ahora: sin esperar el turno, y si falta algo de la versión en uso, también. */
+  const retry = () => { cuts = 0; clearTimeout(soon); reg?.active?.postMessage('avance'); return check(); };
 
   if (sessionStorage.getItem(NOTE)) { sessionStorage.removeItem(NOTE); say(`Juego actualizado a la versión ${RELEASE}`); }
 
@@ -45,6 +54,5 @@ export function watchUpdates({ canReload, say }) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   addEventListener('online', check);
   setInterval(check, EVERY);
-  const first = setInterval(() => { if (reg?.active) clearInterval(first); else check(); }, AGAIN);
-  return { apply };
+  return { apply, retry };
 }
