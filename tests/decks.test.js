@@ -18,7 +18,7 @@ test('son cinco mazos: el clásico viene abierto y los demás piden cada vez má
   assert.deepEqual([DECKS[0].id, DECKS[0].stars], ['clasico', 0]);
   DECKS.slice(1).forEach((d, i) => assert.ok(d.stars > DECKS[i].stars, d.id));
   const all = cleanStars(Object.fromEntries(CHARACTERS.map((c) => [c.id, LEVEL_IDS])));
-  const most = totalStars({ clasica: all, torneo: all, invertido: all }, cleanFeats({ wins: { facil: 1, normal: 1, dificil: 1, experto: 3 }, pure: Object.fromEntries(LEVEL_IDS.map((l) => [l, 1])), sweeps: 1 }, {}));
+  const most = totalStars({ clasica: all, torneo: all, invertido: all }, cleanFeats({ wins: { facil: 1, normal: 1, dificil: 1, experto: 3 }, pure: Object.fromEntries(LEVEL_IDS.map((l) => [l, 1])), sweeps: { facil: 1, normal: 1, dificil: 1, experto: 1 } }, {}));
   assert.ok(DECKS.at(-1).stars <= most / 2, `${DECKS.at(-1).stars} de ${most}`);
   assert.deepEqual(DECKS.slice(1).map((d) => d.id), SPECIAL);
 });

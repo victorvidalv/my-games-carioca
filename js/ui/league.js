@@ -48,24 +48,18 @@ function show(root, screen) {
 }
 
 const stars = (done) => done.length > 0 && h('p.won-stars', {}, h('b', {}, done.length > 1 ? 'Logros completos' : 'Logro completo'), done.map(({ name }) => h('span', {}, icon('star'), name)));
-/** Cómo quedó la persona en la tabla, y a cuánto del primer lugar o de quien viene detrás. */
-function standing(l, me) {
-  const n = dateOf(l), table = standings(l), mine = table.find((r) => r.id === ME), before = n > 1 ? standings(l, n - 1).find((r) => r.id === ME).place : null, name = (r) => personOf(r.id, me).name;
-  const [first, second] = table, moved = before === null ? 0 : before - mine.place;
-  const step = moved ? `. ${moved > 0 ? 'Subiste' : 'Bajaste'} ${Math.abs(moved)} ${Math.abs(moved) === 1 ? 'lugar' : 'lugares'}` : '';
-  if (mine.place > 1) return `Vas ${mine.place}º con ${count(mine.points)}${step}. ${first.points > mine.points ? `A ${count(first.points - mine.points)} de ${name(first)}, que va primero` : `Con los mismos puntos que ${name(first)}, que va primero`}`;
-  return `Vas primero con ${count(mine.points)}. ${mine.points > second.points ? `${name(second)} te sigue a ${count(mine.points - second.points)}` : `${name(second)} tiene los mismos puntos`}`;
-}
+/** Tessa, la coach: su imagen según el momento y lo que dice (talk/coach.js). */
+const coachSays = ({ text, mood }) => h('div.coach', { role: 'note', 'aria-label': `Tessa, tu coach: ${text}` }, h('img', { src: `img/league/tessa-${mood}.webp`, alt: '' }), h('p', {}, h('b', {}, 'Tessa, tu coach'), text));
 
 /** Al terminar una fecha: cómo salieron los demás encuentros y cómo queda la tabla. done: logros recién completados. */
-export function showResults(root, { league: l, me, done = [], actions }) {
+export function showResults(root, { league: l, me, coach, done = [], actions }) {
   const date = dateOf(l) - 1, [mine, ...others] = tablesOf(l, date), { place, points } = mine.find((x) => x.id === ME);
   const box = (t, own = false) => h('li', { class: own ? 'own' : '', 'aria-label': t.map((x) => `${x.place}º ${personOf(x.id, me).name}`).join(', ') }, t.map((x) => {
     const p = personOf(x.id, me);
     return h('div', { class: x.place === 1 ? 'winner' : '' }, h('span.pic', {}, avatar(p), medal(x.place)), h('strong', {}, p.name));
   }));
   const screen = h('section.tournament.league', {},
-    h('header', {}, h('h1', { role: 'status' }, `Resultados de la fecha ${date + 1}`), h('p', {}, isOver(l) ? 'Se jugó la última fecha: la tabla ya no cambia' : standing(l, me)), stars(done)),
+    h('header', {}, h('h1', { role: 'status' }, `Resultados de la fecha ${date + 1}`), coachSays(coach), stars(done)),
     h('div.league-body', {},
       h('section.encounters', {}, h('h2', {}, 'Los encuentros', h('small', {}, `Tu ${PLACES[place - 1]} lugar suma ${points}`)), h('ul', {}, box(mine, true), others.map((t) => box(t)))),
       h('section', {}, h('h2', {}, isOver(l) ? 'Clasificación final' : 'Clasificación', !isOver(l) && h('small', {}, date === DATES - 2 ? 'Queda 1 fecha' : `Quedan ${DATES - date - 1} fechas`)), leagueTable(l, me, { moves: true }))),
@@ -75,10 +69,8 @@ export function showResults(root, { league: l, me, done = [], actions }) {
 }
 
 /** El final de la liga: el podio de los tres primeros, los logros y la tabla. */
-export function showEnding(root, { league: l, me, done = [], actions }) {
+export function showEnding(root, { league: l, me, coach, done = [], actions }) {
   const table = standings(l), mine = table.find((r) => r.id === ME), [first, second, third] = table, won = mine.place === 1, level = LEVELS[l.level].name;
-  const fact = `${mine.wins} ${mine.wins === 1 ? 'fecha ganada' : 'fechas ganadas'}`, name = (r) => personOf(r.id, me).name;
-  const line = won ? `${count(mine.points)} y ${fact}. ${name(second)} terminó segundo lugar, con ${second.points}` : `${name(first)} se lleva la liga con ${count(first.points)}. Tú sumaste ${mine.points}, con ${fact}`;
   const step = (r, at) => {
     const p = personOf(r.id, me), c = getCharacter(p.character);
     return h('li', { class: `p${at}`, style: `--c:${c.color}`, 'aria-label': `${r.place}º lugar: ${p.name}, ${count(r.points)}` },
@@ -86,7 +78,7 @@ export function showEnding(root, { league: l, me, done = [], actions }) {
       h('div.plinth', {}, h('b', {}, `${r.place}º`), h('strong', {}, p.name), h('span', {}, count(r.points)), h('small', {}, `${r.wins} ganadas`)));
   };
   const screen = h('section.tournament.league.ending', {},
-    h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste la Liga ${level}!` : `Terminaste ${mine.place}º en la Liga ${level}`), h('p', {}, line), stars(done)),
+    h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste la Liga ${level}!` : `Terminaste ${mine.place}º en la Liga ${level}`), coachSays(coach), stars(done)),
     h('div.league-body', {}, h('ol.podium', {}, step(second, 2), step(first, 1), step(third, 3)), h('section', {}, h('h2', {}, 'Clasificación final'), leagueTable(l, me))),
     actionRow(actions));
   if (mine.place <= 3 && !calm.matches) screen.prepend(confetti(won ? 90 : 36));
@@ -95,7 +87,7 @@ export function showEnding(root, { league: l, me, done = [], actions }) {
 }
 
 /** Antes de cada partida: los tres que se sientan, cómo van, sus fechas anteriores y qué dicen los rivales. */
-export function showNext(root, { league: l, me, remarks, go, exit }) {
+export function showNext(root, { league: l, me, coach, remarks, go, exit }) {
   const date = dateOf(l), table = standings(l), [left, right] = rivalsOf(l), inverted = isInverted(date);
   const card = (id) => {
     const p = personOf(id, me), r = table.find((x) => x.id === id), c = getCharacter(p.character), said = remarks.find((x) => x.id === id)?.text;
@@ -109,9 +101,8 @@ export function showNext(root, { league: l, me, remarks, go, exit }) {
         past.length > 0 && h('ul', {}, past)));
   };
   show(root, h('section.tournament.league.next-match', {},
-    h('header', {}, h('h1', {}, 'Próximo encuentro'), h('p', {}, `Fecha ${date + 1} de ${DATES} · Liga ${LEVELS[l.level].name}`), track(l)),
+    h('header', {}, h('h1', {}, 'Próximo encuentro'), h('p', {}, `Fecha ${date + 1} de ${DATES} · Liga ${LEVELS[l.level].name}${inverted ? ' · Rondas al revés' : ''}`), track(l), coachSays(coach)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
-    h('p.about-date', {}, inverted ? [icon('steps'), 'Fecha invertida: las 8 rondas van de la más difícil a la más fácil'] : '8 rondas. El primer lugar suma 3 puntos y el segundo, 1'),
     actionRow([{ label: 'Continuar', main: true, go }, { label: 'Salir', icon: 'exit', go: exit }])));
 }
 

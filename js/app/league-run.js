@@ -5,6 +5,7 @@ import { getCharacter } from './characters.js';
 import { MODE } from './league-save.js';
 import { TableController } from './table.js';
 import { hushVoice, play } from '../audio/index.js';
+import { brief, goodbye, review } from '../talk/coach.js';
 import { remarks } from '../talk/preview.js';
 import { showEnding, showNext, showResults } from '../ui/league.js';
 
@@ -30,8 +31,11 @@ export class LeagueRun {
 
   #save(match = {}) { this.on.save({ league: this.l, ...match }); }
 
+  /** Con quién habla la coach y de quiénes. */
+  get #known() { return { name: this.me.name, nameOf: (id) => getCharacter(id, MODE).name, playsOf: (id) => getCharacter(id, MODE).plays }; }
+
   #next() {
-    showNext(this.root, { league: this.l, me: this.me, remarks: remarks(this.l, this.me.name), go: () => this.#start(), exit: () => this.on.exit(true) });
+    showNext(this.root, { league: this.l, me: this.me, coach: brief(this.l, this.#known), remarks: remarks(this.l, this.me.name), go: () => this.#start(), exit: () => this.on.exit(true) });
   }
 
   #start() {
@@ -66,7 +70,7 @@ export class LeagueRun {
     const over = isOver(this.l);
     // Con la última fecha, los logros se celebran en el final de la liga.
     showResults(this.root, {
-      league: this.l, me: this.me, done: over ? [] : this.done,
+      league: this.l, me: this.me, coach: review(this.l, this.#known), done: over ? [] : this.done,
       actions: over ? [{ label: 'Ver el final de la liga', main: true, go: () => this.#ending() }]
         : [{ label: 'Próximo encuentro', main: true, go: () => this.#next() }, { label: 'Guardar y salir', icon: 'exit', go: () => this.on.exit(true) }],
     });
@@ -74,7 +78,7 @@ export class LeagueRun {
   }
 
   #ending() {
-    showEnding(this.root, { league: this.l, me: this.me, done: this.done, actions: [{ label: 'Otra liga', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
+    showEnding(this.root, { league: this.l, me: this.me, coach: goodbye(this.l, this.#known), done: this.done, actions: [{ label: 'Otra liga', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
     play(placeOf(this.l) <= 3 ? 'finale' : 'win');
   }
 }

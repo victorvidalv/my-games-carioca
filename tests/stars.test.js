@@ -43,7 +43,7 @@ test('la suma junta las estrellas de todos los modos y las del torneo', () => {
   assert.equal(totalStars({ clasica: none, torneo: none, invertido: none }, feats({})), 0);
   assert.equal(totalStars({ clasica: some, torneo: none, invertido: some }, feats({ facil: 3, normal: 2 })), 7);
   const all = cleanStars(Object.fromEntries(CHARACTERS.map(({ id }) => [id, Object.keys(LEVELS)])));
-  assert.equal(totalStars({ clasica: all, torneo: all, invertido: all }, feats({ facil: 1, normal: 1, dificil: 1, experto: 3 }, { pure: { facil: 1, normal: 1, dificil: 1, experto: 1 }, sweeps: 1 })), 221);
+  assert.equal(totalStars({ clasica: all, torneo: all, invertido: all }, feats({ facil: 1, normal: 1, dificil: 1, experto: 3 }, { pure: { facil: 1, normal: 1, dificil: 1, experto: 1 }, sweeps: { facil: 1, normal: 1, dificil: 1, experto: 1 } })), 221);
 });
 
 test('lo guardado dañado no rompe nada', () => {

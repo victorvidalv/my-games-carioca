@@ -34,7 +34,7 @@ export function describe({ tournament, game }) {
 export class TournamentRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data o null), meet(id) al conocer al rival que toca, duel(game) al terminar uno, reach(fases, final) → logros que se completaron, stake() → qué más se juega en la final, exit(guardado), again() }
+   * on: { save(data o null), meet(id) al conocer al rival que toca, duel(game) al terminar uno, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, exit(guardado), again() }
    */
   constructor(root, tournament, me, on) { Object.assign(this, { root, t: tournament, me, on, table: null }); }
 
@@ -65,7 +65,7 @@ export class TournamentRun {
         settled = true;
         const score = duelWins(game.state.scores);
         this.t = settle(this.t, ...score, game.goal);
-        this.done = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, score) : null);
+        this.gained = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, score) : null);
         this.on.duel(game);
         if (isOver(this.t)) this.on.save(null); else this.#save();
       },
@@ -83,14 +83,14 @@ export class TournamentRun {
     if (over) {
       const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t);
       showBracket(this.root, {
-        ...common, celebrate: won, done: this.done,
+        ...common, celebrate: won, gained: this.gained,
         title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[last].at}`,
         line: won ? `Le ganaste la final a ${name} por ${versus(...score)}` : `${name} te ganó ${versus(...score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
         actions: [{ label: 'Otro torneo', main: true, go: () => this.on.again() }, home],
       });
       play(won ? 'finale' : 'settle');
       // «Y de premio, estrella violeta» habla de una sola.
-      const how = won ? (this.done.length === 1 ? 'estrella' : 'campeon') : reached === WON - 1 ? 'finalista' : 'fuera';
+      const how = won ? (this.gained.filter((x) => x.done).length === 1 ? 'estrella' : 'campeon') : reached === WON - 1 ? 'finalista' : 'fuera';
       announce(`torneo-${how}`, duelLines(how));
       return;
     }

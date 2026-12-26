@@ -40,9 +40,10 @@ const leftovers = ({ players, hands, result }) => h('div.leftovers', {}, players
 export function showDuelRound(game, stage) {
   const { state: s } = game, { winner, closed } = s.result, over = s.phase === 'gameEnd', wins = duelWins(s.scores);
   const name = winner === null ? '' : s.players[winner].name, round = getRound(s.rounds[s.roundIndex]).name;
-  const title = winner === null ? 'Empate' : over ? (winner ? `${name} ganó el duelo` : '¡Ganaste el duelo!') : winner ? `${name} ganó la ronda` : '¡Ganaste la ronda!';
+  const what = stage === STAGES.length - 1 ? 'la final' : 'el duelo';
+  const title = winner === null ? 'Empate' : over ? (winner ? `${name} ganó ${what}` : `¡Ganaste ${what}!`) : winner ? `${name} ganó la ronda` : '¡Ganaste la ronda!';
   const line = winner === null ? 'Nadie cerró y quedaron iguales: se repite la ronda' : !closed ? `Nadie cerró ${round.toLowerCase()}: gana quien quedó con menos puntos`
-    : over ? `${versus(wins[winner], wins[1 - winner])} en ${STAGES[stage].at}` : `${winner ? 'Cerró' : 'Cerraste'} ${round.toLowerCase()}`;
+    : over ? `${versus(wins[winner], wins[1 - winner])}${stage === STAGES.length - 1 ? `, al mejor de ${STAGES[stage].rounds.length}` : ` en ${STAGES[stage].at}`}` : `${winner ? 'Cerró' : 'Cerraste'} ${round.toLowerCase()}`;
   return new Promise((resolve) => {
     const dlg = h('dialog.round-end.duel-end', { 'aria-label': title },
       winnerPanel(game, { title, line, star: true }),

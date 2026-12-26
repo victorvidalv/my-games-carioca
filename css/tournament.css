@@ -12,7 +12,7 @@
   padding: calc(clamp(8px, 2vh, 20px) + env(safe-area-inset-top)) calc(clamp(10px, 2.4vw, 34px) + env(safe-area-inset-right)) calc(clamp(10px, 2vh, 20px) + env(safe-area-inset-bottom)) calc(clamp(10px, 2.4vw, 34px) + env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 48%, var(--felt-8), var(--bg) 48%, var(--felt-2)); }
 .tournament header { position: relative; display: grid; justify-items: center; gap: 4px; } .tournament h1 { font: 700 clamp(26px, 4.6vh, 46px)/1.08 var(--serif); color: #f7dd8f; text-wrap: balance; } .tournament header p { font-size: clamp(16px, 2.3vh, 20px); text-wrap: balance; }
-.tournament header .won-stars { margin-top: 4px; }
+.tournament header .won-stars { margin-top: 4px; } .won-stars .going { gap: 8px; padding-left: 14px; font-weight: 500; background: #0000003d; box-shadow: inset 0 0 0 1.5px #ffffff33; } .won-stars .going b { margin: 0; font-variant-numeric: tabular-nums; }
 .tournament-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .tournament-actions .solid { min-width: 230px; order: 1; }
 
 /* Cada persona ocupa el alto de los duelos que la llevaron ahí. --main avanza hacia el centro y --cross recorre los puestos */
@@ -79,4 +79,5 @@ dialog.peek { width: min(1240px, 97vw); height: 94dvh; max-height: none; padding
 @media (max-width: 760px) and (max-height: 500px), (max-width: 560px) { .star-count small { display: none; } }
 /* Teléfono: una línea por logro */
 @media (max-width: 560px), (max-height: 500px) { .feats ul { gap: 5px; } .feat { grid-template-columns: auto minmax(0, 1fr) auto 30px; gap: 0 9px; padding: 0 11px; border-radius: 12px; } .feat div small { display: none; } .feat strong { font-size: 15px; } .feat > b { font-size: 16px; } .feat > b small { font-size: 13px; } .feat-star .icon { width: 21px; height: 21px; } .feat-dots { gap: 3px; } .feat-dots i { width: 10px; height: 10px; } .feat-dots .level-dot { width: 18px; height: 18px; font-size: 11px; } }
-@media (max-width: 560px) { .chairs.feats { --chair: 194px; } .tournament .won-stars { gap: 5px; } .tournament .won-stars span { padding: 3px 9px 3px 6px; font-size: 14px; } .tournament .won-stars .icon { width: 15px; height: 15px; } .tournament .won-stars:has(span + span) b { flex-basis: 100%; } }
+@media (max-width: 560px) { .chairs.feats { --chair: 194px; } .tournament .won-stars { gap: 5px; } .tournament .won-stars span { padding: 3px 9px 3px 6px; font-size: 14px; } .tournament .won-stars .icon { width: 15px; height: 15px; } .tournament .won-stars .going { padding-left: 9px; } .tournament .won-stars:has(span + span) > b { flex-basis: 100%; margin: 0; } .tournament .won-stars + .advances > b { display: none; } }
+@media (max-height: 500px) { .tournament .advances { display: none; } } /* acostado en un teléfono no cabe; está en el inicio */
