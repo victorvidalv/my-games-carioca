@@ -124,6 +124,23 @@ test('en la escala sucia bota el joker que sobra y no devuelve la carta que tom�
   assert.equal(new Cpu('experto', steady).next(view('9d Qc Ks 3s 6c 10c 8s 5h 4c * Jd', { needs, phase: 'draw', discardTop: jokers[3] })).type, 'drawStock', 'otro joker no le sirve');
 });
 
+test('ni el más distraído deja pasar una jugada clara del pozo, ni bota lo que podía dejar en la mesa', () => {
+  const careless = () => 0; // todos los descuidos posibles
+  const melds = [meld('trio', '9s 9h 9c', 1)], after = { down: true, canLayOff: true, melds };
+  for (const level of Object.keys(LEVELS)) for (const style of [null, ...Object.keys(STYLES)]) {
+    const who = `${level}, ${style}`, first = (cards, top, over) => new Cpu(level, careless, style).next(view(cards, { phase: 'draw', discardTop: hand(top)[0], ...over })).type;
+    assert.equal(first('Ks 4d 2h', '9d', after), 'drawDiscard', `${who}: calza en la mesa`);
+    assert.equal(first('Ks', '9d', after), 'drawDiscard', `${who}: con esa cierra`);
+    assert.equal(first('9s 9h 9c 5s 5h 3d 7c 8d Js Qd Kc Ah', '5d'), 'drawDiscard', `${who}: con esa se baja`);
+    assert.equal(first('Ks 4d 2h', '9d', { melds, players: [up, down(3), up] }), 'drawStock', `${who}: sin bajarse todavía no puede agregar`);
+    assert.equal(new Cpu(level, careless, style).next(view('9d 4d', { ...after, melds: [...melds, meld('trio', '4s 4h 4c', 2)] })).type, 'layOff', `${who}: no la bota`);
+  }
+  // Y si la tomó para bajarse, se baja.
+  const cpu = new Cpu('facil', careless), cards = '9s 9h 9c 5s 5h 3d 7c 8d Js Qd Kc Ah';
+  cpu.next(view(cards, { phase: 'draw', discardTop: hand('5d')[0], players: [up, down(3), up] }));
+  assert.equal(cpu.next(view(`${cards} 5d`, { players: [up, down(3), up] })).type, 'layDown');
+});
+
 test('Difícil y Experto no hacen tonterías a la vista', () => {
   const ids = Object.keys(STYLES);
   for (const level of ['dificil', 'experto']) for (let g = 0; g < 20; g++) {

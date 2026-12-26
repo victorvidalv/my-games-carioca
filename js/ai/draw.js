@@ -11,8 +11,7 @@ export function wantsDiscard(view, mind) {
   const top = view.discardTop, { skill, style } = mind;
   if (!top) return false;
   if (top.joker && !view.down) return view.hand.filter((c) => c.joker).length < jokerRoom(view); // un comodín lo ve cualquiera
-  if ((mind.slip('missTake') && !(view.down && skill.outs))) return false; // con nivel, lo que calza en la mesa no se le pasa
-  // Ya bajado: tomar algo que se puede agregar a la mesa equivale a botar una carta extra.
+  // Ya bajado: tomar algo que se puede agregar a la mesa equivale a botar una carta extra. Está a la vista de todos: a nadie se le pasa.
   if (view.down) {
     if (!view.canLayOff) return false;
     if (fits(top, view)) return true;
@@ -22,7 +21,9 @@ export function wantsDiscard(view, mind) {
   const count = tally(hand), now = costOf(count, needs, rules);
   count[cardKey(top)]++;
   const then = costOf(count, needs, rules, now);
-  if (then < now) return then === 0 || (then <= style.shy && !mind.round(view).letGo);
+  if (now > 0 && then === 0) return true; // con esa carta se baja: tampoco se le pasa a nadie
+  if (mind.slip('missTake')) return false;
+  if (then < now) return then <= style.shy && !mind.round(view).letGo;
   // Lo demás no lo acerca todavía: nunca dos turnos seguidos, o el mazo dejaría de avanzar.
   const memo = mind.round(view), picks = style.picks ?? skill.picks ?? 0;
   if (style.shy < Infinity || memo.letGo || memo.whim) { memo.whim = false; return false; }

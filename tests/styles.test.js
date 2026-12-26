@@ -29,7 +29,7 @@ test('en cada modo están los diez estilos, uno o dos rivales por cada uno, y ni
     }
 });
 
-for (const [level, games] of [['facil', 500], ['normal', 500], ['dificil', 110], ['experto', 110]]) test(`en ${LEVELS[level].name} cada estilo se nota en la mesa y ninguno manda`, () => {
+for (const [level, games] of [['facil', 500], ['normal', 500], ['dificil', 110], ['experto', 220]]) test(`en ${LEVELS[level].name} cada estilo se nota en la mesa y ninguno manda`, () => {
   const seen = watchStyles({ level, games });
   for (const t of Object.values(seen)) t.vuelco = t.apuro - t.bota; // cuánto cambia lo que bota cuando alguien se baja
   // Lo que promete cada estilo: es quien más (o menos) lo hace. but: los que en eso juegan parecido.
