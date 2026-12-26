@@ -1,4 +1,4 @@
-/* Reproductor: arriba lo que suena, al medio cinco estilos con sus cinco temas, abajo qué sigue al terminar */
+/* Reproductor con exploración por estilo y controles independientes. */
 .slider { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 40px; margin: 0; background: none; cursor: pointer; touch-action: none; }
 .slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffe08f, #e9b744) 0 / var(--v) 100% no-repeat #ffffff26; }
 .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: linear-gradient(#fffdf6, #f3ead3); box-shadow: 0 2px 8px #0008; }
@@ -10,20 +10,74 @@
 .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .song { gap: 12px; padding-left: 9px; } .song strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.music { width: min(900px, 94vw); } .music[open] { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; }
-.music h2, .player, .styles { grid-column: 1 / -1; }
-.player { display: grid; grid-template-columns: 92px minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 6px 18px; text-align: left; }
-.player .disc { --size: 92px; grid-row: 1 / 3; }
-.now strong { display: block; font: 700 25px/1.2 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .now span { color: var(--muted); font-size: 16px; }
-.controls { display: flex; justify-content: center; align-items: center; gap: 14px; } .controls .icon { width: 24px; height: 24px; }
-.controls .play { width: 56px; height: 56px; color: var(--ink); background: linear-gradient(#ffe08f, #e9b744); } .play .icon { width: 28px; height: 28px; }
-.line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; } .line time:first-child { min-width: 2.2em; }
-.styles { display: grid; gap: 8px; min-height: 0; overflow-y: auto; touch-action: pan-y; }
-.style { display: grid; grid-template-columns: 116px repeat(5, minmax(0, 1fr)); gap: 8px; align-items: center; }
-.style h3 { font-size: 16px; font-weight: 700; text-align: left; color: color-mix(in srgb, var(--c) 55%, #fff); }
-.style label { position: relative; } .style input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.style span { display: grid; place-content: center; min-height: 62px; padding: 6px 8px; border-radius: 16px; font-size: 15px; font-weight: 600; line-height: 1.2; text-wrap: balance; background: color-mix(in srgb, var(--c) 26%, var(--felt-2)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent); transition: background .2s, color .2s, transform .18s var(--spring); }
-.style label:active span { transform: scale(.96); } .style :checked + span { color: var(--ink); background: linear-gradient(#fffdf6, #f3ead3); box-shadow: 0 0 0 3px var(--c), 0 3px 10px #0006; }
-.styles { padding: 3px; margin: -3px; } .style :focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
-.queue strong { font-size: 16px; }
-@media (max-width: 560px) { .duo, .music[open] { grid-template-columns: minmax(0, 1fr); } .player { grid-template-columns: 64px minmax(0, 1fr); } .player .disc { --size: 64px; grid-row: auto; } .controls, .line { grid-column: 1 / -1; } .style { grid-template-columns: repeat(2, minmax(0, 1fr)); } .style h3 { grid-column: 1 / -1; } }
+.dlg-options.music { width: min(848px, 95vw); padding: 20px; max-height: 94dvh; }
+.music[open] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px; }
+.music h2 { grid-column: 1 / -1; text-align: left; display: flex; align-items: center; gap: 12px; }
+.music h2 small { color: var(--muted); font: 500 14px system-ui; border-left: 1px solid #fff4; padding-left: 12px; }
+.music > .btn.big { position: absolute; right: 16px; top: 12px; padding: 0 22px; min-height: 40px; height: 40px; font-size: 16px; }
+.player { display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; border-radius: 18px; background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb,var(--c) 40%,transparent),transparent 68%), #0003; border: 1px solid #fff2; }
+.player .disc { --size: clamp(88px, 16vh, 142px); box-shadow: 0 8px 16px #0005, inset 0 0 0 2px #ffffff14; }
+.now strong { display: block; font: 700 26px/1.2 var(--serif); margin: 4px 0; }
+.now small { font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb,var(--c) 45%,white); }
+.now span, .track small { color: var(--muted); font-size: 14px; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.controls .icon { width: 22px; height: 22px; }
+.controls .play { width: 54px; height: 54px; color: var(--ink); background: linear-gradient(#ffe08f, #e9b744); }
+.line { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.line .slider { height: 32px; }
+.styles { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; gap: 8px; }
+.genres { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.genre, .track { font: inherit; color: inherit; cursor: pointer; border: 0; background: #ffffff0b; }
+.genre { border-radius: 12px; padding: 0; min-height: 42px; font-size: 14px; font-weight: 700; }
+.genre[aria-pressed=true] { background: color-mix(in srgb,var(--accent) 70%, white); color: #112020; }
+.tracks { overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; }
+.track { display: grid; width: 100%; grid-template-columns: 36px 1fr auto; align-items: center; text-align: left; gap: 8px; padding: 7px 14px 7px 6px; min-height: 54px; border-radius: 12px; }
+.track + .track { margin-top: 4px; }
+.track-no, .track time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track-no { display: grid; place-items: center; }
+.track-no .icon { width: 18px; height: 18px; }
+.track-info { display: grid; gap: 2px; font-size: 16px; line-height: 1.15; }
+.track[aria-current=true] { background: color-mix(in srgb,var(--accent) 23%,var(--felt-2)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.track[aria-current=true] .track-no { color: #ffe08f; }
+.music button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+@media (hover:hover) { .track:hover, .genre:hover { box-shadow: inset 0 0 0 1px #fff8; } }
+.music .queue { grid-column: 1 / -1; }
+.music .queue span { min-height: 40px; }
+.music .queue strong { font-size: 15px; }
+@media (max-width:560px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width:680px), (max-height:560px) {
+  .dlg-options.music { padding: 12px; gap: 9px; }
+  .music h2 { font-size: 22px; min-height: 34px; }
+  .music > .btn.big { top: 9px; right: 12px; min-height: 38px; height: 38px; padding: 0 14px; }
+  .player { gap: 5px; padding: 8px; }
+  .player .disc { --size: 52px; }
+  .now strong { font-size: 21px; margin: 1px 0; }
+  .controls .round-btn { width: 40px; height: 40px; }
+  .genre, .music .queue strong { font-size: 13px; }
+  .track small { font-size: 13px; }
+}
+@media (max-width:680px) and (orientation:portrait) {
+  .music[open] { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto minmax(0,1fr) auto; }
+  .player { grid-template-columns: 58px minmax(0,1fr); }
+  .now { text-align: left; justify-self: start; }
+  .controls, .line { grid-column: 1 / -1; }
+  .line { max-width: 400px; }
+  .genre { font-size: clamp(11px,3.45vw,14px); }
+}
+@media (max-height:560px) {
+  .music[open] { grid-template-rows: auto minmax(0,1fr) auto; }
+  .player { display: flex; flex-direction: column; overflow-y: auto; }
+  .player .disc, .now small { display: none; }
+  .controls, .line { flex: none; }
+  .music .queue span { min-height: 30px; }
+  .genre { min-height: 34px; }
+}
+@media (max-height:350px) {
+  .music .line .slider { height: 27px; }
+  .music .player { padding: 5px; gap: 3px; }
+}
+@media (max-width:560px) and (orientation:landscape) {
+  .music[open] { grid-template-columns: minmax(0, 40%) minmax(0, 60%); }
+  .genre { font-size: 11px; }
+  .track { grid-template-columns: 22px 1fr auto; gap: 4px; }
+}

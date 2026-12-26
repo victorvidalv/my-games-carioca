@@ -1,5 +1,5 @@
 // Qué suena después. Se reparte como un mazo: el grupo se baraja, cada tema sale una vez y sólo al
-// agotarse se vuelve a barajar. El grupo son los veinticinco temas o, si se elige, un estilo.
+// agotarse se vuelve a barajar. El grupo son todos los temas o, si se elige, un estilo.
 // Todo va en los ajustes: `music`, el tema actual; `queue`, qué sigue al terminar ('todos', 'estilo' o
 // 'tema', el mismo), y `round`: { left: lo que falta por oír en cada grupo, past: lo ya oído }.
 // Aquí nada se modifica: cada función devuelve lo que cambia en los ajustes, o null si no hay a qué pasar.
@@ -7,11 +7,11 @@ import { shuffle } from '../engine/rng.js';
 import { STYLES, THEMES, getTheme } from './songs.js';
 
 export const QUEUES = ['todos', 'estilo', 'tema'];
-const ALL = 'todos', PAST = 30;
+const ALL = 'todos', PAST = THEMES.length;
 const songsOf = (group) => THEMES.filter((t) => group === ALL || t.style === group).map((t) => t.id);
 const groupOf = ({ music, queue }) => (queue === 'estilo' && getTheme(music)?.style) || ALL;
 
-/** Baraja un grupo. Lo último que se oyó no abre la vuelta nueva: con veinticinco temas, seis quedan para más adelante; con cinco, uno. */
+/** Baraja un grupo. Lo último que se oyó no abre la vuelta nueva: se reserva el último cuarto de la lista. */
 function deal(group, heard, random) {
   const songs = songsOf(group), few = Math.floor(songs.length / 4);
   const recent = heard.filter((id) => songs.includes(id)).slice(-few);

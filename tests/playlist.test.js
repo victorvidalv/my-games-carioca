@@ -12,23 +12,23 @@ const go = (s, patch) => { assert.ok(patch); return Object.assign(s, structuredC
 const listen = (s, count, random) => Array.from({ length: count }, (_, i) => (i ? go(s, forward(s, { random })) : s).music);
 const seeds = (fn) => { for (let seed = 1; seed <= 60; seed++) fn(createRng(seed), seed); };
 
-test('suenan los veinticinco antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
-  const heard = listen(open({}, random), 100, random);
-  for (let i = 0; i < 100; i += 25) assert.deepEqual(heard.slice(i, i + 25).sort(), [...ALL].sort());
-  heard.forEach((id, i) => assert.ok(!heard.slice(Math.max(0, i - 6), i).includes(id), `${id} volvió demasiado pronto`));
+test('suenan los treinta y cinco antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
+  const heard = listen(open({}, random), 4 * ALL.length, random);
+  for (let i = 0; i < 4 * ALL.length; i += ALL.length) assert.deepEqual(heard.slice(i, i + ALL.length).sort(), [...ALL].sort());
+  heard.forEach((id, i) => assert.ok(!heard.slice(Math.max(0, i - 8), i).includes(id), `${id} volvió demasiado pronto`));
 }));
 
 test('es al azar: cambian el primer tema y el orden', () => {
   const firsts = new Set(), orders = new Set();
-  seeds((random) => { const heard = listen(open({}, random), 25, random); firsts.add(heard[0]); orders.add(heard.join()); });
+  seeds((random) => { const heard = listen(open({}, random), ALL.length, random); firsts.add(heard[0]); orders.add(heard.join()); });
   assert.ok(firsts.size > 15);
   assert.equal(orders.size, 60);
 });
 
-test('un estilo: sus cinco temas al azar, sin repetir hasta que pasen todos', () => seeds((random) => {
+test('un estilo: sus siete temas al azar, sin repetir hasta que pasen todos', () => seeds((random) => {
   const s = open({ music: 'nieve', queue: 'estilo', round: { left: {}, past: [] } }, random);
-  const heard = listen(s, 20, random);
-  for (let i = 0; i < 20; i += 5) assert.deepEqual(heard.slice(i, i + 5).sort(), ALL.filter((id) => styleOf(id) === 'balada').sort());
+  const heard = listen(s, 28, random);
+  for (let i = 0; i < 28; i += 7) assert.deepEqual(heard.slice(i, i + 7).sort(), ALL.filter((id) => styleOf(id) === 'balada').sort());
   heard.forEach((id, i) => assert.notEqual(id, heard[i - 1]));
 }));
 
@@ -39,30 +39,30 @@ test('oír un estilo un rato no reinicia la vuelta de todos', () => seeds((rando
   assert.ok(inStyle.every((id) => styleOf(id) === styleOf(heard[7])));
   s.queue = 'todos';
   const known = new Set([...heard, ...inStyle]);
-  const rest = listen(s, 1 + 25 - known.size, random).slice(1);
+  const rest = listen(s, 1 + ALL.length - known.size, random).slice(1);
   assert.deepEqual([...known, ...rest].sort(), [...ALL].sort());
 }));
 
 test('elegir un tema a mano no hace perder ni repetir los que faltaban', () => seeds((random, seed) => {
   const s = open({}, random), heard = listen(s, 10, random), pending = ALL.filter((id) => !heard.includes(id));
   go(s, choose(s, pending[seed % pending.length], random));
-  assert.deepEqual(listen(s, 15, random).sort(), pending.sort());
+  assert.deepEqual(listen(s, pending.length, random).sort(), pending.sort());
 }));
 
 test('atrás vuelve a lo que sonó y adelante retoma la fila; sin nada antes, no hay a dónde ir', () => seeds((random) => {
   const s = open({}, random);
   s.round.past = [];
   assert.equal(back(s, random), null);
-  const heard = listen(s, 24, random);
-  for (let i = 22; i >= 15; i--) assert.equal(go(s, back(s, random)).music, heard[i]);
-  assert.deepEqual(listen(s, 9, random), heard.slice(15));
+  const heard = listen(s, ALL.length - 1, random);
+  for (let i = heard.length - 2; i >= heard.length - 9; i--) assert.equal(go(s, back(s, random)).music, heard[i]);
+  assert.deepEqual(listen(s, 9, random), heard.slice(-9));
   assert.deepEqual([...heard, go(s, forward(s, { random })).music].sort(), [...ALL].sort());
 }));
 
 test('al cerrar y abrir la app la vuelta sigue', () => seeds((random) => {
   let s = open({}, random);
   const heard = [s.music];
-  while (heard.length < 25) { s = open(JSON.parse(JSON.stringify(s)), random); heard.push(go(s, forward(s, { random })).music); }
+  while (heard.length < ALL.length) { s = open(JSON.parse(JSON.stringify(s)), random); heard.push(go(s, forward(s, { random })).music); }
   assert.deepEqual(heard.sort(), [...ALL].sort());
 }));
 

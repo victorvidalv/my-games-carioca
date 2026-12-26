@@ -40,10 +40,41 @@ export function musicButton(settings, onPick) {
     volume.value = settings.volume; // el valor se fija después del mínimo, el máximo y el paso
     fill(volume);
 
-    const songs = THEMES.map((t) => h('label', {}, h('input', { type: 'radio', name: 'song', value: t.id, on: { change: () => sing(choose(settings, t.id)) } }), h('span', {}, t.name)));
-    const styles = h('div.styles', { role: 'radiogroup', 'aria-label': 'Tema' }, Object.entries(STYLES).map(([id, style]) => h('div.style', { style: `--c:${style.color}` },
-      h('h3', {}, style.name), songs.filter((_, i) => THEMES[i].style === id))));
-    const player = h('div.player', {}, h('i.disc'), h('div.now', {}, title, kind),
+    const genre = h('small');
+    let current, browsing;
+    const list = h('div.tracks', { role: 'group' });
+    const tabs = Object.entries(STYLES).map(([id, style]) => h('button.genre', {
+      type: 'button', 'data-style': id, style: `--accent:${style.color}`, on: { click: () => browse(id) },
+    }, style.name));
+    const styles = h('div.styles', {}, h('div.genres', { role: 'group', 'aria-label': 'Explorar por estilo' }, tabs), list);
+    function browse(style) {
+      browsing = style;
+      tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.style === style)));
+      list.setAttribute('aria-label', STYLES[style].name);
+      list.style.setProperty('--accent', STYLES[style].color);
+      const tracks = THEMES.filter((t) => t.style === style);
+      list.replaceChildren(...tracks.map((t, i) => h('button.track', {
+        type: 'button', 'data-song': t.id,
+        on: { click: () => {
+          if (settings.music === t.id) pick({ paused: !settings.paused });
+          else sing(choose(settings, t.id));
+        } },
+      }, h('span.track-no', {}, String(i + 1).padStart(2, '0')),
+      h('span.track-info', {}, h('strong', {}, t.name), h('small', {}, t.kind)), h('time', {}, clock(t.seconds)))));
+      list.scrollTop = 0;
+      highlight();
+    }
+    function highlight() {
+      for (const [i, row] of [...list.children].entries()) {
+        const active = row.dataset.song === settings.music;
+        row.setAttribute('aria-current', String(active));
+        if (active) row.setAttribute('aria-label', `${settings.paused ? 'Tocar' : 'Pausar'} ${getTheme(settings.music).name}`);
+        else row.removeAttribute('aria-label');
+        if (active) row.firstChild.replaceChildren(icon(settings.paused ? 'play' : 'pause'));
+        else row.firstChild.textContent = String(i + 1).padStart(2, '0');
+      }
+    }
+    const player = h('div.player', {}, h('i.disc'), h('div.now', {}, genre, title, kind),
       h('div.controls', {}, step('previous', 'Tema anterior', previous), toggle, step('next', 'Tema siguiente', () => sing(forward(settings)))),
       h('div.line', {}, now, bar, total), h('div.line', {}, icon('quiet'), volume, icon('loud')));
 
@@ -64,7 +95,13 @@ export function musicButton(settings, onPick) {
       dlg.classList.toggle('paused', settings.paused);
       toggle.replaceChildren(icon(settings.paused ? 'play' : 'pause'));
       toggle.setAttribute('aria-label', settings.paused ? 'Tocar' : 'Pausar');
-      songs[THEMES.indexOf(t)].firstChild.checked = true;
+      genre.textContent = STYLES[t.style].name;
+      if (current !== t.id) {
+        if (browsing !== t.style && (!current || browsing === getTheme(current).style)) browse(t.style);
+        current = t.id;
+        list.querySelector(`[data-song="${t.id}"]`)?.scrollIntoView({ block: 'nearest' });
+      }
+      highlight();
       tick();
     };
     function pick(patch) { onPick(patch); paint(); show(); }
@@ -79,6 +116,7 @@ export function musicButton(settings, onPick) {
     const dlg = optionDialog('Música', button, player, styles,
       segmented('queue', 'Al terminar un tema', settings.queue, Object.entries(QUEUE).map(([id, name]) => ({ id, body: h('strong', {}, name) })), (queue) => pick({ queue })));
     dlg.classList.add('music');
+    dlg.querySelector('h2').append(h('small', {}, `${THEMES.length} temas`));
     show();
     const timer = setInterval(tick, 500), stop = onSong(show);
     dlg.addEventListener('close', () => { clearInterval(timer); stop(); });
