@@ -5,20 +5,37 @@ import { ranking } from '../engine/scoring.js';
 
 const ME = 0; // la persona, en la mesa
 export const MAX = 5; // por partida
-/** De la que más importa a la que menos. when(hechos) · odds: qué tan seguido lo comenta · mood: su cara (ui/tessa.js). */
+/** De la que más importa a la que menos. when(hechos) · odds: qué tan seguido lo comenta Su cara depende de la frase: FACES. */
 export const CHEERS = [
-  { id: 'abre', mood: 'megafono', odds: .3, when: (f) => f.justDown && f.first },
-  { id: 'baja', mood: 'aplauso', odds: .2, when: (f) => f.justDown },
-  { id: 'casi', mood: 'nervios', odds: .2, when: (f) => f.down && f.cards <= 2 },
-  { id: 'ultima', mood: 'decidida', odds: .6, when: (f) => f.opens && f.round === f.rounds },
-  { id: 'mitad', mood: 'megafono', odds: .2, when: (f) => f.opens && f.round === f.rounds / 2 + 1 },
-  { id: 'primero', mood: 'punta', odds: .12, when: (f) => f.opens && f.round > 2 && f.place === 1 && !f.tied },
-  { id: 'remontar', mood: 'animo', odds: .12, when: (f) => f.opens && f.round > 4 && f.place === f.seats },
-  { id: 'racha', mood: 'pulgar', odds: .08, when: (f) => f.opens && f.won === true },
-  { id: 'revancha', mood: 'animo', odds: .1, when: (f) => f.opens && f.won === false },
-  { id: 'calma', mood: 'animo', odds: .12, when: (f) => !f.down && f.theirs === f.seats - 1 },
-  { id: 'larga', mood: 'nervios', odds: .1, when: (f) => !f.down && !f.theirs && f.lap >= 9 },
+  { id: 'volando', odds: .2, when: (f) => f.justDown && f.soon },
+  { id: 'abre', odds: .25, when: (f) => f.justDown && f.first && !f.soon },
+  { id: 'baja', odds: .2, when: (f) => f.justDown },
+  { id: 'casi', odds: .2, when: (f) => f.down && f.cards <= 2 },
+  { id: 'ultima', odds: .5, when: (f) => f.opens && f.round === f.rounds },
+  { id: 'mitad', odds: .15, when: (f) => f.opens && f.round === f.rounds / 2 + 1 },
+  { id: 'primero', odds: .12, when: (f) => f.opens && f.round > 2 && f.place === 1 && !f.tied },
+  { id: 'remontar', odds: .12, when: (f) => f.opens && f.round > 4 && f.place === f.seats },
+  { id: 'racha', odds: .08, when: (f) => f.opens && f.won === true },
+  { id: 'revancha', odds: .1, when: (f) => f.opens && f.won === false },
+  { id: 'calma', odds: .12, when: (f) => !f.down && f.theirs === f.seats - 1 },
+  { id: 'larga', odds: .1, when: (f) => !f.down && !f.theirs && f.lap >= 9 },
 ];
+
+/** Con qué pose dice cada frase (POSES, en ui/tessa.js): la misma emoción en la cara, en la voz y en el texto. Si hay dos, no repite la de la vez anterior. */
+export const FACES = {
+  primero: ['bravo', 'grito'], abriste: ['grito', 'bravo'], bajada: ['bravo', 'confio'], 'asi-se-juega': ['confio', 'bravo'], eso: ['bravo', 'confio'], bravo: ['bravo', 'grito'],
+  'que-mano': ['asombro'], 'no-lo-creo': ['asombro'], lapiz: ['asombro'], 'tan-rapido': ['asombro'], recien: ['asombro'], 'ni-yo-la-vi': ['asombro'],
+  poquito: ['dedos', 'ojos'], 'ya-casi': ['dedos', 'unas'], 'no-puedo-mirar': ['ojos'], viene: ['unas', 'ojos'], 'nadie-respire': ['silencio'], dedos: ['dedos'], tiembla: ['unas'],
+  'la-ultima': ['grito', 'confio'], disfrutar: ['bravo'], 'ultimo-esfuerzo': ['grito', 'confio'], 'tu-puedes': ['confio', 'grito'], mitad: ['grito', 'bravo'], 'otra-mitad': ['grito', 'confio'],
+  'vas-primero': ['confio', 'bravo'], 'vas-ganando': ['silencio'], 'no-aflojes': ['confio', 'grito'], salsa: ['confio', 'bravo'],
+  'a-remontar': ['grito', 'confio'], 'se-da-vuelta': ['grito', 'confio'], 'sin-rendirse': ['confio', 'grito'], confio: ['confio'], contigo: ['respira', 'confio'], salimos: ['confio', 'grito'],
+  'otra-igual': ['bravo', 'confio'], 'con-todo': ['confio', 'bravo'], 'quien-te-pare': ['bravo', 'confio'], 'que-ronda': ['bravo', 'asombro'], 'ni-me-creo': ['asombro'],
+  'ya-paso': ['respira', 'confio'], nuestra: ['confio', 'grito'], 'es-ahora': ['grito', 'confio'], 'esa-ya-se-fue': ['respira'], 'nos-toca': ['grito', 'confio'], borron: ['confio', 'respira'],
+  calma: ['respira'], 'nadie-se-rinde': ['confio', 'grito'], 'yo-sigo': ['respira', 'confio'], respira: ['respira'], 'paso-a-paso': ['respira'], animo: ['grito', 'confio'], concentracion: ['respira'],
+  'ronda-larga': ['unas', 'ojos'], unas: ['unas'], 'quien-baja': ['dedos', 'ojos'], 'dar-algo': ['unas', 'ojos'],
+};
+/** La pose para esa frase. memo.face: la última que se vio en la partida. */
+export function faceFor(line, memo) { return (memo.face = FACES[line].find((x) => x !== memo.face) ?? FACES[line][0]); }
 
 /** Lo que está a la vista cuando le toca a un rival. */
 export function cheerFacts({ hands, downTurn, turnCount, scores, scoring, rounds, roundIndex, players }) {
@@ -26,14 +43,14 @@ export function cheerFacts({ hands, downTurn, turnCount, scores, scoring, rounds
   const last = scores.at(-1);
   return {
     seats, down: downTurn[ME] !== null, first: downTurn.every((t, i) => i === ME || t === null || t > downTurn[ME]),
-    justDown: downTurn[ME] !== null && turnCount - downTurn[ME] < seats, theirs: downTurn.filter((t, i) => i !== ME && t !== null).length,
+    justDown: downTurn[ME] !== null && turnCount - downTurn[ME] < seats, soon: downTurn[ME] !== null && downTurn[ME] < 3 * seats, theirs: downTurn.filter((t, i) => i !== ME && t !== null).length,
     cards: hands[ME].length, lap: Math.floor(turnCount / seats) + 1, opens: turnCount < seats, round: roundIndex + 1, rounds: rounds.length,
     won: last ? last[ME] === 0 : null, place: me?.place ?? null, tied: !!me && table.filter((x) => x.place === me.place).length > 1,
   };
 }
 
 /**
- * Qué dice ahora, si dice algo. memo: { said: rondas en que ya habló, tried: 'ronda-ocasión' ya pensadas }, que se guarda con la partida: así
+ * Qué dice ahora, si dice algo. memo: { said: rondas en que ya habló, tried: 'ronda-ocasión' ya pensadas, face: la última pose }, que se guarda con la partida: así
  * una misma ocasión se sortea una sola vez, aunque se recargue. sayable(id): si le queda alguna frase que no esté muy fresca.
  */
 export function cheerFor(state, memo, rng = Math.random, sayable = () => true) {

@@ -6,9 +6,9 @@ import { looks } from './tessa.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PACE = 16; // ms por letra
 
-/** lines: [{ text, mood, about, cue }] (talk/coach.js). city: la de la fecha. tag: qué se lee arriba. say(cue): su voz al empezar una línea, o silencio si no trae. done: al terminar o saltar. */
-export function showTalk(root, { lines, city, tag, say, done }) {
-  const faces = looks(lines.map((x) => x.mood), city.wear);
+/** lines: [{ text, mood, about, cue }] (talk/coach.js). city: la de la fecha. tag: qué se lee arriba. turn: su número, para turnar las imágenes. say(cue): su voz al empezar una línea, o silencio si no trae. done: al terminar o saltar. */
+export function showTalk(root, { lines, city, tag, turn, say, done }) {
+  const faces = looks(lines.map((x) => x.mood), city.wear, turn);
   const tessa = h('img.tessa', { alt: '' }), rival = h('div.about', { 'aria-hidden': 'true' }), said = h('span'), rest = h('span.unsaid', { 'aria-hidden': 'true' }), loud = h('p.sr-only', { role: 'status' });
   const next = h('button.btn.solid', { type: 'button' }, 'Continuar'), skip = h('button.btn.soft.skip', { type: 'button' }, 'Saltar');
   const steps = h('i.steps', { 'aria-hidden': 'true' }, lines.map(() => h('i')));

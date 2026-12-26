@@ -1,16 +1,30 @@
 // Tessa en la mesa del tour: a lo más una vez por ronda y cinco por partida, sólo mientras juega un rival, y siempre por algo cierto.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { Game } from '../js/engine/game.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { TESSA } from '../js/audio/tessa.js';
-import { CHEERS, MAX, cheerFor } from '../js/talk/cheer.js';
-import { MOODS } from '../js/ui/tessa.js';
+import { CHEERS, FACES, MAX, cheerFor, faceFor } from '../js/talk/cheer.js';
+import { LOOKS, POSES, pose } from '../js/ui/tessa.js';
 
 test('cada ocasión tiene sus frases y su cara', () => {
-  for (const c of CHEERS) { assert.ok(TESSA[c.id], c.id); assert.ok(MOODS.includes(c.mood), c.mood); }
+  const said = new Set(CHEERS.flatMap((c) => Object.keys(TESSA[c.id])));
+  assert.deepEqual([...said].sort(), Object.keys(FACES).sort());
+  for (const [id, faces] of Object.entries(FACES)) for (const x of faces) assert.ok(POSES.includes(x), `${id}: ${x}`);
+  assert.deepEqual(POSES.filter((x) => !Object.values(FACES).flat().includes(x)), [], 'poses que nadie usa');
+  for (const wear of Object.keys(LOOKS)) for (const x of POSES) assert.ok(existsSync(pose(x, wear)), pose(x, wear));
+});
+
+test('si una frase tiene dos poses, no sale la misma que la vez anterior, y una partida guardada antes de que hubiera poses sirve igual', () => {
+  const memo = { said: [0], tried: ['1-abre'] };
+  assert.equal(faceFor('bajada', memo), 'bravo');
+  assert.equal(faceFor('bajada', memo), 'confio');
+  assert.equal(faceFor('no-puedo-mirar', memo), 'ojos');
+  assert.equal(faceFor('no-puedo-mirar', memo), 'ojos');
+  assert.deepEqual(memo, { said: [0], tried: ['1-abre'], face: 'ojos' });
 });
 
 test('una por ronda, cinco por partida, y lo que dice es cierto', () => {
@@ -31,6 +45,7 @@ test('una por ronda, cinco por partida, y lo que dice es cierto', () => {
           said.push(s.roundIndex); seen.add(c.id);
           const last = s.scores.at(-1), down = s.downTurn[0] !== null, others = s.downTurn.slice(1).filter((t) => t !== null);
           const ok = {
+            volando: () => down && s.downTurn[0] < 9 && s.turnCount - s.downTurn[0] <= 2,
             abre: () => down && others.every((t) => t > s.downTurn[0]), baja: () => down && s.turnCount - s.downTurn[0] <= 2, casi: () => down && s.hands[0].length <= 2, ultima: () => s.roundIndex === 7, mitad: () => s.roundIndex === 4,
             racha: () => last[0] === 0, revancha: () => last[0] > 0, calma: () => !down && others.length === 2, larga: () => !down && !others.length && s.turnCount >= 24,
             primero: () => game.ranking[0].player === 0 && game.ranking[1].place > 1, remontar: () => game.ranking.at(-1).player === 0 && s.roundIndex >= 4,
