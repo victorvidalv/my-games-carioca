@@ -80,8 +80,23 @@ test('los ajustes de antes pasan a todos al azar; repetir el tema se respeta', (
   assert.notEqual(s.music, 'brisa');
   assert.deepEqual((({ music, queue }) => [music, queue])(open({ music: 'neon', queue: 'tema' }, random)), ['neon', 'tema']);
   for (const music of ['off', 'inexistente', undefined]) assert.ok(getTheme(open({ music }, random).music));
-  const odd = open({ music: 'neon', queue: 'x', at: 'y', round: { left: { todos: ['nada', 'luna', 'luna'], otro: ['luna'], jazz: ['luna'], blues: 3 }, past: 'z' } }, random);
-  assert.deepEqual(odd, { music: 'neon', queue: 'todos', at: 0, round: { left: { todos: ['luna'] }, past: [] } });
+  const odd = open({ music: 'neon', queue: 'x', at: 'y', known: ALL, round: { left: { todos: ['nada', 'luna', 'luna'], otro: ['luna'], jazz: ['luna'], blues: 3 }, past: 'z' } }, random);
+  assert.deepEqual(odd, { music: 'neon', queue: 'todos', at: 0, known: ALL, round: { left: { todos: ['luna'] }, past: [] } });
+}));
+
+test('los temas nuevos entran a la vuelta que ya iba, sin repetir lo que ya sonó', () => seeds((random, seed) => {
+  const added = ['patio', 'velero', 'seda', 'tinta', 'ambar', 'puente', 'orilla', 'lucero', 'guayaba', 'balcon'], old = ALL.filter((id) => !added.includes(id));
+  const at = seed % old.length, past = old.slice(0, at), left = old.slice(at + 1);
+  if (!left.length) return; // justo al terminar la vuelta se baraja de nuevo
+  for (const known of [undefined, old]) {
+    const s = open({ music: old[at], known, round: { left: { todos: left }, past } }, random);
+    assert.deepEqual(listen(s, 1 + left.length + added.length, random).slice(1).sort(), [...left, ...added].sort());
+  }
+}));
+
+test('lo que ya sonó no vuelve a la vuelta al reabrir, aunque haya salido del historial', () => seeds((random) => {
+  const s = open({ music: 'neon', known: ALL, round: { left: { todos: ['luna', 'cafe'] }, past: [] } }, random);
+  assert.deepEqual(s.round.left.todos, ['luna', 'cafe']);
 }));
 
 test('cada estilo existe como grupo', () => assert.deepEqual([...new Set(THEMES.map((t) => t.style))], Object.keys(STYLES)));

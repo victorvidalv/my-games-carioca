@@ -39,6 +39,7 @@ const DEFAULTS = {
   paused: false,
   queue: 'todos', // al terminar un tema: todos, estilo o tema
   round: null, // qué temas faltan en la vuelta y cuáles ya sonaron (playlist.js)
+  known: null, // los temas que había la última vez, para notar los nuevos
   volume: .5,
 };
 
