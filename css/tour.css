@@ -37,7 +37,7 @@
 .cheer { --from: -40px; position: fixed; z-index: 6; display: flex; align-items: center; pointer-events: none; animation: cheer-in .32s var(--spring) both, cheer-out .24s ease-in calc(var(--ms) - 240ms) forwards; } @keyframes cheer-in { from { opacity: 0; transform: translateX(var(--from)); } } @keyframes cheer-out { to { opacity: 0; transform: translateX(var(--from)); } }
 .cheer img { flex: none; width: auto; height: var(--tall); filter: drop-shadow(0 3px 6px #0008); } .cheer p { padding: 8px 14px 9px; border-radius: 14px; background: #fffdf4; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; box-shadow: 0 4px 14px #0007; }
 .cheer.by-pile { flex-direction: row-reverse; } .cheer.by-pile p { position: relative; z-index: 1; width: max-content; max-width: 150px; margin-left: -8px; } .cheer.tall { flex-direction: column; width: var(--wide); } .cheer.tall p { max-width: var(--wide); margin: 0 0 -4px; }
-.cheer.by-side { --tall: 70px; --from: 40px; flex-direction: column; justify-content: end; } .cheer.by-side p { padding: 5px 9px 6px; border-radius: 11px; font-size: 15px; margin-bottom: -4px; }
+.cheer.by-side { --tall: 70px; --from: 40px; flex-direction: column; justify-content: end; } .cheer.by-side img { flex: 0 1 var(--tall); min-height: 48px; max-width: 100%; object-fit: contain; object-position: 50% 100%; } .cheer.by-side p { padding: 5px 9px 6px; border-radius: 11px; font-size: 15px; margin-bottom: -4px; }
 .cheer.by-felt { --tall: 64px; --from: 40px; align-items: end; } .cheer.by-felt p { white-space: nowrap; margin-right: -6px; }
 
 /* El tono de cada ciudad (ui/tone.js): la claridad de estos colores es la del modo en css/base.css; sólo cambian el matiz y cuánto color llevan. */
