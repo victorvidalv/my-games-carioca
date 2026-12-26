@@ -9,8 +9,10 @@ import { RELEASE } from '../js/app/release.js';
 import { cleanProgress, describeProgress, hasPlayed, isNewer, isSound, pack, unpack } from '../js/app/progress.js';
 import { isChanged, mergeProgress, sumsOf } from '../js/app/merge.js';
 import { openSave, summary } from '../js/app/saves.js';
-import { GAME_KEYS, HERE, KEYS, loadLink, readAll, replaceAll, saveStars, tryReplaced } from '../js/app/storage.js';
+import { GAME_KEYS, HERE, KEYS, PLAYS, loadLink, readAll, replaceAll, saveStars, tryReplaced } from '../js/app/storage.js';
 import { newCode, readCode, showCode } from '../js/app/save-code.js';
+import { addPlay, cleanPlays, openPlays, readPlays, touchPlay } from '../js/app/plays.js';
+import { dayOf, playLines } from '../js/ui/settings.js';
 
 const data = new Map();
 let room = Infinity; // letras que caben
@@ -179,4 +181,40 @@ test('se guarda en línea recién cuando hay algo jugado, y el nombre es el que 
   for (const all of Object.values(OLD)) assert.equal(hasPlayed(all), true);
   assert.equal(hasPlayed({ 'carioca.estrellas': { ruby: ['facil'] } }), true);
   assert.deepEqual([describeProgress({ 'carioca.ajustes': { name: 'Tú' } }).name, describeProgress({ 'carioca.ajustes': { name: ' Ana ' } }).name, describeProgress({}).name], ['', 'Ana', '']);
+});
+
+const T = Date.parse('2026-12-26T18:00:00Z'), HOUR = 3600000;
+
+test('las partidas se cuentan por equipo: al juntar no se repiten ni se pierden, y queda la fecha en que se jugó', () => {
+  const ipad = addPlay(addPlay(openPlays(null, true, T), 'IPAD', T + HOUR), 'IPAD', T + 2 * HOUR), first = { [PLAYS]: ipad };
+  const phone = mergeProgress({}, first, null); // el teléfono se conecta y toma lo del iPad
+  assert.deepEqual(readPlays(phone[PLAYS]), { games: 2, since: T, played: T + 2 * HOUR });
+  const sums = sumsOf(first), here = { [PLAYS]: addPlay(ipad, 'IPAD', T + 9 * HOUR) }, away = { [PLAYS]: addPlay(addPlay(phone[PLAYS], 'FONO', T + 3 * HOUR), 'FONO', T + 5 * HOUR) }; // los dos juegan sin conexión
+  for (const s of [sums, null, {}]) for (const [x, y] of [[here, away], [away, here]]) {
+    const out = mergeProgress(x, y, s);
+    assert.deepEqual(readPlays(out[PLAYS]), { games: 5, since: T, played: T + 9 * HOUR });
+    assert.ok(!isChanged(mergeProgress(mergeProgress(out, x, s), y, s), sumsOf(out)), 'juntar de nuevo no suma');
+  }
+  assert.deepEqual(readPlays(mergeProgress(first, {}, sums)[PLAYS]).games, 2); // allá volvieron a una copia de antes: no se pierde
+});
+
+test('jugar anota la fecha a lo más una vez por minuto, y no suma partidas', () => {
+  const one = touchPlay(null, 'IPAD', T);
+  assert.deepEqual(readPlays(one), { games: 0, since: null, played: T });
+  assert.equal(touchPlay(one, 'IPAD', T + 59000), one);
+  assert.equal(readPlays(touchPlay(one, 'IPAD', T + 60000)).played, T + 60000);
+  assert.equal(readPlays(touchPlay(one, 'IPAD', T - 9 * HOUR)).played, T - 9 * HOUR); // el reloj estaba adelantado y se corrigió
+});
+
+test('de lo jugado antes no se inventa un número: se dice desde cuándo se cuenta', () => {
+  assert.equal(openPlays(null, false, T), null);
+  for (const all of Object.values(OLD)) {
+    assert.deepEqual(readPlays(openPlays(all[PLAYS] ?? null, hasPlayed(all), T)), { games: 0, since: T, played: null });
+    const { games, played } = describeProgress(all);
+    assert.deepEqual([games, played], [0, null]);
+  }
+  for (const bad of [5, [], {}, { by: 3 }, { since: 'ayer', by: { a: { n: -1, at: 3 }, b: { n: 2 }, '<b>': { n: 1, at: 1 } } }]) assert.deepEqual(readPlays(cleanPlays(bad)), { games: 0, since: null, played: null });
+  assert.equal(hasPlayed({ [PLAYS]: addPlay(null, 'IPAD', T) }), true); // quien sólo juega en el multijugador también se guarda
+  assert.deepEqual([playLines({ games: 1, since: null, played: null })[0], playLines({ games: null }).length, playLines({ games: 0, since: T, played: null })[1]], ['1 partida terminada', 1, 'Última partida: sin fecha todavía']);
+  assert.deepEqual([dayOf(T, T), dayOf(T - 24 * HOUR, T), dayOf(T - 72 * HOUR, T), dayOf(T, T + 72 * 24 * HOUR)], ['hoy', 'ayer', '23 de dic', '26 de dic de 2026']);
 });

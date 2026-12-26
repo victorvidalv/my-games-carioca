@@ -10,10 +10,14 @@ const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
 const cleanName = (x) => (typeof x === 'string' ? [...x.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').trim()].slice(0, 20).join('') : '');
 
+/** Una fecha que ya pasó, o null: el reloj de un equipo puede estar adelantado. */
+const past = (x, now) => (isCount(x) && x > 0 ? Math.min(x, now) : null);
+
 /** Lo que se cuenta a los demás: poco y corto, para que nadie llene la pantalla de otro. */
-function cleanAbout(x) {
+function cleanAbout(x, now) {
   if (!isMap(x) || typeof x.avatar !== 'string' || x.avatar.length > 30 || !isCount(x.stars) || !Array.isArray(x.lines) || x.lines.length > 4 || !x.lines.every((t) => typeof t === 'string' && t.length <= 80)) stop(400);
-  return { name: cleanName(x.name), avatar: x.avatar, stars: x.stars, lines: x.lines };
+  // Hasta la 1.63 no venían las partidas: games en null es que no se sabe, no que sean cero.
+  return { name: cleanName(x.name), avatar: x.avatar, stars: x.stars, lines: x.lines, games: isCount(x.games) ? x.games : null, since: past(x.since, now), played: past(x.played, now) };
 }
 
 export function progress({ db, clock, entry }) {
@@ -29,7 +33,7 @@ export function progress({ db, clock, entry }) {
     return asks.take(owner.id) ? owner : stop(429);
   };
   const create = (key, from) => (births.take(from) && allBirths.take('') && owners.add(key)) || stop(429);
-  const family = (id) => ({ players: owners.family().map((x) => ({ me: x.id === id, ...store.about(x.id) })).filter((x) => x.at) });
+  const family = (id) => ({ players: owners.family().map((x) => ({ me: x.id === id, code: x.shown, ...store.about(x.id) })).filter((x) => x.at) });
 
   return {
     'GET /v1/avance': ({ url, key, from }) => {
@@ -41,18 +45,18 @@ export function progress({ db, clock, entry }) {
     'PUT /v1/avance': async ({ key, from, body }) => {
       const { base, box, about } = await body() ?? {};
       if (!isCount(base) || !isMap(box) || !isMap(box.data)) stop(400);
-      const said = cleanAbout(about), { id } = base > 0 || owners.find(key) ? who(key, from) : create(key, from);
+      const said = cleanAbout(about, clock()), { id } = base > 0 || owners.find(key) ? who(key, from) : create(key, from);
       const out = store.write(id, base, box, said);
       return [out.taken ? 409 : 200, out];
     },
     /** Ese equipo sigue con otro código. */
     'POST /v1/salir': ({ key, from }) => { owners.move(who(key, from).id, true); return {}; },
     'GET /v1/jugadores': ({ key, from }) => { const x = who(key, from); return x.family ? family(x.id) : stop(403); },
-    /** Con el código de sala se ve a los demás, y ellos a uno. */
+    /** Con el código de sala se ve a los demás, y ellos a uno: cómo va y con qué código se abre su avance. */
     'POST /v1/jugadores': async ({ key, from, body }) => {
       const { id } = who(key, from), refused = entry.open((await body())?.code, from).stop;
       if (refused) stop(refused === 401 ? 403 : refused);
-      owners.join(id);
+      owners.join(id, key);
       return family(id);
     },
   };

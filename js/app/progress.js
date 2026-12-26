@@ -8,8 +8,9 @@ import { getAvatar, getCharacter } from './characters.js';
 import { cleanFeats, cleanReach, countFeats, TOTAL_FEATS } from './feats.js';
 import { openSave } from './saves.js';
 import { ongoing } from './league-save.js';
+import { cleanPlays, readPlays } from './plays.js';
 import { cleanStars, totalStars } from './stars.js';
-import { GAME_KEYS, KEYS, STAR_KEYS } from './storage.js';
+import { GAME_KEYS, KEYS, PLAYS, STAR_KEYS } from './storage.js';
 
 export const APP = 'carioca';
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -65,6 +66,7 @@ function cleanPart(key, value) {
   if (key === 'carioca.tessa' || key === 'carioca.frases') return texts(value) ? value : undefined;
   if (key === 'carioca.historial') return Array.isArray(value) ? value : undefined;
   if (key === 'carioca.enfrentados') return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : typeof value === 'string' ? value : undefined; // hasta la 1.50 era uno solo
+  if (key === PLAYS) return isMap(value) ? cleanPlays(value) : undefined;
   return isMap(value) ? value : undefined;
 }
 
@@ -80,9 +82,9 @@ export function unpack(box, version) {
 }
 
 /** ¿Ya hay algo que valga la pena guardar en línea? Los ajustes solos no. */
-export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length);
+export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length) || readPlays(data[PLAYS]).games > 0;
 
-/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines }. name es '' si no se ha puesto uno. */
+/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, played }. name es '' si no se ha puesto uno; los tres últimos son los de plays.js. */
 export function describeProgress(data) {
   const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key])]));
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));
@@ -93,5 +95,6 @@ export function describeProgress(data) {
     avatar: getAvatar(data['carioca.ajustes']?.avatar).id,
     stars: totalStars(stars, feats),
     lines: [now ? `Tour: fecha ${now.date}, ${now.city}${now.date > 1 ? `, va ${now.place}º` : ''}` : 'Sin tour en curso', `Torneo: ${countFeats(feats)} de ${TOTAL_FEATS} logros`],
+    ...readPlays(data[PLAYS]),
   };
 }
