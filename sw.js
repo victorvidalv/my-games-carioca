@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-7614e813e7f9';
+const VERSION = 'carioca-cf5cad5fa91f';
 const FILES = {
   'index.html': ['c2654e8177', 1604],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -41,7 +41,7 @@ const FILES = {
   'js/app/merge.js': ['3f3ebf2f87', 5244],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/progress.js': ['0c98f27471', 7226],
-  'js/app/release.js': ['890d32c6fa', 124],
+  'js/app/release.js': ['90a490f94c', 124],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['3bc4d406b9', 1943],
   'js/app/server.js': ['bc21c735ff', 343],
@@ -85,12 +85,13 @@ const FILES = {
   'js/multi/index.js': ['c7e05d3ba7', 7037],
   'js/multi/link.js': ['c130cfa54e', 3504],
   'js/multi/protocol.js': ['d696cdf39c', 4795],
-  'js/multi/table.js': ['c1bc6ddb3b', 11223],
+  'js/multi/table.js': ['50688245e3', 11454],
   'js/multi/ui/digits.js': ['2d7cd18021', 437],
   'js/multi/ui/door.js': ['390fabd6d8', 4796],
   'js/multi/ui/exit.js': ['1497918c60', 1369],
   'js/multi/ui/rival.js': ['263316ccd6', 1242],
   'js/multi/ui/room.js': ['a3bd773b10', 5010],
+  'js/multi/voice.js': ['08a8789398', 1106],
   'js/talk/cheer.js': ['2d33a26846', 5518],
   'js/talk/chronicle.js': ['988d0bc7d5', 6334],
   'js/talk/cities.js': ['446e3f52a6', 16879],
@@ -785,6 +786,16 @@ const FILES = {
   'voice/vg4.m4a': ['b01c0c76e4', 23212],
   'voice/vp1.m4a': ['f87196e545', 21687],
   'voice/vp2.m4a': ['33b4dfd875', 23378],
+  'voice/w1.m4a': ['e01b45e8e2', 23003],
+  'voice/w10.m4a': ['55a4f2e275', 18997],
+  'voice/w2.m4a': ['5f13d31aa2', 24678],
+  'voice/w3.m4a': ['27d79b73b2', 19401],
+  'voice/w4.m4a': ['30093af7e0', 19333],
+  'voice/w5.m4a': ['8508bd1f07', 21882],
+  'voice/w6.m4a': ['2b3de464b7', 17295],
+  'voice/w7.m4a': ['c5e378a361', 19123],
+  'voice/w8.m4a': ['2695e1f9f3', 20678],
+  'voice/w9.m4a': ['3c6285d423', 15912],
   'voice/y-a-remontar.m4a': ['d6e4bd571d', 6330],
   'voice/y-a-ver.m4a': ['bf3ffdfc1b', 10882],
   'voice/y-abriste.m4a': ['7dd24a5789', 8530],
