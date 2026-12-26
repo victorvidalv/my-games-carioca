@@ -1,0 +1,161 @@
+// El multijugador: une su pestaña del inicio (ui/door.js), la sala (ui/room.js) y la mesa en línea (table.js) con lo que llega del servidor (link.js).
+// El resto del juego no lo conoce: main.js se lo entrega a la app, que sólo le presta la pestaña y la pantalla (attach).
+import { toast } from '../ui/toast.js';
+import { loadRoom, saveRoom } from '../app/storage.js';
+import { MODE } from './cast.js';
+import { Link } from './link.js';
+import { newId } from './protocol.js';
+import { SERVER } from './server.js';
+import { OnlineTable } from './table.js';
+import { Door } from './ui/door.js';
+import { askExit } from './ui/exit.js';
+import { RoomScreen } from './ui/room.js';
+
+const HERE_MS = 20000; // cada cuánto, a lo más, se avisa que la persona sigue tocando la pantalla
+const WHY = {
+  code: 'Ese código no es el de la sala. Revísalo y márcalo de nuevo.',
+  tries: 'Demasiados intentos. Prueba más tarde.',
+  old: 'Hay una versión nueva del juego. Ciérralo y ábrelo de nuevo para jugar en línea.',
+  stale: 'Falta actualizar el servidor de la sala para jugar con esta versión.',
+  moved: 'La sala se abrió en otra parte con este mismo equipo.',
+  lost: 'No se pudo llegar a la sala. Revisa tu conexión y prueba de nuevo.',
+};
+
+export class Multi {
+  constructor({ url = SERVER, Socket } = {}) {
+    this.url = url;
+    this.saved = { id: newId(), ...loadRoom() }; // { id: el secreto de este equipo, code: el último que sirvió, seat: la partida en que está o null }
+    this.link = new Link({ url, Socket, hello: () => this.#hello(), on: { state: (state, why) => this.#state(state, why), message: (m) => this.#hear(m) } });
+    this.room = null;
+    this.table = null; // la mesa, o null si se está en la sala o en el inicio
+    this.lobby = null;
+  }
+
+  get tab() { return { id: MODE, icon: 'people', name: 'Multijugador', short: 'Juntos', going: !!this.saved.seat }; }
+  get look() { return { scoring: MODE, level: this.room?.setup.level ?? 'normal' }; }
+
+  /** app: { root, me(), take(pantalla, look), menu() }. */
+  attach(app) {
+    this.app = app;
+    if (typeof document === 'undefined') return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.link.send({ t: 'away' });
+      else { this.link.send({ t: 'here' }); this.link.check(); }
+    });
+    addEventListener('pagehide', () => this.link.send({ t: 'away' }));
+    addEventListener('online', () => this.link.check());
+    let last = 0;
+    document.addEventListener('pointerdown', () => { if (Date.now() - last > HERE_MS && this.link.send({ t: 'here' })) last = Date.now(); }, { capture: true, passive: true });
+  }
+
+  #keep(patch) { saveRoom(Object.assign(this.saved, patch)); }
+
+  // ── Entrar y salir ──────────────────────────────────────────────────────
+
+  /** Lo que va en el inicio cuando su pestaña está abierta. */
+  door() {
+    this.gate?.destroy();
+    this.gate = new Door({ url: this.url, code: this.saved.code, seat: this.saved.seat, note: this.note, enter: (code, fresh) => this.enter(code, fresh), cancel: () => this.#stop() });
+    this.note = null;
+    return this.gate;
+  }
+
+  enter(code, fresh = false) {
+    Object.assign(this, { code, fresh });
+    this.link.open();
+  }
+  #hello() {
+    const { name, character } = this.app.me();
+    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, ...(this.fresh && { fresh: true }) };
+  }
+
+  /** Corta la conexión y olvida la sala en pantalla. */
+  #stop() {
+    this.link.close();
+    Object.assign(this, { room: null, table: null, lobby: null });
+  }
+  /** Al inicio, a su pestaña. note: { text, paused } para decir ahí por qué. */
+  #home(note = null) {
+    const inside = this.room;
+    this.#stop();
+    this.note = note;
+    if (inside) this.app.menu(); else this.gate?.stop(note);
+  }
+
+  #leave() {
+    this.link.send({ t: 'leave' });
+    this.#keep({ seat: null });
+    this.#home();
+  }
+
+  // ── Lo que llega ────────────────────────────────────────────────────────
+
+  #state(state, why) {
+    if (state === 'closed') return this.#home({ text: WHY[why] ?? WHY.lost });
+    if (!this.room) { if (state === 'lost') this.#home({ text: WHY.lost }); return; }
+    (this.table ?? this.lobby)?.signal(state === 'open');
+  }
+
+  #hear(m) {
+    if (m.t === 'welcome') { this.fresh = false; this.#keep({ code: this.code }); }
+    else if (m.t === 'room') this.#seated(m.room);
+    else if (m.t === 'play') this.#play(m);
+    else if (m.t === 'say') this.table?.hear(m);
+    else if (m.t === 'no') {
+      if (m.why === 'join') { this.#keep({ seat: null }); this.#home({ text: m.text, paused: m.paused }); }
+      else if (this.table && m.why === 'act') this.table.say(m.text, true);
+      else toast(m.text);
+    }
+  }
+
+  #seated(room) {
+    if (!room) { this.#keep({ seat: null }); return this.#home({ text: 'La sala se cerró.' }); }
+    this.room = room;
+    const busy = room.playing || room.seats[0].looking; // hay partida, o falta ver cómo terminó
+    if (this.table && (busy || this.table.ending)) return this.table.seated(room);
+    if (busy) return; // ya viene en otro mensaje
+    if (this.table) toast('Esa partida ya terminó');
+    this.#keep({ seat: null });
+    this.#toLobby();
+  }
+
+  #toLobby() {
+    if (!this.lobby) {
+      this.table = null;
+      this.lobby = new RoomScreen(this.app.root, { send: (m) => this.link.send(m), leave: () => this.#leave() });
+      this.app.take(this.lobby, this.look);
+    } else this.app.take(this.lobby, this.look);
+    this.lobby.show(this.room);
+  }
+
+  #play(m) {
+    if (this.table?.id === m.game && this.table.alive) return this.table.receive(m);
+    const { seat } = this.saved;
+    this.lobby = null;
+    this.table = new OnlineTable(this.app.root, m, {
+      room: this.room, ui: seat?.game === m.game ? seat.ui : null,
+      send: (message) => this.link.send(message),
+      save: (ui, state) => this.#keep({ seat: { game: m.game, ui, label: `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`, faces: state.players.map(({ character }) => ({ character })) } }),
+      exit: () => this.#askExit(),
+      done: (next) => this.#done(next),
+    });
+    this.app.take(this.table, this.look);
+    this.table.start();
+  }
+
+  async #askExit() {
+    const { table } = this, choice = await askExit(this.room);
+    if (table !== this.table || !choice) return;
+    if (choice === 'leave') return this.#leave();
+    this.#home();
+  }
+
+  /** Terminó la partida: a la sala, por si hay revancha, o al inicio. */
+  #done(next) {
+    this.#keep({ seat: null });
+    if (next === 'home') return this.#leave();
+    this.table = null;
+    this.link.send({ t: 'again' });
+    this.#toLobby();
+  }
+}

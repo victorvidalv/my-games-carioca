@@ -64,6 +64,7 @@ export const BACKS = {
   torneo: { facil: '#0b7480', normal: '#66701a', dificil: '#444aa3', experto: '#955115' },
   invertido: { facil: '#48637d', normal: '#775844', dificil: '#80507a', experto: '#a32a58' },
   eliminatoria: { facil: '#025086', normal: '#21459d', dificil: '#3e3d9c', experto: '#533596' },
+  calle: { facil: '#1f7386', normal: '#8c3b78', dificil: '#5a469c', experto: '#a3324c' },
 };
 let inkOfBack = BACKS.clasica.normal;
 export const setBack = (level, scoring) => { inkOfBack = BACKS[scoring]?.[level] ?? BACKS.clasica.normal; };

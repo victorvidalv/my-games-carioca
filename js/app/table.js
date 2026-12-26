@@ -67,7 +67,7 @@ export class TableController extends TableBase {
     super.destroy();
   }
 
-  get place() { return this.opts.city?.name; }
+  get city() { return this.opts.city?.name; }
   save() { this.opts.onSave({ state: this.s, ui: this.ui }); }
   luisa(voice, guess) { this.talker.luisa(voice, guess); }
   carryOn() { this.runCpus(); }

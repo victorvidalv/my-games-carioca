@@ -18,25 +18,27 @@ export const TIMES = {
   meld: 1500,    // …y una bajada
   grace: 20000,  // sin señal o con el juego en segundo plano: después juega el piloto
   idle: 180000,  // a la vista, pero sin jugar ni tocar nada en su turno
+  lobby: 120000, // antes de empezar: después pierde el puesto quien se ausentó sin salir
+  recess: 900000, // …pero si le falta ver cómo terminó la partida se le espera más
   next: 45000,   // entre rondas, lo más que se espera a quien no toca «Siguiente ronda»
 };
 const PILOT = 'normal'; // el piloto juega siempre igual, sea cual sea el nivel de la CPU: ni ayuda ni castiga a quien se cortó
 
 export class Room {
-  /** data: { number, host, seats: [{ id, name, avatar, left }], setup, game, play }. play: cuántas partidas lleva la sala. */
+  /** data: { host, seats: [{ id, name, avatar, left }], setup, game, play, finals }. play: cuántas partidas lleva la sala. finals: { persona: cómo terminó la última }, de quienes la están mirando o les falta verla. */
   constructor(data, { clock, send, rng = Math.random, changed = () => {}, times = TIMES, talk = null }) {
     Object.assign(this, { data, clock, send, rng, changed, times });
     this.seen = new Map(data.seats.map((x) => [x.id, { here: false, since: clock.now(), asleep: false }])); // persona → si está, desde cuándo no, y si se quedó pegada
     this.cpus = [];
     this.ready = new Set(); // quiénes ya quieren la ronda siguiente
-    this.looking = new Set(); // quiénes siguen mirando el final de la partida
     this.seq = 0; // cuenta los envíos de la partida
-    this.game = data.game ? Game.restore(data.game) : null;
+    data.finals ??= {};
+    this.game = data.game ? Game.restore(data.game) : null; // sólo mientras se juega
     this.talk = talk?.(this) ?? null; // lo que comenta el rival (talk.js)
     if (this.game) this.#seatCpus();
   }
 
-  static fresh(number, host, setup) { return { number, host, seats: [], setup: cleanSetup({ scoring: 'clasica', level: 'normal', rival: RIVALS[0] }, setup, RIVALS), game: null, play: 0 }; }
+  static fresh(host, setup) { return { host, seats: [], setup: cleanSetup({ scoring: 'clasica', level: 'normal', rival: RIVALS[0] }, setup, RIVALS), game: null, play: 0 }; }
 
   // ── Quién está ──────────────────────────────────────────────────────────
 
@@ -44,19 +46,22 @@ export class Room {
   get s() { return this.game?.state ?? null; }
   /** Hay una partida en curso; terminada, la sala vuelve a estar abierta. */
   get playing() { return !!this.game && this.s.phase !== 'gameEnd'; }
+  /** ¿Está mirando el final, o le falta verlo? */
+  looking(id) { return Object.hasOwn(this.data.finals, id); }
   seatOf(id) { return this.seats.findIndex((x) => x.id === id); }
   has(id) { return this.seats.some((x) => x.id === id && !x.left); }
   isHere(id) { return !!this.seen.get(id)?.here; }
   /** Nadie mirando: la partida espera. */
   get empty() { return !this.seats.some((x) => this.isHere(x.id)); }
-  get deserted() { return this.seats.every((x) => x.left); }
+  /** Ya no es de nadie. */
+  get deserted() { return this.over || this.seats.every((x) => x.left); }
 
   /** Se sienta, o vuelve a su puesto. Devuelve por qué no se pudo, o null. */
   join(id, { name, avatar }) {
     const mine = this.seats[this.seatOf(id)];
     if (mine) Object.assign(mine, { name, avatar, left: false });
-    else if (this.playing) return 'Esa sala ya está jugando.';
-    else if (this.seats.length >= SEATS) return 'Esa sala ya está completa.';
+    else if (this.playing) return 'La partida ya empezó.';
+    else if (this.seats.length >= SEATS) return 'La mesa ya está completa.';
     else this.seats.push({ id, name, avatar, left: false });
     if (!this.playing) this.#nameAll();
     this.changed();
@@ -67,7 +72,8 @@ export class Room {
   enter(id) {
     this.seen.set(id, { here: true, since: this.clock.now(), asleep: false });
     this.#show();
-    if (this.game && !(this.s.phase === 'gameEnd' && !this.looking.has(id))) this.#deal(id, []);
+    if (this.playing) this.#deal(id, []);
+    else if (this.looking(id)) this.send(id, { t: 'play', game: this.data.play, seq: this.seq, events: [], state: this.data.finals[id] });
     this.#go();
   }
 
@@ -89,15 +95,16 @@ export class Room {
     this.#go();
   }
 
-  /** Se va de la sala. Con la partida andando su puesto lo sigue el piloto, y puede volver con el número. */
+  /** Se va de la sala. Con la partida andando su puesto lo sigue el piloto y puede volver, pero si ya no quedaba nadie más, se termina. */
   leave(id) {
     const i = this.seatOf(id);
     if (i < 0) return;
-    if (this.playing) this.seats[i].left = true;
-    else { this.seats.splice(i, 1); this.game = null; this.data.game = null; }
-    this.seen.delete(id); this.ready.delete(id); this.looking.delete(id);
+    if (this.playing) { this.seats[i].left = true; this.over = this.seats.every((x, k) => x.left || (!this.isHere(x.id) && this.piloted(k))); }
+    else this.seats.splice(i, 1);
+    this.seen.delete(id); this.ready.delete(id); delete this.data.finals[id];
     if (this.data.host === id) this.data.host = this.seats.find((x) => !x.left)?.id ?? id;
     this.changed();
+    if (this.deserted) return this.close();
     this.#show();
     this.#go();
   }
@@ -111,7 +118,7 @@ export class Room {
   // ── Antes de jugar ──────────────────────────────────────────────────────
 
   setup(id, patch) {
-    if (id !== this.data.host) return 'Eso lo elige quien creó la sala.';
+    if (id !== this.data.host) return 'Eso lo elige quien abrió la sala.';
     if (this.playing) return 'La partida ya empezó.';
     this.data.setup = cleanSetup(this.data.setup, patch, RIVALS);
     this.changed();
@@ -124,12 +131,12 @@ export class Room {
     const here = this.seats.filter((x) => this.isHere(x.id));
     if (this.playing) return 'La partida ya empezó.';
     if (here.length < PEOPLE) return 'Falta que entre alguien más.';
-    if (here.some((x) => this.looking.has(x.id))) return 'Alguien todavía mira el final de la partida.';
+    if (here.some((x) => this.looking(x.id))) return 'Alguien todavía mira el final de la partida.';
     return null;
   }
 
   start(id) {
-    if (id !== this.data.host) return 'Empieza quien creó la sala.';
+    if (id !== this.data.host) return 'Empieza quien abrió la sala.';
     const no = this.lacking;
     if (no) return no;
     this.data.seats = this.seats.filter((x) => this.isHere(x.id)); // quien ya no está no entra a la partida
@@ -138,6 +145,7 @@ export class Room {
     while (players.length < SEATS) players.push({ name: getCharacter(rival, MODE).name, character: rival, cpu: true, level });
     this.game = Game.create({ players, rounds: [...GAME_ROUNDS], scoring, starter: Math.floor(this.rng() * players.length), seed: Math.floor(this.rng() * 2 ** 32) | 0 });
     this.data.play++;
+    this.data.finals = {};
     this.ready.clear();
     this.#seatCpus();
     this.#show();
@@ -177,6 +185,7 @@ export class Room {
     if (!res.ok) return res.error;
     this.#settle(res.events, { i, n });
     this.talk?.moved(i, res.events, giver);
+    if (this.s.phase === 'gameEnd') this.#over();
     return null;
   }
 
@@ -187,9 +196,19 @@ export class Room {
     this.seq++;
     const last = events.find((e) => e.type !== 'drew')?.type ?? 'drew';
     this.restUntil = this.clock.now() + (last === 'drew' ? 0 : last === 'laidDown' ? this.times.meld : this.times.fly);
-    if (this.s.phase === 'gameEnd') this.seats.forEach((x) => { if (this.isHere(x.id)) this.looking.add(x.id); });
     if (this.s.phase === 'roundEnd') { this.ready.clear(); this.endedAt = this.clock.now(); }
     for (const x of this.seats) if (this.isHere(x.id)) this.#deal(x.id, events, by && this.seats[by.i] === x ? by.n : null);
+    this.#go();
+  }
+
+  /** Terminó: la mesa queda libre, y cada uno conserva cómo terminó para verlo con calma. */
+  #over() {
+    this.data.finals = Object.fromEntries(this.seats.map((x, i) => [x, i]).filter(([x]) => !x.left).map(([x, i]) => [x.id, seatState(this.s, i)]));
+    this.data.seats = this.seats.filter((x) => !x.left);
+    this.game = this.data.game = null;
+    this.endedAt = this.clock.now();
+    this.changed();
+    this.#show();
     this.#go();
   }
 
@@ -214,7 +233,8 @@ export class Room {
 
   /** Terminó de mirar el final: vuelve a la sala, por si quieren la revancha. */
   again(id) {
-    this.looking.delete(id);
+    delete this.data.finals[id];
+    this.changed();
     this.#show();
   }
 
@@ -222,7 +242,8 @@ export class Room {
   #go() {
     this.cancel?.();
     this.cancel = null;
-    if (!this.playing || this.empty) return;
+    if (!this.playing) return this.#tidy();
+    if (this.empty) return;
     const { phase, turn } = this.s, now = this.clock.now(), at = (when, fn) => { this.cancel = this.clock.after(Math.max(0, when - now), () => { this.cancel = null; fn(); }); };
     if (phase === 'roundEnd') {
       const missing = this.seats.some((x, i) => !this.ready.has(x.id) && !this.piloted(i));
@@ -244,6 +265,13 @@ export class Room {
     at(from + this.times.idle, () => { this.seen.get(seat.id).asleep = true; this.#show(); this.#go(); });
   }
 
+  /** Antes de empezar: los puestos de quienes se ausentaron sin salir quedan libres. */
+  #tidy() {
+    const now = this.clock.now(), gone = this.seats.filter((x) => !this.isHere(x.id)).map(({ id }) => ({ id, at: Math.max((this.seen.get(id)?.since ?? now) + this.times.lobby, this.looking(id) ? (this.endedAt ?? now) + this.times.recess : 0) })), next = gone.sort((a, b) => a.at - b.at)[0];
+    if (!next) return;
+    this.cancel = this.clock.after(Math.max(0, next.at - now), () => { this.cancel = null; this.leave(next.id); });
+  }
+
   #auto(i) {
     const action = this.cpus[i].next(this.game.view(i)), no = this.#move(i, action);
     if (!no) return;
@@ -262,15 +290,15 @@ export class Room {
 
   /** La sala como la ve un puesto: los puestos parten por el suyo, igual que en la mesa. */
   view(id) {
-    const me = this.seatOf(id), { number, host, setup, play } = this.data, n = Math.max(this.seats.length, this.playing ? this.s.players.length : 0), at = seatFrom(me, n);
+    const me = this.seatOf(id), { host, setup, play } = this.data, n = Math.max(this.seats.length, this.playing ? this.s.players.length : 0), at = seatFrom(me, n);
     const seats = [];
     this.seats.forEach((x, i) => {
       seats[at(i)] = {
-        name: x.shown, avatar: x.avatar, host: x.id === host, here: this.isHere(x.id), looking: this.looking.has(x.id), left: x.left,
+        name: x.shown, avatar: x.avatar, host: x.id === host, here: this.isHere(x.id), looking: this.looking(x.id), left: x.left,
         ready: this.ready.has(x.id), pilot: this.playing && this.piloted(i),
       };
     });
-    return { number, setup, play, playing: this.playing, host: host === id, seats: Array.from(seats, (x) => x ?? null), lacking: this.lacking };
+    return { setup, play, playing: this.playing, host: host === id, seats: Array.from(seats, (x) => x ?? null), lacking: this.lacking };
   }
 
   #show() { for (const x of this.seats) if (this.isHere(x.id)) this.send(x.id, { t: 'room', room: this.view(x.id) }); }

@@ -67,7 +67,7 @@ export class TableBase {
   get label() { return `Ronda ${this.s.roundIndex + 1} de ${this.s.rounds.length}`; }
 
   // Lo que cada mesa hace a su manera.
-  get place() { return undefined; } // la ciudad, si es una fecha del tour
+  get city() { return undefined; } // la ciudad, si es una fecha del tour
   get aside() { return null; } // quien no está jugando su puesto: { [puesto]: lo que se dice de él }
   apply() { throw new Error('Falta decir cómo se aplica una jugada'); } // lo que contesta el motor, o null si la jugada quedó en camino
   carryOn() {} // la ronda ya está abierta
@@ -481,7 +481,7 @@ export class TableBase {
       useful,
       canAdd,
       state: this.s,
-      label: this.game.duel ? this.label : null, place: this.place,
+      label: this.game.duel ? this.label : null, place: this.city,
       round: this.game.round,
       ranking: this.game.ranking,
       me: ME,

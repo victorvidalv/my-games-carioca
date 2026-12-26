@@ -1,0 +1,48 @@
+// Juega en la mesa en línea tocando los botones, como una persona, mirando sólo lo que está en pantalla. Lo usa tests/sala.js.
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Juega hasta que termine la partida (o los segundos). Devuelve cuántas jugadas hizo. */
+export async function run(seconds = 60) {
+  const log = { turns: 0, down: 0, laidOff: 0, rounds: 0, over: false }, end = Date.now() + seconds * 1000;
+  while (Date.now() < end && !window.robotStop) {
+    await wait(20);
+    if ($('dialog.finale')) { log.over = true; return log; }
+    const next = $('dialog.round-end .btn.solid');
+    if (next) { log.rounds++; next.click(); await wait(100); continue; }
+    if ($('dialog[open]') || !$('.table')) continue;
+    if ($('.round-sign')) { $('.round-sign').click(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(100); continue; }
+    const steps = $$('.prompt .step'), step = steps.length === 1 ? Number(steps[0].textContent) - 1 : steps.findIndex((x) => x.matches('.now'));
+    if (step < 0) continue;
+    if (step === 0) { $('.pile-stock').click(); await wait(30); continue; }
+    if ($('.pair .btn')?.offsetParent) {
+      $('.pair .btn').click();
+      const go = $('.actions .big');
+      if (go && !go.disabled) { go.click(); log.down++; await wait(30); continue; }
+      $('.pair .btn:last-child').click();
+    } else {
+      let moved = false;
+      for (const id of $$('.rack [data-card]').map((c) => c.dataset.card)) {
+        $(`[data-card="${id}"]`)?.click();
+        if ($('.meld.fits')) { $('.meld.fits').click(); log.laidOff++; moved = true; break; }
+        $(`[data-card="${id}"]`)?.click();
+      }
+      if (moved) { await wait(30); continue; }
+    }
+    const cards = $$('.rack .card');
+    if (!cards.length) continue;
+    cards[Math.floor(Math.random() * cards.length)].click();
+    if (!$('.bar .solid').hidden) { $('.bar .solid').click(); log.turns++; }
+    await wait(30);
+  }
+  return log;
+}
+
+/** Lo que se ve, para compararlo con lo que hay en el servidor. */
+export const seen = () => ({
+  hand: $$('.rack [data-card], .slot [data-card]').map((c) => Number(c.dataset.card)).sort((a, b) => a - b),
+  counts: $$('.count b').map((x) => Number(x.textContent)),
+  laid: $$('.laid').length,
+  stock: Number($('.pile-box b')?.textContent),
+  names: $$('.seat .who strong').map((x) => x.textContent),
+});

@@ -104,4 +104,23 @@ export const INVITED = {
     wesley: { name: 'Wesley', color: '#7fa23c', plays: 'bloquea' }, // arquero
     matilda: { name: 'Matilda', color: '#c9584a', plays: 'calcula' }, // alpinista
   },
+  // Multijugador: la gente de la cuadra, que saca una mesa plegable a la vereda.
+  calle: {
+    howard: { name: 'Howard', color: '#c9973a', plays: 'aligera' },     // cocinero de carrito
+    roxanne: { name: 'Roxanne', color: '#c2683c', plays: 'arriesga' },  // patinadora de skate
+    trevor: { name: 'Trevor', color: '#5474c4', plays: 'improvisa' },   // bailarín de break
+    gloria: { name: 'Gloria', color: '#a566b8', plays: 'remata' },      // DJ de fiestas de barrio
+    kenneth: { name: 'Kenneth', color: '#4f9468', plays: 'bloquea' },   // basquetbolista de cancha abierta
+    tabitha: { name: 'Tabitha', color: '#9c8bc6', plays: 'espera' },    // coleccionista de zapatillas
+    warren: { name: 'Warren', color: '#3f9a9c', plays: 'corre' },       // mensajero en bicicleta
+    meredith: { name: 'Meredith', color: '#9d6470', plays: 'curiosea' },// fotógrafa callejera
+    chester: { name: 'Chester', color: '#c7a13a', plays: 'improvisa' }, // rapero de improvisación
+    lorraine: { name: 'Lorraine', color: '#d97b78', plays: 'disimula' },// reina de los patines
+    douglas: { name: 'Douglas', color: '#a08a68', plays: 'calcula' },   // ajedrecista de plaza
+    imogen: { name: 'Imogen', color: '#5a9ecb', plays: 'arriesga' },    // diseñadora de moda urbana
+    philip: { name: 'Philip', color: '#8fae3e', plays: 'aligera' },     // baterista de tarros
+    wendy: { name: 'Wendy', color: '#c65054', plays: 'corre' },         // campeona de salto de cuerda
+    spencer: { name: 'Spencer', color: '#a05260', plays: 'curiosea' },  // barbero del barrio
+    amelia: { name: 'Amelia', color: '#72916a', plays: 'calcula' },     // deportista de parkour
+  },
 };

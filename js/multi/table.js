@@ -18,7 +18,7 @@ const over = (s) => s.phase === 'roundEnd' || s.phase === 'gameEnd';
 
 export class OnlineTable extends TableBase {
   /**
-   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui), exit(), done('again' | 'home') al terminar la partida.
+   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), exit(), done('again' | 'home') al terminar la partida.
    */
   constructor(root, first, opts) {
     super(root, Game.restore(first.state), opts.ui, { scores: () => showScores(this.game), exit: opts.exit });
@@ -51,12 +51,14 @@ export class OnlineTable extends TableBase {
   // ── Lo que la mesa común pregunta ───────────────────────────────────────
 
   get myTurn() { return super.myTurn && !this.asking; }
-  save() { this.opts.save(this.ui); }
+  save() { this.opts.save(this.ui, this.s); }
   luisa(voice) { if (voice) hush(); }
   announceRound() { const { rounds, roundIndex: i, scoring } = this.s; return announce(`ronda-${rounds[i]}`, roundLines(rounds[i], i + 1, rounds.length, scoring)); }
+  /** La partida terminó y se está mirando el final. */
+  get ending() { return this.s.phase === 'gameEnd'; }
   /** Quién no está jugando su puesto, y qué se dice de él. */
   get aside() {
-    return this.room?.seats.map((x) => (!x ? null : x.left ? 'Se fue: juega la CPU' : x.pilot ? (x.here ? 'Se distrajo: juega la CPU' : 'Sin señal: juega la CPU') : x.here ? null : 'Sin señal…')) ?? null;
+    return this.ending ? null : this.room?.seats.map((x) => (!x ? null : x.left ? 'Se fue: juega la CPU' : x.here ? (x.pilot ? 'No responde: juega la CPU' : null) : x.pilot ? 'Salió: juega la CPU' : 'Salió un momento…')) ?? null;
   }
   get guide() {
     if (!this.online) return { text: 'Se cortó la señal. Volviendo a la mesa…' };

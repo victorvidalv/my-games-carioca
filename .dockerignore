@@ -4,3 +4,4 @@
 js/audio/*.m4a
 !server
 server/data
+server/node_modules

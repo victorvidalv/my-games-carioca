@@ -21,8 +21,8 @@ import { settingsButton } from './settings.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). */
-export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable, cloud }) {
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
+export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable, cloud, extra }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -82,13 +82,18 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   paint();
 
   // Cada modo tiene sus estrellas y recuerda sus rivales y su nivel.
-  const tabs = modeTabs(s.scoring, (id) => !!saves[id], (scoring) => {
+  const tabs = modeTabs(extra?.open ? extra.tab.id : s.scoring, (id) => !!saves[id], (scoring) => {
+    if (extra) {
+      extra.onToggle(extra.open = scoring === extra.tab.id);
+      paintExtra();
+      if (extra.open) return;
+    }
     update(setupOf(s, scoring));
     fresh = [];
     paint();
     paintPicker();
     paintGo();
-  });
+  }, extra?.tab);
 
   s.avatar = getAvatar(s.avatar).id;
 
@@ -98,14 +103,22 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   paintFan();
   const deck = deckButton(s, totalStars(stars, feats), kept.mazos, (patch) => { update(patch); paintFan(); });
 
+  const roster = h('section', {}, h('div.roster-head', {}, title, tally), chairs);
+  /** Con la pestaña de ese otro modo abierta, su puerta ocupa el lugar de los botones y de los rivales. */
+  const paintExtra = () => {
+    go.hidden = roster.hidden = !!extra?.open;
+    if (extra) extra.door.go.hidden = extra.door.panel.hidden = !extra.open;
+  };
+  paintExtra();
+
   const install = installBar();
-  root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } }, tabs, h('div.stage', {},
+  root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); if (!extra?.open) onStart(); } } }, tabs, h('div.stage', {},
     h('div.cover', {},
       fan,
       h('h1', {}, 'Carioca'),
-      go,
+      go, extra?.door.go,
       h('div.foot', {}, h('p.version', {}, `Versión ${RELEASE}`, install.line), settingsButton(cloud))),
     h('div.setup', {},
-      h('section', {}, h('div.roster-head', {}, title, tally), chairs),
+      roster, extra?.door.panel,
       h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update)))), install.bar), picker.element);
 }

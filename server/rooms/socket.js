@@ -1,82 +1,83 @@
-// Las salas por WebSocket, en /rooms: quién habla, qué pide y nada más. Las reglas están en rooms.js y room.js.
-// El código personal viaja en el primer mensaje, nunca en la dirección, para que no quede en los registros.
+// La sala por WebSocket, en /rooms: quién habla, qué pide y nada más. Las reglas están en gate.js, hall.js y room.js.
+// El código viaja en el primer mensaje, nunca en la dirección, para que no quede en los registros.
 import { WebSocketServer } from 'ws';
-import { VERSION, cleanWho } from '../../js/multi/protocol.js';
-import { Rooms } from './rooms.js';
+import { VERSION, isId } from '../../js/multi/protocol.js';
 
 export const PATH = '/rooms';
 const HELLO_MS = 8000, BEAT_MS = 8000; // cuánto se espera el saludo, y cada cuánto se comprueba que sigue ahí
-const FLOOD = { every: 1000, most: 25 }, MAX_BYTES = 4096, MAX_OPEN = 60;
-const realClock = { now: () => Date.now(), after: (ms, fn) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); } };
+const FLOOD = { every: 1000, most: 25 }, MAX_BYTES = 4096;
+export const MAX_WAITING = 20; // conexiones sin saludar. Con más se corta la más antigua: quien juega saluda al tiro y no alcanza a quedar afuera
 
-/**
- * server: el http ya andando. open(code, from) → { id, name } o { stop: 401 | 429 }. allows(origin): ¿puede llamar esa página? from(req): de dónde llama.
- * Devuelve { rooms, close }.
- */
-export function attachRooms({ server, open, allows, from, store, clock = realClock, ...rest }) {
-  const live = new Map(); // persona → su conexión; una sola, la última
+/** gate: { check(id, código, dirección) }. open(send) → la sala (hall.js). Devuelve { hall, close }. */
+export function attachSocket({ server, gate, open, allows, from }) {
+  const live = new Map(); // equipo → su conexión; una sola, la última
+  const waiting = new Set(); // las que todavía no saludan
   const post = (ws, message) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message)); };
-  const rooms = new Rooms({ clock, store, send: (id, message) => { const ws = live.get(id); if (ws) post(ws, message); }, ...rest });
+  const hall = open((id, message) => { const ws = live.get(id); if (ws) post(ws, message); });
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES, perMessageDeflate: { threshold: 512 } });
   const bye = (ws, why) => { post(ws, { t: 'bye', why }); ws.close(4000, why); };
 
   const upgrade = (req, socket, head) => {
-    if (new URL(req.url, 'http://x').pathname !== PATH) return;
-    if (!allows(req.headers.origin) || wss.clients.size >= MAX_OPEN) { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
+    const refuse = (status) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+    socket.on('error', () => {}); // se fue antes de que le contestaran
+    if (req.url.split('?')[0] !== PATH) return refuse('404 Not Found');
+    if (!allows(req.headers.origin)) return refuse('403 Forbidden');
+    if (waiting.size >= MAX_WAITING) waiting.values().next().value.terminate();
     wss.handleUpgrade(req, socket, head, (ws) => connect(ws, from(req)));
   };
 
   function connect(ws, where) {
     let id = null, count = 0, since = 0;
     const late = setTimeout(() => ws.terminate(), HELLO_MS);
+    waiting.add(ws);
     ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => {}); // siempre viene un 'close' después
     ws.on('close', () => {
       clearTimeout(late);
-      if (id && live.get(id) === ws) { live.delete(id); rooms.of(id)?.away(id); }
+      waiting.delete(ws);
+      if (id && live.get(id) === ws) { live.delete(id); hall.of(id)?.away(id); }
     });
-    ws.on('message', async (raw, binary) => {
+    ws.on('message', (raw, binary) => {
       ws.alive = true;
       const now = Date.now();
       if (now - since > FLOOD.every) { since = now; count = 0; }
       if (++count > FLOOD.most || binary) return ws.terminate();
       let m;
       try { m = JSON.parse(raw); } catch { return ws.terminate(); }
-      if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
-      if (id) {
-        if (live.get(id) !== ws) return;
-        if (m.t === 'ping') return post(ws, { t: 'pong' });
-        try { return hear(id, ws, m); } catch (e) { console.error('Falló un mensaje', m.t, e); return ws.terminate(); } // al volver a entrar le llega todo como está
-      }
-      if (m.t !== 'hello' || ws.greeted) return;
-      ws.greeted = true;
+      if (typeof m?.t !== 'string' || ws.readyState !== ws.OPEN) return;
+      if (id) { if (live.get(id) === ws) attend(id, ws, m); return; }
+      if (m.t !== 'hello') return ws.terminate();
       if (m.v !== VERSION) return bye(ws, m.v > VERSION ? 'stale' : 'old');
-      const who = await open(typeof m.code === 'string' ? m.code : '', where);
-      if (ws.readyState !== ws.OPEN) return;
-      if (!who?.id) return bye(ws, who?.stop === 429 ? 'tries' : 'code');
+      const no = isId(m.id) ? gate.check(m.id, m.code, where) : 'code';
+      if (no) return bye(ws, no);
       clearTimeout(late);
-      id = String(who.id);
+      waiting.delete(ws);
+      id = m.id;
       const before = live.get(id);
       live.set(id, ws);
       if (before) bye(before, 'moved');
-      ws.who = cleanWho(m.who);
-      const room = rooms.of(id);
-      post(ws, { t: 'welcome', room: room?.data.number ?? null });
-      if (room) { room.join(id, ws.who); room.enter(id); }
+      attend(id, ws, m);
     });
   }
 
+  /** Si algo falla se corta: al volver a entrar le llega todo como está. */
+  function attend(id, ws, m) {
+    try { hear(id, ws, m); } catch (e) { console.error('Falló un mensaje', m.t, e); ws.terminate(); }
+  }
+
   function hear(id, ws, m) {
-    const no = (text, extra) => { if (text) post(ws, { t: 'no', text, ...extra }); }, room = rooms.of(id);
-    if (m.t === 'create' || m.t === 'join') {
-      if (m.who) ws.who = cleanWho(m.who);
-      const res = m.t === 'create' ? rooms.create(id, ws.who) : rooms.join(id, m.number, ws.who);
-      return res.no ? no(res.no, { why: 'join' }) : res.room.enter(id);
+    const no = (text, extra) => { if (text) post(ws, { t: 'no', text, ...extra }); }, room = hall.of(id);
+    if (m.t === 'ping') return post(ws, { t: 'pong' });
+    if (m.t === 'hello') {
+      const res = hall.enter(id, m.who, m.fresh === true);
+      if (res.no) return no(res.no, { why: 'join', paused: !!res.paused });
+      post(ws, { t: 'welcome' });
+      return res.room.enter(id);
     }
     if (!room) return post(ws, { t: 'room', room: null });
     switch (m.t) {
-      case 'leave': rooms.leave(id); return post(ws, { t: 'room', room: null });
+      case 'leave': return hall.leave(id);
       case 'setup': return no(room.setup(id, m));
       case 'start': return no(room.start(id));
       case 'act': return no(room.act(id, m.action, Number.isSafeInteger(m.n) ? m.n : null), { why: 'act' });
@@ -92,5 +93,5 @@ export function attachRooms({ server, open, allows, from, store, clock = realClo
   const beat = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } } }, BEAT_MS);
   beat.unref?.();
   server.on('upgrade', upgrade);
-  return { rooms, close() { clearInterval(beat); server.off('upgrade', upgrade); for (const ws of wss.clients) ws.terminate(); rooms.close(); } };
+  return { hall, close() { clearInterval(beat); server.off('upgrade', upgrade); hall.close(); for (const ws of wss.clients) ws.terminate(); } };
 }

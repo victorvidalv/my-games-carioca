@@ -4,15 +4,15 @@ import { VERSION } from './protocol.js';
 const AGAIN = [400, 1000, 2000, 4000, 8000]; // cuánto espera antes de volver a intentar, en ms
 const BEAT = 8000, DEAF = 5000; // cada cuánto pregunta si siguen ahí, y cuánto espera la respuesta
 /** Con esto no sirve insistir: hay que hacer algo antes. */
-export const FINAL = new Set(['code', 'old', 'stale', 'moved']);
+export const FINAL = new Set(['code', 'tries', 'old', 'stale', 'moved']);
 
 export class Link {
   /**
-   * link(): { url, key } de este equipo, o null si no tiene. who(): { name, avatar }.
+   * url: la dirección del servidor. hello(): con qué se presenta (protocol.js).
    * on.state(estado, motivo): 'opening', 'open' (ya saludó), 'lost' (se cortó y está volviendo) o 'closed' (no va a volver; motivo, el de bye). on.message(m): lo demás que llega.
    */
-  constructor({ link, who, on, Socket = globalThis.WebSocket }) {
-    Object.assign(this, { link, who, on, Socket });
+  constructor({ url, hello, on, Socket = globalThis.WebSocket }) {
+    Object.assign(this, { url, hello, on, Socket });
     this.state = 'closed';
     this.cuts = 0;
   }
@@ -27,14 +27,12 @@ export class Link {
   #dial() {
     clearTimeout(this.retry);
     this.#hangUp();
-    const to = this.link();
-    if (!to) return this.#set('closed', 'none');
     this.#set(this.cuts ? 'lost' : 'opening');
     let ws;
-    try { ws = new this.Socket(`${to.url.replace(/^http/, 'ws').replace(/\/+$/, '')}/rooms`); } catch { return this.#later(); }
+    try { ws = new this.Socket(`${this.url.replace(/^http/, 'ws')}/rooms`); } catch { return this.#later(); }
     this.ws = ws;
     this.#expect();
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: VERSION, code: to.key, who: this.who() }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: VERSION, ...this.hello() }));
     ws.onmessage = ({ data }) => {
       if (this.ws !== ws) return;
       clearTimeout(this.deaf); this.deaf = null;
@@ -57,7 +55,6 @@ export class Link {
     this.#hangUp();
     if (!this.wanted) return;
     if (FINAL.has(why)) { this.wanted = false; return this.#set('closed', why); }
-    if (why === 'tries') this.cuts = AGAIN.length; // muy seguido: con calma
     this.#later();
   }
   #later() { this.#set('lost'); this.retry = setTimeout(() => this.#dial(), AGAIN[Math.min(this.cuts++, AGAIN.length - 1)]); }

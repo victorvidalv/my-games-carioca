@@ -55,13 +55,16 @@ export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id])
 export const STAR_KEYS = Object.fromEntries(MODES.map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
 export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
-const LINK = 'carioca.enlace', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
+const LINK = 'carioca.enlace', BEFORE = 'carioca.antes', DONE = 'carioca.cargado', ROOM = 'carioca.sala';
 /** Lo que es sólo de este equipo. */
-export const HERE = [LINK, BEFORE, DONE];
+export const HERE = [LINK, BEFORE, DONE, ROOM];
 
 /** Con qué código está conectado este equipo y qué fue lo último que se igualó (cloud.js), o null. */
 export const loadLink = () => read(LINK, null);
 export const saveLink = (link) => (link ? write(LINK, link) : erase(LINK));
+/** Con qué entra este equipo a la sala del multijugador y en qué quedó (multi/index.js), o null. */
+export const loadRoom = () => read(ROOM, null);
+export const saveRoom = (room) => write(ROOM, room);
 
 /** Todo el avance: { clave: valor }. */
 export const readAll = () => Object.fromEntries(KEYS.map((key) => [key, read(key, null)]).filter(([, value]) => value !== null));

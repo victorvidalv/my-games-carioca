@@ -1,0 +1,120 @@
+// La sala completa, con navegadores de verdad jugando entre ellos y una red mala entre medio:  node tests/sala.js
+//   PERSONAS=3 PUNTAJE=torneo DEMORA=300 CORTES=1 VUELTAS=1 node tests/sala.js
+// DEMORA: ms que tarda cada mensaje. CORTES=1: cada tanto a alguien se le corta, se le congela la red o se le recarga la app.
+// Necesita Playwright (NODE_PATH=$(npm root -g)) y las dependencias del servidor (npm ci --prefix server). No es parte de `npm test`.
+import { createRequire } from 'node:module';
+import { createServer, connect } from 'node:net';
+import { createServer as createHttp } from 'node:http';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname, normalize } from 'node:path';
+import assert from 'node:assert/strict';
+import { openRooms } from '../server/rooms/index.js';
+import { TIMES } from '../server/rooms/room.js';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { PERSONAS = 2, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12 } = process.env;
+const CODE = '246810', WHO = [['Victoria', 'barba', { width: 1180, height: 820 }], ['Ana', 'rubia', { width: 820, height: 1180 }], ['Leo', 'jockey', { width: 390, height: 844 }]].slice(0, +PERSONAS);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
+
+// El juego y la sala, en este mismo proceso para poder mirar la partida entera.
+const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
+const site = createHttp((req, res) => {
+  const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
+  try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); }
+}), http = createHttp((_, res) => { res.end(); });
+const sitePort = await listen(site), roomPort = await listen(http), quick = Object.fromEntries(Object.entries(TIMES).map(([k, ms]) => [k, Math.round(ms / (k === 'intro' || k === 'grace' ? 4 : k === 'idle' || k === 'lobby' || k === 'recess' ? 1 : +RAPIDEZ))]));
+const { hall, close } = openRooms({ server: http, code: CODE, dir: mkdtempSync(join(tmpdir(), 'sala-')), allows: () => true, from: () => 'aquí', times: quick });
+
+/** La red de una persona: demora lo que pasa, se corta (cut) o deja de pasar sin avisar (freeze). */
+async function network() {
+  const pairs = new Set(), net = { frozen: false, down: false, bad: 0 }; // bad: hasta cuándo es normal que vea algo atrasado
+  const server = createServer((a) => {
+    if (net.down) return a.destroy();
+    const b = connect(roomPort, '127.0.0.1'), pair = [a, b];
+    pairs.add(pair);
+    for (const [x, y] of [[a, b], [b, a]]) {
+      x.on('data', (d) => setTimeout(() => { if (!net.frozen) y.write(d); }, +DEMORA));
+      x.on('error', () => {}); x.on('close', () => { if (!net.frozen) y.destroy(); pairs.delete(pair); });
+    }
+  });
+  net.port = await listen(server);
+  net.cut = (ms) => { net.down = true; net.bad = Date.now() + ms + 9000; for (const p of pairs) for (const x of p) x.destroy(); setTimeout(() => { net.down = false; }, ms); };
+  net.freeze = (ms) => { net.frozen = true; net.bad = Date.now() + ms + 9000; setTimeout(() => { net.frozen = false; for (const p of pairs) for (const x of p) x.destroy(); }, ms); };
+  net.close = () => server.close();
+  return net;
+}
+
+const browser = await chromium.launch(), people = [];
+for (const [name, avatar, viewport] of WHO) {
+  const net = await network(), context = await browser.newContext({ viewport, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.stack));
+  page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) errors.push(m.text()); });
+  await context.route('**/js/multi/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const SERVER = 'http://localhost:${net.port}';` }));
+  await page.addInitScript(([n, a]) => {
+    const later = window.setTimeout; // las esperas de la mesa, cuatro veces más cortas; los plazos de la conexión, iguales
+    window.setTimeout = (fn, ms, ...rest) => later(fn, ms < 4500 ? ms / 4 : ms, ...rest);
+    if (!localStorage.getItem('carioca.ajustes')) localStorage.setItem('carioca.ajustes', JSON.stringify({ name: n, avatar: a, paused: true }));
+  }, [name, avatar]);
+  people.push({ name, page, net, errors, context });
+}
+const go = async ({ page }) => {
+  await page.goto(`http://localhost:${sitePort}/`);
+  await page.click('.scoring label:nth-child(5)');
+  await page.waitForFunction(() => document.querySelector('.join p'));
+  if (await page.locator('.digits .dot').count()) return page.click('.go:not([hidden]) .btn.solid');
+  for (const n of CODE) await page.click(`.pad button:text-is("${n}")`);
+};
+for (const p of people) { await go(p); await p.page.waitForSelector('.menu.room'); }
+const [host] = people;
+if (PUNTAJE !== 'clasica') await host.page.click('.tally label:nth-child(2)');
+await host.page.waitForFunction((n) => document.querySelectorAll('div.chair:not(.free) .role').length >= n && !document.querySelector('.go .solid').disabled, people.length);
+await host.page.click('.go .solid');
+
+const play = async (p) => { const r = await p.page.evaluate(async (s) => { const { run } = await import('/tests/robot-sala.js'); return run(s); }, +SEGUNDOS).catch((e) => ({ cut: e.message.split('\n')[0] })); return r; };
+const logs = new Map(), start = (p) => logs.set(p.name, play(p));
+for (const p of people) { await p.page.waitForSelector('.table'); start(p); }
+
+const done = () => !hall.room?.playing; // la mesa queda libre al terminar
+let over = false, checks = 0, chaos = 0;
+/** Cada tanto, con la mesa quieta, lo que ve cada uno tiene que ser lo que hay en el servidor. */
+const compare = async () => {
+  for (const [i, p] of people.entries()) {
+    const seq = hall.room?.seq, seat = hall.room?.data.seats.findIndex((x) => x.name === p.name), s = hall.room?.s;
+    if (!s || seat < 0 || !['draw', 'play'].includes(s.phase)) continue;
+    const real = { hand: s.hands[seat].map((c) => c.id).sort((a, b) => a - b), counts: [1, 2].map((k) => s.hands[(seat + k) % 3].length), laid: s.melds.flatMap((m) => m.cards).length, names: [1, 2].map((k) => s.players[(seat + k) % 3].name) };
+    const still = () => Date.now() > p.net.bad && hall.room?.seq === seq && hall.room.isHere(hall.room.data.seats[seat]?.id);
+    let same = false, view = null;
+    for (const end = Date.now() + 5000 + DEMORA * 3; !same && still() && Date.now() < end;) { // lo que falte por mostrar toma un momento
+      await wait(150);
+      view = await p.page.evaluate(async () => (document.querySelector('.round-sign, dialog[open]') || !document.querySelector('.table') ? null : (await import('/tests/robot-sala.js')).seen())).catch(() => null);
+      if (view) { delete view.stock; same = JSON.stringify(view) === JSON.stringify(real); }
+    }
+    if (!same) { if (view && still()) assert.deepEqual(view, real, `${p.name} no ve lo que hay`); continue; }
+    checks++;
+  }
+};
+const trouble = async () => {
+  while (!over && +CORTES) {
+    await wait(4000 + Math.random() * 5000);
+    if (over) return;
+    const p = people[Math.floor(Math.random() * people.length)], what = Math.floor(Math.random() * 4);
+    chaos++;
+    if (what === 0) p.net.cut(300);
+    else if (what === 1) p.net.cut(7000);
+    else if (what === 2) p.net.freeze(6000);
+    else { await go(p).catch(() => {}); start(p); }
+  }
+};
+const problems = trouble(), t0 = Date.now();
+while (Date.now() - t0 < +SEGUNDOS * 1000 && !done()) { await compare(); await wait(200); }
+over = true;
+await problems;
+await wait(+DEMORA * 2 + 2500);
+const ended = done(), finals = await Promise.all(people.map((p) => p.page.locator('dialog.finale').count()));
+for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
+for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
+console.log({ personas: people.length, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
+if (process.env.FOTOS) for (const p of people) await p.page.screenshot({ path: `${process.env.FOTOS}/${p.name}.png` });
+await browser.close(); close(); http.close(); site.close(); for (const p of people) p.net.close();
+process.exit(ended && finals.every(Boolean) && people.every((p) => !p.errors.length) ? 0 : 1);
