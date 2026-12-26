@@ -19,20 +19,20 @@ const OWN = 2; // tener algo propio que decir anima un poco a hablar
 const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : typeof want === 'boolean' ? !!f[k] === want : f[k] === want));
 
 export class Dialogue {
-  /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? */
-  constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, cadence } = {}) {
-    Object.assign(this, { rng, onUse, today, free, scenes, base, voices, used: cleanMemory(used), past: cleanHistory(past) });
-    this.memory = new Chronicle(); this.director = new Director(cadence); this.families = new Map(); this.times = {};
+  /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? people: los puestos en que hay personas. cast: qué elenco habla (una clave de voices), si no es el del modo. */
+  constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, people = [0], cast = null, cadence } = {}) {
+    Object.assign(this, { rng, onUse, today, free, scenes, base, voices, people, cast, used: cleanMemory(used, { scenes, base, voices }), past: cleanHistory(past) });
+    this.memory = new Chronicle(people); this.director = new Director(cadence); this.families = new Map(); this.times = {};
   }
   get said() { return this.director.said; }
 
   /** Se le cuenta cada momento de la partida; t en ms. Devuelve los globos que salen ahora. */
   on(e, s, t) {
-    const d = this.director, out = this.tick(t), f = this.memory.on(e, s);
+    const d = this.director, out = this.tick(t), f = this.memory.on(e, s), person = this.people.includes(e.player);
     if (e.type === 'luisa') d.luisa(e.until, t);
     if (e.type === 'deal' || e.type === 'roundEnd' || e.type === 'gameEnd') d.cut(t);
-    if (e.player === 0 && e.type !== 'turn') d.drop((x) => x.yours); // la persona siguió jugando: sólo queda en pie lo que era sobre su jugada
-    if (e.type === 'turn' && e.player === 0) d.drop((x) => x.at < t + YOURS); // en su turno sólo termina lo que ya estaba saliendo
+    if (person && e.type !== 'turn') d.drop((x) => x.yours); // la persona siguió jugando: sólo queda en pie lo que era sobre su jugada
+    if (e.type === 'turn' && person) d.drop((x) => x.at < t + YOURS); // en su turno sólo termina lo que ya estaba saliendo
     if (e.type === 'laidDown' || e.over) d.drop();
     if (f && !d.waiting.length) this.#consider(f, s, t, e.season);
     return out;
@@ -56,16 +56,19 @@ export class Dialogue {
   get nextAt() { return this.director.waiting[0]?.at ?? null; }
 
   /** Quien habla: lo suyo en este modo y, debajo, lo de su oficio. */
+  #mode(s) { const key = this.cast ?? s.scoring; return Object.hasOwn(this.voices, key) ? this.voices[key] : null; }
   #voice(s, seat) {
-    const id = s.players[seat].character, mode = Object.hasOwn(this.voices, s.scoring) ? this.voices[s.scoring] : null, base = this.base[id] ?? {}, skin = mode?.cast[id] ?? {};
+    const id = s.players[seat].character, mode = this.#mode(s), base = this.base[id] ?? {}, skin = mode?.cast[id] ?? {};
     return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : mode?.common?.[scene] ?? []) };
   }
 
   #consider(f, s, t, season) {
-    const found = [], chats = (Object.hasOwn(this.voices, s.scoring) && this.voices[s.scoring].chats) || [], now = f.on === 'start' ? clock(this.today()) : {};
-    for (let seat = 1; seat < s.players.length; seat++) {
+    const found = [], chats = this.#mode(s)?.chats ?? [], now = f.on === 'start' ? clock(this.today()) : {};
+    // A quién se le habla: a la persona que jugó o, si no fue una, a cualquiera de las que hay.
+    const yous = this.people.includes(f.seats.actor) ? [f.seats.actor] : this.people;
+    for (let seat = 0; seat < s.players.length; seat++) for (const you of this.people.includes(seat) ? [] : yous) {
       const id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
-      const seen = { ...this.memory.seenBy(seat, f), ...now, ...before, ...race }, voice = this.#voice(s, seat);
+      const seen = { ...this.memory.seenBy(seat, f, you), ...now, ...before, ...race }, voice = this.#voice(s, seat);
       for (const scene of [...this.scenes, ...chats]) {
         const family = scene.family ?? scene.id;
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
@@ -80,7 +83,7 @@ export class Dialogue {
       if (x.score < need) return; // mejor callar
       const line = this.#line(x.scene.id, x.scene, x, s);
       if (!line) continue;
-      const yours = f.seats.actor === 0, answer = x.scene.answers && this.director.mayAnswer(t) ? this.#answer(x, line, f, s) : null;
+      const yours = this.people.includes(f.seats.actor), answer = x.scene.answers && this.director.mayAnswer(t) ? this.#answer(x, line, f, s) : null;
       Object.assign(line, { yours, family: x.family, note: x.scene.note, score: Math.round(x.score), need: Math.round(need) });
       this.director.book(answer ? [line, { ...answer, yours }] : [line], t, x.voice.react, ending ? this.director.c.closing : undefined);
       return;
@@ -92,8 +95,8 @@ export class Dialogue {
     for (const a of x.scene.answers) {
       const seats = a.by ? [f.seats[a.by]] : s.players.map((_, i) => [this.rng(), i]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
       for (const seat of seats) {
-        if (!(seat > 0) || seat === x.seat || (a.as && a.as !== s.players[seat].character)) continue;
-        const said = this.#line(`${x.scene.id}:re`, a, { seat, seen: this.memory.seenBy(seat, f), voice: this.#voice(s, seat), asker: x.seat }, s, [line.line]);
+        if (!(seat >= 0) || this.people.includes(seat) || seat === x.seat || (a.as && a.as !== s.players[seat].character)) continue;
+        const said = this.#line(`${x.scene.id}:re`, a, { seat, seen: this.memory.seenBy(seat, f, x.seen.you), voice: this.#voice(s, seat), asker: x.seat }, s, [line.line]);
         if (said) return said;
       }
     }
@@ -102,9 +105,10 @@ export class Dialogue {
 
   #line(id, { lines = [], also, when, as }, { seat, seen, voice, asker }, s, taken = []) {
     if (voice.only && !as) lines = []; // la mima no puede decir lo que diría cualquiera
-    const you = s.players[0].name.trim(), wide = [also ?? []].flat();
+    const you = s.players[seen.you].name.trim(), wide = [also ?? []].flat();
     // {otro}: a quien se contesta o, si la escena lo nombra, el jugador que en ella aparece como 'other'.
-    const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? null;
+    // Si no nombra a nadie y hay otra persona en la mesa, es ella.
+    const about = asker ?? seen.seats[Object.keys(when ?? {}).find((k) => when[k] === 'other')] ?? this.people.find((i) => i !== seen.you) ?? null;
     const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos, fechas: seen.fechas > 1 ? WORDS[seen.fechas] : null };
     const general = (scene) => (voice.only ? [] : this.scenes.find((x) => x.id === scene)?.lines ?? []);
     const line = pick({ own: voice.own(id), common: [...lines, ...voice.common(id)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },
