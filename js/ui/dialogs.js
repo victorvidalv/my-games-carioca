@@ -3,7 +3,7 @@ import { getRound } from '../engine/rules.js';
 import { icon } from './icons.js';
 import { sortCards } from '../engine/cards.js';
 import { SCORING, scoringOf } from '../engine/scoring.js';
-import { count, cup, tied } from './points.js';
+import { cup, tied } from './points.js';
 import { picture, avatar } from './card-view.js';
 
 function open(cls, title, body, button) {
@@ -45,36 +45,3 @@ function scoreTable(game, hands = null) {
 export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, SCORING[scoringOf(game.state.scoring)].rule)], 'Volver a la mesa');
 
 export const showFinalScores = (game) => open('dlg-round', 'Puntajes de la partida', scoreTable(game, game.state.hands), 'Volver');
-
-/** Antes de borrar una partida guardada. Devuelve 'resume', 'new' o null si se arrepiente. */
-export function askNewGame(game) {
-  const { roundIndex, rounds, scoring } = game.state;
-  const mine = game.ranking.find((x) => x.player === 0);
-  const progress = game.state.scores.length ? `vas ${mine.place}º con ${mine.cup === null ? count(mine.total) : count(mine.cup, ' de copa')}` : 'recién empezando';
-  return askErase('¿Borrar la partida guardada?', `En ${scoring === 'invertido' ? 'la copa invertida' : SCORING[scoringOf(scoring)].name} estás en la ronda ${roundIndex + 1} de ${rounds.length}, ${progress}. Si empiezas otra, esta se pierde.`, 'Seguir la guardada', 'Borrar y empezar otra');
-}
-
-/** Lo mismo con un torneo a medias. saved: { at, score, rival, level }. */
-export const askNewTournament = ({ at, score, rival, level }) => askErase('¿Borrar el torneo guardado?',
-  `Estás en ${at} del torneo ${level}, contra ${rival.name}${score ? ` y van ${score}` : ''}. Si empiezas otro, este se pierde.`, 'Seguir el guardado', 'Borrar y empezar otro');
-
-/** Lo mismo con un tour a medias. saved: { place, points, played, level }. */
-export const askNewLeague = ({ place, points, played, level }) => askErase('¿Borrar el tour guardado?',
-  `${played ? `Llevas ${played} ${played === 1 ? 'fecha' : 'fechas'} del tour ${level} y vas ${place}º con ${count(points)}` : `Tienes empezado un tour ${level}`}. Si empiezas otro, este se pierde.`, 'Seguir el guardado', 'Borrar y empezar otro');
-
-function askErase(title, text, resume, erase) {
-  return new Promise((resolve) => {
-    let choice = null;
-    const pick = (what) => () => { choice = what; dlg.close(); };
-    const dlg = h('dialog.dlg-ask', { 'aria-label': title },
-      h('h2', {}, title),
-      h('p', {}, text),
-      h('div.ask-actions', {},
-        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('resume') } }, resume),
-        h('button.btn.danger.big', { type: 'button', on: { click: pick('new') } }, erase)));
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-    dlg.addEventListener('close', () => { dlg.remove(); resolve(choice); });
-    document.body.append(dlg);
-    dlg.showModal();
-  });
-}

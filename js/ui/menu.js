@@ -1,9 +1,9 @@
-// Pantalla de inicio: el modo (con su nivel), los rivales, quien juega y la música.
+// Pantalla de inicio: los modos en pestañas y, en el elegido, seguir o empezar, los rivales o logros, quien juega y la música.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
 import { showOffline } from '../app/offline.js';
-import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
+import { byDuel, byLeague } from '../engine/scoring.js';
 import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
@@ -12,15 +12,15 @@ import { countStars, isMastered, totalStars, TOTAL_STARS } from '../app/stars.js
 import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';
 import { setupOf } from '../app/setups.js';
 import { count } from './points.js';
-import { modeButton } from './game-mode.js';
+import { modeTabs } from './game-mode.js';
 import { profileButton } from './profile.js';
 import { deckButton } from './deck-picker.js';
 import { musicButton } from './music-player.js';
 import { featRow } from './feats.js';
 import { rivalPicker, starRow, crown } from './rival-picker.js';
-import { CHARACTERS, getAvatar, getCharacter, portrait } from '../app/characters.js';
+import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo guardado de cada modo, { label, faces } o null. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null. onStart pregunta la dificultad y empieza. league: en qué va el tour (describe, league-run.js) o null; onTable abre su tabla. */
 export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
@@ -80,13 +80,14 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   };
   paint();
 
-  // Modo: puntuación y nivel de toda la mesa. Cada uno tiene sus estrellas y recuerda lo que se eligió en él.
-  const mode = modeButton(s, (patch) => {
-    update(patch.scoring ? setupOf(s, patch.scoring) : patch);
+  // Cada modo tiene sus estrellas y recuerda sus rivales y su nivel.
+  const tabs = modeTabs(s.scoring, (id) => !!saves[id], (scoring) => {
+    update(setupOf(s, scoring));
     fresh = [];
     paint();
-    if (patch.scoring) { paintPicker(); paintGo(); }
-  }, (id) => (byDuel(id) ? countFeats(feats) : byLeague(id) ? countLeague(feats) : countStars(stars[id])));
+    paintPicker();
+    paintGo();
+  });
 
   s.avatar = getAvatar(s.avatar).id;
 
@@ -97,15 +98,14 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   const deck = deckButton(s, totalStars(stars, feats), kept.mazos, (patch) => { update(patch); paintFan(); });
 
   const offline = h('span');
-  root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } },
+  root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } }, tabs, h('div.stage', {},
     h('div.cover', {},
       fan,
       h('h1', {}, 'Carioca'),
-      mode,
       go,
       h('p.version', {}, `Versión ${RELEASE}`, offline)),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, title, tally), chairs),
-      h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update)))), picker.element);
+      h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update))))), picker.element);
   showOffline(offline);
 }

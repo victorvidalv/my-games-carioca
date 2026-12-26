@@ -11,9 +11,9 @@ import { renderMenu } from '../ui/menu.js';
 import { TableController } from './table.js';
 import { TournamentRun, readSaved, describe, MODE as TOURNAMENT } from './tournament-run.js';
 import { LeagueRun } from './league-run.js';
-import { newLeague, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-save.js';
+import { newLeague, ongoing, readSaved as readLeague, describe as describeLeague, MODE as LEAGUE } from './league-save.js';
 import { peekLeague } from '../ui/league.js';
-import { askNewGame, askNewLeague, askNewTournament } from '../ui/dialogs.js';
+import { askLevel } from '../ui/ask-level.js';
 import { stayAwake } from './awake.js';
 import { cleanStars, newStars, addStars, totalStars } from './stars.js';
 import { addDate, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains } from './feats.js';
@@ -64,6 +64,11 @@ const FELT = {
   invertido: { facil: '#29343f', normal: '#3a3027', dificil: '#3a2d39', experto: '#48242f' },
   eliminatoria: { facil: '#0c2d4a', normal: '#182748', dificil: '#202245', experto: '#261d41' },
 };
+/** El nivel de algo guardado. */
+const levelOf = ({ league, tournament, game }) => {
+  const level = (league ?? tournament)?.level ?? game.state.players.find((p) => p.cpu)?.level;
+  return Object.hasOwn(LEVELS, level) ? level : 'normal';
+};
 const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0];
 
 export class App {
@@ -108,7 +113,12 @@ export class App {
     this.table = null;
     stayAwake(false);
     const saves = Object.fromEntries(Object.keys(SCORING).map((id) => [id, this.#saved(id)]));
-    const current = () => saves[this.settings.scoring];
+    // Lo que está a medias tiene su nivel, y ese es el del modo hasta que se empiece otro.
+    const { settings: st } = this;
+    for (const [id, save] of Object.entries(saves)) if (save) st.modes[id].level = levelOf(save);
+    st.level = st.modes[st.scoring].level;
+    dress(st);
+    const current = () => saves[st.scoring];
     renderMenu(this.root, {
       settings: this.settings,
       saves: Object.fromEntries(Object.entries(saves).map(([id, save]) => [id, save && this.#summary(save)])),
@@ -163,16 +173,17 @@ export class App {
 
   /** Lo que el inicio dice de algo guardado. */
   #summary(saved) {
+    const level = LEVELS[levelOf(saved)].name;
     if (saved.league) {
-      const { where, round, rivals, over } = describeLeague(saved);
-      return over ? null : { label: round ? `${where}, ronda ${round}` : where, faces: rivals };
+      const now = ongoing(saved);
+      return now && { label: `${level} · Fecha ${now.date}, ${now.city}`, faces: describeLeague(saved).rivals };
     }
     if (saved.tournament) {
       const { where, rival } = describe(saved);
-      return { label: where, faces: [rival] };
+      return { label: `${level} · ${where}`, faces: [rival] };
     }
     const { roundIndex, rounds, players } = saved.game.state;
-    return { label: `Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
+    return { label: `${level} · Ronda ${roundIndex + 1} de ${rounds.length}`, faces: players.filter((p) => p.cpu) };
   }
 
   /** Lo que quedó a medias en un modo: { game, ui }, y también tournament o league. En el tour puede ser una copa invertida de antes de la 1.52: { game, ui }. null si no hay o no se puede leer. */
@@ -183,25 +194,22 @@ export class App {
     try { return data && { game: Game.restore(data.state), ui: data.ui }; } catch { return null; }
   }
 
-  /** Empezar otra borra la guardada de ese modo: primero se pregunta. */
+  /** Empezar pregunta la dificultad. Si hay algo a medias en ese modo se pierde, y ahí mismo se confirma. */
   async #askStart(saved) {
-    if (byDuel(this.settings.scoring)) {
-      const choice = saved ? await askNewTournament(describe(saved)) : 'new';
-      if (choice === 'new') this.#newTournament();
-      else if (choice === 'resume') this.#resume(saved);
-      return;
-    }
-    if (byLeague(this.settings.scoring)) {
-      const going = saved?.league ? !describeLeague(saved).over : saved && saved.game.state.phase !== 'gameEnd';
-      const choice = !going ? 'new' : await (saved.league ? askNewLeague(describeLeague(saved)) : askNewGame(saved.game));
-      if (choice === 'new') this.#newLeague(saved?.league);
-      else if (choice === 'resume') this.#resume(saved);
-      return;
-    }
-    if (!saved || saved.game.state.phase === 'gameEnd') return this.#start();
-    const choice = await askNewGame(saved.game);
-    if (choice === 'new') this.#start();
-    else if (choice === 'resume') this.#resume(saved);
+    const s = this.settings, { scoring } = s, duel = byDuel(scoring), tour = byLeague(scoring);
+    const going = saved && saved.game?.state.phase !== 'gameEnd' ? this.#summary(saved) : null;
+    const level = await askLevel({
+      title: duel ? 'Nuevo torneo' : tour ? 'Nuevo tour' : 'Nueva partida', rule: SCORING[scoring].about ?? SCORING[scoring].rule,
+      going: going && { what: duel ? 'el torneo que tienes' : saved.league ? 'el tour que tienes' : 'la partida que tienes', where: going.label },
+    });
+    if (!level) return;
+    s.level = level;
+    keepSetup(s);
+    saveSettings(s);
+    dress(s);
+    if (duel) this.#newTournament();
+    else if (tour) this.#newLeague(saved?.league);
+    else this.#start();
   }
 
   /** Otra partida con los mismos rivales, niveles y puntuación. Después de una copa invertida guardada viene el tour. */
