@@ -63,7 +63,7 @@ export class TournamentRun {
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
-        this.t = settle(this.t, ...duelWins(game.state.scores));
+        this.t = settle(this.t, ...duelWins(game.state.scores), game.goal);
         this.star = this.on.reach(reachOf(this.t));
         this.on.duel(game);
         if (isOver(this.t)) this.on.save(null); else this.#save();
@@ -96,7 +96,7 @@ export class TournamentRun {
     showBracket(this.root, {
       ...common,
       title: after ? `¡Pasaste a ${STAGES[f].at}!` : STAGES[f].name,
-      line: `Te toca con ${rival}, al mejor de 3 rondas`,
+      line: `Te toca con ${rival}, al mejor de ${STAGES[f].rounds.length} rondas`,
       actions: [{ label: `Jugar contra ${rival}`, main: true, go: () => this.#duel() }, home],
     });
     if (after) play('settle');

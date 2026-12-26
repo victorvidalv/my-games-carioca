@@ -12,22 +12,24 @@ import { duelWinner, duelWins } from '../engine/scoring.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Los dos frente a frente, con sus rondas ganadas. */
-function scoreboard({ players, scores }) {
+function scoreboard({ goal, state: { players, scores } }) {
   const wins = duelWins(scores);
-  const side = (p) => h('div.corner', { class: wins[p] > wins[1 - p] ? 'ahead' : '' }, avatar(players[p]), h('strong', {}, players[p].name), pips(wins[p]));
+  const side = (p) => h('div.corner', { class: wins[p] > wins[1 - p] ? 'ahead' : '' }, avatar(players[p]), h('strong', {}, players[p].name), pips(wins[p], goal));
   return h('div.scoreboard', { role: 'img', 'aria-label': `${players[0].name} ${wins[0]}, ${players[1].name} ${wins[1]}` }, side(0), h('b.tally-score', {}, versus(...wins)), side(1));
 }
 
 /** Una línea por ronda jugada: qué se jugó, quién se la llevó y cómo. pending: también las que faltan. */
-function roundList({ players, scores, rounds }, pending = false) {
+function roundList({ goal, state: { players, scores, rounds } }, pending = false) {
   const how = (row) => {
     const w = duelWinner(row);
     if (w === null) return [h('span', {}, `Empate a ${row[0]}: se repite`)];
     return [avatar(players[w]), h('span', {}, row[w] === 0 ? (w ? `${players[w].name} cerró` : 'Cerraste tú') : `${w ? players[w].name : 'Tú'}, por menos puntos: ${row[w]} contra ${row[1 - w]}`)];
   };
-  const left = pending ? rounds.slice(scores.length) : [];
+  const left = pending ? rounds.slice(scores.length) : [], best = Math.max(...duelWins(scores));
+  // Ganando todas las que vienen, ¿alcanza alguien a terminar antes? Entonces esa ronda puede no jugarse.
+  const when = (i) => (best + i < goal ? 'Por jugar' : i === left.length - 1 ? `Sólo si van ${versus(goal - 1, goal - 1)}` : 'Si nadie ha ganado antes');
   return h('ol.duel-rounds', {}, scores.map((row, r) => h('li', { class: duelWinner(row) === 0 ? 'mine' : '' }, h('strong', {}, getRound(rounds[r]).name), h('div', {}, how(row)))),
-    left.map((id, i) => h('li.pending', {}, h('strong', {}, getRound(id).name), h('div', {}, i === left.length - 1 && scores.length < rounds.length - 1 ? 'Sólo si van 1–1' : 'Por jugar'))));
+    left.map((id, i) => h('li.pending', {}, h('strong', {}, getRound(id).name), h('div', {}, when(i)))));
 }
 
 /** Con qué se quedó cada uno en la mano. */
@@ -44,7 +46,7 @@ export function showDuelRound(game, stage) {
   return new Promise((resolve) => {
     const dlg = h('dialog.round-end.duel-end', { 'aria-label': title },
       winnerPanel(game, { title, line, star: true }),
-      h('div.duel-box', {}, scoreboard(s), roundList(s), leftovers(s),
+      h('div.duel-box', {}, scoreboard(game), roundList(game), leftovers(s),
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, over ? 'Ver el cuadro' : 'Siguiente ronda')));
     dlg.addEventListener('close', () => { dlg.remove(); resolve(); });
     if (winner !== null && !calm.matches) dlg.prepend(confetti(winner ? 14 : over ? 70 : 40));
@@ -57,7 +59,7 @@ export function showDuelRound(game, stage) {
 export function showDuelScores(game, stage, onBoard) {
   const title = STAGES[stage].name;
   const dlg = h('dialog.dlg-scores.duel-scores', { 'aria-label': `${title}: marcador` }, h('h2', {}, title),
-    h('div.dlg-body', {}, scoreboard(game.state), roundList(game.state, true)),
+    h('div.dlg-body', {}, scoreboard(game), roundList(game, true)),
     h('p.note', {}, 'Gana la ronda quien cierra. Si nadie cierra, quien tenga menos puntos en la mano.'),
     h('div.ask-actions', {},
       h('button.btn.solid', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Volver a la mesa'),

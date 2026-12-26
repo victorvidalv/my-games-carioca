@@ -34,7 +34,7 @@ export function modeButton(settings, onPick, stars) {
       const mode = SCORING[settings.scoring];
       rule.textContent = mode.about ?? mode.rule;
       rounds.replaceChildren(FIXED.includes(settings.scoring)
-        ? h('p.locked', {}, icon('lock'), h('strong', {}, byDuel(settings.scoring) ? `${roundsOf(null, settings.scoring)}, duelos a 3 rondas` : roundsOf(null, settings.scoring)))
+        ? h('p.locked', {}, icon('lock'), h('strong', {}, byDuel(settings.scoring) ? `${roundsOf(null, settings.scoring)}, duelos a 3 y final a 5` : roundsOf(null, settings.scoring)))
         : segmented('length', 'Rondas', settings.length, Object.entries(LENGTHS).map(([id, l]) => ({ id, body: [h('strong', {}, roundsOf(id)), h('small', {}, l.name)] })), (length) => pick({ length })));
       level.replaceChildren(segmented('level', 'Nivel de los rivales', settings.level, levels.map((id) => ({ id, body: [bars(id), h('strong', {}, LEVELS[id].name)] })), (id) => pick({ level: id })));
     };

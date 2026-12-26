@@ -1,7 +1,7 @@
 // El torneo: las reglas del duelo, el cuadro y sus sorteos, lo guardado y torneos completos jugados por CPU.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STAGES, FULL_GAME, getRound } from '../js/engine/rules.js';
+import { DEFAULT_RULES, STAGES, getRound, goalOf, meldSize } from '../js/engine/rules.js';
 import { duelWinner, duelWins, duelOver, ranking } from '../js/engine/scoring.js';
 import { createTournament, settle, stageOf, isOver, championOf, reachOf, myDuel, restoreTournament, ME, SIZE } from '../js/engine/tournament.js';
 import { Game } from '../js/engine/game.js';
@@ -12,8 +12,9 @@ import { LEVELS } from '../js/ai/levels.js';
 import { cleanReach, addReach, reachStars } from '../js/app/stars.js';
 
 const ids = CHARACTERS.map((c) => c.id), levels = Object.keys(LEVELS);
+const DUEL_ROUNDS = STAGES[0].rounds, FINAL = STAGES[3].rounds, goals = STAGES.map((s) => goalOf(s.rounds));
 const start = (seed = 1, level = 'normal') => createTournament({ ids, level, seed });
-const duel = (stage = 0, seed = 1) => Game.create({ players: [{ name: 'Yo' }, { name: 'Ana', cpu: true }], rounds: [...STAGES[stage].rounds], scoring: 'eliminatoria', seed });
+const duel = (seed = 1, rounds = DUEL_ROUNDS) => Game.create({ players: [{ name: 'Yo' }, { name: 'Ana', cpu: true }], rounds: [...rounds], scoring: 'eliminatoria', seed });
 /** Deja a cada uno con esas cartas al agotarse el mazo sin barajadas: nadie cierra. */
 function runOut(g, mine, theirs) {
   const s = g.state, all = [...s.hands.flat(), ...s.stock, ...s.discard, ...s.melds.flatMap((m) => m.cards)];
@@ -25,20 +26,19 @@ function runOut(g, mine, theirs) {
   return g.dispatch(s.turn, { type: 'discard', card: extra.id });
 }
 
-test('las fases y sus rondas son las acordadas, siempre con la escala sucia para el 1–1 y sin la escala real', () => {
-  assert.deepEqual(STAGES.map((s) => s.rounds.map((id) => getRound(id).name)), [
-    ['3 tríos', '3 escalas', 'Escala sucia'],
-    ['2 tríos y 1 escala', '4 tríos', 'Escala sucia'],
-    ['1 trío y 2 escalas', '3 escalas', 'Escala sucia'],
-    ['3 escalas', '4 tríos', 'Escala sucia'],
-  ]);
-  assert.ok(STAGES.every((s) => s.rounds.every((id) => FULL_GAME.includes(id) && id !== 'real')));
+test('los duelos llevan las rondas acordadas, y las de las primeras fases no piden la mano entera', () => {
+  const names = (rounds) => rounds.map((id) => getRound(id).name);
+  for (const s of STAGES.slice(0, 3)) assert.deepEqual(names(s.rounds), ['2 tríos', '1 trío y 1 escala', '3 tríos']);
+  assert.deepEqual(names(FINAL), ['2 tríos', '1 trío y 1 escala', '3 tríos', '2 escalas', 'Escala sucia']);
+  assert.deepEqual(goals, [2, 2, 2, 3]);
+  for (const id of DUEL_ROUNDS) assert.ok(getRound(id).needs.reduce((n, type) => n + meldSize(type, DEFAULT_RULES), 0) < DEFAULT_RULES.handSize, id);
 });
 
-test('la ronda es de quien cierra o de quien tiene menos puntos, y el duelo termina con dos', () => {
+test('la ronda es de quien cierra o de quien tiene menos puntos, y el duelo termina al juntar las que hacen falta', () => {
   assert.deepEqual([[0, 5], [40, 0], [12, 30], [31, 30], [9, 9]].map(duelWinner), [0, 1, 0, 1, null]);
   assert.deepEqual(duelWins([[0, 90], [20, 20], [50, 0]]), [1, 1]);
-  assert.deepEqual([[[0, 9]], [[0, 9], [8, 8]], [[0, 9], [0, 1]], [[0, 9], [9, 0], [3, 4]]].map(duelOver), [false, false, true, true]);
+  assert.deepEqual([[[0, 9]], [[0, 9], [8, 8]], [[0, 9], [0, 1]], [[0, 9], [9, 0], [3, 4]]].map((x) => duelOver(x, 2)), [false, false, true, true]);
+  assert.deepEqual([[[0, 9], [0, 1]], [[0, 9], [0, 1], [0, 1]], [[0, 9], [9, 0], [0, 4], [4, 0]], [[0, 9], [9, 0], [0, 4], [4, 0], [5, 0]]].map((x) => duelOver(x, 3)), [false, true, false, true]);
 });
 
 test('en el duelo los puntos de cartas no cuentan: 1–1 es empate y 2–1 gana aunque sume más', () => {
@@ -52,26 +52,44 @@ test('si nadie cierra gana quien tiene menos en la mano, y con 2–0 no se juega
   assert.deepEqual(g.state.result, { winner: 0, points: [5, 10], closed: false });
   assert.equal(g.state.phase, 'roundEnd');
   g.dispatch(0, { type: 'nextRound' });
-  assert.equal(g.round.id, '3e');
+  assert.equal(g.round.id, DUEL_ROUNDS[1]);
   runOut(g, [2], [0]);
   assert.equal(g.state.phase, 'gameEnd');
   assert.deepEqual([g.places, g.state.scores.length], [[1, 2], 2]);
 });
 
 test('un empate en puntos repite la misma ronda, también en la definición', () => {
-  const g = duel(1);
+  const g = duel(), [one, two, three] = DUEL_ROUNDS;
   const next = (mine, theirs) => { runOut(g, mine, theirs); const { phase, result } = g.state; if (phase === 'roundEnd') g.dispatch(0, { type: 'nextRound' }); return [phase, result.winner, phase === 'roundEnd' ? g.round.id : null]; };
-  assert.deepEqual(next([10], [13]), ['roundEnd', null, '2t1e']);
-  assert.deepEqual(next([2], [13]), ['roundEnd', 0, '4t']);
-  assert.deepEqual(next([13], [2]), ['roundEnd', 1, 'sucia']);
-  assert.deepEqual(next([7, 3], [13]), ['roundEnd', null, 'sucia']);
+  assert.deepEqual(next([10], [13]), ['roundEnd', null, one]);
+  assert.deepEqual(next([2], [13]), ['roundEnd', 0, two]);
+  assert.deepEqual(next([13], [2]), ['roundEnd', 1, three]);
+  assert.deepEqual(next([7, 3], [13]), ['roundEnd', null, three]);
   assert.equal(g.state.roundIndex, g.state.rounds.length - 1);
   assert.deepEqual(next([13], [4]), ['gameEnd', 1, null]);
   assert.deepEqual(g.ranking.map((x) => [x.player, x.wins]), [[1, 2], [0, 1]]);
 });
 
+test('la final es de cinco y termina con tres ganadas: 3–0, 3–1, 3–2 y también al perder', () => {
+  // Quién se lleva cada ronda, 0 la persona; n: se empata y se repite.
+  for (const [plan, wins, played] of [['000', [3, 0], '2t 1t1e 3t'], ['0100', [3, 1], '2t 1t1e 3t 2e'], ['01010', [3, 2], '2t 1t1e 3t 2e sucia'], ['111', [0, 3], '2t 1t1e 3t'], ['00111', [2, 3], '2t 1t1e 3t 2e sucia'],
+    ['n0n101n0', [3, 2], '2t 2t 1t1e 1t1e 3t 2e sucia sucia']]) {
+    let g = duel(1, FINAL);
+    const seen = [];
+    for (const who of plan) {
+      assert.notEqual(g.state.phase, 'gameEnd', plan);
+      if (g.state.phase === 'roundEnd') g.dispatch(0, { type: 'nextRound' });
+      seen.push(g.round.id);
+      runOut(g, [who === '0' ? 2 : 13], [who === '1' ? 2 : 13]);
+      g = Game.restore(JSON.parse(JSON.stringify(g.state))); // cerrar y volver a abrir no cambia nada
+    }
+    assert.deepEqual([g.state.phase, duelWins(g.state.scores), seen.join(' ')], ['gameEnd', wins, played], plan);
+    assert.deepEqual(g.places, wins[0] === 3 ? [1, 2] : [2, 1]);
+  }
+});
+
 test('un duelo es siempre de a dos', () => {
-  assert.throws(() => Game.create({ players: [{}, {}, {}], rounds: ['3t', '3e', 'sucia'], scoring: 'eliminatoria', seed: 1 }));
+  assert.throws(() => Game.create({ players: [{}, {}, {}], rounds: [...DUEL_ROUNDS], scoring: 'eliminatoria', seed: 1 }));
 });
 
 test('16 en el cuadro: la persona y 15 de los 18, sin repetidos y en cualquier lugar', () => {
@@ -96,10 +114,10 @@ test('ganar cuatro duelos es ganar el torneo, y cada fase deja a la mitad', () =
     const { rival, score } = myDuel(t);
     assert.ok(ids.includes(rival) && score === null);
     const before = structuredClone(t);
-    const after = settle(t, 2, f % 2);
+    const after = settle(t, goals[f], f % 2);
     assert.deepEqual(t, before, 'no toca el anterior');
     t = after;
-    assert.deepEqual(myDuel(t, f), { rival, score: [2, f % 2] });
+    assert.deepEqual(myDuel(t, f), { rival, score: [goals[f], f % 2] });
     assert.deepEqual(t.slots.map((s) => s.length), [16, 8, 4, 2, 1].slice(0, f + 2));
     assert.ok(!t.slots.at(-1).includes(rival));
     assert.equal(reachOf(t), f + 2);
@@ -114,7 +132,8 @@ test('al perder queda hasta dónde se llegó y el torneo sigue hasta que alguien
     let t = start(20 + lost);
     for (let f = 0; f < lost; f++) t = settle(t, 2, 0);
     const { rival } = myDuel(t);
-    t = settle(t, 1, 2);
+    t = settle(t, 1, goals[lost]);
+    t.scores.forEach((s, f) => s.forEach((x) => assert.equal(Math.max(...x), goals[f])));
     assert.ok(isOver(t));
     assert.equal(reachOf(t), lost + 1);
     assert.ok(t.slots[lost + 1].includes(rival));
@@ -123,6 +142,8 @@ test('al perder queda hasta dónde se llegó y el torneo sigue hasta que alguien
     assert.throws(() => settle(t, 2, 0));
   }
   for (const bad of [[2, 2], [1, 1], [3, 0], [2, -1]]) assert.throws(() => settle(start(), ...bad));
+  const final = [0, 1, 2].reduce((t) => settle(t, 2, 1), start());
+  for (const bad of [[2, 1], [3, 3], [4, 1]]) assert.throws(() => settle(final, ...bad));
 });
 
 test('los duelos ajenos se sortean parejo, y la mitad se va a la tercera ronda', () => {
@@ -148,7 +169,7 @@ test('el torneo guardado sigue igual, y uno dañado no se abre', () => {
   for (let f = 0; f <= 4; f++) {
     const copy = JSON.parse(JSON.stringify(t));
     assert.deepEqual(restore(copy), t);
-    if (f < 4) { assert.deepEqual(settle(copy, 2, 1), settle(t, 2, 1)); t = settle(t, 2, 1); }
+    if (f < 4) { assert.deepEqual(settle(copy, goals[f], 1), settle(t, goals[f], 1)); t = settle(t, goals[f], 1); }
   }
   const broken = (change) => { const x = structuredClone(settle(start(8), 2, 1)); change(x); return restore(x); };
   for (const bad of [null, undefined, 7, 'x', [], {}, { version: 1 }]) assert.equal(restore(bad), null);
@@ -184,9 +205,9 @@ test('torneos completos: cada duelo se juega entero y con cartas de verdad', () 
         assert.ok(res.ok, res.error);
       }
       const [mine, theirs] = duelWins(g.state.scores);
-      assert.equal(Math.max(mine, theirs), 2);
-      if (g.state.rounds.at(-1) === 'sucia' && g.state.scores.length === g.state.rounds.length) assert.equal(mine + theirs, 3);
-      t = settle(t, mine, theirs);
+      assert.equal(Math.max(mine, theirs), goals[stageOf(t)]);
+      if (g.state.scores.length === g.state.rounds.length) assert.equal(mine + theirs, STAGES[stageOf(t)].rounds.length);
+      t = settle(t, mine, theirs, g.goal);
     }
     assert.ok(reachOf(t) >= 1 && championOf(t));
   }
@@ -205,4 +226,23 @@ test('el primer rival se puede elegir: parte siempre contra la persona y los dem
   assert.equal(seats.size, SIZE);
   assert.equal(others.size, ids.length + 1);
   assert.equal(new Set(createTournament({ ids, level: 'normal', seed: 3, first: 'nadie' }).slots[0]).size, SIZE);
+});
+
+test('un duelo guardado con las rondas de antes se termina con ellas', () => {
+  // Hasta la 1.47 no se guardaba cuántas rondas hacían falta.
+  const g = duel(1, ['3e', '4t', 'sucia']);
+  delete g.state.goal;
+  runOut(g, [2], [13]);
+  const back = Game.restore(JSON.parse(JSON.stringify(g.state)));
+  back.dispatch(0, { type: 'nextRound' });
+  assert.equal(back.round.id, '4t');
+  runOut(back, [13], [2]);
+  back.dispatch(0, { type: 'nextRound' });
+  assert.equal(back.round.id, 'sucia');
+  runOut(back, [2], [13]);
+  assert.deepEqual([back.state.phase, duelWins(back.state.scores)], ['gameEnd', [2, 1]]);
+  // Y si era la final, el torneo se cierra con ese 2–1 aunque ahora sea a 5.
+  const final = [0, 1, 2].reduce((t) => settle(t, 2, 0), start()), t = settle(final, ...duelWins(back.state.scores), back.goal);
+  assert.deepEqual([championOf(t), t.scores[3]], [ME, t.slots[3][0] === ME ? [[2, 1]] : [[1, 2]]]);
+  assert.deepEqual(restoreTournament(JSON.parse(JSON.stringify(t)), ids, levels), t);
 });

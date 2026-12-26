@@ -1,49 +1,83 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, DUEL_LINES } from '../js/audio/voice.js';
-import { FULL_GAME, INVERTED, LENGTHS, STAGES, gameRounds, lengthOf, getRound } from '../js/engine/rules.js';
+import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, DUEL_LINES } from '../js/audio/voice.js';
+import { FULL_GAME, INVERTED, LENGTHS, STAGES, gameRounds, goalOf, lengthOf, getRound } from '../js/engine/rules.js';
 
 const MODES = ['clasica', 'torneo'];
 // En torneo la escala sucia dice otra cosa según sea o no la última: total cambia y con eso salen todas.
 const allRounds = MODES.flatMap((mode) => FULL_GAME.flatMap((id, i) => [i + 1, FULL_GAME.length].flatMap((total) => roundLines(id, i + 1, total, mode))));
 const invertedRounds = INVERTED.flatMap((id, i) => roundLines(id, i + 1, INVERTED.length, 'invertido'));
 const cupEnds = ['torneo', 'invertido'].flatMap((mode) => ['win', 'lose', 'tie'].flatMap((how) => [{}, { stars: 1 }, { stars: 3 }, { tiebreak: true }].flatMap((facts) => cupEndLines(how, mode, facts))));
+// Todo lo que puede oírse al abrir una ronda de duelo: las fases de ahora y la definición de los guardados hasta la 1.47.
+const duelStarts = [...STAGES.map((s) => s.rounds), ['3t', '3e', 'sucia']].flatMap((rounds) => {
+  const goal = goalOf(rounds);
+  return rounds.flatMap((id, i) => Array.from({ length: i + 1 }, (_, mine) => [mine, i - mine]).filter((wins) => Math.max(...wins) < goal).map((wins) => ({ id, wins, goal, rounds, lines: duelRoundLines(id, wins, goal) })));
+});
 const N = { 1: 'un[ao]?', 2: 'dos', 3: 'tres', 4: 'cuatro' };
+
+/** El texto nombra lo que pide la ronda, y nada que no pida. */
+function names(text, id) {
+  const { needs } = getRound(id);
+  for (const type of ['trio', 'escala', 'sucia', 'real']) {
+    const n = needs.filter((x) => x === type).length;
+    const said = { trio: `${N[n]} tríos?`, escala: `${N[n]} escalas?`, sucia: 'escala sucia', real: 'escala real' }[type];
+    if (n) assert.match(text, new RegExp(said, 'i'));
+    else assert.doesNotMatch(text, { trio: /trío/i, escala: /(una|dos|tres) escala/i, sucia: /sucia/i, real: /real/i }[type]);
+  }
+}
 
 test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
   for (const [mode, count, rounds] of [['clasica', 3, FULL_GAME], ['torneo', 2, FULL_GAME], ['invertido', 2, INVERTED]]) rounds.forEach((id, i) => {
-    const { needs } = getRound(id), lines = roundLines(id, i + 1, rounds.length, mode);
+    const lines = roundLines(id, i + 1, rounds.length, mode);
     assert.equal(lines.length, count);
-    for (const { text } of lines) for (const type of ['trio', 'escala', 'sucia', 'real']) {
-      const n = needs.filter((x) => x === type).length;
-      const said = { trio: `${N[n]} tríos?`, escala: `${N[n]} escalas?`, sucia: 'escala sucia', real: 'escala real' }[type];
-      if (n) assert.match(text, new RegExp(said, 'i'));
-      else assert.doesNotMatch(text, { trio: /trío/i, escala: /(una|dos|tres) escala/i, sucia: /sucia/i, real: /real/i }[type]);
-    }
+    for (const { text } of lines) names(text, id);
   });
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines)];
+  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines)];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => x.text)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 2_500_000, `${total} bytes`);
+  assert.ok(total < 3_100_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {
-  assert.equal(Object.values(DUEL_LINES).flat().length, 30);
-  STAGES.forEach((stage, f) => {
-    assert.ok(duelLines(`fase-${f}`).length >= 2);
-    for (const id of stage.rounds) {
-      const lines = roundLines(id, 1, 3, 'eliminatoria');
-      assert.ok(lines.length, id);
-      for (const { text } of lines) assert.doesNotMatch(text, /primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|última|penúltima|final|copa/i);
-    }
+  STAGES.forEach((_, f) => assert.ok(duelLines(`fase-${f}`).length >= 4));
+  STAGES.at(-1).rounds.forEach((id, i) => {
+    const lines = roundLines(id, i + 1, 3, 'eliminatoria');
+    assert.ok(lines.length, id);
+    for (const { text } of lines) assert.doesNotMatch(text, /primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|última|penúltima|final|copa/i);
+    // Si se repite por empate ya no es la que abre.
+    for (const { text } of roundLines(id, i + 2, 4, 'eliminatoria')) assert.doesNotMatch(text, /partimos|empezar|comenzamos/i);
   });
+});
+
+test('torneo: cada inicio de ronda tiene varias frases, todas ciertas para ese marcador', () => {
+  for (const { id, wins: [mine, theirs], goal, rounds, lines } of duelStarts) {
+    const where = `${id} ${mine}–${theirs} a ${goal}`, now = STAGES.some((s) => s.rounds === rounds), last = mine === goal - 1 && theirs === mine;
+    if (now) assert.ok(lines.length >= 2, `${where}: hay ${lines.length}`);
+    for (const { text } of lines) {
+      const only = (says, when) => { if (says.test(text)) assert.ok(when, `${where}: ${text}`); };
+      names(text, id);
+      only(/empieza|partimos|abrir/i, mine + theirs === 0);
+      only(/uno a uno/i, mine === 1 && theirs === 1);
+      only(/dos a dos/i, mine === 2 && theirs === 2);
+      only(/dos a uno/i, mine === 2 && theirs === 1);
+      only(/iguales|empatado|nadie cede|parejo/i, mine === theirs);
+      only(/vas arriba|ventaja|fue tuya/i, mine > theirs);
+      only(/vas abajo|remontar|rindas|todavía/i, mine < theirs);
+      only(/se define|deciden?|definición|mañana/i, last);
+      only(/es tuyo|a una ronda|un paso|una más|ganas el torneo/i, mine === goal - 1 && !last);
+      only(/hay que ganarla|ahora o nunca|no caer|todo o nada|sigue viva/i, theirs === goal - 1 && !last);
+      only(/final|trofeo|torneo/i, goal === 3);
+      only(/última ronda/i, id === '2e');
+    }
+  }
+  assert.deepEqual(duelRoundLines('3t', [0, 0], 2), []);
 });
 
 test('no repite la última y no apura a quien se acaba de bajar', () => {
