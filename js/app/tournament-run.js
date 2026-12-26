@@ -11,7 +11,7 @@ import { duelLines } from '../audio/voice.js';
 import { hushVoice, play } from '../audio/index.js';
 import { versus } from '../ui/points.js';
 import { peekBracket, showBracket } from '../ui/bracket.js';
-import { WON } from './stars.js';
+import { WON, readFinal } from './feats.js';
 
 export const MODE = 'eliminatoria';
 
@@ -34,7 +34,7 @@ export function describe({ tournament, game }) {
 export class TournamentRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data o null), duel(game) al terminar uno, reach(fases) → si ganó una estrella nueva, exit(guardado), again() }
+   * on: { save(data o null), meet(id) al conocer al rival que toca, duel(game) al terminar uno, reach(fases, final) → logros que se completaron, stake() → qué más se juega en la final, exit(guardado), again() }
    */
   constructor(root, tournament, me, on) { Object.assign(this, { root, t: tournament, me, on, table: null }); }
 
@@ -63,8 +63,9 @@ export class TournamentRun {
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
-        this.t = settle(this.t, ...duelWins(game.state.scores), game.goal);
-        this.star = this.on.reach(reachOf(this.t));
+        const score = duelWins(game.state.scores);
+        this.t = settle(this.t, ...score, game.goal);
+        this.done = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, score) : null);
         this.on.duel(game);
         if (isOver(this.t)) this.on.save(null); else this.#save();
       },
@@ -82,19 +83,23 @@ export class TournamentRun {
     if (over) {
       const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t);
       showBracket(this.root, {
-        ...common, celebrate: won, star: this.star && LEVELS[t.level].name,
+        ...common, celebrate: won, done: this.done,
         title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[last].at}`,
         line: won ? `Le ganaste la final a ${name} por ${versus(...score)}` : `${name} te ganó ${versus(...score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
         actions: [{ label: 'Otro torneo', main: true, go: () => this.on.again() }, home],
       });
       play(won ? 'finale' : 'settle');
-      const how = won ? (this.star ? 'estrella' : 'campeon') : reached === WON - 1 ? 'finalista' : 'fuera';
+      // «Y de premio, estrella violeta» habla de una sola.
+      const how = won ? (this.done.length === 1 ? 'estrella' : 'campeon') : reached === WON - 1 ? 'finalista' : 'fuera';
       announce(`torneo-${how}`, duelLines(how));
       return;
     }
-    const rival = getCharacter(myDuel(t).rival).name;
+    const { rival: id } = myDuel(t), rival = getCharacter(id).name;
+    this.on.meet(id);
+    const stake = f === STAGES.length - 1 ? this.on.stake() : [];
     showBracket(this.root, {
       ...common,
+      stake: stake.length ? `Logros en juego: ${stake.join(' y ')}` : null,
       title: after ? `¡Pasaste a ${STAGES[f].at}!` : STAGES[f].name,
       line: `Te toca con ${rival}, al mejor de ${STAGES[f].rounds.length} rondas`,
       actions: [{ label: `Jugar contra ${rival}`, main: true, go: () => this.#duel() }, home],

@@ -34,3 +34,9 @@ export const savePhrases = (used) => write('carioca.frases', used);
 /** Resultado de las últimas partidas terminadas. */
 export const loadHistory = () => read('carioca.historial', []);
 export const saveHistory = (games) => write('carioca.historial', games);
+/** Rivales enfrentados en los últimos torneos, el más reciente primero: el próximo sorteo los evita. */
+export const loadMet = () => [read('carioca.enfrentados', [])].flat();
+export const saveMet = (ids) => write('carioca.enfrentados', ids);
+/** Lo ganado en el torneo, para sus logros (feats.js). */
+export const loadFeats = () => read('carioca.logros', null);
+export const saveFeats = (feats) => write('carioca.logros', feats);
