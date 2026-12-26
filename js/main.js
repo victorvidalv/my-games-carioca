@@ -1,5 +1,6 @@
 import { App } from './app/app.js';
 import { watchUpdates } from './app/updates.js';
+import { followInstall } from './app/offline.js';
 import { keepSongs } from './audio/library.js';
 import { toast } from './ui/toast.js';
 
@@ -24,7 +25,9 @@ app.onMenu = () => updates.apply();
 // Instalada como app, pide al navegador que no borre la partida guardada ni los archivos.
 if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
 
-// La música se guarda de fondo, sin apurar la partida al abrir.
-setTimeout(keepSongs, 4000);
-addEventListener('online', keepSongs);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) keepSongs(); });
+// La música se guarda de fondo y después del juego, para no quitarle la red a lo que hace falta para jugar.
+const saveMusic = () => navigator.serviceWorker?.ready.then(keepSongs);
+setTimeout(saveMusic, 4000);
+addEventListener('online', saveMusic);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) saveMusic(); });
+followInstall({ retry: () => { updates.retry(); saveMusic(); } });
