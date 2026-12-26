@@ -51,8 +51,8 @@ test('todos los archivos de la app se pueden leer como JavaScript válido', asyn
 // El service worker con una red y una caché de mentira. `files`: lo que tiene cada archivo en esta versión.
 const sha = (x) => createHash('sha256').update(x).digest('hex').slice(0, 10);
 const V1 = { a: 'uno', b: 'dos', c: 'tres' };
-function worker({ fail = () => false, files = V1, body = (f) => files[f], version = 'carioca-1', stores = new Map(), full = () => false, active = null }) {
-  const on = {}, asked = [], told = [];
+function worker({ fail = () => false, files = V1, body = (f) => files[f], version = 'carioca-1', stores = new Map(), full = () => false, active = null, published = '' }) {
+  const on = {}, asked = [], told = [], said = [];
   const key = (f) => new URL(f, 'https://juego.cl/').href;
   const open = async (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -66,62 +66,78 @@ function worker({ fail = () => false, files = V1, body = (f) => files[f], versio
   const src = readFileSync('sw.js', 'utf8').replace(/const VERSION = '[^']*'/, `const VERSION = '${version}'`).replace(/const FILES = \{[\s\S]*?\n\};/, `const FILES = {${list}};`);
   vm.runInNewContext(src, {
     caches: { open, has: async (n) => stores.has(n), delete: async (n) => stores.delete(n), keys: async () => [...stores.keys()] },
-    crypto: webcrypto, URL, Uint8Array, AbortController, setTimeout, clearTimeout,
+    crypto: webcrypto, Response, URL, Uint8Array, AbortController, setTimeout, clearTimeout,
     location: { hostname: 'juego.cl', href: 'https://juego.cl/sw.js', origin: 'https://juego.cl' },
-    self: { addEventListener: (t, f) => { on[t] = f; }, registration: { active }, clients: { matchAll: async () => [{ postMessage: (m) => told.push(m.avance) }] } },
-    fetch: async (f) => { asked.push(f); if (fail(f)) throw new Error('sin red'); return new Response(body(f)); },
+    self: { addEventListener: (t, f) => { on[t] = f; }, registration: { active }, clients: { matchAll: async () => [{ postMessage: (m) => (m.avance ? told : said).push(m.avance ?? m.busca) }] } },
+    fetch: async (f) => { if (f === 'sw.js') return new Response(published); asked.push(f); if (fail(f)) throw new Error('sin red'); return new Response(body(f)); },
   });
-  const run = (type, more) => new Promise((ok, no) => on[type]({ ...more, waitUntil: (p) => p.then(ok, no) }));
-  return { stores, asked, told, install: () => run('install'), ask: () => run('message', { data: 'avance' }) };
+  const run = async (type, more) => { let wait; on[type]({ ...more, waitUntil: (p) => { wait = p; } }); await wait; };
+  const say = (data) => run('message', { data });
+  return { stores, asked, told, said, install: () => run('install'), ask: () => say('avance'), look: () => say('buscar') };
 }
 
-test('una descarga cortada sigue donde iba, y no se da por instalada antes', async () => {
+const names = (store) => [...store.keys()].filter((k) => !k.endsWith('/completa')).map((k) => k.split('/').pop()).sort().join('');
+
+test('la primera vez se instala de inmediato, y lo que se corta sigue donde iba', async () => {
   const cut = worker({ fail: (f) => f === 'b' });
-  await assert.rejects(cut.install());
+  await cut.install();
+  assert.deepEqual(cut.asked, []);
+  await cut.ask();
   assert.deepEqual({ ...cut.told.at(-1) }, { done: 7, total: 10, trouble: 'red', update: false });
-  const next = worker({ stores: cut.stores });
-  await next.install();
+  const next = worker({ stores: cut.stores, active: {} });
+  await next.ask();
   assert.deepEqual(next.asked, ['b']);
-  assert.equal(next.told.at(-1).done, 10);
-  assert.equal(next.stores.get('carioca-1').size, 3);
+  assert.deepEqual({ ...next.told.at(-1) }, { done: 10, total: 10, trouble: null, update: false });
+  assert.equal(names(next.stores.get('carioca-1')), 'abc');
 });
 
-test('una actualización baja sólo lo que cambió y no toca la versión en uso', async () => {
+test('una versión nueva la baja la que está en uso, sólo lo que cambió, y después se instala sin bajar nada', async () => {
   const old = worker({});
-  await old.install();
-  const files = { ...V1, b: 'dos, mejor', d: 'nuevo' };
-  const cut = worker({ files, version: 'carioca-2', stores: old.stores, active: {}, fail: (f) => f === 'd' });
-  await assert.rejects(cut.install());
-  assert.deepEqual(cut.asked.sort(), ['b', 'd']);
-  assert.equal(cut.told.at(-1).update, true);
-  assert.deepEqual([...old.stores.get('carioca-1').values()].sort(), ['dos', 'tres', 'uno']);
+  await old.ask();
+  const files = { ...V1, b: 'dos, mejor', 'index.html': 'nuevo' }, mark = (f) => `  '${f}': ['${sha(files[f])}', ${files[f].length}],`;
+  const published = `const VERSION = 'carioca-2';\nconst FILES = {\n${Object.keys(files).map(mark).join('\n')}\n};`;
+  const cut = worker({ stores: old.stores, active: {}, published, body: (f) => files[f], fail: (f) => f === 'b' });
+  await cut.look();
+  assert.deepEqual([cut.asked.sort(), cut.said], [['b', 'index.html'], ['falla']]);
+  assert.deepEqual([cut.told.at(-1).update, cut.told.at(-1).trouble], [true, 'red']);
+  const early = worker({ files, version: 'carioca-2', stores: old.stores, active: {} }); // Safari la instala por su cuenta, antes de tiempo
+  await assert.rejects(early.install(), /no está bajada/);
+  assert.deepEqual(early.asked, []);
+  const again = worker({ stores: old.stores, active: {}, published, body: (f) => files[f] });
+  await again.look();
+  assert.deepEqual([again.asked, again.said], [['b'], ['lista']]);
+  assert.deepEqual([...old.stores.get('carioca-1').values()].sort(), ['', 'dos', 'tres', 'uno']);
+  const next = worker({ files, version: 'carioca-2', stores: old.stores, active: {} });
+  await next.install();
+  assert.deepEqual(next.asked, []);
+});
+
+test('la lista que lee la versión en uso es la que escribe npm run sellar', async () => {
+  const w = worker({ active: {}, published: readFileSync('sw.js', 'utf8'), body: () => 'otra cosa' });
+  await w.look();
+  assert.equal(w.asked.length, filesOf(readFileSync('sw.js', 'utf8')).length);
+});
+
+test('una versión nueva que llega sin preparar no se instala incompleta', async () => {
+  const w = worker({ active: {}, fail: (f) => f === 'c' });
+  await assert.rejects(w.install());
 });
 
 test('un archivo que no es de esta versión no se guarda, y se pide de nuevo', async () => {
   const mixed = worker({ body: (f) => (f === 'c' ? 'archivo viejo' : V1[f]) });
-  await assert.rejects(mixed.install());
-  assert.equal(mixed.stores.get('carioca-1').size, 2);
+  await mixed.ask();
+  assert.equal(names(mixed.stores.get('carioca-1')), 'ab');
   const next = worker({ stores: mixed.stores });
-  await next.install();
+  await next.ask();
   assert.deepEqual(next.asked, ['c']);
 });
 
 test('sin espacio lo dice, y con espacio sigue', async () => {
   const w = worker({ full: (f) => f === 'c' });
-  await assert.rejects(w.install());
+  await w.ask();
   assert.equal(w.told.at(-1).trouble, 'espacio');
-  await worker({ stores: w.stores }).install();
-  assert.equal(w.stores.get('carioca-1').size, 3);
-});
-
-test('si a la versión en uso le falta un archivo, se completa sola', async () => {
-  const w = worker({});
-  await w.install();
-  w.stores.get('carioca-1').delete('https://juego.cl/a');
-  const awake = worker({ stores: w.stores, active: {} });
-  await awake.ask();
-  assert.deepEqual(awake.asked, ['a']);
-  assert.deepEqual({ ...awake.told.at(-1) }, { done: 10, total: 10, trouble: null, update: false });
+  await worker({ stores: w.stores }).ask();
+  assert.equal(names(w.stores.get('carioca-1')), 'abc');
 });
 
 test('la barra dice la verdad sobre lo que falta para jugar sin conexión', () => {

@@ -1,9 +1,11 @@
 // Guarda el juego completo para que funcione sin conexión. Cada versión se guarda entera en su propia caché, y
 // la anterior sigue sirviendo hasta que la nueva está completa: nunca se mezclan archivos de dos versiones.
+// Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
+// instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-2d80533d12af';
+const VERSION = 'carioca-5aa566d40413';
 const FILES = {
-  'index.html': ['ab521f75f1', 1188],
+  'index.html': ['d874fcfae8', 1557],
   'manifest.webmanifest': ['0c4d2901c9', 581],
   'css/base.css': ['19931a1000', 14144],
   'css/decks.css': ['dc72de5a94', 6886],
@@ -34,8 +36,8 @@ const FILES = {
   'js/app/kept.js': ['8534ce7e67', 1346],
   'js/app/league-run.js': ['32cf66565a', 7418],
   'js/app/league-save.js': ['46082b6d68', 3399],
-  'js/app/offline.js': ['a9ed94874c', 3290],
-  'js/app/release.js': ['57957d93fa', 124],
+  'js/app/offline.js': ['272b8caeed', 4070],
+  'js/app/release.js': ['2db1092201', 124],
   'js/app/setups.js': ['5523a56bd5', 1426],
   'js/app/skins.js': ['e554bd980f', 8699],
   'js/app/stars.js': ['7fee4db5b4', 2214],
@@ -44,7 +46,7 @@ const FILES = {
   'js/app/talker.js': ['b6320bdd8f', 1860],
   'js/app/tournament-run.js': ['f9a0bc8739', 6047],
   'js/app/unlocks.js': ['b9ad95d388', 2840],
-  'js/app/updates.js': ['a40344da42', 2948],
+  'js/app/updates.js': ['7b882a0df0', 3709],
   'js/audio/cartas.wav': ['715fd9d635', 23084],
   'js/audio/fx.js': ['e5ef259368', 5723],
   'js/audio/index.js': ['482eed2c06', 7065],
@@ -68,7 +70,7 @@ const FILES = {
   'js/engine/scoring.js': ['b2248b241a', 3430],
   'js/engine/solver.js': ['f9a84288a3', 7922],
   'js/engine/tournament.js': ['5bfaf62d60', 4641],
-  'js/main.js': ['8c8bb447b4', 1558],
+  'js/main.js': ['8daec0c06d', 1569],
   'js/talk/cheer.js': ['dbf7f06843', 3457],
   'js/talk/chronicle.js': ['574d36c579', 5656],
   'js/talk/cities.js': ['446e3f52a6', 16879],
@@ -728,84 +730,116 @@ const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 const HOME = 'index.html';
 const NAMES = Object.keys(FILES);
 const OWN = new Set(NAMES.map((f) => new URL(f, location.href).href));
-const weigh = (names) => names.reduce((sum, f) => sum + FILES[f][1], 0);
-const TOTAL = weigh(NAMES);
 const AT_ONCE = 8;        // descargas a la vez: más, con mala señal, se estorban y ninguna termina
-const PATIENCE = 90000;   // un archivo que no llega en este tiempo se da por perdido y se pide de nuevo después
+const PATIENCE = 45000;   // un archivo que no llega en este tiempo se da por perdido y se pide de nuevo después
+const DONE = 'completa';  // marca que se pone en la caché de una versión cuando no le falta nada
 
 const stamp = async (data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data)).slice(0, 5)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const weigh = (names, files) => names.reduce((sum, f) => sum + files[f][1], 0);
 
+async function send(message) {
+  for (const page of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) page.postMessage(message);
+}
 // Cuánto va, para la barra del inicio (js/app/offline.js). trouble: 'red' o 'espacio' si algo la detuvo.
-let going = null, installing = false;
-async function tell() {
-  const update = installing && !!self.registration.active; // hay otra versión en uso, y sirve
-  for (const page of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) page.postMessage({ avance: { ...going, update } });
-}
+// update: es de una versión nueva, y mientras tanto la que está en uso sirve.
+const tell = (going) => send({ avance: { ...going } }).catch(() => {});
 
-async function missing(cache) {
+async function missing(cache, files) {
   const have = new Set((await cache.keys()).map((r) => r.url));
-  return NAMES.filter((f) => !have.has(new URL(f, location.href).href));
+  return Object.keys(files).filter((f) => !have.has(new URL(f, location.href).href));
 }
 
-async function download(f) {
+async function download(f, mark) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
   try {
     const res = await fetch(f, { cache: 'reload', signal: stop.signal });
     if (!res.ok) throw new Error(`${f}: ${res.status}`);
     const copy = res.clone();
-    // Mientras se publica, el servidor puede entregar un archivo de la versión anterior: ese no se guarda.
-    if (await stamp(await res.arrayBuffer()) !== FILES[f][0] && !DEV) throw new Error(`${f}: no es de esta versión`);
+    // Mientras se publica, el servidor puede entregar un archivo de otra versión: ese no se guarda.
+    if (await stamp(await res.arrayBuffer()) !== mark && !DEV) throw new Error(`${f}: no es de esta versión`);
     return copy;
   } finally { clearTimeout(timer); }
 }
 
 /**
- * Completa la caché de esta versión. Cada archivo se guarda apenas llega y ya comprobado, así que una descarga
- * cortada sigue donde iba. Lo que no cambió se copia de la versión anterior, sin bajarlo otra vez.
+ * Completa la caché de una versión: la propia o la que viene. Cada archivo se guarda apenas llega y ya comprobado,
+ * así que una descarga cortada sigue donde iba. Lo que no cambió se copia de otra versión, sin bajarlo otra vez.
  */
-let filling = null;
-const fill = () => (filling ??= work().finally(() => { filling = null; }));
-async function work() {
-  const cache = await caches.open(VERSION);
-  const older = await Promise.all((await caches.keys()).filter((k) => k.startsWith('carioca-') && k !== VERSION).map((k) => caches.open(k)));
+const jobs = new Map(); // versión → { going, run }: nadie completa dos veces lo mismo
+function fill(version, files, update) {
+  if (!jobs.has(version)) {
+    const job = { going: { done: 0, total: weigh(Object.keys(files), files), trouble: null, update } };
+    jobs.set(version, job);
+    job.run = work(version, files, job.going).finally(() => jobs.delete(version));
+  }
+  return jobs.get(version).run;
+}
+async function work(version, files, going) {
+  const cache = await caches.open(version);
+  const others = await Promise.all((await caches.keys()).filter((k) => k.startsWith('carioca-') && k !== version).map((k) => caches.open(k)));
   const kept = async (f) => {
-    for (const c of older) {
+    for (const c of others) {
       const res = await c.match(f);
-      if (res && await stamp(await res.clone().arrayBuffer()) === FILES[f][0]) return res;
+      if (res && await stamp(await res.clone().arrayBuffer()) === files[f][0]) return res;
     }
   };
-  const queue = DEV ? [...NAMES] : await missing(cache);
+  const queue = DEV ? Object.keys(files) : await missing(cache, files);
   let failure = null, full = false, told = 0;
-  going = { done: TOTAL - weigh(queue), total: TOTAL, trouble: null };
+  going.done = going.total - weigh(queue, files);
   const one = async (f) => {
-    const res = (!DEV && await kept(f)) || await download(f);
+    const res = (!DEV && await kept(f)) || await download(f, files[f][0]);
     try { await cache.put(f, res); } catch (err) { full = true; throw err; }
-    going.done += FILES[f][1];
-    if (Date.now() - told > 200) { told = Date.now(); tell(); }
+    going.done += files[f][1];
+    if (Date.now() - told > 200) { told = Date.now(); tell(going); }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     while (queue.length && !full) await one(queue.shift()).catch((err) => { failure = err; });
   }));
   // Si entretanto el navegador borró la caché, lo descargado no sirve: se dice, y se empieza de nuevo.
-  if (!failure && !await caches.has(VERSION)) failure = new Error('Se borró lo guardado');
+  if (!failure && !await caches.has(version)) failure = new Error('Se borró lo guardado');
+  if (!failure) await cache.put(DONE, new Response('')).catch((err) => { full = true; failure = err; });
   if (failure) going.trouble = full ? 'espacio' : 'red';
-  await tell();
+  tell(going);
   if (failure) throw failure;
 }
 
-self.addEventListener('install', (e) => { installing = true; e.waitUntil(fill()); });
-
-/** Lo guardado, contado de nuevo: el navegador apaga y prende este proceso cuando quiere. */
-async function count() {
-  if (filling) return;
-  going = { done: TOTAL - weigh(await missing(await caches.open(VERSION))), total: TOTAL, trouble: null };
+/** Cómo va la versión en uso; si le falta algo, se completa. */
+async function report() {
+  const job = jobs.get(VERSION);
+  if (job) { tell(job.going); return job.run.catch(() => {}); }
+  const left = await missing(await caches.open(VERSION), FILES), total = weigh(NAMES, FILES);
+  tell({ done: total - weigh(left, FILES), total, trouble: null, update: false });
+  if (left.length || !await isWhole()) await fill(VERSION, FILES, false).then(() => { whole = true; }, () => {});
 }
 
+/** Lee qué trae la versión publicada y la deja completa y guardada, para que instalarla después sea un instante. */
+async function prepare() {
+  try {
+    const next = await (await fetch('sw.js', { cache: 'no-store' })).text(), version = next.match(/const VERSION = '([^']+)'/)?.[1];
+    const files = Object.fromEntries([...next.matchAll(/^ {2}'([^']+)': \['(\w+)', (\d+)\],$/gm)].map((m) => [m[1], [m[2], +m[3]]]));
+    if (version && version !== VERSION && files[HOME]) await fill(version, files, true);
+    await send({ busca: 'lista' });
+  } catch { await send({ busca: 'falla' }); }
+}
+
+/**
+ * Instalar una versión nueva sobre otra. Safari lo intenta por su cuenta al abrir la app, a veces antes de que esté
+ * bajada: si la que está en uso sabe prepararla (se nota en su marca), se rechaza al tiro y se instala cuando esté lista.
+ * Desde versiones anteriores a la 1.56, que no saben, hay que bajarla aquí mismo.
+ */
+async function install() {
+  const marked = async (key) => !!await (await caches.open(key)).match(DONE);
+  if (await marked(VERSION)) return;
+  for (const key of await caches.keys()) if (key.startsWith('carioca-') && key !== VERSION && await marked(key)) throw new Error('Todavía no está bajada');
+  await fill(VERSION, FILES, true);
+}
+// La primera vez no hay nada que cuidar: se instala de inmediato y se completa después.
+self.addEventListener('install', (e) => { if (self.registration.active) e.waitUntil(install()); });
+
 self.addEventListener('message', (e) => {
-  // La página decide cuándo cambiar de versión, para no cortar una partida.
-  if (e.data === 'activar') self.skipWaiting();
-  // La página pregunta cómo va. Si a la versión en uso le falta algo, se completa.
-  if (e.data === 'avance') e.waitUntil(count().then(tell).then(() => { if (going.done < TOTAL && !filling) return fill().catch(() => {}); }));
+  if (e.data === 'activar') self.skipWaiting(); // la página decide cuándo cambiar de versión, para no cortar una partida
+  if (e.data === 'avance') e.waitUntil(report());
+  if (e.data === 'buscar') e.waitUntil(prepare());
 });
 
 self.addEventListener('activate', (e) => {
@@ -813,6 +847,9 @@ self.addEventListener('activate', (e) => {
     .then((keys) => Promise.all(keys.filter((k) => k.startsWith('carioca-') && k !== VERSION).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+let whole = null; // ¿está completa la versión en uso? Mientras no, manda la red, para no mezclarla con lo que haya publicado
+const isWhole = async () => (whole ||= !!await (await caches.open(VERSION)).match(DONE));
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
@@ -825,7 +862,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const saved = () => cache.match(home ? HOME : request, { ignoreSearch: true });
-    if (DEV) return fetch(request, { cache: 'no-cache' }).catch(async (err) => (await saved()) ?? Promise.reject(err));
+    if (DEV || !await isWhole()) return fetch(request.url, { cache: 'no-cache' }).catch(async (err) => (await saved()) ?? Promise.reject(err));
     return (await saved()) ?? fetch(request);
   })());
 });

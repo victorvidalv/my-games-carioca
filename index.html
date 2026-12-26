@@ -22,6 +22,8 @@
 </head>
 <body>
   <main id="app"><noscript>Carioca necesita JavaScript.</noscript></main>
+  <!-- Si la app no alcanza a abrir (por ejemplo, justo al cambiar de versión), se vuelve a cargar una sola vez. -->
+  <script>addEventListener('load', () => setTimeout(() => { if (!document.querySelector('#app > :not(noscript)') && !sessionStorage.getItem('carioca.rescate')) { sessionStorage.setItem('carioca.rescate', '1'); location.reload(); } }, 3000));</script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
