@@ -146,7 +146,7 @@ export const SCENES = [
     lines: ['Si termina así, me pasas. Ni hablar', 'Quieres mi puesto en el tour, ¿no?', 'No me vas a pasar tan fácil, {tu}', 'Mi lugar en la tabla no se presta', 'Estos puntos los necesito yo', 'Así como va, me bajas. Eso no', 'Te veo subir en la tabla, {tu}'] },
   { id: 'leagueNeck', family: 'league', weight: 87, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'behind' },
     lines: ['Te respiro en la nuca, {tu}', 'Mira atrás en la tabla: soy yo', 'Si termina así, quedo a un punto', 'En el tour te sigo de cerca', 'Si aflojas, te alcanzo', '¿Sientes frío en la nuca? Soy yo'] },
-  { id: 'leagueAhead', family: 'league', weight: 86, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'ahead' },
+  { id: 'leagueAhead', family: 'league', weight: 90, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'ahead' },
     lines: ['Me vienes pisando los talones', 'Te oigo respirar atrás, {tu}', 'Si termina así, te llevo un punto', 'No me quites los ojos de la tabla', 'Muy cerca vienes en el tour'] },
   { id: 'leagueEven', family: 'league', weight: 86, max: 1, familyMax: 3, when: { on: 'start', round: LATER, lastRound: false, race: 'even' },
     lines: ['Así quedamos iguales en la tabla', 'Si termina así, vamos iguales', 'Quedar iguales no me sirve, {tu}', 'En la tabla cabemos, pero justo'] },

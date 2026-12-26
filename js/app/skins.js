@@ -87,21 +87,21 @@ export const INVITED = {
     raymond: { name: 'Raymond', color: '#c98f3f', plays: 'espera' },    // hijo del Sol
     natalie: { name: 'Natalie', color: '#4f8a88', plays: 'disimula' },  // jinete de la estepa
   },
-  // Tour mundial: con catorce más son 32, y en sus quince fechas nadie se repite.
+  // Tour mundial: gente de otras ciudades y oficios, además de los 18 del circo.
   invertido: {
-    harriet: { name: 'Harriet', color: '#b5774a', plays: 'remata' },    // domadora
-    chester: { name: 'Chester', color: '#a35a5a', plays: 'corre' },     // hombre bala
-    muriel: { name: 'Muriel', color: '#6a9f7a', plays: 'aligera' },       // zancuda
-    oscar: { name: 'Oscar', color: '#7a6fa8', plays: 'disimula' },      // ventrílocuo con su muñeco
-    cordelia: { name: 'Cordelia', color: '#a84f6f', plays: 'arriesga' }, // tragasables
-    felix: { name: 'Felix', color: '#4f8fb0', plays: 'calcula' },       // el que arma la carpa: planos y nudos
-    agnes: { name: 'Agnes', color: '#cf8f7a', plays: 'curiosea' },      // vendedora de algodón de azúcar
-    rupert: { name: 'Rupert', color: '#8f8a55', plays: 'calcula' },     // director de pulgas amaestradas
-    daphne: { name: 'Daphne', color: '#4f9fa0', plays: 'disimula' },    // contorsionista vestida de sirena
-    mortimer: { name: 'Mortimer', color: '#7f7a8a', plays: 'espera' },  // sastre del circo
-    winifred: { name: 'Winifred', color: '#a8705a', plays: 'bloquea' }, // mujer barbuda
-    barnaby: { name: 'Barnaby', color: '#5f8fa5', plays: 'improvisa' }, // malabarista
-    lottie: { name: 'Lottie', color: '#c07f9f', plays: 'remata' },      // acróbata a caballo
-    clifford: { name: 'Clifford', color: '#b59a5f', plays: 'espera' },  // faquir
+    rupert: { name: 'Rupert', color: '#cc7a68', plays: 'espera' }, // surfista de olas gigantes
+    florence: { name: 'Florence', color: '#5fa88c', plays: 'calcula' }, // cirujana
+    maxwell: { name: 'Maxwell', color: '#8aa83f', plays: 'corre' }, // guitarrista punk
+    constance: { name: 'Constance', color: '#8488a4', plays: 'espera' }, // jueza
+    clive: { name: 'Clive', color: '#a8794c', plays: 'curiosea' }, // taxista nocturno
+    phoebe: { name: 'Phoebe', color: '#cf6796', plays: 'improvisa' }, // muralista
+    barnaby: { name: 'Barnaby', color: '#c79d6a', plays: 'aligera' }, // panadero
+    cordelia: { name: 'Cordelia', color: '#d092a0', plays: 'remata' }, // primera bailarina
+    nigel: { name: 'Nigel', color: '#d57f3e', plays: 'arriesga' }, // rey de la música disco
+    priscilla: { name: 'Priscilla', color: '#9b9ba8', plays: 'remata' }, // editora de moda
+    duncan: { name: 'Duncan', color: '#c99b36', plays: 'disimula' }, // pescador de altura
+    josephine: { name: 'Josephine', color: '#8c69b6', plays: 'curiosea' }, // florista
+    wesley: { name: 'Wesley', color: '#7fa23c', plays: 'bloquea' }, // arquero
+    matilda: { name: 'Matilda', color: '#c9584a', plays: 'calcula' }, // alpinista
   },
 };

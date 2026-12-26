@@ -133,13 +133,13 @@ test('al volver se sigue la partida de la fecha; si la guardada no corresponde, 
   assert.equal(saved.game.state.players.length, 3);
   assert.deepEqual(saved.ui, { sort: 1 });
   const d = describe(saved);
-  assert.deepEqual([d.where, d.round, d.played, d.over], ['Fecha 6 de 15', 1, 5, false]);
+  assert.deepEqual([d.where, d.round, d.played, d.over], ['Fecha 6 de 15, El Cairo', 1, 5, false]);
   assert.deepEqual(d.rivals.map((r) => r.character), rivalsOf(l));
   for (const state of [undefined, null, {}, match(start(8)).state]) {
     const back = readSaved({ league: l, state, ui: {} });
     assert.equal(back.game, null);
     assert.equal(back.ui, undefined);
-    assert.equal(describe(back).where, 'Fecha 6 de 15');
+    assert.equal(describe(back).where, 'Fecha 6 de 15, El Cairo');
   }
   const over = readSaved({ league: run(start(8), DATES, lucky(8)) });
   assert.equal(over.game, null);

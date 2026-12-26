@@ -1,17 +1,19 @@
-// Voces del Tour, que antes fue la Copa invertida: una noche de circo. Los personajes, con sus nombres, en app/skins.js.
+// Voces del Tour mundial. Los 18 de siempre vienen de un circo, de cuando era la Copa invertida; los otros 14, de todas partes (viajeros.js). Los personajes, con sus nombres, en app/skins.js.
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
+import { cast as viajeros, chats as charlas } from './viajeros.js';
 
 export default {
   common: {
-    hello: ['¡Pasen, que empieza la función!', 'Aquí cada punto cuenta', 'Buena función, {tu}'],
-    nextRound: ['Sigue la función', 'Otra ronda, otra pirueta', 'Otro número, otra suerte'], last: ['Último acto, {tu}', 'Se viene el gran final'],
-    youWonLast: ['Qué buen número hiciste, {tu}'], iWonLast: ['Ese número me salió redondo'], youLead: ['Los aplausos son para {tu}'], iLead: ['Hoy la función es mía'],
-    think: ['Redoble de tambores…'], iDown: ['Y ahora, mi gran número'], youDown: ['¡Aplausos para {tu}!'], reshuffle: ['La función se alarga'], slow: ['El público te espera, {tu}'],
+    hello: ['Aquí cada punto cuenta', 'Lindo lugar para jugar, {tu}', 'Traigo la maleta y la suerte'],
+    nextRound: ['Sigue el viaje', 'Otra ronda, y no desarmo la maleta', 'Vamos por la siguiente parada'], last: ['Última, y a hacer la maleta', 'La última de esta ciudad, {tu}'],
+    youWonLast: ['Para la foto esa ronda, {tu}'], iWonLast: ['Esa ronda va de recuerdo'], youLead: ['Hoy la ciudad está con {tu}'], iLead: ['Esta ciudad me trae suerte'],
+    think: ['Un segundo, que hay cambio de hora…'], iDown: ['Desarmo la maleta: aquí van'], youDown: ['Eso se aplaude en cualquier idioma'], reshuffle: ['El mazo también da la vuelta'], slow: ['El tren no se va sin ti, {tu}'],
   },
 
   // Las únicas frases que nombran a alguien de este modo: por eso van atadas a quienes participan.
   chats: [
+    ...charlas,
     { ...IDLE, id: 'chat-dove', as: 'charlie', with: 'ginger', lines: ['Edgar, tu paloma está en mi peluca'], answers: [{ as: 'ginger', lines: ['Es parte del truco. Creo'] }] },
     { ...IDLE, id: 'chat-lion', as: 'vincent', with: 'oliver', lines: ['Wilbur, ¿cerraste la jaula del león?'], answers: [{ as: 'oliver', lines: ['¿Cuál jaula?'] }] },
     { ...IDLE, id: 'chat-apple', as: 'damian', with: 'winston', lines: ['Reginald, ¿me sostiene esta manzana?'], answers: [{ as: 'winston', lines: ['¡Solo con contrato firmado!'] }] },
@@ -35,6 +37,7 @@ export default {
   ],
 
   cast: {
+    ...viajeros,
     // Albert: vigilante nocturno. Bosteza, oye ruidos y cuenta sus llaves. Refunfuña, pero no se le escapa casi nada.
     vincent: { talk: -5, react: 1100, likes: { gift: 3, late: 3 }, lines: {
       hello: ['Nadie entra sin que yo lo vea', 'Hoy tampoco voy a dormir'], think: ['Alumbro un poco y decido…', '¿Eso fue un ruido?… Sigo'], iDraw: ['Falsa alarma', 'Otra llave que no abre nada'],

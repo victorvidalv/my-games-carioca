@@ -267,7 +267,7 @@ export class App {
     this.#openLeague({ league: newLeague(this.settings.level, last, newSeed()) });
   }
 
-  #openLeague({ league, game, ui }) {
+  #openLeague({ league, game, ui, step }) {
     const { level } = league, s = this.settings, me = this.#me();
     Object.assign(s, setupOf(s, LEAGUE), { level });
     keepSetup(s);
@@ -282,7 +282,7 @@ export class App {
       again: (l) => this.#newLeague(l),
     });
     stayAwake(true);
-    this.table.start(game, ui);
+    this.table.start(game, ui, step);
   }
 
   /** Lo que una fecha suma a los logros del tour. Devuelve los que se completaron. */

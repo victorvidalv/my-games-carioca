@@ -1,33 +1,38 @@
-// Tessa, la coach del Tour mundial: joven, alegre y la hincha número uno de quien juega. Antes de cada fecha dice de quién cuidarse y cómo jugarle;
-// al terminar, cómo quedó todo; y al final, cierra el tour. Todo sale de lo que ya pasó (engine/league.js) y del estilo de cada rival (ai/styles.js),
-// así que siempre es cierto. No conoce la pantalla: devuelve { text, mood }, y con mood se elige la imagen (img/league/tessa-<mood>.webp).
+// Tessa, la coach del Tour mundial: joven, alegre y la hincha número uno de quien juega. Antes de cada fecha saluda, mira la ciudad y habla de los dos rivales;
+// al terminar, cuenta cómo quedó todo; y al final, cierra el tour. Todo sale de lo que ya pasó (engine/league.js), del estilo de cada rival (ai/styles.js)
+// y de cada ciudad (cities.js), así que siempre es cierto. No conoce la pantalla: devuelve una lista de { text, mood, about }.
+//   mood   su expresión, img/league/tessa-<mood>.webp · about: de qué rival habla, para mostrarlo
 //   when   qué tiene que pasar; un par [desde, hasta] es un rango. Van de lo más llamativo a lo más general.
-//   lines  sin suponer el género de nadie. {tu}: el nombre de la persona; si no lo puso, esas no salen. {quien}, {n}, {lugar}, {puntos}: de lo que se habla.
+//   lines  sin suponer el género de nadie. {tu}: el nombre de la persona; si no lo puso, esas no salen. {quien}, {n}, {lugar}, {puntos}…: de lo que se habla.
 //   must   es la noticia del día: se dice aunque la fecha anterior haya sido lo mismo. En lo demás, no se habla dos fechas seguidas de lo mismo.
 // Con el mismo tour dice siempre lo mismo, y en él no repite una frase mientras le queden otras.
 import { DATES, ME, dateOf, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';
+import { CITIES } from './cities.js';
 import { WORDS, facts, fitsAll, mark } from './preview.js';
 
 export const MOODS = ['hola', 'consejo', 'libreta', 'alerta', 'reves', 'decidida', 'gana', 'punta', 'pulgar', 'animo', 'nervios', 'campeon'];
 
-const HELLO = [
-  '¡Hola, {tu}!', '¡{tu}, llegaste!', '¡Qué bueno verte, {tu}!', '¿Lista la suerte, {tu}?', '¡Vamos, {tu}!', 'Ya, {tu}, escucha.', '¡Hoy es, {tu}!', 'Psst, {tu}.', '¡Arriba, {tu}!', '{tu}, estuve estudiando.', '¡Aquí estoy, {tu}!', 'Oye, {tu}.', '¡Buenas, {tu}!', 'A lo nuestro, {tu}.', '¡Te estaba esperando, {tu}!',
-  '¡Hola!', '¡Llegaste!', '¡Qué bueno verte!', '¿Todo listo?', '¡Vamos, vamos!', 'Ya, escucha.', '¡Hoy es!', 'Psst.', '¡Arriba ese ánimo!', 'Estuve estudiando.', '¡Aquí estoy!', 'Oye.', '¡Buenas!', 'A lo nuestro.', '¡Te estaba esperando!',
+/** Al llegar a la primera ciudad. again: ya jugaron un tour. */
+const FIRST = [
+  { mood: 'hola', when: { again: false }, lines: ['¡{tu}, llegaste! Soy Tessa, tu coach y tu hincha número uno. Son quince ciudades, y partimos aquí, en {ciudad}.', '¡Llegaste! Soy Tessa, tu coach y tu hincha número uno. Son quince ciudades, y partimos aquí, en {ciudad}.'] },
+  { mood: 'hola', when: {}, lines: ['¡{tu}! ¿Otra vuelta al mundo? No desarmé la maleta, por si acaso. ¡{ciudad} otra vez!', '¡Volvimos! Mismas quince ciudades, otros rivales y la misma hincha. Hola de nuevo, {ciudad}.', '¡{tu}, qué ganas tenía! El tour anterior ya es historia. Aquí, en {ciudad}, todos parten de cero.'] },
 ];
-const FIRST_HELLO = ['¡Hola, {tu}! Soy Tessa, tu hincha número uno.', '¡Hola! Soy Tessa, tu hincha número uno.'];
+/** Al llegar a las demás: qué quedó de la ciudad anterior ({antes}), según cómo le fue ahí. */
+const ARRIVE = {
+  1: [['gana', '¡{tu}! Todavía me duran los gritos de {antes}. Guardé un poquito de voz para {ciudad}.'], ['punta', 'Ganaste en {antes} y vine todo el viaje contándoselo a quien se sentó al lado. ¡Bienvenida sea {ciudad}!'], ['hola', '¡{ciudad}! Dormí con la libreta abrazada. ¡Qué partida la de {antes}, {tu}!'],
+    ['gana', 'En el {medio} me preguntaron si vi a quien ganó en {antes}. ¡Dije que sí, que voy contigo!'], ['hola', '¡{tu}, llegamos a {ciudad}! Traigo de {antes} tres puntos y cero uñas.'], ['punta', 'Lo de {antes} no fue suerte. Fue buena mano y mejor cabeza. Ahora, {ciudad}.'],
+    ['hola', '{ciudad} nos espera. Y después de {antes}, te aseguro que nos espera con cuidado.'], ['gana', 'Ya le puse una estrella a la página de {antes}. ¿Le ponemos otra a {ciudad}?']],
+  2: [['hola', 'De {antes} nos trajimos un punto. No llena la maleta, pero tampoco la deja vacía. ¡Hola, {ciudad}!'], ['consejo', 'En {antes} te faltó poquito, {tu}. En {ciudad} vamos por los tres.'], ['libreta', 'Repasé lo de {antes} todo el viaje. Un punto, y dos ideas nuevas. Estamos en {ciudad}.'],
+    ['hola', '¡{ciudad}, {tu}! Un punto en {antes} y aquí seguimos, con los zapatos puestos.'], ['decidida', 'Segundo lugar en {antes}. Me sirvió para dormir, no para soñar. ¡Vamos, {ciudad}!']],
+  3: [['animo', '{antes} ya quedó atrás. En {ciudad} nadie sabe lo que pasó, y yo no pienso contarlo.'], ['hola', '¡Arriba, {tu}! Ciudad nueva, cartas nuevas. Lo de {antes} lo dejé en el {medio}.'], ['decidida', 'De {antes} no me traje puntos, me traje ganas. ¿Se nota, {ciudad}?'],
+    ['animo', 'No dormí pensando en {antes}, {tu}. Y a las cuatro de la mañana lo entendí: en {ciudad} nos toca.'], ['consejo', '¿Mal día en {antes}? Sí. ¿Se acabó? Mira por la ventana: es {ciudad}.']],
+};
 
 /** Por qué fijarse en ese rival. Los hechos son los de preview.js, con `past`: cómo le fue a la persona contra él en el tour anterior. */
 const WATCH = [
-  { mood: 'hola', when: { played: 0 }, lines: ['Ganar suma 3 puntos y salir segundo, 1. Hoy fíjate en {quien}.'] },
-  { mood: 'decidida', when: { last: true, meLeader: true }, lines: ['¡Última fecha, y si ganas, el tour es tuyo! Solo cuídate de {quien}.', '¡Vas en la punta y queda esta! Si le ganas a {quien}, a celebrar.'] },
-  { mood: 'decidida', when: { last: true, reach: true }, lines: ['¡Última fecha, y todavía puedes terminar primero! Ojo con {quien}.', 'Queda esta y la punta está a tu alcance. ¡Contra {quien} y contra quien sea!'] },
-  { mood: 'decidida', when: { last: true, podium: true }, lines: ['¡Última fecha, y puedes meterte entre los tres primeros! Ojo con {quien}.', 'Queda esta, y el podio está ahí mismo. Cuidado con {quien}.'] },
-  { mood: 'decidida', when: { last: true }, lines: ['¡Última fecha! Terminemos con todo. Fíjate en {quien}.', 'Queda esta y la quiero ganar contigo. Ojo con {quien}.'] },
-  { mood: 'reves', when: { inverted: true }, lines: ['Hoy todo va al revés: ¡partes con la escala sucia! Ojo con {quien}.', 'Fecha invertida: primero lo más difícil. Y cuidado con {quien}.', '¡Al revés! De escala sucia a dos tríos. Fíjate en {quien}.'] },
-  { mood: 'decidida', must: true, when: { played: [11, 12], meLeader: true }, lines: ['¡Quedan {quedan} y vas primero! Que {quien} no te lo quite.', 'Primero, y quedan {quedan}. ¡Tiemblo entera! Ojo con {quien}.'] },
+  { mood: 'consejo', when: { played: 0 }, lines: ['Empecemos por {quien}.', 'Primer nombre de la libreta: {quien}.', 'Hoy se sienta contigo {quien}.'] },
   { mood: 'alerta', must: true, when: { leader: true }, lines: ['¡Hoy te toca {quien}, que va primero!', '¡{quien} va en la punta! Ganarle hoy aprieta la tabla.', 'Mira quién viene: {quien}, primer lugar.'] },
-  { mood: 'decidida', must: true, when: { played: [11, 12], race: true }, lines: ['¡Quedan {quedan} y la punta está ahí mismo! Hoy, cuidado con {quien}.', 'Quedan {quedan} fechas y peleas el tour. ¡Que {quien} no te frene!'] },
   { mood: 'alerta', when: { run: [3, 14] }, lines: ['¡Cuidado con {quien}, lleva {n} fechas seguidas ganando!', '{quien} trae {n} triunfos al hilo. ¡Alguien tiene que cortarlos!', 'Nadie frena a {quien} hace {n} fechas. ¿Y si eres tú?'] },
   { mood: 'libreta', when: { past: 'lost' }, lines: ['¿Te acuerdas de {quien}? El tour pasado te ganó. ¡Revancha!', 'El tour pasado {quien} salió mejor que tú. ¡Hoy no!'] },
   { mood: 'libreta', when: { past: 'won' }, lines: ['A {quien} ya le ganaste en el tour pasado. ¡Otra vez!', 'Tengo anotado que el tour pasado le ganaste a {quien}.'] },
@@ -38,6 +43,25 @@ const WATCH = [
   { mood: 'libreta', when: { dry: [4, 14] }, lines: ['{quien} no gana hace {n} fechas y va a querer desquitarse.', 'Hace {n} fechas que {quien} no gana. ¡No le regales esta!'] },
   { mood: 'consejo', when: { above: true }, lines: ['Hoy fíjate en {quien}, que va {lugar}.', 'De los dos, {quien} es quien va más arriba: {lugar}.', 'Mi preocupación de hoy es {quien}, que va {lugar}.', '{quien} va {lugar} en la tabla. ¡A bajarle los humos!'] },
   { mood: 'libreta', when: {}, lines: ['De los dos, me preocupa más {quien}.', 'Miré jugar a {quien}.', 'Tengo una página entera sobre {quien}.', 'Yo no perdería de vista a {quien}.', 'Hoy mi dato es sobre {quien}.', 'Hablemos de {quien}.', 'Le tomé apuntes a {quien}.'] },
+];
+
+/** Del otro rival, más corto. */
+const ALSO = [
+  { mood: 'alerta', when: { run: [3, 14] }, lines: ['Y {quien} lleva {n} seguidas, así que ahí tampoco hay descanso.', '¿Y al otro lado? {quien}, con {n} al hilo. ¡Qué mesa nos tocó!'] },
+  { mood: 'libreta', when: { past: 'lost' }, lines: ['Y a {quien} le debemos una del tour pasado.'] },
+  { mood: 'libreta', when: { past: 'won' }, lines: ['Y a {quien} ya le ganaste en el tour pasado: algo se acordará.'] },
+  { mood: 'consejo', when: { lastPlace: 1 }, lines: ['Y {quien} ganó su última mesa, por si te aburrías.', '{quien} también viene de ganar.'] },
+  { mood: 'consejo', when: {}, lines: ['¿Y {quien}?', 'Y a {quien} tampoco le quites los ojos.', 'Al otro lado se sienta {quien}.', 'De {quien} también tengo algo.', 'Y ojo con {quien}, que no vino de adorno.', '{quien} va a querer pasar sin que lo notes.', 'Falta {quien}.', 'Página siguiente: {quien}.'] },
+];
+/** Con qué se despide antes de la partida, si hay algo en juego que contar. Si no, abre la libreta de su abuela. */
+const STAKE = [
+  { mood: 'decidida', when: { last: true, meLeader: true }, lines: ['La abuela dejó la última página en blanco, {tu}. Vas en la punta. Anda a escribirla.', 'Queda una partida y vas primero. Respira. Yo ya no puedo.'] },
+  { mood: 'decidida', when: { last: true, reach: true }, lines: ['Una partida, {tu}. Una. La punta está a tu alcance, y yo te creo capaz.', 'Aquí se decide todo. Si ganas, puedes terminar arriba de los treinta y dos.'] },
+  { mood: 'decidida', when: { last: true, podium: true }, lines: ['La última, {tu}. El podio está ahí, y una buena mesa te puede subir.', 'Queda una, y con ella puedes entrar entre los tres primeros.'] },
+  { mood: 'decidida', when: { last: true }, lines: ['La última, {tu}. Pase lo que pase, nadie me quita estas quince ciudades contigo.', 'Es la última. Juguémosla como si fuera la primera.'] },
+  { mood: 'reves', must: true, when: { inverted: true }, lines: ['¡Y hoy las rondas van al revés! Partes con la escala sucia y terminas con dos tríos.', 'Ah, y un detalle: fecha invertida. Primero lo más difícil, la escala sucia. Después, todo es bajada.', 'Hoy se juega de atrás para adelante: escala sucia primero. Guarda paciencia para el comienzo.'] },
+  { mood: 'decidida', must: true, when: { played: [11, 13], meLeader: true }, lines: ['Quedan {quedan} fechas y vas primero. No mires la tabla: mírame a mí. Bueno, mira las cartas.', 'Vas en la punta con {quedan} por jugar. Me tiemblan las manos, y ni siquiera juego.'] },
+  { mood: 'decidida', must: true, when: { played: [11, 13], race: true }, lines: ['Quedan {quedan}, y la punta está ahí mismo. Esto ya no es un paseo, {tu}: es una persecución.', 'Con {quedan} por jugar todavía peleas el tour. ¿Te das cuenta de lo lejos que llegaste?'] },
 ];
 
 /** Cómo jugarle a cada estilo. to: sólo si juega justo antes ('gives': lo que bota te llega a ti) o justo después de la persona ('takes': recibe lo que botas). */
@@ -81,7 +105,7 @@ const TABLE = [
   { calm: true, when: { place: 1 }, lines: ['Sigues primero, y {detras} quedó a {ventaja}.', '¡Te estás escapando! {detras} está a {ventaja}.', 'La punta es tuya, con {ventaja} sobre {detras}.', '¡Nadie te sigue el ritmo! {detras} está a {ventaja}.'] },
   { must: true, when: { was: 1, gap: 0 }, lines: ['{lider} te alcanzó, y va primero solo por desempate.'] },
   { must: true, when: { was: 1 }, lines: ['{lider} te quitó la punta por {falta}. ¡Vamos a recuperarla!', 'La punta ahora es de {lider}, a {falta}. ¡Que no se acostumbre!'] },
-  { must: true, calm: true, when: { fell: true, alive: true, gap: [1, 9] }, lines: ['¿Y sabes qué? {caido} no ganó: la punta te queda a {falta}.', '{caido} dejó puntos en el camino. ¡Estás a {falta} del primer lugar!', '¡{caido} tropezó! La punta está a {falta}.', 'Además, {caido} no pudo ganar: estás a {falta} de la punta.'] },
+  { must: true, calm: true, when: { fell: true, alive: true, gap: [1, 4], place: [2, 12] }, lines: ['¿Y sabes qué? {caido} no ganó: la punta te queda a {falta}.', '{caido} dejó puntos en el camino. ¡Estás a {falta} del primer lugar!', '¡{caido} tropezó! La punta está a {falta}.', 'Además, {caido} no pudo ganar: estás a {falta} de la punta.'] },
   { when: { gap: 0, tie: true }, lines: ['{lider} también ganó: ¡siguen iguales arriba!', 'Ni {lider} ni tú aflojan: siguen con los mismos puntos.', '¡{lider} tampoco falla! Siguen iguales, y solo los separa el desempate.', 'Tú ganas, {lider} gana… ¡este tour me va a matar!', '{lider} volvió a ganar. ¡Alguien tiene que caer, y no vas a ser tú!'] },
   { when: { gap: 0 }, lines: ['Tienes los mismos puntos que {lider}, que va primero por desempate.', '¡Igualas a {lider} arriba! Solo te gana el desempate.'] },
   { calm: true, when: { up: [3, 32] }, lines: ['¡Subiste {n} lugares! Vas {lugar}.', '¡{n} lugares más arriba! Ya vas {lugar}.', 'Mira la tabla: ¡{n} lugares de una vez! Vas {lugar}.'] },
@@ -92,12 +116,28 @@ const TABLE = [
   { calm: true, when: {}, lines: ['Vas {lugar}, con los mismos puntos que {delante}.', '{delante} tiene tus mismos puntos: ¡a despegarse!', 'Vas {lugar}, y {delante} está a {arriba}.', '{delante}, a {arriba}, es a quien hay que pasar.', 'Vas {lugar}. ¿El próximo objetivo? {delante}, a {arriba}.', 'De a poco: {delante} está a {arriba}.'] },
 ];
 
+/** Del rival de quien había avisado, según quién salió mejor. */
+const WARNED = {
+  won: [['gana', '¿Te acuerdas de que te avisé de {quien}? Pues le ganaste. Lo subrayé dos veces.'], ['pulgar', 'Y a {quien}, que me tenía con susto, lo dejaste atrás.'], ['libreta', '{quien} me quitaba el sueño. Hoy duermo.'], ['gana', 'Con {quien} hiciste justo lo que había que hacer.'], ['pulgar', '{quien} quedó debajo de ti. Ya puedo soltar la libreta.']],
+  lost: [['libreta', '{quien} era el peligro, y lo fue. Queda anotado para la próxima.'], ['animo', 'Con {quien} no se pudo. Le tomé más apuntes.'], ['nervios', 'Ya me lo temía: {quien} salió mejor. Otro día será.'], ['libreta', '{quien} jugó muy bien. Me cuesta decirlo, pero lo digo.']],
+};
+/** Camino a la ciudad que viene. {medio}: avión, barco o tren. */
+const LEAVE = [['hola', 'Próxima parada: {siguiente}.'], ['hola', 'Haz la maleta, que nos vamos a {siguiente}.'], ['pulgar', 'Nos espera {siguiente}. Yo llevo la libreta, tú las ganas.'], ['hola', 'Adiós, {ciudad}. Allá vamos, {siguiente}.'], ['hola', 'De {ciudad} a {siguiente}. Escalas, las que bajes tú.'], ['pulgar', 'El {medio} a {siguiente} no espera. ¡Vamos!'], ['hola', 'Ya averigüé qué se come en {siguiente}. Prioridades.'], ['libreta', 'Doy vuelta la página: {siguiente}.']];
+
 const GOODBYE = [
   { mood: 'campeon', when: { place: 1 }, lines: ['¡Lo lograste, {tu}! ¡El tour es tuyo! Estoy llorando, no me mires.', '¡Ganaste el tour! ¡Treinta y dos rivales, y nadie delante de ti!', '¡La copa es nuestra, {tu}! Bueno, tuya. ¡Pero yo grité más!'] },
   { mood: 'gana', when: { place: [2, 3] }, lines: ['¡Entre los tres primeros, {tu}! {lider} ganó, pero qué tour jugaste.', '¡Podio! Terminas {lugar}, y yo aplaudo de pie. El próximo, la copa.'] },
   { mood: 'pulgar', when: { place: [4, 11] }, lines: ['¡Buen tour, {tu}! {lugar} entre 33. El próximo, vamos por el podio.', 'Terminas {lugar} de 33. ¡Ya les conoces el juego! ¿Vamos por otro?'] },
   { mood: 'animo', when: {}, lines: ['Terminas {lugar}, {tu}, y llegaste hasta el final. Yo voy contigo al próximo.', 'Fue un tour duro, pero no te rendiste nunca. ¿Vamos por otro?'] },
 ];
+
+/** Un recuerdo del camino y la última página, que es donde termina la historia de la libreta. */
+const MEMORY = [
+  { mood: 'libreta', when: { wins: [2, 15] }, lines: ['Ganaste {n} fechas. La primera fue en {primera}, y desde ahí no me volví a sentar.', '{n} fechas ganadas, y la de {primera} fue la primera. Esa página la tengo doblada.'] },
+  { mood: 'libreta', when: { wins: 1 }, lines: ['Ganaste en {primera}. Esa noche no se me olvida más.'] },
+  { mood: 'animo', when: {}, lines: ['No ganaste ninguna fecha, y aun así te sentaste en las quince mesas. Eso no lo hace cualquiera.'] },
+];
+const LAST_PAGE = [['libreta', '¿Sabes por qué la última página de mi abuela está en blanco? Me la dejó a mí. Hoy la escribí, y dice «{tu}».'], ['libreta', '¿Te acuerdas de la última página en blanco? Ya no. Escribí: «Quince ciudades, y valió la pena cada una».'], ['libreta', 'Llené la última página de la libreta. Mañana compro otra, igualita. ¿Me acompañas?']];
 
 const pts = (n) => (n > 0 ? `${n} ${n === 1 ? 'punto' : 'puntos'}` : null);
 const known = (name) => (name.trim() && name.trim().toLowerCase() !== 'tú' ? name.trim() : null);
@@ -114,6 +154,8 @@ class Voice {
     this.used.push(line);
     return line.replace(/\{(\w+)\}/g, (_, k) => names[k]).replace(/^[¡¿\s]*\p{L}/u, (c) => c.toUpperCase());
   }
+  /** Lo mismo con pares [expresión, frase]. */
+  say(pairs, names, rng) { const text = this.pick(pairs.map((x) => x[1]), names, rng, (t) => t.includes('{tu}')); return { text, mood: pairs.find((x) => x[1] === this.used.at(-1))[0] }; }
   /** La primera escena que calce y tenga algo nuevo que decir, y no sea lo mismo que la vez anterior. */
   scene(list, f, names, rng) {
     const can = (x) => x.lines.filter((t) => sayable(t, names)), able = list.filter((x) => fitsAll(x.when, f) && can(x).length), fresh = able.filter((x) => can(x).some((t) => !this.used.includes(t)));
@@ -123,28 +165,37 @@ class Voice {
   }
 }
 
-/** De cuál de los dos hablar: quien va primero, quien viene en racha o, si no, quien va más arriba. */
+/** Los dos de una fecha, con sus hechos: antes quien más preocupa, que es quien va primero, quien viene en racha o, si no, quien va más arriba. */
 function toWatch(l, date) {
-  const [a, b] = rivalsOf(l, date).map((id) => ({ id, ...facts(l, id, date) })), weight = (f) => (f.leader ? 200 : 0) + (f.run >= 3 ? 100 : 0) - f.place;
-  return date === 0 || weight(a) === weight(b) ? (createRng(mark(l) + date)() < .5 ? a : b) : weight(a) > weight(b) ? a : b;
+  const two = rivalsOf(l, date).map((id) => ({ id, ...facts(l, id, date) })), weight = (f) => (f.leader ? 200 : 0) + (f.run >= 3 ? 100 : 0) - f.place;
+  return date === 0 || weight(two[0]) === weight(two[1]) ? (createRng(mark(l) + date)() < .5 ? two : two.reverse()) : two.sort((a, b) => weight(b) - weight(a));
 }
 /** Todavía puede terminar entre los tres primeros, a falta de `left` fechas. */
 const nearPodium = (table, points, left) => table[2].points - points <= 3 * left;
 
 /**
- * Lo que dice antes de una fecha: { text, mood, about }. nameOf(id) y playsOf(id): nombre y estilo de cada rival.
- * Va recorriendo las fechas anteriores para no repetirse.
+ * Lo que dice antes de una fecha, de cuatro a cinco líneas: la llegada, la ciudad, los dos rivales y lo que está en juego.
+ * nameOf(id) y playsOf(id): nombre y estilo de cada rival. Va recorriendo las fechas anteriores para no repetirse.
  */
 export function brief(l, { name, nameOf, playsOf }, date = dateOf(l)) {
-  const voice = new Voice(), tu = known(name);
+  const voice = new Voice(), tu = known(name), form = standings(l).find((r) => r.id === ME).form;
   let out = null;
   for (let d = 0; d <= date; d++) {
-    const rng = createRng(mark(l) * 3 + d * 7919), f = toWatch(l, d), table = standings(l, d);
-    const seen = { ...f, past: l.before?.[f.id], reach: !f.meLeader && table[0].points - f.mePoints <= 2, podium: nearPodium(table, f.mePoints, 1), race: !f.meLeader && table[0].points - f.mePoints <= 4 };
-    const names = { tu, quien: nameOf(f.id), n: WORDS[f.run >= 3 ? f.run : f.dry], lugar: `${f.place}º`, puntos: pts(f.gap), quedan: WORDS[DATES - d] };
-    const to = rivalsOf(l, d)[1] === f.id ? 'gives' : 'takes', tips = TIPS[playsOf(f.id)].filter((x) => !x.to || x.to === to).map((x) => x.t ?? x);
-    const hello = voice.pick(d ? HELLO : FIRST_HELLO, names, rng, (t) => t.includes('{tu}')), { text, mood } = voice.scene(WATCH, seen, names, rng), tip = voice.pick(tips, names, rng);
-    out = { about: f.id, mood, text: `${hello} ${text} ${tip}` };
+    const rng = createRng(mark(l) * 3 + d * 7919), two = toWatch(l, d), table = standings(l, d), city = CITIES[d];
+    const here = { tu, ciudad: city.name, antes: CITIES[d - 1]?.name, medio: CITIES[d - 1]?.by, quedan: WORDS[DATES - d] };
+    const about = (f, scenes) => {
+      const seen = { ...f, past: l.before?.[f.id] }, names = { ...here, quien: nameOf(f.id), n: WORDS[f.run >= 3 ? f.run : f.dry], lugar: `${f.place}º`, puntos: pts(f.gap) };
+      const to = rivalsOf(l, d)[1] === f.id ? 'gives' : 'takes', tips = TIPS[playsOf(f.id)].filter((x) => !x.to || x.to === to).map((x) => x.t ?? x), { text, mood } = voice.scene(scenes, seen, names, rng);
+      return { text: `${text} ${voice.pick(tips, names, rng)}`, mood, about: f.id };
+    };
+    const [f] = two, all = { again: Object.keys(l.before ?? {}).length > 0, played: d, last: f.last, inverted: f.inverted, meLeader: f.meLeader, reach: !f.meLeader && table[0].points - f.mePoints <= 2, podium: nearPodium(table, f.mePoints, 1), race: !f.meLeader && table[0].points - f.mePoints <= 4 };
+    const stake = STAKE.some((x) => fitsAll(x.when, all));
+    out = [
+      d ? voice.say(ARRIVE[form[d - 1]], here, rng) : voice.scene(FIRST, all, here, rng),
+      city.sight && voice.say(city.sight, here, rng),
+      about(two[0], WATCH), about(two[1], ALSO),
+      stake ? voice.scene(STAKE, all, here, rng) : city.page && voice.say(city.page, here, rng),
+    ].filter(Boolean).map(({ text, mood, about: id = null }) => ({ text, mood, about: id }));
   }
   return out;
 }
@@ -162,29 +213,37 @@ export function changes(l, played) {
 }
 
 const AFTER = { 1: 'gana', 2: 'pulgar', 3: 'animo' };
-/** Lo que dice al terminar una fecha, la última jugada si no se dice otra: { text, mood }. */
+/** Lo que dice al terminar una fecha, la última jugada si no se dice otra: cómo salió, qué pasó con el rival de quien avisó y cómo queda la tabla. */
 export function review(l, { name, nameOf }, played = dateOf(l)) {
   const voice = new Voice(), tu = known(name);
   let out = null;
   for (let n = 1; n <= played; n++) {
-    const rng = createRng(mark(l) * 5 + n * 6151), f = changes(l, n), id = (r) => (r && r.id !== ME ? nameOf(r.id) : null), place = f.mine.form.at(-1);
+    const rng = createRng(mark(l) * 5 + n * 6151), f = changes(l, n), id = (r) => (r && r.id !== ME ? nameOf(r.id) : null), place = f.mine.form.at(-1), feared = toWatch(l, n - 1)[0].id;
     const names = {
-      tu, lider: id(f.first), detras: id(f.below), ventaja: pts(f.ahead), falta: pts(f.gap), delante: id(f.above), arriba: f.above && pts(f.above.points - f.mine.points),
-      caido: id(f.top), lugar: `${f.place}º`, n: String(Math.abs(f.up)), igual: f.above?.points === f.mine.points, empate: f.gap === 0,
+      tu, lider: id(f.first), detras: id(f.below), ventaja: pts(f.ahead), falta: pts(f.gap), delante: id(f.above), arriba: f.above && pts(f.above.points - f.mine.points), caido: id(f.top), lugar: `${f.place}º`,
+      n: String(Math.abs(f.up)), igual: f.above?.points === f.mine.points, empate: f.gap === 0, quien: nameOf(feared),
     };
-    if (n === DATES) { out = { text: voice.pick(LAST[place], names, rng), mood: AFTER[place] }; break; }
-    const how = voice.pick(RESULT[place], names, rng), what = voice.scene(TABLE, f, names, rng);
-    // La cara cuenta lo más importante: ir primero o ganar; si no, los nervios de una tabla apretada o el consuelo.
-    const mood = place === 1 ? (f.place === 1 ? 'punta' : 'gana') : place === 2 && !what.calm ? 'nervios' : AFTER[place];
-    out = { text: `${how} ${what.text}`, mood };
+    if (n === DATES) { out = [{ text: voice.pick(LAST[place], names, rng), mood: AFTER[place], about: null }]; break; }
+    const how = voice.pick(RESULT[place], names, rng), theirs = tablesOf(l, n - 1)[0].find((x) => x.id === feared).place, warned = voice.say(WARNED[place < theirs ? 'won' : 'lost'], names, rng), what = voice.scene(TABLE, f, names, rng);
+    // La cara de la tabla: ir primero, los nervios de una apretada o, si no, la libreta.
+    out = [{ text: how, mood: AFTER[place], about: null }, { ...warned, about: feared }, { text: what.text, mood: f.place === 1 ? 'punta' : what.calm ? 'libreta' : 'nervios', about: null }];
   }
   return out;
 }
 
-/** Con qué cierra el tour: { text, mood }. */
+/** Lo que dice camino a la ciudad que viene. */
+export function onTheWay(l, { name }, date = dateOf(l)) {
+  const voice = new Voice();
+  let out = null;
+  for (let d = 1; d <= date; d++) out = voice.say(LEAVE, { tu: known(name), ciudad: CITIES[d - 1].name, siguiente: CITIES[d].name, medio: CITIES[d - 1].by }, createRng(mark(l) * 11 + d * 4447));
+  return out;
+}
+
+/** Con qué cierra el tour: cómo terminó, un recuerdo y la última página de la libreta. */
 export function goodbye(l, { name, nameOf }) {
-  const f = changes(l, DATES), { text, mood } = new Voice().scene(GOODBYE, f, { tu: known(name), lider: f.first.id === ME ? null : nameOf(f.first.id), lugar: `${f.place}º` }, createRng(mark(l) * 7));
-  return { text, mood };
+  const f = changes(l, DATES), voice = new Voice(), rng = createRng(mark(l) * 7), first = f.mine.form.indexOf(1), wins = f.mine.wins;
+  const names = { tu: known(name), lider: f.first.id === ME ? null : nameOf(f.first.id), lugar: `${f.place}º`, n: String(wins), primera: CITIES[first]?.name };
+  return [voice.scene(GOODBYE, f, names, rng), voice.scene(MEMORY, { wins }, names, rng), voice.say(LAST_PAGE, names, rng)].map(({ text, mood }) => ({ text, mood, about: null }));
 }
 
 /** Cómo le fue a la persona con cada rival en un tour: 'won' si quedó antes que él en su mesa, 'lost' si quedó después. */
@@ -193,4 +252,4 @@ export const meetings = (l) => Object.fromEntries(Array.from({ length: dateOf(l)
   return t.filter((x) => x.id !== ME && x.place !== me.place).map((x) => [x.id, me.place < x.place ? 'won' : 'lost']);
 }));
 /** Todo lo que puede decir, para las pruebas. */
-export const COACH_LINES = { HELLO, FIRST_HELLO, WATCH, TIPS, RESULT, LAST, TABLE, GOODBYE };
+export const COACH_LINES = { FIRST, ARRIVE, WATCH, ALSO, STAKE, TIPS, RESULT, WARNED, LAST, TABLE, LEAVE, GOODBYE, MEMORY, LAST_PAGE };

@@ -1,14 +1,17 @@
-// El tour de punta a punta: próximo encuentro, partida, resultados con la tabla, próximo encuentro… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
+// El tour de punta a punta: llegada a la ciudad, próximo encuentro, partida, resultados y viaje a la que sigue… hasta la fecha 15. Usa la misma mesa de los otros modos, de a tres.
 import { Game } from '../engine/game.js';
 import { dateOf, isOver, placeOf, rivalsOf, roundsOf, settle, tierOf } from '../engine/league.js';
 import { getCharacter } from './characters.js';
 import { MODE } from './league-save.js';
 import { TableController } from './table.js';
 import { hushVoice, play } from '../audio/index.js';
-import { brief, goodbye, review } from '../talk/coach.js';
+import { CITIES } from '../talk/cities.js';
+import { brief, goodbye, onTheWay, review } from '../talk/coach.js';
 import { remarks } from '../talk/preview.js';
 import { seasonOf } from '../talk/season.js';
+import { showTalk } from '../ui/coach-talk.js';
 import { showEnding, showNext, showResults } from '../ui/league.js';
+import { showTravel } from '../ui/travel.js';
 
 // Con qué nivel se sienta cada rival, según el del tour: quien viene ganando en la tabla también es más difícil en la mesa.
 const PLAYS_AT = {
@@ -23,20 +26,35 @@ export class LeagueRun {
    * me: { name, character } de la persona.
    * on: { save(data), match(game) al terminar una partida, date(tour) → logros que se completaron, exit(guardado), again(tour) }
    */
-  constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null }); }
+  constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null, done: [] }); }
 
-  /** Sigue la partida guardada o parte por el próximo encuentro. */
-  start(game = null, ui) { if (game) this.#play(game, ui); else { this.#save(); this.#next(); } }
+  /** Sigue la partida guardada o vuelve a donde quedó. step: 'review' (la fecha terminó y falta contarla), 'travel', 'arrive' o 'next'. */
+  start(game = null, ui, step = 'arrive') {
+    if (game) return this.#play(game, ui);
+    if (step === 'review' && dateOf(this.l)) return this.#review();
+    if (isOver(this.l)) return this.#ending();
+    if (step === 'travel' && dateOf(this.l)) return this.#travel();
+    if (step === 'next') return this.#next();
+    this.#arrive();
+  }
 
   destroy() { this.table?.destroy(); this.table = null; hushVoice(); }
 
-  #save(match = {}) { this.on.save({ league: this.l, ...match }); }
+  #save(more = {}) { this.on.save({ league: this.l, ...more }); }
 
-  /** Con quién habla la coach y de quiénes. */
+  /** Con quién habla Tessa y de quiénes. */
   get #known() { return { name: this.me.name, nameOf: (id) => getCharacter(id, MODE).name, playsOf: (id) => getCharacter(id, MODE).plays }; }
 
+  /** Llegan a la ciudad: Tessa cuenta qué viene. */
+  #arrive() {
+    const date = dateOf(this.l);
+    this.#save({ step: 'arrive' });
+    showTalk(this.root, { lines: brief(this.l, this.#known), city: CITIES[date], tag: `Fecha ${date + 1} · ${CITIES[date].name}`, done: () => this.#next() });
+  }
+
   #next() {
-    showNext(this.root, { league: this.l, me: this.me, coach: brief(this.l, this.#known), remarks: remarks(this.l, this.me.name), go: () => this.#start(), exit: () => this.on.exit(true) });
+    this.#save({ step: 'next' });
+    showNext(this.root, { league: this.l, me: this.me, remarks: remarks(this.l, this.me.name), go: () => this.#start(), exit: () => this.on.exit(true), tell: () => this.#arrive() });
   }
 
   #start() {
@@ -58,28 +76,41 @@ export class LeagueRun {
         this.l = settle(this.l, { places: game.places, cups: game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup) });
         this.done = this.on.date(this.l);
         this.on.match(game);
-        this.#save();
+        this.#save({ step: 'review' });
         return [];
       },
-      onDone: () => { this.table.destroy(); this.table = null; this.#results(); },
+      onDone: () => { this.table.destroy(); this.table = null; this.#review(); },
       onExit: () => this.on.exit(true),
     });
     this.table.start();
   }
 
+  /** Terminó la fecha: Tessa cuenta cómo les fue y siguen los resultados. */
+  #review() {
+    const date = dateOf(this.l);
+    showTalk(this.root, { lines: review(this.l, this.#known), city: CITIES[date - 1], tag: `Fecha ${date} · ${CITIES[date - 1].name}`, done: () => this.#results() });
+  }
+
   #results() {
     const over = isOver(this.l);
+    if (!over) this.#save({ step: 'travel' });
     // Con la última fecha, los logros se celebran en el final del tour.
     showResults(this.root, {
-      league: this.l, me: this.me, coach: review(this.l, this.#known), done: over ? [] : this.done,
-      actions: over ? [{ label: 'Ver el final del tour', main: true, go: () => this.#ending() }]
-        : [{ label: 'Próximo encuentro', main: true, go: () => this.#next() }, { label: 'Guardar y salir', icon: 'exit', go: () => this.on.exit(true) }],
+      league: this.l, me: this.me, done: over ? [] : this.done,
+      actions: over ? [{ label: 'Ver el final del tour', main: true, go: () => this.#farewell() }]
+        : [{ label: 'Continuar', main: true, go: () => this.#travel() }, { label: 'Guardar y salir', icon: 'exit', go: () => this.on.exit(true) }],
     });
     play('settle');
   }
 
+  #travel() { showTravel(this.root, { date: dateOf(this.l), says: onTheWay(this.l, this.#known), go: () => this.#arrive() }); }
+
+  /** La última conversación, y el podio. */
+  #farewell() { showTalk(this.root, { lines: goodbye(this.l, this.#known), city: CITIES.at(-1), tag: 'El final del tour', done: () => this.#ending() }); }
+
   #ending() {
-    showEnding(this.root, { league: this.l, me: this.me, coach: goodbye(this.l, this.#known), done: this.done, actions: [{ label: 'Otro tour', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
+    this.#save();
+    showEnding(this.root, { league: this.l, me: this.me, done: this.done, actions: [{ label: 'Otro tour', main: true, go: () => this.on.again(this.l) }, { label: 'Inicio', icon: 'home', go: () => this.on.exit(false) }] });
     play(placeOf(this.l) <= 3 ? 'finale' : 'win');
   }
 }
