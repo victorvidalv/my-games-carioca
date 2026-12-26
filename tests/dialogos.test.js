@@ -29,7 +29,7 @@ test('lo que va entre llaves siempre se puede llenar en esa escena', () => {
   const FROM_PAST = { quien: /^heard(Win|Loss)$/, dos: /^heardWin$/, puntos: /^(past|heard)Points$/ };
   const check = (id, lines, when, reply = false) => {
     for (const t of lines) for (const [, key] of t.matchAll(/\{(\w+)\}/g)) {
-      const known = key === 'tu' || (key === 'otro' && (reply || Object.values(when).includes('other'))) || (key === 'veces' && !!(when.times ?? when.waits ?? when.streak)) || (key === 'pts' && !!when.pts) || FROM_PAST[key]?.test(id);
+      const known = key === 'tu' || (key === 'otro' && (reply || Object.values(when).includes('other'))) || (key === 'veces' && !!(when.times ?? when.waits ?? when.streak)) || (key === 'pts' && !!when.pts) || (key === 'fechas' && !!when.fechas) || FROM_PAST[key]?.test(id);
       assert.ok(known, `${id}: «${t}»`);
     }
   };
@@ -168,6 +168,14 @@ const TRUE = {
   duelLost: (s, x, e) => ended(e) && s.phase === 'gameEnd' && s.result.winner === 0 && s.scoring === 'eliminatoria', duelLostStage: (s, x, e, c) => TRUE.duelLost(s, x, e) && c.stage < 3, duelLostFinal: (s, x, e, c) => TRUE.duelLost(s, x, e) && c.stage === 3,
   duelWon: (s, x, e) => ended(e) && s.phase === 'gameEnd' && s.result.winner === x.seat && s.scoring === 'eliminatoria', duelWonFinal: (s, x, e, c) => TRUE.duelWon(s, x, e) && c.stage === 3,
 };
+// El tour: si la partida terminara como va, 3 puntos al primero y 1 al segundo.
+const running = (s, c) => { const n = seats(s).map((i) => 1 + seats(s).filter((j) => c.better(j, i)).length); return { place: n, was: c.season.seats.map((x) => x.points), then: c.season.seats.map((x, i) => x.points + [3, 1, 0][n[i] - 1]) }; };
+const league = (id, test) => { TRUE[id] = (s, x, e, c) => starting(e, s) && !!c.season && test({ ...running(s, c), me: x.seat, season: c.season, x, final: s.roundIndex === s.rounds.length - 1 }); };
+league('leaguePass', (r) => r.was[r.me] <= r.was[0] && r.then[r.me] > r.then[0]); league('leagueHold', (r) => r.was[r.me] >= r.was[0] && r.then[r.me] < r.then[0]);
+league('leagueNeck', (r) => r.then[0] - r.then[r.me] === 1); league('leagueAhead', (r) => r.then[r.me] - r.then[0] === 1); league('leagueEven', (r) => r.then[r.me] === r.then[0]);
+league('leagueYouTop', (r) => r.season.seats[0].top && r.place[0] === 1); league('leagueYouShake', (r) => r.season.seats[0].top && r.place[0] === 3); league('leagueITop', (r) => r.season.seats[r.me].top && r.place[r.me] === 1); league('leagueIShake', (r) => r.season.seats[r.me].top && r.place[r.me] > 1);
+league('leagueRun', (r) => r.place[0] === 1 && r.season.seats[0].run >= 2 && (!r.x.line.includes('{fechas}') || r.x.text.toLowerCase().includes(NUMBERS[r.season.seats[0].run])));
+league('leagueLastPass', (r) => r.final && r.was[r.me] <= r.was[0] && r.then[r.me] > r.then[0]); league('leagueLastHold', (r) => r.final && r.was[r.me] >= r.was[0] && r.then[r.me] < r.then[0]); league('leagueLastDate', (r) => r.final && r.season.last);
 const REMEMBERED = ['pastBeatMe', 'pastIWon', 'pastClose', 'pastLow', 'pastStreak', 'pastDrought', 'heardWin', 'heardLoss', 'pastPoints', 'heardPoints', 'pastRevenge', 'pastDefend'];
 const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
 const counts = (x, n) => !x.line.includes('{veces}') || new RegExp(`(?<!\\p{L})${NUMBERS[n]}(?!\\p{L})`, 'iu').test(x.text);
@@ -195,7 +203,7 @@ test('todo lo que se dice es cierto en ese momento, en los cuatro modos', () => 
       const [x, re] = d.director.waiting;
       if (!x || x.asked !== t || checked.has(x)) return;
       checked.add(x);
-      const c = { when, round, stage: setup.stage, counts, ...standings(s), promised: (seat) => d.said.slice(from).some((y) => y.scene === 'boast' && y.seat === seat) };
+      const c = { when, round, stage: setup.stage, season: setup.season, counts, ...standings(s), promised: (seat) => d.said.slice(from).some((y) => y.scene === 'boast' && y.seat === seat) };
       const say = `«${x.text}» (${x.scene}) tras ${e.type} en ${s.scoring}`;
       if (x.scene.startsWith('chat-')) assert.ok(e.type === 'turn' && e.player > 0 && s.players.some((p) => p.character === scene[x.scene].with), say);
       else assert.ok(TRUE[x.scene](s, x, e, c), say);

@@ -1,6 +1,6 @@
 // Juega tocando los botones de la pantalla, como una persona. En la consola:
 //   (await import('/tests/robot.js')).run(segundos, modo)
-// El modo es el elegido en el inicio: clasica, torneo (Copa), invertido (Copa invertida) o eliminatoria (Torneo).
+// El modo es el elegido en el inicio: clasica, torneo (Copa), invertido (Tour mundial) o eliminatoria (Torneo).
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -29,7 +29,7 @@ export async function run(seconds = 20, mode = 'clasica') {
     if (shut) { shut.dispatchEvent(new Event('close')); await wait(50); continue; }
     const dlg = $('dialog .btn.solid');
     if (dlg) { log.rounds++; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('tfoot td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
-    if ($('.menu')) { [...$$('.go .btn')].at(-1).click(); await wait(200); continue; }
+    if ($('.menu')) { [...$$('.go .btn')].at(-1).click(); await wait(200); $('.levels button:nth-child(2)')?.click(); $('.ask-level .danger')?.click(); await wait(200); continue; }
     const s = check(key);
     if (!s || s.turn !== 0) continue;
     if (s.phase === 'draw') { $('.pile-stock').click(); continue; }

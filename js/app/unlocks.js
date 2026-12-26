@@ -1,6 +1,6 @@
-// Rivales por descubrir: en la Clásica, la Copa y la Copa invertida se parte con seis y los demás se abren con las estrellas de ese mismo modo.
+// Rivales por descubrir: en la Clásica y la Copa se parte con seis y los demás se abren con las estrellas de ese mismo modo.
 // Se calcula de las estrellas guardadas. Lo que ya se abrió queda anotado (kept.js) y no se cierra aunque después se pidan más.
-// El torneo queda fuera: su cuadro necesita a casi todos desde el primer día.
+// El torneo y el tour quedan fuera: ahí los rivales no se eligen y se necesitan casi todos desde el primer día.
 import { countStars } from './stars.js';
 
 /** Los que están desde el comienzo: cada uno con otra forma de jugar (js/ai/styles.js). */
@@ -11,7 +11,6 @@ export const NEEDS = [2, 4, 6, 8, 11, 14, 17, 20, 23, 26, 29, 32];
 export const ROAD = {
   clasica: ['scarlett', 'charlie', 'winston', 'ruby', 'vincent', 'vivian', 'arthur', 'grace', 'oliver', 'daisy', 'audrey', 'rusty', 'johnny', 'marcus', 'ginger', 'morgan', 'naomi', 'damian'],
   torneo: ['scarlett', 'charlie', 'winston', 'vivian', 'grace', 'arthur', 'oliver', 'daisy', 'rusty', 'marcus', 'vincent', 'ginger', 'damian', 'johnny', 'audrey', 'ruby', 'morgan', 'naomi'],
-  invertido: ['winston', 'charlie', 'scarlett', 'vivian', 'grace', 'vincent', 'oliver', 'daisy', 'rusty', 'arthur', 'marcus', 'ruby', 'johnny', 'naomi', 'audrey', 'damian', 'ginger', 'morgan'],
 };
 
 /** Estrellas del modo que pide un rival; 0 si está desde el comienzo. */

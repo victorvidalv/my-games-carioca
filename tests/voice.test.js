@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, DUEL_LINES } from '../js/audio/voice.js';
-import { FULL_GAME, INVERTED, LENGTHS, STAGES, gameRounds, goalOf, lengthOf, getRound } from '../js/engine/rules.js';
+import { TESSA, pickTessa, tessaLines } from '../js/audio/tessa.js';
+import { CITIES } from '../js/talk/cities.js';
+import { DATES, roundsOf } from '../js/engine/league.js';
+import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
+import { FULL_GAME, GAME_ROUNDS, INVERTED, STAGES, goalOf, getRound } from '../js/engine/rules.js';
 
 const MODES = ['clasica', 'torneo'];
 // En torneo la escala sucia dice otra cosa según sea o no la última: total cambia y con eso salen todas.
@@ -35,14 +38,17 @@ test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
   });
 });
 
+// Las del tour, con las de la clásica que comparte.
+const tourLines = [...Array.from({ length: DATES }, (_, d) => roundsOf(d).flatMap((id, i) => leagueRoundLines(id, i + 1, 8, d + 1))).flat(), ...[1, 2, 3].flatMap((p) => [...leagueEndLines(p), ...tourEndLines(p)]), ...tourEndLines(4), ...CITIES.slice(1).flatMap((c) => travelLines(c.id))];
+
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines)];
+  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...Object.keys(TESSA).flatMap(tessaLines)];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
-  assert.equal(new Set(said.map((x) => x.text)).size, used.length); // ningún audio sirve para dos frases
+  assert.equal(new Set(said.map((x) => `${x.file.startsWith('voice/y-')} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 3_100_000, `${total} bytes`);
+  assert.ok(total < 4_300_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {
@@ -91,19 +97,17 @@ test('no repite la última y no apura a quien se acaba de bajar', () => {
   assert.ok(firstDownLines(false).every((x) => !/ya se bajaron/.test(x.text)));
 });
 
-test('corta, normal y larga: 8, 9 y 10 rondas', () => {
-  assert.deepEqual(Object.keys(LENGTHS).map((l) => gameRounds(l).length), [8, 9, 10]);
-  assert.deepEqual(gameRounds('larga'), FULL_GAME);
-  assert.deepEqual(gameRounds('normal'), FULL_GAME.filter((id) => id !== 'real'));
-  assert.deepEqual(gameRounds('corta'), FULL_GAME.filter((id) => id !== 'real' && id !== '3e'));
-  for (const l of Object.keys(LENGTHS)) assert.equal(lengthOf(gameRounds(l)), l);
-  assert.deepEqual(gameRounds(null), gameRounds('normal'));
+test('las partidas son siempre de 8 rondas', () => {
+  assert.deepEqual(GAME_ROUNDS, FULL_GAME.filter((id) => id !== 'real' && id !== '3e'));
+  assert.equal(GAME_ROUNDS.length, 8);
 });
 
-test('en ningún largo la voz se equivoca de número de ronda', () => {
+// Las de 9 y 10 rondas se podían elegir hasta la 1.51, y puede quedar alguna guardada.
+const PLAYED = { ocho: GAME_ROUNDS, nueve: FULL_GAME.filter((id) => id !== 'real'), diez: FULL_GAME };
+test('la voz no se equivoca de número de ronda, tampoco en las guardadas de 9 y 10', () => {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima'];
-  for (const l of Object.keys(LENGTHS)) for (const mode of [...MODES, 'invertido']) {
-    const rounds = gameRounds(l, mode);
+  for (const [l, all] of Object.entries(PLAYED)) for (const mode of [...MODES, 'invertido']) {
+    const rounds = mode === 'invertido' ? INVERTED : all;
     rounds.forEach((id, i) => {
       const lines = roundLines(id, i + 1, rounds.length, mode);
       assert.ok(lines.length >= 2, `${l} ${id}: quedan ${lines.length}`);
@@ -130,7 +134,22 @@ test('el final del torneo sólo cuenta lo que pasó', () => {
   }
 });
 
-test('el invertido son siempre las mismas cinco rondas, de la más difícil a la más fácil', () => {
-  for (const l of [...Object.keys(LENGTHS), null]) assert.deepEqual(gameRounds(l, 'invertido'), ['sucia', '4t', '3e', '1t2e', '2t1e']);
+test('la copa invertida que quede guardada conserva sus cinco rondas, de la más difícil a la más fácil', () => {
+  assert.deepEqual(INVERTED, ['sucia', '4t', '3e', '1t2e', '2t1e']);
   assert.deepEqual(INVERTED, FULL_GAME.slice(4, 9).reverse());
+});
+
+test('Tessa tiene 70 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
+  const all = Object.keys(TESSA).flatMap(tessaLines);
+  assert.equal(new Set(all.map((x) => x.id)).size, 70);
+  for (const { text } of all) assert.ok(text.length <= 26, text);
+  const used = [], ways = Object.keys(TESSA);
+  let quiet = 0, r = 7;
+  for (let i = 0; i < 2000; i++) {
+    const line = pickTessa(ways[(r = (r * 48271) % 2147483647) % ways.length], used, () => ((i * 37) % 100) / 100);
+    if (!line) { quiet++; continue; }
+    assert.ok(!used.slice(-15).includes(line.id), line.text);
+    used.push(line.id);
+  }
+  assert.ok(quiet > 0 && used.length > 500);
 });

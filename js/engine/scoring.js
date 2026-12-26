@@ -15,11 +15,13 @@ const CUP_RULE = '+1 por ronda ganada y −1 por cada 100 puntos. Si empatan, ga
 export const SCORING = {
   clasica: { name: 'Clásica', rule: 'Gana quien termina con menos puntos.' },
   torneo: { name: 'Copa', cups: true, rule: CUP_RULE },
-  invertido: { name: 'Copa invertida', short: 'Invertida', cups: true, rule: CUP_RULE, about: 'Copa corta que parte por la ronda más difícil. Se puntúa igual.' },
   eliminatoria: { name: 'Torneo', duel: true, rule: 'Gana el duelo quien se lleva más rondas. Los puntos de cartas no cuentan.', about: 'Duelos de a dos, al mejor de 3 rondas; la final, de 5. Quien pierde queda fuera.' },
+  invertido: { name: 'Tour mundial', short: 'Tour', cups: true, league: true, rule: CUP_RULE, about: '15 ciudades y dos rivales distintos en cada una. Primero suma 3 puntos y segundo, 1.' },
 };
 /** ¿Se juega por puntos de copa? */
 export const byCups = (id) => !!SCORING[scoringOf(id)].cups;
+/** ¿Se juega por fechas, con tabla? Por dentro se llama «invertido» porque reemplazó a la Copa invertida, y conserva a sus rivales, colores y estrellas. */
+export const byLeague = (id) => !!SCORING[scoringOf(id)].league;
 /** ¿Es un duelo del torneo? */
 export const byDuel = (id) => !!SCORING[scoringOf(id)].duel;
 export const scoringOf = (id) => (Object.hasOwn(SCORING, id) ? id : 'clasica');

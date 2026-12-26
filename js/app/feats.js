@@ -1,5 +1,6 @@
-// El torneo: hasta dónde se ha llegado en cada nivel y sus cinco logros. Cada logro completo da una estrella violeta.
+// Los logros de los modos sin rivales que elegir: cinco del torneo, con hasta dónde se ha llegado en cada nivel, y cinco del tour. Cada logro completo da una estrella, violeta o verde.
 import { LEVELS } from '../ai/levels.js';
+import { DATES } from '../engine/league.js';
 import { goalOf, STAGES } from '../engine/rules.js';
 
 const LEVEL_IDS = Object.keys(LEVELS);
@@ -22,6 +23,7 @@ export function cleanFeats(saved, reach) {
     pure: byLevel((l) => whole(saved?.pure?.[l])),
     sweeps: byLevel((l) => whole(saved?.sweeps?.[l])),
     before: saved?.wins ? Math.min(whole(saved.before), TOTAL_FEATS) : done.length,
+    league: cleanLeague(saved?.league),
   };
   // En la 1.50 y la 1.51 bastaba una final 3–0 y no se guardaba en qué nivel. Se anota en los que ya se ganaron, desde el más difícil, y la estrella que dio se conserva.
   const loose = whole(saved?.sweeps);
@@ -52,22 +54,47 @@ const FEATS = [
 ];
 export const TOTAL_FEATS = FEATS.length;
 
-/** Los cinco, con su avance: [{ id, name, about, goal, have, done, levels }]. levels sólo está si se pide uno por nivel. */
-export const listFeats = (feats) => FEATS.map(({ id, name, about, ...x }) => {
-  const levels = x.levels?.(feats), goal = levels ? LEVEL_IDS.length : x.goal, have = Math.min(levels ? levels.length : x.have(feats), goal);
+/** Una lista de logros con su avance: [{ id, name, about, goal, have, done, levels }]. levels sólo está si se pide uno por nivel. */
+const progress = (list, won) => list.map(({ id, name, about, ...x }) => {
+  const levels = x.levels?.(won), goal = levels ? LEVEL_IDS.length : x.goal, have = Math.min(levels ? levels.length : x.have(won), goal);
   return { id, name, about, goal, have, done: have === goal, levels };
 });
+/** Lo que avanzó entre dos momentos de una misma lista: los logros, con los puntos que se prendieron en cada uno (`lit`, desde 0). */
+function moved(had, now) {
+  const dots = (x) => LEVEL_IDS.flatMap((l, i) => (x.levels.includes(l) ? [i] : []));
+  return now.map((x, i) => ({ ...x, lit: x.levels ? dots(x).filter((d) => !dots(had[i]).includes(d)) : Array.from({ length: x.have - had[i].have }, (_, d) => had[i].have + d) })).filter((x) => x.lit.length);
+}
+/** Los cinco del torneo. */
+export const listFeats = (feats) => progress(FEATS, feats);
 /** Estrellas del torneo: una por logro completo. */
 export const countFeats = (feats) => listFeats(feats).filter((x) => x.done).length;
-/** Lo que aporta el torneo a la suma de todos los modos: nunca menos que lo que ya se tenía. */
-export const featStars = (feats) => Math.max(countFeats(feats), feats.before);
-/** Lo que avanzó entre un momento y otro: los logros, con los puntos que se prendieron en cada uno (`lit`, desde 0). */
-export function gains(before, after) {
-  const had = listFeats(before), dots = (x) => LEVEL_IDS.flatMap((l, i) => (x.levels.includes(l) ? [i] : []));
-  return listFeats(after).map((x, i) => ({ ...x, lit: x.levels ? dots(x).filter((d) => !dots(had[i]).includes(d)) : Array.from({ length: x.have - had[i].have }, (_, d) => had[i].have + d) })).filter((x) => x.lit.length);
-}
+/** Lo que aportan los logros a la suma de todos los modos: el torneo, nunca menos que lo que ya se tenía, y el tour. */
+export const featStars = (feats) => Math.max(countFeats(feats), feats.before) + countLeague(feats);
+export const gains = (before, after) => moved(listFeats(before), listFeats(after));
 /** Lo que se puede avanzar en la final que viene, además de ganarla. */
 export function atStake(feats, level) {
   const [, , , pure, sweep] = listFeats(feats);
   return [!pure.levels.includes(level) && 'sin comodines', !sweep.levels.includes(level) && '3–0'].filter(Boolean);
+}
+
+// ── El tour ─────────────────────────────────────────────────────────────
+//   { dates: fechas jugadas en el tour que llegó más lejos, streak: más fechas ganadas seguidas, best: { nivel: mejor lugar al terminar, 0 si no hay } }
+const cleanLeague = (saved) => ({ dates: Math.min(whole(saved?.dates), DATES), streak: Math.min(whole(saved?.streak), DATES), best: byLevel((l) => whole(saved?.best?.[l])) });
+const titles = ({ best }) => LEVEL_IDS.filter((l) => best[l] === 1);
+const LEAGUE_FEATS = [
+  { id: 'termina', name: 'Termina un tour', about: `Juega sus ${DATES} fechas`, goal: DATES, have: (f) => f.dates },
+  { id: 'podio', name: 'Queda entre los 3 primeros', about: 'Al terminar el tour', goal: 1, have: (f) => +Object.values(f.best).some((p) => p >= 1 && p <= 3) },
+  { id: 'racha', name: 'Gana 5 fechas seguidas', about: 'En un mismo tour', goal: 5, have: (f) => f.streak },
+  { id: 'campeon', name: 'Gana el tour', about: 'Primer lugar, en cualquier nivel', goal: 1, have: (f) => +(titles(f).length > 0) },
+  { id: 'coronas', name: 'Gana el tour en cada nivel', about: 'Un primer lugar en cada uno', levels: titles },
+];
+export const listLeague = (feats) => progress(LEAGUE_FEATS, feats.league);
+export const countLeague = (feats) => listLeague(feats).filter((x) => x.done).length;
+export const leagueGains = (before, after) => moved(listLeague(before), listLeague(after));
+/** Después de cada fecha. form: el lugar que sacó la persona en cada una; place: el lugar final, o null si el tour sigue. */
+export function addDate(feats, level, form, place = null) {
+  let run = 0, streak = feats.league.streak;
+  for (const p of form) { run = p === 1 ? run + 1 : 0; streak = Math.max(streak, run); }
+  const { best, dates } = feats.league;
+  return { ...feats, league: { dates: Math.max(dates, form.length), streak, best: place ? { ...best, [level]: Math.min(best[level] || place, place) } : best } };
 }

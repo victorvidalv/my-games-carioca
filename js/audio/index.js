@@ -69,13 +69,14 @@ export function play(name, options) {
 
 // ── Voz ──────────────────────────────────────────────────────────────────
 
-let speech = 0, speaking = null; // turno de palabra: lo último que se pide reemplaza a lo anterior
+let speech = 0, speaking = null, asked = 0; // turno de palabra: lo último que se pide reemplaza a lo anterior
 const LATE_MS = 1500; // si el audio tarda más que esto, ya no viene al caso
 
 /** Devuelve cuánto va a durar, en ms, o 0 si no sonó. */
 export async function playVoice(file) {
   hushVoice();
-  const mine = speech, asked = performance.now();
+  const mine = speech;
+  asked = performance.now();
   try {
     const data = await (await fetch(file)).arrayBuffer();
     if (!ctx || mine !== speech) return 0;
@@ -97,8 +98,12 @@ function endVoice() {
   mix.duck.gain.setTargetAtTime(1, ctx.currentTime, .3);
 }
 
+/** Alguien está hablando, o está por hacerlo. */
+export const voiceBusy = () => speaking !== null || (asked > 0 && performance.now() - asked < LATE_MS);
+
 export function hushVoice() {
   speech++;
+  asked = 0;
   if (!speaking) return;
   const node = speaking;
   endVoice();

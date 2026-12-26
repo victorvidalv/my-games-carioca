@@ -1,7 +1,8 @@
 // La voz dice una de las frases de la ocasión, nunca la misma que la última vez.
 import { playVoice } from '../audio/index.js';
 import { pickLine } from '../audio/voice.js';
-import { lastVoice, rememberVoice } from './storage.js';
+import { pickTessa } from '../audio/tessa.js';
+import { lastVoice, loadCheers, rememberCheer, rememberVoice } from './storage.js';
 
 /** Devuelve una promesa con los ms que dura, 0 si no llegó a sonar; o null si no había nada que decir. */
 export function announce(key, lines) {
@@ -10,3 +11,12 @@ export function announce(key, lines) {
   rememberVoice(key, line.file);
   return playVoice(line.file);
 }
+
+/** Tessa exclama algo de esa ocasión: { text, voice }, con la misma promesa; o null si todo lo que podría decir está muy fresco. */
+export function exclaim(occasion) {
+  const line = pickTessa(occasion, loadCheers());
+  if (!line) return null;
+  rememberCheer(line.id);
+  return { text: line.text, voice: playVoice(line.file) };
+}
+export const canExclaim = (occasion) => !!pickTessa(occasion, loadCheers());

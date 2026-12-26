@@ -87,4 +87,21 @@ export const INVITED = {
     raymond: { name: 'Raymond', color: '#c98f3f', plays: 'espera' },    // hijo del Sol
     natalie: { name: 'Natalie', color: '#4f8a88', plays: 'disimula' },  // jinete de la estepa
   },
+  // Tour mundial: gente de otras ciudades y oficios, además de los 18 del circo.
+  invertido: {
+    rupert: { name: 'Rupert', color: '#cc7a68', plays: 'espera' }, // surfista de olas gigantes
+    florence: { name: 'Florence', color: '#5fa88c', plays: 'calcula' }, // cirujana
+    maxwell: { name: 'Maxwell', color: '#8aa83f', plays: 'corre' }, // guitarrista punk
+    constance: { name: 'Constance', color: '#8488a4', plays: 'espera' }, // jueza
+    clive: { name: 'Clive', color: '#a8794c', plays: 'curiosea' }, // taxista nocturno
+    phoebe: { name: 'Phoebe', color: '#cf6796', plays: 'improvisa' }, // muralista
+    barnaby: { name: 'Barnaby', color: '#c79d6a', plays: 'aligera' }, // panadero
+    cordelia: { name: 'Cordelia', color: '#d092a0', plays: 'remata' }, // primera bailarina
+    nigel: { name: 'Nigel', color: '#d57f3e', plays: 'arriesga' }, // rey de la música disco
+    priscilla: { name: 'Priscilla', color: '#9b9ba8', plays: 'remata' }, // editora de moda
+    duncan: { name: 'Duncan', color: '#c99b36', plays: 'disimula' }, // pescador de altura
+    josephine: { name: 'Josephine', color: '#8c69b6', plays: 'curiosea' }, // florista
+    wesley: { name: 'Wesley', color: '#7fa23c', plays: 'bloquea' }, // arquero
+    matilda: { name: 'Matilda', color: '#c9584a', plays: 'calcula' }, // alpinista
+  },
 };
