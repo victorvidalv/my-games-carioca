@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { AVATARS, CHARACTERS, getAvatar, getCharacter, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
+import { AVATARS, CHARACTERS, getAvatar, getCharacter, guestsOf, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
 import { INVITED, SKINS } from '../js/app/skins.js';
 import { cleanStars } from '../js/app/stars.js';
 import { createRng } from '../js/engine/rng.js';
@@ -13,19 +13,20 @@ import { BASE, VOICES } from '../js/talk/voices/index.js';
 import { allPhrases, cleanMemory, MAX_LENGTH } from '../js/talk/phrases.js';
 
 const MODES = ['clasica', ...Object.keys(SKINS)], ids = CHARACTERS.map((c) => c.id);
+const LOOKS = [...MODES, 'calle'], cast = (mode) => (MODES.includes(mode) ? rosterOf(mode) : guestsOf(mode)); // con el elenco del multijugador, que no es de ningún modo de puntaje y habla en el servidor (sala-habla.test.js)
 /** Lo que alguien diría en ese momento de la partida. */
 const hear = (s, options, event) => { const d = new Dialogue(options), state = { history: [], ...s }; d.on({ type: 'deal' }, state, 0); d.on(event, state, 1000); return d.director.waiting[0]; };
 
 test('cada modo tiene a sus 18 rivales y a sus invitados, y ningún nombre se repite entre modos', () => {
   for (const mode of Object.keys(SCORING)) assert.ok(MODES.includes(mode), `faltan los rivales de ${mode}`);
   for (const mode of Object.keys(SKINS)) assert.deepEqual(Object.keys(SKINS[mode]).sort(), [...ids].sort(), mode);
-  const names = MODES.flatMap((mode) => rosterOf(mode).map((id) => getCharacter(id, mode).name));
-  assert.equal(new Set(names).size, MODES.flatMap(rosterOf).length);
+  const names = LOOKS.flatMap((mode) => cast(mode).map((id) => getCharacter(id, mode).name));
+  assert.equal(new Set(names).size, LOOKS.flatMap(cast).length);
   for (const n of names) assert.match(n, /^[A-Z][a-z]{2,8}$/);
 });
 
 test('cada rival tiene busto e ícono propios en su modo, sin imágenes de más', () => {
-  const files = MODES.flatMap((mode) => rosterOf(mode).flatMap((id) => [portrait(id, mode), headshot(id, mode)]));
+  const files = LOOKS.flatMap((mode) => cast(mode).flatMap((id) => [portrait(id, mode), headshot(id, mode)]));
   assert.equal(new Set(files).size, files.length);
   for (const f of files) assert.ok(existsSync(f), f);
   const found = readdirSync('img/characters', { recursive: true }).filter((f) => f.endsWith('.webp'));
@@ -45,7 +46,7 @@ test('el modo en pantalla decide quién es cada rival; la persona no cambia', ()
 });
 
 test('los avatares de quien juega: los que ya se podían elegir siguen, cada uno con sus imágenes y sin confundirse con un rival', () => {
-  const mine = AVATARS.map((a) => a.id), rivals = MODES.flatMap((mode) => rosterOf(mode));
+  const mine = AVATARS.map((a) => a.id), rivals = LOOKS.flatMap((mode) => cast(mode));
   assert.equal(new Set(mine).size, mine.length);
   assert.equal(getAvatar('uno que no existe').id, 'risa');
   // Están en partidas y ajustes guardados: no se pueden quitar ni renombrar.

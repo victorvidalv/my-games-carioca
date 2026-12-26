@@ -16,7 +16,8 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 | `js/audio` | Efectos de cartas sintetizados, voz y música. La lista de temas está en `songs.js`; `library.js` los descarga y guarda. |
 | `js/talk` | Lo que conversan los rivales, y lo que dice Tessa en el Tour, y cuándo. No conoce la pantalla ni el reloj: se los entregan. |
 | `js/app` | Une todo: turnos, guardado, personajes. |
-| `server` | El servicio que guarda el avance en línea. Es aparte y optativo: sin él se juega igual. Cómo instalarlo: `server/README.md`. |
+| `js/multi` | El multijugador: su pestaña, la sala y la mesa en línea. Sólo `main.js` lo conoce: si se saca, el resto sigue igual. |
+| `server` | El servicio que guarda el avance en línea y lleva las partidas del multijugador. Es aparte y optativo: sin él, lo demás se juega igual. Cómo instalarlo: `server/README.md`. |
 
 - Personajes: `js/app/characters.js` e `img/characters`. En cada modo los rivales son otras personas: nombres, colores y forma de jugar en `js/app/skins.js`, imágenes en `img/characters/<modo>`. El id es el mismo, y con él el oficio y las estrellas. El Torneo tiene además doce que sólo existen ahí (`INVITED`): quiénes pueden tocar en cada modo lo dice `rosterOf`.
 - Avatares de quien juega: `AVATARS`, en `js/app/characters.js`, e `img/players`. Quedan en los ajustes y en las partidas guardadas, así que se pueden agregar pero no quitar ni renombrar.
@@ -42,6 +43,13 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
   - `js/app/merge.js` junta los dos lados: estrellas y logros sólo suman, y de una partida que avanzó en ambos queda la que va más adelante. `progress.js` revisa lo que llega antes de usarlo, y `replaceAll` (`storage.js`) cambia todo o nada: si el juego no abre con lo nuevo, vuelve lo de antes.
   - Si el juego guarda algo nuevo, su clave va en `KEYS` (viaja con la persona) o en `HERE` (es del equipo), en `storage.js`; si es algo que sólo suma, también en `merge.js`. `tests/avances` tiene lo que dejaron guardado versiones anteriores: no se cambia, se agregan más.
   - La dirección del servicio está en `js/app/server.js`. Los códigos no van en el repositorio, que es público.
+- Multijugador: hasta tres personas en una mesa de tres, con una CPU si son dos; 8 rondas, con puntaje clásico o de copa. Se entra con el código de sala y hay una sola mesa a la vez.
+  - La partida vive en el servidor (`server/rooms/room.js`), que usa el mismo motor y la misma CPU del juego. A cada equipo le llega sólo lo que esa persona puede ver (`js/engine/seat.js`), siempre con ella en el puesto 0, así que la mesa (`js/multi/table.js`) es la de siempre: lo común con la de un jugador está en `js/app/table-base.js`.
+  - Lo que se dicen los dos lados está escrito en `js/multi/protocol.js`. Si cambia de forma que uno viejo no entienda, se sube `VERSION`.
+  - `link.js` es la conexión, que vuelve sola si se corta; `index.js` une la conexión con las pantallas de `ui/`. La app no lo conoce: recibe «un modo aparte» con su pestaña y le presta la pantalla (`extra`, en `js/app/app.js`).
+  - Por quien se va o pierde la señal juega un piloto hasta que vuelve. Los plazos están en `TIMES` (`room.js`).
+  - Sus 16 rivales son los `INVITED.calle` de `js/app/skins.js`. Hablan desde el servidor (`server/rooms/talk`), para que las dos personas vean el mismo globo; el motor es el de `js/talk`.
+  - Pruebas: `rooms`, `sala-habla` y `seat` no usan red; `sala-red` abre conexiones de verdad y necesita `npm ci --prefix server`; `separacion` avisa si alguna parte usa a otra que no debe. `node tests/sala.js` juega partidas completas entre varios navegadores, con red lenta y cortes: arriba del archivo dice cómo.
 - **Antes de subir cambios: `npm run sellar`.** Calcula la versión en `sw.js` y sube el número que se ve en el inicio (1.1, 1.2…); así los equipos detectan la actualización. También escribe la lista `FILES` (cada archivo con su huella y su peso), así que un archivo nuevo entra solo y una actualización baja nada más que lo que cambió. Una prueba avisa si falta sellar.
 - Sin conexión: el juego completo (24 MB) y las canciones (38 MB) quedan guardados tras la primera visita. Si la descarga se corta, sigue donde iba; el inicio dice qué falta y cuándo está listo (`js/app/offline.js`). Las versiones nuevas se buscan al abrir, al volver a la app, al recuperar internet y cada 30 minutos, y se instalan en el inicio, nunca en medio de una partida. La versión en uso baja la nueva y recién cuando está completa se instala: una instalación larga que se interrumpe deja a Safari sin actualizar hasta cerrar la app del todo (`sw.js`).
 # my-games-carioca

@@ -65,14 +65,20 @@ const FELT = {
   torneo: { facil: '#0d383c', normal: '#2f341b', dificil: '#2d2d4b', experto: '#422b19' },
   invertido: { facil: '#29343f', normal: '#3a3027', dificil: '#3a2d39', experto: '#48242f' },
   eliminatoria: { facil: '#0c2d4a', normal: '#182748', dificil: '#202245', experto: '#261d41' },
+  calle: { facil: '#26323b', normal: '#2a2d38', dificil: '#312b3d', experto: '#3a2a30' },
 };
 const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0];
 
 export class App {
-  /** cloud: el avance en línea (cloud.js), para los ajustes. */
-  constructor(root, cloud) {
+  /**
+   * cloud: el avance en línea (cloud.js), para los ajustes.
+   * extra: un modo que vive aparte (el multijugador), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla.
+   */
+  constructor(root, cloud, extra = null) {
     this.root = root;
     this.cloud = cloud;
+    this.extra = extra;
+    this.inExtra = false; // si en el inicio está abierta su pestaña
     this.settings = loadSettings(DEFAULTS);
     delete this.settings.real; // hasta la 1.51 se elegía cuántas rondas jugar
     delete this.settings.length;
@@ -105,6 +111,13 @@ export class App {
     this.celebrating = false;
     setAudio(this.settings);
     dress(this.settings);
+    extra?.attach({
+      root,
+      me: () => this.#me(),
+      /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring, level }. */
+      take: (screen, look) => { if (this.table !== screen) this.table?.destroy(); this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
+      menu: () => { this.inExtra = true; this.showMenu(); },
+    });
   }
 
   showMenu() {
@@ -116,7 +129,8 @@ export class App {
     const { settings: st } = this;
     for (const [id, save] of Object.entries(saves)) if (save) st.modes[id].level = levelOf(save);
     st.level = st.modes[st.scoring].level;
-    dress(st);
+    const wear = () => dress(this.inExtra ? { ...st, ...this.extra.look } : st);
+    wear();
     const current = () => saves[st.scoring];
     renderMenu(this.root, {
       settings: this.settings,
@@ -127,11 +141,12 @@ export class App {
       feats: this.feats,
       kept: this.kept,
       fresh: this.fresh,
-      onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); dress(s); },
+      onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(current()),
       onResume: () => this.#resume(current()),
       onTable: () => peekLeague(saves[LEAGUE].league, this.#me()),
       cloud: this.cloud,
+      extra: this.extra && { tab: this.extra.tab, open: this.inExtra, door: this.extra.door(), onToggle: (open) => { this.inExtra = open; wear(); } },
     });
     this.fresh = [];
     this.#celebrate().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea

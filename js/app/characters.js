@@ -26,8 +26,10 @@ export const CHARACTERS = [
 export const MAX_RIVALS = 3;
 
 const guests = (scoring) => (Object.hasOwn(INVITED, scoring) ? INVITED[scoring] : {});
+/** Los ids de los que sólo existen en un modo. */
+export const guestsOf = (scoring) => Object.keys(guests(scoring));
 /** Los ids de quienes pueden tocar en un modo: los 18 de siempre y los que sólo existen ahí. */
-export const rosterOf = (scoring) => [...CHARACTERS.map((c) => c.id), ...Object.keys(guests(scoring))];
+export const rosterOf = (scoring) => [...CHARACTERS.map((c) => c.id), ...guestsOf(scoring)];
 
 /** Los puestos de la mesa: siempre MAX_RIVALS, cada uno con un personaje o null (nadie). Sin repetidos y con al menos un rival. */
 export function cleanCast(saved) {

@@ -107,17 +107,17 @@ export class TableView {
 
   #card(c, m, { note = null, useful = null } = {}) { return handCard(c, { note, useful, selected: m.selected.has(c.id), fresh: c.id === m.fresh }); }
 
-  #top({ state, round, ranking, me, thinking, label, place }) {
+  #top({ state, round, ranking, me, thinking, label, place, aside }) {
     this.el.round.replaceChildren(h('small', {}, place && h('b', {}, place), label ?? h('span', {}, h('i', {}, 'Ronda '), `${state.roundIndex + 1}/${state.rounds.length}`), icon('scores')), h('strong', {}, round.name));
     this.el.seats.replaceChildren(...state.players.flatMap((p, i) => {
       if (i === me) return [];
       const n = state.hands[i].length, row = ranking.find((x) => x.player === i);
-      const { down, took, threw, last } = whatDid(state, i), busy = thinking === i;
-      const heard = [`${n} ${n === 1 ? 'carta' : 'cartas'}`, spoken(row), down && 'se bajó', took && `tomó ${written(took)} del pozo`, threw && `botó ${written(threw)}`];
-      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${busy ? 'thinks' : ''} ${last ? 'last' : ''}`, 'aria-label': `${p.name}: ${heard.filter(Boolean).join(', ')}` },
+      const { down, took, threw, last } = whatDid(state, i), busy = thinking === i, gone = aside?.[i];
+      const heard = [gone, `${n} ${n === 1 ? 'carta' : 'cartas'}`, spoken(row), down && 'se bajó', took && `tomó ${written(took)} del pozo`, threw && `botó ${written(threw)}`];
+      return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${busy ? 'thinks' : ''} ${last ? 'last' : ''} ${gone ? 'gone' : ''}`, 'aria-label': `${p.name}: ${heard.filter(Boolean).join(', ')}` },
         h('div.face', {}, avatar(p)),
         h('div.info', {}, h('div.who', {}, h('strong', {}, p.name), standing(row)),
-          h('div.did', { class: down ? 'is-down' : '' }, down && h('span.down-chip', {}, icon('check'), 'Se bajó'),
+          gone ? h('div.did', {}, h('span.why', {}, gone)) : h('div.did', { class: down ? 'is-down' : '' }, down && h('span.down-chip', {}, icon('check'), 'Se bajó'),
             busy ? h('span.move', {}, took && !threw ? ['Tomó ', tiny(took)] : !down && 'Pensando', dots())
               : threw && h('span.move', {}, took && !down && h('span.took', {}, 'Tomó ', tiny(took), ', '), h('span.threw', {}, took && !down ? 'botó ' : 'Botó '), tiny(threw)))),
         h('div.count', {}, h('b', {}, String(n)), h('small', {}, n === 1 ? 'carta' : 'cartas')))];

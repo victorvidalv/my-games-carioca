@@ -1,8 +1,10 @@
 # El servicio del Carioca. Se arma desde la raíz del repositorio:  docker build -f server/Dockerfile .
-# Sin nada que instalar: Node trae el servidor web y SQLite.
+# Node trae el servidor web y SQLite; lo único que se instala es `ws`, para las salas del multijugador.
 FROM node:26-alpine
 WORKDIR /app
 COPY package.json ./
+COPY server/package.json server/package-lock.json ./server/
+RUN npm ci --prefix server --omit=dev --ignore-scripts
 COPY js ./js
 COPY server ./server
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080

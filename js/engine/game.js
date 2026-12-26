@@ -11,13 +11,12 @@ const VERSION = 1;
 export class Game {
   constructor(state) { this.state = state; }
 
-  /** tally: el puntaje, en una partida del tour (scoring.js). */
-  static create({ players, rounds, scoring, tally, rules = {}, seed = Date.now() }) {
+  /** tally: el puntaje, en una partida del tour (scoring.js). starter: quién comienza la primera ronda; después rota en orden de reloj. Contra la CPU parte la persona. */
+  static create({ players, rounds, scoring, tally, rules = {}, starter = 0, seed = Date.now() }) {
     if (players.length < 2 || players.length > 4) throw new Error('Se juega de 2 a 4 jugadores');
     if (byDuel(scoring) && players.length !== 2) throw new Error('Un duelo es de a dos');
     if (!rounds.length || !rounds.every(getRound)) throw new Error('Rondas inválidas');
     const rng = createRng(seed);
-    const starter = 0; // la primera ronda la comienza la persona; después rota en orden de reloj
     const game = new Game({
       version: VERSION,
       players, rounds,

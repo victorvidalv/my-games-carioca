@@ -4,6 +4,7 @@ import { Cloud } from './app/cloud.js';
 import { SERVER } from './app/server.js';
 import { followInstall, gameSaved } from './app/offline.js';
 import { tryReplaced } from './app/storage.js';
+import { Multi } from './multi/index.js';
 import { keepSongs } from './audio/library.js';
 import { toast } from './ui/toast.js';
 
@@ -25,7 +26,7 @@ const idle = () => !app.table && !app.celebrating && !document.querySelector('di
 const cloud = new Cloud({ server: SERVER, canChange: idle, onChange: () => { sessionStorage.setItem(CAUGHT_UP, '1'); location.reload(); } });
 
 let app;
-tryReplaced(() => { app = new App(document.getElementById('app'), cloud); app.showMenu(); }, () => location.reload());
+tryReplaced(() => { app = new App(document.getElementById('app'), cloud, new Multi()); app.showMenu(); }, () => location.reload());
 if (sessionStorage.getItem(CAUGHT_UP)) { sessionStorage.removeItem(CAUGHT_UP); toast('Tu avance está al día'); }
 
 const updates = watchUpdates({ canReload: () => !app.table && !app.celebrating, say: toast });
