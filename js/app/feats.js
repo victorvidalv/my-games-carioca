@@ -13,16 +13,21 @@ export const cleanReach = (saved) => byLevel((l) => (whole(saved?.[l]) <= WON ? 
 export const addReach = (reach, level, n) => ({ ...reach, [level]: Math.max(reach[level], n) });
 
 // ── Lo que se ha ganado ─────────────────────────────────────────────────
-//   { wins: { nivel: torneos ganados }, pure: { nivel: torneos con la final sin comodines }, sweeps: finales ganadas sin perder una ronda, before }
+//   { wins: { nivel: torneos ganados }, pure: { nivel: torneos con la final sin comodines }, sweeps: { nivel: finales ganadas sin perder una ronda }, before }
 //   before: estrellas que ya daba el torneo cuando eran una por nivel (hasta la 1.49). Siguen contando en la suma mientras los logros no las alcancen.
 export function cleanFeats(saved, reach) {
   const done = LEVEL_IDS.filter((l) => reach[l] === WON);
-  return {
+  const feats = {
     wins: byLevel((l) => Math.max(whole(saved?.wins?.[l]), done.includes(l) ? 1 : 0)),
     pure: byLevel((l) => whole(saved?.pure?.[l])),
-    sweeps: whole(saved?.sweeps),
-    before: saved?.wins ? Math.min(whole(saved.before), LEVEL_IDS.length) : done.length,
+    sweeps: byLevel((l) => whole(saved?.sweeps?.[l])),
+    before: saved?.wins ? Math.min(whole(saved.before), TOTAL_FEATS) : done.length,
   };
+  // En la 1.50 y la 1.51 bastaba una final 3–0 y no se guardaba en qué nivel. Se anota en los que ya se ganaron, desde el más difícil, y la estrella que dio se conserva.
+  const loose = whole(saved?.sweeps);
+  if (!loose) return feats;
+  const before = Math.max(feats.before, countFeats(feats) + 1), known = some(feats.wins).slice(-loose);
+  return { ...feats, sweeps: byLevel((l) => (known.includes(l) ? 1 : 0)), before };
 }
 
 /** Lo que cuenta de una final ganada. jokers: comodines que puso cada uno en la mesa; no está si la partida viene de antes de la 1.50. */
@@ -33,7 +38,7 @@ export const addWin = (feats, level, { pure, sweep }) => ({
   ...feats,
   wins: { ...feats.wins, [level]: feats.wins[level] + 1 },
   pure: { ...feats.pure, [level]: feats.pure[level] + (pure ? 1 : 0) },
-  sweeps: feats.sweeps + (sweep ? 1 : 0),
+  sweeps: { ...feats.sweeps, [level]: feats.sweeps[level] + (sweep ? 1 : 0) },
 });
 
 const some = (counts) => LEVEL_IDS.filter((l) => counts[l] > 0);
@@ -43,7 +48,7 @@ const FEATS = [
   { id: 'niveles', name: 'Gana en cada nivel', about: 'Un torneo en cada uno', levels: (f) => some(f.wins) },
   { id: 'experto', name: 'Gana 3 torneos en Experto', about: 'Los rivales más difíciles', goal: 3, have: (f) => f.wins.experto },
   { id: 'comodines', name: 'Final sin comodines', about: 'Una en cada nivel, sin bajarlos', levels: (f) => some(f.pure) },
-  { id: 'invicto', name: 'Gana una final 3–0', about: 'Sin perder ninguna ronda', goal: 1, have: (f) => f.sweeps },
+  { id: 'invicto', name: 'Gana la final 3–0', about: 'Una en cada nivel, sin perder rondas', levels: (f) => some(f.sweeps) },
 ];
 export const TOTAL_FEATS = FEATS.length;
 
@@ -64,5 +69,5 @@ export function gains(before, after) {
 /** Lo que se puede avanzar en la final que viene, además de ganarla. */
 export function atStake(feats, level) {
   const [, , , pure, sweep] = listFeats(feats);
-  return [!pure.levels.includes(level) && 'sin comodines', !sweep.done && '3–0'].filter(Boolean);
+  return [!pure.levels.includes(level) && 'sin comodines', !sweep.levels.includes(level) && '3–0'].filter(Boolean);
 }

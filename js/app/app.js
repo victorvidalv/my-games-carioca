@@ -244,7 +244,7 @@ export class App {
     this.table.start(game, ui);
   }
 
-  /** Guarda el mejor avance del nivel y, si se ganó el torneo, lo que cuenta para los logros. final: cómo se ganó (readFinal) o null. Devuelve los logros que se completaron. */
+  /** Guarda el mejor avance del nivel y, si se ganó el torneo, lo que cuenta para los logros. final: cómo se ganó (readFinal) o null. Devuelve los logros que avanzaron (gains). */
   #reached(level, n, final) {
     this.reach = addReach(this.reach, level, n);
     saveStars(TOURNAMENT, this.reach);
@@ -255,7 +255,7 @@ export class App {
     const moved = gains(before, this.feats);
     this.fresh.push(...moved.map(({ id, lit }) => ({ feat: id, lit, scoring: TOURNAMENT })));
     this.#prizeDecks(sum);
-    return moved.filter((x) => x.done);
+    return moved;
   }
 
   #resume(saved) {

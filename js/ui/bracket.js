@@ -60,12 +60,15 @@ export function bracketBoard(t, me, fresh = null) {
   return board;
 }
 
-/** Pantalla del cuadro. actions: [{ label, go, icon, main }]. done: logros recién completados. stake: los que se juegan en la final. */
-export function showBracket(root, { tournament, me, fresh, title, line, done = [], stake, celebrate, actions }) {
+/** Pantalla del cuadro. actions: [{ label, go, icon, main }]. gained: logros que avanzaron con este torneo (gains): primero los que se completaron, después cuánto llevan los otros. stake: los que se juegan en la final. */
+const gainList = (kind, title, list, chip) => list.length > 0 && h(`p.won-stars${kind}`, {}, h('b', {}, title), list.map(chip));
+export function showBracket(root, { tournament, me, fresh, title, line, gained = [], stake, celebrate, actions }) {
+  const done = gained.filter((x) => x.done), going = gained.filter((x) => !x.done);
   const screen = h('section.tournament', { class: celebrate ? 'celebrates' : '' },
     h('header', {}, h('h1', { role: 'status' }, title), h('p', {}, line),
       stake && h('p.stake', {}, icon('star'), stake),
-      done.length > 0 && h('p.won-stars', {}, h('b', {}, done.length > 1 ? 'Logros completos' : 'Logro completo'), done.map(({ name }) => h('span', {}, icon('star'), name)))),
+      gainList('', done.length > 1 ? 'Logros completos' : 'Logro completo', done, ({ name }) => h('span', {}, icon('star'), name)),
+      gainList('.advances', 'Avanzas en', going, ({ name, have, goal }) => h('span.going', {}, name, h('b', {}, `${have}/${goal}`)))),
     bracketBoard(tournament, me, fresh),
     h('div.tournament-actions', {}, actions.map((a) => h(`button.btn.big.${a.main ? 'solid' : 'soft'}`, { type: 'button', on: { click: a.go } }, a.icon && icon(a.icon), a.label))));
   if (celebrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) screen.prepend(confetti(70));
