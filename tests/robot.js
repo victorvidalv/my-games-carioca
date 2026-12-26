@@ -29,7 +29,7 @@ export async function run(seconds = 20, mode = 'clasica') {
     if (shut) { shut.dispatchEvent(new Event('close')); await wait(50); continue; }
     const dlg = $('dialog .btn.solid');
     if (dlg) { log.rounds++; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('tfoot td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
-    if ($('.menu')) { [...$$('.go .btn')].at(-1).click(); await wait(200); continue; }
+    if ($('.menu')) { [...$$('.go .btn')].at(-1).click(); await wait(200); $('.levels button:nth-child(2)')?.click(); $('.ask-level .danger')?.click(); await wait(200); continue; }
     const s = check(key);
     if (!s || s.turn !== 0) continue;
     if (s.phase === 'draw') { $('.pile-stock').click(); continue; }

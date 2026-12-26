@@ -1,40 +1,11 @@
-// Modo de la partida: cómo se puntúa y qué tan difícil. En el inicio es un solo botón; las opciones se abren al centro.
+// Los cuatro modos, en pestañas arriba del inicio. Tocar una muestra lo de ese modo; cada una guarda lo suyo.
 import { h } from './dom.js';
 import { icon } from './icons.js';
-import { optionDialog } from './option-dialog.js';
 import { segmented } from './segmented.js';
-import { GAME_ROUNDS } from '../engine/rules.js';
-import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
-import { DATES } from '../engine/league.js';
-import { SIZE } from '../engine/tournament.js';
-import { LEVELS } from '../ai/levels.js';
+import { SCORING } from '../engine/scoring.js';
 
-const MARK = { clasica: 'star', torneo: 'cup', invertido: 'globe', eliminatoria: 'bracket' };
-const sizeOf = (scoring) => (byDuel(scoring) ? `${SIZE} jugadores` : byLeague(scoring) ? `${DATES} ciudades` : `${GAME_ROUNDS.length} rondas`);
-const levels = Object.keys(LEVELS);
-/** Cuántas barras se encienden dice cuánto cuesta. */
-const bars = (level) => h('i.bars', { 'aria-hidden': 'true' }, levels.map((_, i) => h('b', { class: i <= levels.indexOf(level) ? 'on' : '' })));
+const MARK = { clasica: 'star', torneo: 'cup', eliminatoria: 'bracket', invertido: 'globe' };
 
-/** Una fila de la ventana: qué se elige y sus opciones. El selector ya lleva su nombre para los lectores de pantalla. */
-const row = (label, control) => h('div.choice', {}, h('span.choice-name', { 'aria-hidden': 'true' }, label), control);
-/** Botón con lo elegido. onPick recibe { scoring } o { level }; al cambiar de modo, los ajustes pasan a lo último elegido en él. stars(modo): cuántas estrellas hay ganadas ahí. */
-export function modeButton(settings, onPick, stars) {
-  const button = h('button.opener.mode', { type: 'button', on: { click: () => ask() } });
-  const paint = () => button.replaceChildren(icon(MARK[settings.scoring]),
-    h('span', {}, h('strong', {}, SCORING[settings.scoring].name), h('small', {}, `${sizeOf(settings.scoring)} · ${LEVELS[settings.level].name}`)), bars(settings.level));
-  function ask() {
-    const rule = h('p'), level = h('div');
-    const pick = (patch) => { onPick(patch); paint(); };
-    const show = () => {
-      const mode = SCORING[settings.scoring];
-      rule.textContent = mode.about ?? mode.rule;
-      level.replaceChildren(segmented('level', 'Nivel de los rivales', settings.level, levels.map((id) => ({ id, body: [bars(id), h('strong', {}, LEVELS[id].name)] })), (id) => pick({ level: id })));
-    };
-    show();
-    optionDialog('Modo de juego', button,
-      row('Modo', segmented('scoring', 'Modo', settings.scoring, Object.entries(SCORING).map(([id, s]) => ({ id, body: [icon(MARK[id]), h('strong', {}, s.short ?? s.name), h('small', { 'aria-label': `${stars(id)} estrellas` }, icon('star'), String(stars(id)))] })), (scoring) => { pick({ scoring }); show(); })),
-      rule, row('Nivel', level));
-  }
-  paint();
-  return button;
-}
+/** going(modo): si ahí hay algo a medias; un punto lo recuerda desde las otras pestañas. */
+export const modeTabs = (scoring, going, onPick) => segmented('scoring', 'Modo de juego', scoring,
+  Object.entries(SCORING).map(([id, s]) => ({ id, body: [icon(MARK[id]), h('strong', {}, s.short ?? s.name), going(id) && h('i.going', { role: 'img', 'aria-label': 'En curso' })] })), onPick);
