@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listed as filesOf, versionOf } from '../tools/version.js';
+import { listed as filesOf, sealed } from '../tools/version.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { createHash, webcrypto } from 'node:crypto';
-import { offlineText } from '../js/app/offline.js';
+import { installStatus } from '../js/app/offline.js';
 
 test('el service worker guarda todos los archivos de la app', () => {
   const sw = readFileSync('sw.js', 'utf8');
@@ -17,7 +17,7 @@ test('el service worker guarda todos los archivos de la app', () => {
 
 test('la versión corresponde al contenido (si falla: npm run sellar)', () => {
   const sw = readFileSync('sw.js', 'utf8');
-  assert.ok(sw.includes(`const VERSION = '${versionOf(sw)}'`), 'corre `npm run sellar`');
+  assert.ok(sw === sealed(sw), 'corre `npm run sellar`');
 });
 
 test('nada se pide a otros servidores', () => {
@@ -35,42 +35,99 @@ test('todos los archivos de la app se pueden leer como JavaScript válido', asyn
   assert.deepEqual(bad, []);
 });
 
-// El service worker con una red y una caché de mentira.
-function worker({ fail = () => false, body = (f) => `contenido de ${f}`, version, stores = new Map() }) {
-  const on = {}, asked = [];
+// El service worker con una red y una caché de mentira. `files`: lo que tiene cada archivo en esta versión.
+const sha = (x) => createHash('sha256').update(x).digest('hex').slice(0, 10);
+const V1 = { a: 'uno', b: 'dos', c: 'tres' };
+function worker({ fail = () => false, files = V1, body = (f) => files[f], version = 'carioca-1', stores = new Map(), full = () => false, active = null }) {
+  const on = {}, asked = [], told = [];
+  const key = (f) => new URL(f, 'https://juego.cl/').href;
   const open = async (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const m = stores.get(name);
-    return { match: async (f) => m.has(f) ? new Response(m.get(f)) : undefined, put: async (f, r) => { m.set(f, await r.text()); } };
+    return {
+      match: async (f) => m.has(key(f)) ? new Response(m.get(key(f))) : undefined, keys: async () => [...m.keys()].map((url) => ({ url })),
+      put: async (f, r) => { if (full(f)) throw new Error('QuotaExceededError'); m.set(key(f), await r.text()); },
+    };
   };
-  const src = readFileSync('sw.js', 'utf8').replace(/const VERSION = '[^']*'/, `const VERSION = '${version}'`).replace(/const FILES = \[[\s\S]*?\n\];/, "const FILES = ['a', 'b', 'c'];");
+  const list = Object.entries(files).map(([f, text]) => `'${f}': ['${sha(text)}', ${text.length}]`).join(',');
+  const src = readFileSync('sw.js', 'utf8').replace(/const VERSION = '[^']*'/, `const VERSION = '${version}'`).replace(/const FILES = \{[\s\S]*?\n\};/, `const FILES = {${list}};`);
   vm.runInNewContext(src, {
-    caches: { open, delete: async (n) => stores.delete(n), keys: async () => [...stores.keys()] }, crypto: webcrypto, Blob, URL, Uint8Array,
-    location: { hostname: 'juego.cl', href: 'https://juego.cl/sw.js', origin: 'https://juego.cl' }, self: { addEventListener: (t, f) => { on[t] = f; } },
+    caches: { open, has: async (n) => stores.has(n), delete: async (n) => stores.delete(n), keys: async () => [...stores.keys()] },
+    crypto: webcrypto, URL, Uint8Array, AbortController, setTimeout, clearTimeout,
+    location: { hostname: 'juego.cl', href: 'https://juego.cl/sw.js', origin: 'https://juego.cl' },
+    self: { addEventListener: (t, f) => { on[t] = f; }, registration: { active }, clients: { matchAll: async () => [{ postMessage: (m) => told.push(m.avance) }] } },
     fetch: async (f) => { asked.push(f); if (fail(f)) throw new Error('sin red'); return new Response(body(f)); },
   });
-  return { stores, asked, install: () => new Promise((ok, no) => on.install({ waitUntil: (p) => p.then(ok, no) })) };
+  const run = (type, more) => new Promise((ok, no) => on[type]({ ...more, waitUntil: (p) => p.then(ok, no) }));
+  return { stores, asked, told, install: () => run('install'), ask: () => run('message', { data: 'avance' }) };
 }
-const sha = (x) => createHash('sha256').update(x).digest();
-const GOOD = `carioca-${sha(Buffer.concat(['a', 'b', 'c'].map((f) => sha(`contenido de ${f}`)))).toString('hex').slice(0, 12)}`;
 
 test('una descarga cortada sigue donde iba, y no se da por instalada antes', async () => {
-  const cut = worker({ version: GOOD, fail: (f) => f === 'b' });
+  const cut = worker({ fail: (f) => f === 'b' });
   await assert.rejects(cut.install());
-  const next = worker({ version: GOOD, stores: cut.stores });
+  assert.deepEqual({ ...cut.told.at(-1) }, { done: 7, total: 10, trouble: 'red', update: false });
+  const next = worker({ stores: cut.stores });
   await next.install();
   assert.deepEqual(next.asked, ['b']);
-  assert.equal(next.stores.get(GOOD).size, 3);
+  assert.equal(next.told.at(-1).done, 10);
+  assert.equal(next.stores.get('carioca-1').size, 3);
 });
 
-test('si el servidor mezcla versiones se bota lo descargado, para empezar limpio', async () => {
-  const old = worker({ version: GOOD, body: (f) => (f === 'c' ? 'archivo viejo' : `contenido de ${f}`) });
-  await assert.rejects(old.install(), /incompleta/);
-  assert.equal(old.stores.has(GOOD), false);
+test('una actualización baja sólo lo que cambió y no toca la versión en uso', async () => {
+  const old = worker({});
+  await old.install();
+  const files = { ...V1, b: 'dos, mejor', d: 'nuevo' };
+  const cut = worker({ files, version: 'carioca-2', stores: old.stores, active: {}, fail: (f) => f === 'd' });
+  await assert.rejects(cut.install());
+  assert.deepEqual(cut.asked.sort(), ['b', 'd']);
+  assert.equal(cut.told.at(-1).update, true);
+  assert.deepEqual([...old.stores.get('carioca-1').values()].sort(), ['dos', 'tres', 'uno']);
 });
 
-test('el inicio dice la verdad sobre lo que falta para jugar sin conexión', () => {
-  assert.equal(offlineText({ game: true, songs: 25, total: 25 }, false), 'Listo sin conexión');
-  assert.ok(!/Listo/.test(offlineText({ game: false, songs: 25, total: 25 })) && !/Listo/.test(offlineText({ game: true, songs: 24, total: 25 })));
-  assert.equal(offlineText({ game: true, songs: 24, total: 25 }, false), 'Falta 1 canción por guardar');
+test('un archivo que no es de esta versión no se guarda, y se pide de nuevo', async () => {
+  const mixed = worker({ body: (f) => (f === 'c' ? 'archivo viejo' : V1[f]) });
+  await assert.rejects(mixed.install());
+  assert.equal(mixed.stores.get('carioca-1').size, 2);
+  const next = worker({ stores: mixed.stores });
+  await next.install();
+  assert.deepEqual(next.asked, ['c']);
+});
+
+test('sin espacio lo dice, y con espacio sigue', async () => {
+  const w = worker({ full: (f) => f === 'c' });
+  await assert.rejects(w.install());
+  assert.equal(w.told.at(-1).trouble, 'espacio');
+  await worker({ stores: w.stores }).install();
+  assert.equal(w.stores.get('carioca-1').size, 3);
+});
+
+test('si a la versión en uso le falta un archivo, se completa sola', async () => {
+  const w = worker({});
+  await w.install();
+  w.stores.get('carioca-1').delete('https://juego.cl/a');
+  const awake = worker({ stores: w.stores, active: {} });
+  await awake.ask();
+  assert.deepEqual(awake.asked, ['a']);
+  assert.deepEqual({ ...awake.told.at(-1) }, { done: 10, total: 10, trouble: null, update: false });
+});
+
+test('la barra dice la verdad sobre lo que falta para jugar sin conexión', () => {
+  const part = (done, total, trouble = null) => ({ done: done * 1e6, total: total * 1e6, trouble });
+  const G = part(20, 20), M = part(40, 40);
+  assert.equal(installStatus({ game: null, songs: M }), null);
+  assert.deepEqual([installStatus({ game: G, songs: M }, false).title, installStatus({ game: G, songs: M }).ready], ['Listo sin conexión', true]);
+  const game = installStatus({ game: part(6, 20), songs: part(0, 40) });
+  assert.deepEqual([game.percent, game.title, game.note], [10, 'Bajando el juego', 'Puedes jugar mientras tanto']);
+  const music = installStatus({ game: G, songs: part(39.99, 40) });
+  assert.deepEqual([music.percent, music.title, music.note], [99, 'Bajando la música', 'Ya puedes jugar sin conexión']);
+  assert.match(installStatus({ game: G, songs: part(30, 40) }, false).title, /no hay internet/);
+  for (const trouble of ['red', 'espacio']) assert.equal(installStatus({ game: part(6, 20, trouble), songs: M }).retry, true);
+  assert.match(installStatus({ game: G, songs: part(30, 40, 'espacio') }).title, /espacio/);
+});
+
+test('una actualización que no se puede bajar no molesta: lo instalado sigue listo', () => {
+  const full = { done: 5e6, total: 5e6, trouble: null }, half = { done: 2e6, total: 5e6, trouble: null };
+  assert.equal(installStatus({ game: full, songs: full, update: half }).title, 'Bajando la versión nueva');
+  assert.equal(installStatus({ game: full, songs: full, update: half }, false).ready, true);
+  assert.equal(installStatus({ game: full, songs: full, update: { ...half, trouble: 'red' } }).ready, true);
 });

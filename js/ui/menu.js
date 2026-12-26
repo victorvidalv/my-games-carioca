@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
-import { showOffline } from '../app/offline.js';
+import { installBar } from './install-bar.js';
 import { byDuel, byLeague } from '../engine/scoring.js';
 import { STAGES } from '../engine/rules.js';
 import { avatar, picture } from './card-view.js';
@@ -97,15 +97,14 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   paintFan();
   const deck = deckButton(s, totalStars(stars, feats), kept.mazos, (patch) => { update(patch); paintFan(); });
 
-  const offline = h('span');
+  const install = installBar();
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); onStart(); } } }, tabs, h('div.stage', {},
     h('div.cover', {},
       fan,
       h('h1', {}, 'Carioca'),
       go,
-      h('p.version', {}, `Versión ${RELEASE}`, offline)),
+      h('p.version', {}, `Versión ${RELEASE}`, install.line)),
     h('div.setup', {},
       h('section', {}, h('div.roster-head', {}, title, tally), chairs),
-      h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update))))), picker.element);
-  showOffline(offline);
+      h('div.duo', {}, profileButton(s, update), deck, musicButton(s, update)))), install.bar), picker.element);
 }

@@ -139,6 +139,15 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
   .go .btn { min-height: 54px; } .go .resume { min-height: 60px; padding-block: 6px; } .resume span:first-child { line-height: 1.12; } .resume small { font-size: 14px; } .go { gap: 8px; } .go .soft { min-height: 44px; } .setup { gap: 10px; } .setup h2 { font-size: 21px; } .roster-head { margin-bottom: 8px; } .chairs { gap: 10px; } .duo .opener { min-height: 52px; } .duo .avatar, .duo .disc { --size: 38px; }
   .chairs { --chair: clamp(150px, 52vh, 230px); }
 }
+/* Cuánto hay guardado para jugar sin conexión: abajo, sobrio, y sólo mientras falte algo. Crema, porque el dorado es para lo que se toca */
+.install { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; width: min(760px, 100%); margin: 0 auto; padding-bottom: env(safe-area-inset-bottom); color: var(--muted); font-size: 16px; line-height: 1.25; animation: install-in .5s ease-out; } @keyframes install-in { from { opacity: 0; transform: translateY(10px); } }
+.install .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; min-width: 0; } .install strong { font-weight: 600; color: var(--text); } .install b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.install .load { grid-column: 1 / -1; height: 6px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--felt-0) 60%, transparent); box-shadow: inset 0 0 0 1px #ffffff1f; } .load i { display: block; height: 100%; border-radius: 99px; background: #f7f0dc; transition: width .4s ease-out; }
+.install .icon { display: none; width: 20px; height: 20px; align-self: center; color: #84e291; stroke-width: 3; } .install.ready .icon { display: block; } .install.ready .what { gap: 7px; } .install.ready b { display: none; } .install.ready .load i { background: #84e291; }
+.install.stuck .load i { background: var(--alert); } .install .btn { min-height: 44px; padding: 0 18px; font-size: 16px; color: var(--gold); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 70%, transparent); } .install.stuck b { display: none; }
+/* En el teléfono la barra pide un poco de lugar, para que todo siga a la vista sin deslizar */
+@media (max-width: 560px) { .install { font-size: 15px; } .install .what { display: grid; } .install.ready .what { display: flex; } .menu:has(.install:not([hidden])) .fan { width: 54px; margin: 10px 0 8px; } .menu:has(.install:not([hidden])) .stage { gap: 18px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .install { font-size: 14px; gap: 5px 14px; width: 100%; } .install .btn { min-height: 34px; } .menu:has(.install:not([hidden])) .chairs { --chair: 140px; } .menu:has(.install:not([hidden])) .fan { width: 42px; margin: 6px 0; } }
 .version { font-size: 15px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .rivals header p { font-size: 14px; } .nobody { min-width: 84px; } }
 /* Lo que se abrió con las estrellas */
