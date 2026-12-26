@@ -3,6 +3,18 @@ import { watchUpdates } from './app/updates.js';
 import { keepSongs } from './audio/library.js';
 import { toast } from './ui/toast.js';
 
+import { play } from './audio/index.js';
+
+// Captura antes de que el botón cierre el diálogo o cambie la pantalla.
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button:enabled');
+  if (!button?.closest('.menu, dialog') || button.closest('.round-btn')) return;
+  play(button.matches('.deck-tile, .rivals button, .solid') ? 'choose' : 'menu');
+}, true);
+document.addEventListener('change', (event) => {
+  if (event.target.matches('input[type=radio]:checked')) play('choose');
+}, true);
+
 const app = new App(document.getElementById('app'));
 app.showMenu();
 

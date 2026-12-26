@@ -110,13 +110,13 @@ export class TableController {
     await showRound({ round: this.game.round, label: this.label }, ROUND_MS);
     if (!this.alive) return;
     let hurried = false;
-    const hurry = new Promise((r) => { this.hurry = () => { hurried = true; clearIntro(); r(); }; });
+    const hurry = new Promise((r) => { this.hurry = () => { hurried = true; this.stopIntroSound?.(); clearIntro(); r(); }; });
     document.addEventListener('pointerdown', this.hurry, { once: true });
-    await Promise.race([hurry, shuffleShow(view.rect('stock'), () => { if (!hurried) play('shuffle'); })]);
+    await Promise.race([hurry, shuffleShow(view.rect('stock'), () => { if (!hurried) this.stopIntroSound = play('shuffle'); })]);
     if (!this.alive) return;
     view.stage('unflipped');
     this.motion.deal = !hurried;
-    play('deal');
+    if (!hurried) this.stopIntroSound = play('deal', { count: s.hands[ME].length });
     this.render();
     if (!hurried) await Promise.race([hurry, wait(DEAL_MS)]);
     if (!this.alive) return;
@@ -136,6 +136,7 @@ export class TableController {
 
   destroy() {
     this.alive = false;
+    this.stopIntroSound?.();
     document.removeEventListener('pointerdown', this.hurry);
     clearTimeout(this.slowTimer);
     this.talker.stop();
@@ -303,7 +304,7 @@ export class TableController {
     const others = [...this.selected].filter((x) => !this.ui.slots[slot]?.includes(x));
     if (slot >= 0 && others.length) return this.place([...this.selected], slot);
     if (slot >= 0 && !this.selected.size && this.cardsOf([id])[0]?.joker && this.nextJokerSpot(slot)) return;
-    play('lift');
+    play(this.selected.has(id) ? 'release' : 'lift');
     this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id);
     this.render();
   }

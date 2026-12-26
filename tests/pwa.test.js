@@ -12,7 +12,7 @@ test('el service worker guarda todos los archivos de la app', () => {
   for (const f of listed) assert.ok(existsSync(f), `no existe ${f}`);
   for (const dir of ['js', 'css', 'img', 'voice'])
     for (const f of readdirSync(dir, { recursive: true }))
-      if (/\.(js|css|webp|svg|m4a)$/.test(f)) assert.ok(listed.includes(`${dir}/${f}`), `falta ${dir}/${f} en sw.js`);
+      if (/\.(js|css|webp|svg|m4a|wav)$/.test(f)) assert.ok(listed.includes(`${dir}/${f}`), `falta ${dir}/${f} en sw.js`);
 });
 
 test('la versión corresponde al contenido (si falla: npm run sellar)', () => {
