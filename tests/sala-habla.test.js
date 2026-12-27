@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { Room } from '../server/rooms/room.js';
 import { talking } from '../server/rooms/talk/index.js';
 import { PAIR, SCENES } from '../server/rooms/talk/scenes.js';
+import { MATES, TEAM_SCENES } from '../server/rooms/talk/team.js';
 import { cast } from '../server/rooms/talk/voices.js';
+import { mateOf, mates, sidesOf } from '../js/multi/teams.js';
 import { allPhrases, MAX_LENGTH } from '../js/talk/phrases.js';
 import { MODE, RIVALS } from '../js/multi/cast.js';
 import { getCharacter } from '../js/app/characters.js';
@@ -17,7 +19,7 @@ const LINES = Object.entries(cast).flatMap(([who, v]) => Object.entries(v.lines)
 
 test('cada rival de la calle tiene su voz, y sus frases caben, no se repiten y se pueden decir', () => {
   assert.deepEqual(Object.keys(cast).sort(), [...RIVALS].sort());
-  const texts = LINES.map((x) => x.text), others = new Set(allPhrases()), scene = Object.fromEntries(SCENES.map((x) => [x.id, x]));
+  const texts = LINES.map((x) => x.text), others = new Set(allPhrases()), scene = Object.fromEntries([...SCENES, ...MATES].map((x) => [x.id, x]));
   assert.deepEqual(texts.filter((t, i) => texts.indexOf(t) !== i || others.has(t)), []);
   assert.deepEqual(texts.filter((t) => t.length > MAX_LENGTH), []);
   for (const { who, id, text } of LINES) {
@@ -27,15 +29,16 @@ test('cada rival de la calle tiene su voz, y sus frases caben, no se repiten y s
     for (const [, key] of text.matchAll(/\{(\w+)\}/g)) assert.ok(key === 'tu' || key === 'otro' || (key === 'veces' && (when.times ?? when.waits ?? when.streak)) || (key === 'pts' && when.pts), `${id}: ${text}`);
   }
   // Con dos personas viendo el mismo globo, «tú» a secas no se sabe de quién es.
-  for (const x of PAIR) assert.ok(Object.values(cast).every((v) => v.lines[x.id]?.length), x.id);
+  for (const x of [...PAIR, ...MATES]) assert.ok(Object.values(cast).every((v) => v.lines[x.id]?.length), x.id);
 });
 
-/** Una partida sin red. table: de cuántos puestos es la mesa; lo que no ocupan names lo juegan las CPU. */
-function play({ seed = 1, names = ['Ana', 'Leo'], rival = 'howard', second = 'gloria', table = 3, scoring = 'clasica', games = 1, used = null, absent = null } = {}) {
+/** Una partida sin red. table: de cuántos puestos es la mesa; lo que no ocupan names lo juegan las CPU. mate: por equipos, con quién juega la primera persona: otra (su número) o 'cpu'. */
+function play({ seed = 1, names = ['Ana', 'Leo'], rival = 'howard', second = 'gloria', table = 3, scoring = 'clasica', games = 1, used = null, absent = null, mate = null } = {}) {
   const clock = new FakeClock(), inbox = {}, rng = createRng(seed), disk = { used }, brains = names.map(() => new Cpu('normal', rng)), ids = names.map((_, i) => `p${i}`);
   const store = { load: () => disk.used, save: (x) => { disk.used = [...x]; } }, spy = [];
   const room = new Room(Room.fresh('p0', { rival, second, table, scoring, level: 'normal' }), { clock, rng, talk: talking(store), send: (id, m) => (inbox[id] ??= []).push({ ...structuredClone(m), at: clock.now() }) });
-  names.forEach((name, i) => { room.join(ids[i], { name, avatar: 'risa' }); room.enter(ids[i]); });
+  names.forEach((name, i) => { room.join(ids[i], { name, avatar: 'risa' }, ['teams']); room.enter(ids[i]); });
+  if (mate !== null) room.setup('p0', { teams: true, mate });
   for (let g = 0; g < games; g++) {
     assert.equal(room.start('p0'), null);
     let step = 0;
@@ -43,9 +46,9 @@ function play({ seed = 1, names = ['Ana', 'Leo'], rival = 'howard', second = 'gl
       step++;
       if (absent) { if (step === absent[0]) room.away('p1'); if (step === absent[1]) room.enter('p1'); }
       const { s } = room, d = room.talk.dialogue, said = d?.said.length ?? 0;
-      const i = s.phase === 'roundEnd' ? ids.findIndex((id) => room.isHere(id) && !room.ready.has(id)) : s.turn, late = clock.now() >= (room.restUntil ?? 0) + 2500;
+      const i = s.phase === 'roundEnd' ? ids.findIndex((id) => room.isHere(id) && !room.ready.has(id)) : ids.indexOf(room.personAt(s.turn)?.id), late = clock.now() >= (room.restUntil ?? 0) + 2500;
       if (late && s.phase === 'roundEnd' && i >= 0) room.nextRound(ids[i]);
-      else if (late && s.phase !== 'roundEnd' && ids[i] && room.isHere(ids[i])) assert.equal(room.act(ids[i], brains[i].next(room.game.view(i))), null);
+      else if (late && s.phase !== 'roundEnd' && ids[i] && room.isHere(ids[i])) assert.equal(room.act(ids[i], brains[i].next(room.game.view(s.turn))), null);
       else clock.run(500);
       if (d) for (const x of d.said.slice(said)) spy.push({ ...x, state: structuredClone(s), play: room.data.play });
     }
@@ -165,4 +168,37 @@ test('no repite frases de una partida a la otra, aunque el servidor se reinicie'
   const heard = [];
   for (let g = 0; g < 4; g++) { const r = play({ seed: 900 + g, rival: RIVALS[g], used }); used = r.disk.used; heard.push(...r.spy.map((x) => x.line)); }
   assert.equal(new Set(heard).size, heard.length);
+});
+
+/** Las tres formas de los equipos: juntas contra dos CPU, cada una con una CPU, y tres personas. */
+const TEAMS = [{ names: ['Ana', 'Leo'], mate: 1 }, { names: ['Ana', 'Leo'], mate: 'cpu' }, { names: ['Ana', 'Leo', 'Eva'], mate: 1 }, { names: ['Ana', 'Leo', 'Eva'], mate: 'cpu' }].map((x) => ({ ...x, table: 4 }));
+
+test('por equipos, quien habla sabe con quién juega', () => {
+  const seen = {}, count = [0, 0, 0, 0];
+  for (const [k, set] of TEAMS.entries()) for (let g = 0; g < 16; g++) {
+    const { spy, says } = play({ ...set, seed: 5000 + 100 * k + g, rival: RIVALS[g], second: RIVALS[(g + 7) % 16], scoring: g % 2 ? 'torneo' : 'clasica' });
+    count[k] += spy.length;
+    for (const list of says) assert.deepEqual(list.map((m) => [m.text, m.at]), says[0].map((m) => [m.text, m.at]));
+    for (const x of spy) {
+      const s = x.state, row = s.scores.at(-1), closer = row?.indexOf(0), mate = mateOf(x.seat), text = x.text.toLowerCase();
+      const named = [0, 1, 2, 3].filter((i) => new RegExp(`(?<!\\p{L})${s.players[i].name.toLowerCase()}(?!\\p{L})`, 'u').test(text)), say = `«${x.text}» (${x.scene}, ${s.players.map((p) => p.name)}, habla ${s.players[x.seat].name})`;
+      seen[`${k} ${x.scene}`] = (seen[`${k} ${x.scene}`] ?? 0) + 1;
+      assert.ok(s.players[x.seat].cpu && TEAM_SCENES.some((y) => y.id === x.scene) && !['heFedYou', 'youLead', 'iLead', 'even'].includes(x.scene), say);
+      const friend = ['helloMate', 'ourLead', 'mateDown', 'mateOne', 'mateWon', 'iWonMate'].includes(x.scene);
+      if (friend) { assert.ok(!s.players[mate].cpu, say); assert.deepEqual(named, x.line.includes('{tu}') ? [mate] : [], say); }
+      if (['mateWon', 'palWon'].includes(x.scene)) assert.equal(closer, mate, say);
+      if (x.scene === 'palWon') { assert.deepEqual(named, [mate], say); }
+      if (['youWon', 'youWonAgain', 'youWonHeStuck', 'soClose', 'boastLost'].includes(x.scene)) assert.ok(!mates(closer, x.seat), `no se lamenta ni felicita al rival cuando ganó su equipo: ${say}`);
+      if (x.scene === 'youWonHeStuck') assert.ok(!mates(closer, row.indexOf(Math.max(...row))), say);
+      if (['iWon', 'iWonMate', 'youSoClose'].includes(x.scene)) assert.equal(closer, x.seat, say);
+      if (x.scene === 'youSoClose' || x.scene === 'youOne') assert.ok(!named.includes(mate), say);
+      if (x.scene === 'ourLead') { const [first, second] = sidesOf(s); assert.ok(first.players.includes(x.seat) && second.place === 2, say); }
+      if (x.scene === 'mateDown') assert.ok(s.downTurn[mate] !== null, say);
+    }
+  }
+  if (process.env.VER) console.log(count.map((n) => n / 16), seen);
+  for (const id of ['0 helloTeams', '0 palWon', '1 helloMate', '1 mateDown', '1 mateWon', '1 iWonMate', '1 ourLead', '2 helloMate', '3 mateWon', '3 mateOne', '0 youWon', '1 youWon']) assert.ok(seen[id], id);
+  for (const n of count) assert.ok(n / 16 >= 6 && n / 16 < 80, `${n / 16} por partida`);
+  // Y fuera de los equipos nadie habla de ellos.
+  for (let g = 0; g < 8; g++) for (const x of play({ ...FOUR[g % 2], seed: 6000 + g, rival: RIVALS[g], second: RIVALS[g + 8] }).spy) assert.ok(!MATES.some((y) => y.id === x.scene), x.text);
 });

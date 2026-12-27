@@ -19,10 +19,10 @@ const OWN = 2; // tener algo propio que decir anima un poco a hablar
 const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : typeof want === 'boolean' ? !!f[k] === want : f[k] === want));
 
 export class Dialogue {
-  /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? people: los puestos en que hay personas. cast: qué elenco habla (una clave de voices), si no es el del modo. */
-  constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, people = [0], cast = null, cadence } = {}) {
+  /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? people: los puestos en que hay personas. cast: qué elenco habla (una clave de voices), si no es el del modo. memory: quién mira la partida, si hay que contar algo más que lo de siempre. */
+  constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, people = [0], cast = null, memory = new Chronicle(people), cadence } = {}) {
     Object.assign(this, { rng, onUse, today, free, scenes, base, voices, people, cast, used: cleanMemory(used, { scenes, base, voices }), past: cleanHistory(past) });
-    this.memory = new Chronicle(people); this.director = new Director(cadence); this.families = new Map(); this.times = {};
+    this.memory = memory; this.director = new Director(cadence); this.families = new Map(); this.times = {};
   }
   get said() { return this.director.said; }
 

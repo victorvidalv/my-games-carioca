@@ -7,9 +7,12 @@ import { LEVELS } from '../../ai/levels.js';
 import { getCharacter, portrait } from '../../app/characters.js';
 import { MODE } from '../cast.js';
 import { PEOPLE, SCORINGS, TABLES, cpusFor } from '../protocol.js';
+import { inTeams } from '../teams.js';
 import { askRival } from './rival.js';
+import { TEAM_ABOUT, mateChoice, pairs } from './team/lobby.js';
 
 const SCORING_NAMES = { clasica: 'Clásico', torneo: 'Copa' };
+const CPUS = ['rival', 'second']; // como se llaman en setup
 const AND_CPUS = ['', ' y una CPU', ' y dos CPU'];
 
 export class RoomScreen {
@@ -61,23 +64,28 @@ export class RoomScreen {
     };
     if (people.length < PEOPLE.least) chairs.push(wait());
     chairs.push(...cpus.map(cpu));
-    this.chairs.classList.toggle('four', chairs.length === 4);
-    this.chairs.replaceChildren(...chairs);
+    const teams = !!room.line; // sólo cuando se juega por equipos
+    this.chairs.classList.toggle('four', !teams && chairs.length === 4);
+    this.chairs.classList.toggle('teams', teams);
+    this.chairs.replaceChildren(...(teams ? pairs(room.line, (who) => (who === null ? wait() : typeof who === 'number' ? chairs[who] : cpu(cpus[CPUS.indexOf(who)], CPUS.indexOf(who)))) : chairs));
   }
 
   /** cpus: las de la mesa. i: cuál se cambia. */
   async #swap(cpus, i) {
     const chosen = await askRival(cpus[i], cpus[1 - i]);
-    if (chosen && !this.gone) this.on.send({ t: 'setup', [['rival', 'second'][i]]: chosen });
+    if (chosen && !this.gone) this.on.send({ t: 'setup', [CPUS[i]]: chosen });
   }
 
-  #choose({ setup, host }, cpus) {
-    const pick = (key) => (value) => this.on.send({ t: 'setup', [key]: value }), can = host && this.online;
+  #choose(room, cpus) {
+    const { setup, host } = room, set = (patch) => this.on.send({ t: 'setup', ...patch }), pick = (key) => (value) => set({ [key]: value }), can = host && this.online;
     const group = (title, about, control) => { for (const input of control.querySelectorAll('input')) input.disabled = !can; return h('div', {}, h('h3', {}, title), control, about && h('p', {}, about)); };
     this.options.classList.toggle('watch', !host);
+    // Un servidor sin actualizar sólo tiene la mesa de 3, o no sabe de equipos.
+    const teams = inTeams(setup), tables = [...TABLES.map((id) => ({ id, name: `De ${id}`, patch: { table: id, teams: false } })), ...(setup.teams === undefined ? [] : [{ id: 'teams', name: '2 contra 2', patch: { table: 4, teams: true } }])], mate = room.line && mateChoice(room);
     this.options.replaceChildren(
-      setup.table ? group('Mesa', 'Las CPU juegan los puestos libres', segmented('room-size', 'Mesa', setup.table, TABLES.map((id) => ({ id, body: h('strong', {}, `De ${id}`) })), pick('table'))) : '', // un servidor sin actualizar sólo tiene la de 3
-      group('Puntaje', TALLIES[setup.scoring === 'torneo' ? 'copa' : 'clasico'].about, segmented('room-tally', 'Puntaje', setup.scoring, SCORINGS.map((id) => ({ id, body: h('strong', {}, SCORING_NAMES[id]) })), pick('scoring'))),
+      setup.table ? group('Mesa', teams ? 'Se suman los puntos de cada equipo y los turnos se intercalan' : 'Las CPU juegan los puestos libres', segmented('room-size', 'Mesa', teams ? 'teams' : setup.table, tables.map(({ id, name }) => ({ id, body: h('strong', {}, name) })), (id) => set(tables.find((x) => x.id === id).patch))) : '',
+      group('Puntaje', teams ? TEAM_ABOUT[setup.scoring] : TALLIES[setup.scoring === 'torneo' ? 'copa' : 'clasico'].about, segmented('room-tally', 'Puntaje', setup.scoring, SCORINGS.map((id) => ({ id, body: h('strong', {}, SCORING_NAMES[id]) })), pick('scoring'))),
+      mate ? group(mate.title, null, segmented('room-mate', mate.title, mate.value, mate.options.map(({ id, name }) => ({ id, body: h('strong', {}, name) })), pick('mate'))) : '',
       cpus ? group(cpus > 1 ? 'Dificultad de las CPU' : 'Dificultad de la CPU', null, segmented('room-level', 'Dificultad', setup.level, Object.entries(LEVELS).map(([id, { name }]) => ({ id, body: h('strong', {}, name) })), pick('level'))) : '');
   }
 }

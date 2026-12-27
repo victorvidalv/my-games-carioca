@@ -3,6 +3,7 @@
 import { seatFrom } from '../../../js/engine/seat.js';
 import { Dialogue } from '../../../js/talk/dialogue.js';
 import { SCENES } from './scenes.js';
+import { TEAM_SCENES, TeamChronicle } from './team.js';
 import { cast } from './voices.js';
 
 const LUISA = { round: 3500, down: 2200, point: 2700 }; // cuánto habla Luisa en cada equipo: se la deja terminar
@@ -26,7 +27,7 @@ export class Talk {
     this.game = room.data.play;
     this.gone.clear();
     this.dialogue = people.length < room.s.players.length
-      ? new Dialogue({ rng: room.rng, used: this.store.load() ?? [], onUse: (used) => this.store.save(used), scenes: SCENES, base: {}, voices: { calle: { cast } }, people, cast: 'calle' }) : null;
+      ? new Dialogue({ rng: room.rng, used: this.store.load() ?? [], onUse: (used) => this.store.save(used), ...(room.data.teams ? { scenes: TEAM_SCENES, memory: new TeamChronicle(people) } : { scenes: SCENES }), base: {}, voices: { calle: { cast } }, people, cast: 'calle' }) : null;
     return this.dialogue;
   }
 
@@ -58,7 +59,8 @@ export class Talk {
   /** Alguien pudo irse o volver. */
   looked() {
     if (!this.room.playing || this.room.empty || !this.#of()) return;
-    this.room.seats.forEach((x, i) => {
+    this.room.seats.forEach((x) => {
+      const i = this.room.playerOf(x.id);
       if (this.room.piloted(i) === this.gone.has(i)) return;
       const left = !this.gone.delete(i);
       if (left) this.gone.add(i);
@@ -83,7 +85,7 @@ export class Talk {
 
   #say(lines) {
     const { room } = this, n = room.s.players.length;
-    for (const x of lines) room.seats.forEach(({ id }, i) => { if (room.isHere(id)) room.send(id, { t: 'say', seat: seatFrom(i, n)(x.seat), text: x.text, ms: x.to - x.at, acts: x.acts }); });
+    for (const x of lines) room.seats.forEach(({ id }) => { if (room.isHere(id)) room.send(id, { t: 'say', seat: seatFrom(room.playerOf(id), n)(x.seat), text: x.text, ms: x.to - x.at, acts: x.acts }); });
     this.next?.();
     const at = this.dialogue.nextAt;
     this.next = at === null ? null : room.clock.after(Math.max(0, at - this.#now), () => { this.next = null; this.#say(this.dialogue.tick(this.#now)); });

@@ -6,10 +6,8 @@ import { roundLines, endLines, cupEndLines, pointLines } from '../audio/voice.js
 import { play, hushVoice } from '../audio/index.js';
 import { announce } from '../app/announcer.js';
 import { dragging, ME, TableBase, VOICE_MS, wait } from '../app/table-base.js';
-import { showScores } from '../ui/dialogs.js';
-import { tied } from '../ui/points.js';
-import { showRoundEnd } from '../ui/round-end.js';
-import { showFinale } from '../ui/finale.js';
+import { ALONE } from './ui/alone.js';
+import { TEAM } from './ui/team/index.js';
 import { hush, canSpeak, speak } from '../ui/speech.js';
 import { showTurn } from '../ui/turn-sign.js';
 
@@ -22,8 +20,9 @@ export class OnlineTable extends TableBase {
    * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), over(partida) al terminar, exit(), done('again' | 'home') al terminar la partida.
    */
   constructor(root, first, opts) {
-    super(root, Game.restore(first.state), opts.ui, { scores: () => showScores(this.game), exit: opts.exit });
+    super(root, Game.restore(first.state), opts.ui, { scores: () => this.sides.showScores(this.game), exit: opts.exit });
     this.opts = opts;
+    this.sides = first.teams ? TEAM : ALONE; // quién juega con quién, y cómo se cuenta
     this.room = opts.room;
     this.id = first.game;
     this.seq = first.seq;
@@ -54,6 +53,8 @@ export class OnlineTable extends TableBase {
   get myTurn() { return super.myTurn && !this.asking; }
   save() { this.opts.save(this.ui, this.s); }
   luisa(voice) { if (voice) hush(); }
+  against(player) { return !this.sides.ours(player); }
+  get standings() { return this.sides.standings(this.game); }
   announceRound() {
     const { rounds, roundIndex: i, scoring } = this.s;
     if (i === 0) return announce('sala', streetLines(this.id > 1 ? 'rematch' : 'open')); // id: cuántas partidas lleva la sala
@@ -212,16 +213,17 @@ export class OnlineTable extends TableBase {
       await wait(500);
       if (!still()) return;
       hush();
-      const { game } = this, choice = await this.#panel(showFinale(game, [], () => this.#celebrate()));
+      const { game } = this, choice = await this.#panel(this.sides.showFinale(game, () => this.#celebrate()));
       hushVoice();
       if (this.alive) this.opts.done(choice === 'rematch' ? 'again' : 'home');
       return;
     }
-    play(winner === ME ? 'win' : 'lose');
+    const mine = this.sides.ours(winner);
+    play(mine ? 'win' : 'lose');
     await wait(500);
     if (!still()) return;
-    if (this.game.ranking[0].cup !== null && winner !== null) this.luisa(announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME)), VOICE_MS.point);
-    await this.#panel(showRoundEnd(this.game, play));
+    if (this.game.ranking[0].cup !== null && winner !== null) this.luisa(announce(mine ? 'punto' : 'punto-rival', pointLines(mine)), VOICE_MS.point);
+    await this.#panel(this.sides.showRoundEnd(this.game, play));
     if (!still()) return;
     this.closed = true;
     this.opts.send({ t: 'ready' });
@@ -236,9 +238,9 @@ export class OnlineTable extends TableBase {
   }
 
   #celebrate() {
-    const { winners, ranking } = this.game, won = winners.includes(ME), how = winners.length > 1 ? 'tie' : won ? 'win' : 'lose', mine = ranking.find((r) => r.player === ME);
+    const { won, how, tiebreak } = this.sides.outcome(this.game);
     play(won ? 'finale' : 'lose');
-    const usual = mine.cup !== null ? cupEndLines(how, this.s.scoring, { tiebreak: mine.cup === ranking[0].cup && tied(mine, ranking) }) : endLines(how);
+    const usual = this.game.ranking[0].cup !== null ? cupEndLines(how, this.s.scoring, { tiebreak }) : endLines(how);
     announce(`final-${how}`, [...streetLines(how), ...usual]);
   }
 }

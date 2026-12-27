@@ -34,6 +34,12 @@ test('el servidor usa del juego sólo lo que no tiene pantalla, y sus módulos n
   assert.deepEqual(breaks((f) => ['server/app.js', 'server/entry.js', 'server/limits.js', 'server/database.js'].includes(f), inside('server/rooms/', 'server/progress/')), []);
 });
 
+test('los equipos son una pieza aparte del multijugador', () => {
+  assert.deepEqual(breaks((f) => f.startsWith('js/multi/') && !f.startsWith('js/multi/ui/team/') && !['js/multi/table.js', 'js/multi/ui/room.js'].includes(f), inside('js/multi/ui/team/')), [], 'sus pantallas las usan sólo la mesa y la sala');
+  assert.deepEqual(breaks((f) => f === 'js/multi/teams.js', (f) => !f.startsWith('js/engine/')), []);
+  assert.deepEqual(breaks((f) => f.startsWith('server/') && f !== 'server/rooms/talk/index.js' && f !== 'server/rooms/talk/voices.js', inside('server/rooms/talk/team')), []);
+});
+
 test('la sala no sabe de red ni de relojes: se prueba sola', () => {
   assert.deepEqual(breaks(inside('server/rooms/room.js', 'server/rooms/hall.js', 'server/rooms/talk/'), inside('server/rooms/socket.js', 'server/rooms/index.js', 'server/entry.js')), []);
   for (const f of ['server/rooms/room.js', 'server/rooms/hall.js', 'server/rooms/talk/index.js']) assert.ok(!/setTimeout|Date\.now|performance/.test(readFileSync(f, 'utf8')), f);

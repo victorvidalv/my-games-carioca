@@ -1,17 +1,18 @@
 // Lo que el juego y el servidor de salas se dicen. Lo usan los dos lados, así que aquí no hay pantalla ni red.
 //
 // Del juego al servidor, siempre { t, … }:
-//   hello { v, id, code, who, fresh? }   lo primero, y pide entrar: la versión de este protocolo, el secreto de este equipo, el código de la sala y { name, avatar }
-//                               de «Tu jugador». fresh: si hay una partida en pausa de otras personas, la borra
+//   hello { v, id, code, who, can?, fresh? }   lo primero, y pide entrar: la versión de este protocolo, el secreto de este equipo, el código de la sala y { name, avatar }
+//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65). fresh: si hay una partida en pausa de otras personas, la borra
 //   leave {}                    deja la sala
-//   setup { scoring?, level?, table?, rival?, second? }   sólo quien abrió la sala, antes de empezar
+//   setup { scoring?, level?, table?, rival?, second?, teams?, mate? }   mate: con quién juega, un puesto como los ve en room.seats o 'cpu'. Sólo quien abrió la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
 //   here {} · away {}           la persona está mirando el juego, o lo dejó en segundo plano
 //   ping {}                     ¿sigue ahí el servidor? Contesta pong
 // Del servidor al juego:
 //   welcome {}                  entró
-//   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna. Un servidor anterior a la 1.64 no manda table ni second: la mesa es de 3
-//   play { game, seq, events, state, n? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta
+//   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna. Un servidor anterior a la 1.64 no manda table ni second: la mesa es de 3;
+//                               uno anterior a la 1.65 no manda teams: no hay equipos. Con equipos y sin empezar trae line: la mesa en orden de turno (teams.js), partiendo por quien mira
+//   play { game, seq, events, state, n?, teams? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta. teams: es por equipos
 //   say { seat, text, ms, acts }        un rival comenta
 //   no { text, why? }           algo no se pudo: 'join' (entrar; paused: con fresh sí se podría) o 'act' (una jugada, y viene seguida de cómo está todo)
 //   bye { why }                 el servidor corta: 'code' (no es ése), 'tries' (demasiados intentos), 'closed' (el servidor no tiene código), 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)
@@ -64,6 +65,7 @@ export function cleanSetup(now, patch, rivals) {
     table: pick('table', (x) => TABLES.includes(x), TABLES[0]),
     rival: pick('rival', (x) => rivals.includes(x), rivals[0]),
     second: pick('second', (x) => rivals.includes(x)),
+    teams: pick('teams', (x) => typeof x === 'boolean', false), // se recuerda aunque la mesa sea de 3
   };
   // Si se pide al que ya estaba en el otro puesto, se cambian.
   if (setup.rival === setup.second) { if (setup.rival !== now?.rival) setup.second = now?.rival; else setup.rival = now?.second ?? setup.rival; }
