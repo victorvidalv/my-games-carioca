@@ -1,7 +1,7 @@
 // Tessa, la coach del Tour mundial: joven, alegre y la hincha número uno de quien juega. Decide qué dice y cuándo; los textos están en coach-lines.js y cities.js.
 // Antes de cada fecha saluda, muestra la ciudad, avisa de los dos rivales y abre la libreta de su abuela; al terminar, cuenta cómo quedó todo; y al final, cierra el tour.
 // Todo sale de lo que ya pasó (engine/league.js), de cómo juega cada rival (ai/styles.js) y de cada ciudad, así que siempre es cierto.
-// No conoce la pantalla: devuelve una lista de { text, mood, about, cue }. mood: su expresión · about: de qué rival habla, para mostrarlo · cue: qué exclama en voz alta al empezar la línea (audio/tessa.js); a lo más dos por conversación.
+// No conoce la pantalla: devuelve una lista de { text, mood, about, cue }. mood: su expresión · about: de qué rival habla, para mostrarlo · cue: qué exclama en voz alta al empezar la línea (tessa/voice.js); a lo más dos por conversación.
 // Con el mismo tour dice siempre lo mismo. En él no repite una frase, y de un tour a otro prefiere las que hace más tiempo no dice: l.heard las recuerda (heard()).
 import { DATES, ME, dateOf, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';

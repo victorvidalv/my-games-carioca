@@ -28,7 +28,7 @@ export const loadSettings = (defaults) => ({ ...defaults, ...read('carioca.ajust
 export const saveSettings = (s) => write('carioca.ajustes', s);
 /** Última frase de voz usada en cada ocasión, para no repetirla en la próxima partida. */
 export const lastVoice = (key) => read('carioca.voz', {})[key];
-/** Las exclamaciones de Tessa ya dichas (audio/tessa.js), de la más antigua a la más reciente. */
+/** Las exclamaciones de Tessa ya dichas (tessa/voice.js), de la más antigua a la más reciente. */
 export const loadCheers = () => read('carioca.tessa', []);
 export const rememberCheer = (id) => write('carioca.tessa', [...loadCheers().filter((x) => x !== id), id]);
 export const rememberVoice = (key, file) => write('carioca.voz', { ...read('carioca.voz', {}), [key]: file });

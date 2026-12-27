@@ -1,7 +1,7 @@
 // Las quince ciudades del tour, en orden de fecha, y lo que Tessa cuenta en cada una. Sus fondos están en img/tour/<id>.webp.
 //   sight   algo cierto de la ciudad, llevado a la partida
 //   page    la página de esa ciudad en la libreta de su abuela, que hizo el mismo tour: es la historia que une las quince fechas. Río es la página en blanco: se cuenta en coach-lines.js
-//   wear    cómo viste Tessa ahí (ui/tessa.js); sin él, como siempre
+//   wear    cómo viste Tessa ahí (tessa/poses.js); sin él, como siempre
 //   at      longitud y latitud, para el mapa del viaje · by: en qué se sigue a la próxima · via: por dónde pasa el barco, para no cruzar tierra
 // Cada frase es [expresión, texto]. Hacen falta al menos tres de cada una para que otro tour no se lea igual (tests/coach.test.js). {tu}: el nombre de la persona; si no lo puso, esas no salen.
 export const CITIES = [
