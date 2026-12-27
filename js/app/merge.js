@@ -1,16 +1,17 @@
 // Junta el avance de este equipo con el que está en línea, sin que nadie pierda.
-//   Estrellas, logros y lo que ya se abrió: se suman; nunca bajan. Las partidas jugadas, por equipo (plays.js).
+//   Estrellas, logros y lo que ya se abrió: se suman; nunca bajan. Las partidas jugadas y ganadas, por equipo (plays.js y deeds.js).
 //   Lo demás: si cambió en un solo lado, queda ese. Si cambió en los dos, de una partida queda la que va más adelante, y del resto, lo de este equipo.
 // Para saber qué cambió se guarda una huella de cada parte de la última vez que quedaron iguales (sumsOf).
 import { byDuel, byLeague } from '../engine/scoring.js';
 import { cleanFeats, cleanReach } from './feats.js';
+import { joinDeeds } from './deeds.js';
 import { joinPlays } from './plays.js';
-import { GAME_KEYS, PLAYS, STAR_KEYS } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, PLAYS, STAR_KEYS } from './storage.js';
 
 const SETTINGS = 'carioca.ajustes', FEATS = 'carioca.logros', KEPT = 'carioca.abiertos';
 const REACH = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key]));
 /** Ajustes de cada equipo: no se juntan ni cuentan como un cambio. */
-const OWN = ['at', 'paused', 'volume', 'music', 'round', 'known', 'queue'];
+const OWN = ['at', 'paused', 'volume', 'music', 'round', 'known', 'open', 'queue'];
 
 /** El mismo texto para el mismo contenido, venga en el orden que venga. */
 const text = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
@@ -57,11 +58,12 @@ export function mergeProgress(mine, theirs, sums) {
   for (const part of new Set([...a.keys(), ...b.keys()])) {
     const [x, y] = [a.get(part), b.get(part)];
     let value;
-    const adds = part === KEPT || part === PLAYS || part === FEATS || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
+    const adds = [KEPT, CLAIMS, PLAYS, DEEDS, FEATS].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
     if (now(part, a) === now(part, b)) value = x;
     else if (adds && (x === undefined || y === undefined)) value = x ?? y;
-    else if (part === KEPT) value = each(x, y, union);
+    else if (part === KEPT || part === CLAIMS) value = each(x, y, union);
     else if (part === PLAYS) value = joinPlays(x, y);
+    else if (part === DEEDS) value = joinDeeds(x, y);
     else if (part === REACH) value = most(cleanReach(x), cleanReach(y));
     else if (part === FEATS) value = joinFeats(cleanFeats(x, cleanReach(a.get(REACH))), cleanFeats(y, cleanReach(b.get(REACH))));
     else if (adds) value = each(x, y, union);

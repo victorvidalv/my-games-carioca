@@ -15,6 +15,7 @@ function open(desk, { league, game, ui, step }) {
     save: desk.save,
     match: (date) => desk.ended(date.state, date.ranking),
     date: (l) => desk.trophies.date(l),
+    celebrate: desk.celebrate,
     exit: (saved) => desk.exit(saved && 'Tour guardado'),
     again: async (l) => { await desk.clear(); tour.begin(desk, { league: l }); },
   }), game, ui, step);

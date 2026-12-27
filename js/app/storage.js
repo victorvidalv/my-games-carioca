@@ -53,13 +53,19 @@ export const saveFeats = (feats) => write('carioca.logros', feats);
 export const PLAYS = 'carioca.jugadas';
 export const loadPlays = () => read(PLAYS, null);
 export const savePlays = (plays) => write(PLAYS, plays);
+/** Partidas terminadas y ganadas, para las canciones y las medallas (deeds.js), y los premios que ya se abrieron (claims.js). */
+export const DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios';
+export const loadDeeds = () => read(DEEDS, null);
+export const saveDeeds = (deeds) => write(DEEDS, deeds);
+export const loadClaims = () => read(CLAIMS, null);
+export const saveClaims = (claims) => write(CLAIMS, claims);
 
 // ── Todo junto, para el avance en línea (progress.js, merge.js) ─────────
 const MODES = Object.keys(SCORING);
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id]));
 export const STAR_KEYS = Object.fromEntries(MODES.map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
-export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
+export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, DEEDS, CLAIMS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
 const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
 export const HERE = [LINK, ROOM, SEAT, DEVICE, BEFORE, DONE];

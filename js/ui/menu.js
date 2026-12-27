@@ -5,18 +5,17 @@ import { installBar } from './install-bar.js';
 import { byDuel, byLeague } from '../engine/scoring.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
-import { totalStars } from '../app/stars.js';
 import { setupOf } from '../app/setups.js';
 import { modeTabs } from './game-mode.js';
 import { profileButton } from './profile.js';
-import { deckButton } from './deck-picker.js';
+import { rewardsButton } from './rewards/button.js';
 import { musicButton } from './music-player.js';
 import { settingsButton } from './settings.js';
 import { rosterSection } from './roster.js';
 import { getAvatar } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
-export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, saves, league, onChange, onStart, onResume, onTable, cloud, extra }) {
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
+export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, rewards, saves, league, onChange, onStart, onResume, onTable, onRewards, cloud, extra }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -52,7 +51,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   const fan = h('div.fan', { 'aria-hidden': 'true' });
   const paintFan = () => fan.replaceChildren(...[9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k))));
   paintFan();
-  const deck = deckButton(s, totalStars(stars, feats), kept.mazos, (patch) => { update(patch); paintFan(); });
+  const level = rewardsButton(rewards, (button, paint) => onRewards(button, () => { paint(); paintFan(); }));
 
   /** Con la pestaña de ese otro modo abierta, su puerta ocupa el lugar de los botones y de los rivales. */
   const paintExtra = () => {
@@ -70,5 +69,5 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
       h('div.foot', {}, h('p.version', {}, `Versión ${RELEASE}`, install.line), settingsButton(cloud))),
     h('div.setup', {},
       roster.element, extra?.door.panel,
-      h('div.duo', {}, profile, deck, musicButton(s, update)))), install.bar), roster.picker);
+      h('div.duo', {}, profile, level, musicButton(s, update, rewards.nextSong)))), install.bar), roster.picker);
 }
