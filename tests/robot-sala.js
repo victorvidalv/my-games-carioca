@@ -4,7 +4,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Juega hasta que termine la partida (o los segundos). Devuelve cuántas jugadas hizo. */
 export async function run(seconds = 60) {
-  const log = { turns: 0, down: 0, laidOff: 0, rounds: 0, over: false }, end = Date.now() + seconds * 1000;
+  let peeked = false;
+  const log = { turns: 0, down: 0, laidOff: 0, rounds: 0, peeks: 0, over: false }, end = Date.now() + seconds * 1000;
   while (Date.now() < end && !window.robotStop) {
     await wait(20);
     if ($('dialog.finale')) { log.over = true; return log; }
@@ -14,7 +15,8 @@ export async function run(seconds = 60) {
     if ($('dialog[open]') || !$('.table')) continue;
     if ($('.round-sign')) { $('.round-sign').click(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(100); continue; }
     const steps = $$('.prompt .step'), step = steps.length === 1 ? Number(steps[0].textContent) - 1 : steps.findIndex((x) => x.matches('.now'));
-    if (step < 0) continue;
+    if (step < 0) { peeked = false; continue; }
+    if (step === 0 && !peeked) { peeked = true; const n = peek(); if (n) log.peeks++; if (n && n !== Number($('[data-seat="2"] .count > b').textContent)) log.wrong = n; }
     if (step === 0) { $('.pile-stock').click(); await wait(30); continue; }
     if ($('.pair .btn')?.offsetParent) {
       $('.pair .btn').click();
@@ -38,6 +40,14 @@ export async function run(seconds = 60) {
     await wait(30);
   }
   return log;
+}
+
+/** Aprieta el botón del compañero, si está, y lo suelta: cuántas cartas se vieron, o -1 si se quedaron a la vista. */
+function peek() {
+  $('.peek')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+  const n = $$('.twin .card').length;
+  dispatchEvent(new PointerEvent('pointerup'));
+  return $('.twin') ? -1 : n;
 }
 
 /** Lo que se ve, para compararlo con lo que hay en el servidor. */

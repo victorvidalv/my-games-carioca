@@ -478,11 +478,17 @@ export class TableBase {
 
   render() {
     if (!this.alive || dnd?.active) return this.repaintLater();
+    this.view.render(this.model, this.motion);
+    this.motion = newMotion();
+  }
+
+  /** Lo que se dibuja (table-view.js). */
+  get model() {
     const layOffIds = this.selected.size && this.myTurn && this.s.phase === 'play' && this.game.canLayOff(ME)
       ? this.s.melds.filter((m) => this.layOffOrder([...this.selected], m.id)).map((m) => m.id) : [];
     const canAdd = this.myTurn && this.s.phase === 'play' && this.game.canLayOff(ME);
     const useful = new Set(layOffCards(this.s.hands[ME], this.s.melds, this.s.rules).map((c) => c.id)); // vacío mientras nadie se baje
-    this.view.render({
+    return {
       useful,
       canAdd,
       state: this.s,
@@ -502,7 +508,6 @@ export class TableBase {
       layOffIds,
       prompt: this.prompt,
       canDiscard: this.myTurn && this.s.phase === 'play' && this.selected.size === 1,
-    }, this.motion);
-    this.motion = newMotion();
+    };
   }
 }

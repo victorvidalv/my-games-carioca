@@ -105,6 +105,7 @@ export class Multi {
     else if (m.t === 'room') this.#seated(m.room);
     else if (m.t === 'play') this.#play(m);
     else if (m.t === 'say') this.table?.hear(m);
+    else if (m.t === 'mate') this.table?.mateSorted(m.mate);
     else if (m.t === 'no') {
       if (m.why === 'join') { this.#keep({ seat: null }); this.#home({ text: m.text, paused: m.paused }); }
       else if (this.table && m.why === 'act') this.table.say(m.text, true);

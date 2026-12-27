@@ -1,6 +1,7 @@
 // La mesa por equipos: qué se cuenta de cada uno, el resumen de la ronda, los puntajes y el final. Ofrece lo mismo que ../alone.js.
 import { mateOf, mates, sidesOf } from '../../teams.js';
 import { outcome } from './words.js';
+import { Peek } from './peek.js';
 import { showScores } from './scores.js';
 import { showRoundEnd } from './round.js';
 import { showFinale } from './finale.js';
@@ -10,5 +11,6 @@ export const TEAM = {
   /** El puntaje es del equipo: se ve en la barra propia y en los rivales; sobre el compañero basta decir que lo es. */
   standings: ({ state }) => sidesOf(state).flatMap(({ players, total, cup }) => players.map((player) => ({ player, ...(player === mateOf(0) ? { total: null, cup: null, tag: 'Equipo' } : { total, cup, tag: player ? '' : 'Equipo' }) }))),
   outcome: ({ state }) => outcome(sidesOf(state)),
+  peek: (on) => new Peek(on),
   showScores, showRoundEnd, showFinale,
 };
