@@ -37,6 +37,7 @@ export class OnlineTable extends TableBase {
 
   start() {
     const { events } = this.first;
+    this.#count(this.first);
     if (events.some((e) => e.type === 'dealt')) return this.openRound();
     this.syncHand();
     this.commit();
@@ -130,6 +131,7 @@ export class OnlineTable extends TableBase {
 
   /** Un mensaje play. Sin events viene cómo está todo, después de un corte o de una jugada que no valió. */
   receive(m) {
+    this.#count(m);
     if (!m.events.length) {
       this.queue = []; this.pending = []; this.asking = null;
       this.queue.push(m);
@@ -137,6 +139,8 @@ export class OnlineTable extends TableBase {
     if (!this.opening) this.#pump();
   }
   carryOn() { this.render(); this.#next(); this.#pump(); }
+  /** Una partida terminada se cuenta apenas llega, antes de mostrarla: hay quien cierra el juego sin esperar el final. */
+  #count({ state }) { if (state.phase === 'gameEnd') this.opts.over(state); }
 
   async #pump() {
     if (this.pumping) return;
@@ -236,7 +240,6 @@ export class OnlineTable extends TableBase {
     this.commit();
     const { winner } = this.s.result;
     if (this.s.phase === 'gameEnd') {
-      this.opts.over(this.s);
       await wait(500);
       if (!still()) return;
       hush();

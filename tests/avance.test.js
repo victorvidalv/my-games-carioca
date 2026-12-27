@@ -218,3 +218,8 @@ test('de lo jugado antes no se inventa un número: se dice desde cuándo se cuen
   assert.deepEqual([playLines({ games: 1, since: null, played: null })[0], playLines({ games: null }).length, playLines({ games: 0, since: T, played: null })[1]], ['1 partida terminada', 1, 'Última partida: sin fecha todavía']);
   assert.deepEqual([dayOf(T, T), dayOf(T - 24 * HOUR, T), dayOf(T - 72 * HOUR, T), dayOf(T, T + 72 * 24 * HOUR)], ['hoy', 'ayer', '23 de dic', '26 de dic de 2026']);
 });
+
+test('la partida en línea se cuenta apenas llega, sin esperar a mostrarla', () => {
+  const table = readFileSync('js/multi/table.js', 'utf8');
+  for (const where of ['receive(m) {', 'start() {']) assert.match(table.slice(table.indexOf(where), table.indexOf(where) + 160), /this\.#count\(/, where);
+});
