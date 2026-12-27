@@ -1,6 +1,7 @@
-// Lo que se lleva jugado de Solitario, tal como se guarda: { by: { equipo: cuenta }, best: { 'modo.nivel': { time, moves } }, at: { nivel: reparto en que va }, choice, dare: el último reto }.
+// Lo que se lleva jugado de Solitario, tal como se guarda: { by: { equipo: cuenta }, best: { 'modo.nivel': { time, moves } }, at: { nivel: reparto en que va }, choice, dare: el último reto, days: qué solitarios del día se resolvieron (daily.js) }.
 //   cuenta: { n: partidas terminadas o dejadas, won: { 'modo.nivel': ganadas }, clean: sin pistas ni deshacer, dares: retos cumplidos, run: seguidas sin dejar ninguna, best: la mejor de ésas, fast: ms de la más corta }
 // Cada equipo cuenta sólo las suyas, como en js/app/plays.js: así al juntar dos no se suma dos veces la misma.
+import { addDay, cleanDays, joinDays } from './daily.js';
 import { DEALS } from './deals.js';
 import { cleanChoice, LEVELS, MODES } from './levels.js';
 
@@ -18,6 +19,7 @@ export const cleanSolo = (saved) => ({
   at: pick(saved?.at, Object.keys(LEVELS), whole),
   choice: cleanChoice(saved?.choice),
   dare: typeof saved?.dare === 'string' ? saved.dare.slice(0, 20) : '',
+  days: cleanDays(saved?.days),
 });
 
 const mine = (solo, id) => solo.by[id] ?? cleanCount({});
@@ -26,13 +28,14 @@ export function addLeft(saved, id) {
   const solo = cleanSolo(saved), x = mine(solo, id);
   return { ...solo, by: { ...solo.by, [id]: { ...x, n: x.n + 1, run: 0 } } };
 }
-/** Se ganó. game: { mode, level, time, made, clean, dareState }. */
+/** Se ganó. game: { mode, level, time, made, clean, dareState, day: si era el de un día, cuál }. */
 export function addWon(saved, id, game) {
   const solo = cleanSolo(saved), x = mine(solo, id), key = keyOf(game), old = solo.best[key], run = x.run + 1, time = Math.max(1, Math.round(game.time));
   return {
     ...solo,
     by: { ...solo.by, [id]: { n: x.n + 1, won: { ...x.won, [key]: (x.won[key] ?? 0) + 1 }, clean: x.clean + (game.clean ? 1 : 0), dares: x.dares + (game.dareState ? 1 : 0), run, best: Math.max(x.best, run), fast: x.fast ? Math.min(x.fast, time) : time } },
     best: { ...solo.best, [key]: { time: Math.min(old?.time ?? Infinity, time), moves: Math.min(old?.moves ?? Infinity, game.made) } },
+    days: game.day ? addDay(solo.days, game.day) : solo.days,
   };
 }
 /** Qué récord se batió: { time, moves }. La primera vez no hay nada que batir. */
@@ -47,7 +50,7 @@ const least = (x, y) => (x && y ? Math.min(x, y) : x || y);
 export function joinSolo(a, b) {
   const [x, y] = [cleanSolo(a), cleanSolo(b)], most = (p = 0, q = 0) => Math.max(p, q);
   const count = (p, q) => (!p || !q ? p ?? q : { n: most(p.n, q.n), won: each(p.won, q.won, most), clean: most(p.clean, q.clean), dares: most(p.dares, q.dares), run: (q.n > p.n ? q : p).run, best: most(p.best, q.best), fast: least(p.fast, q.fast) });
-  return { by: each(x.by, y.by, count), best: each(x.best, y.best, (p, q) => (!p || !q ? p ?? q : { time: least(p.time, q.time), moves: least(p.moves, q.moves) })), at: each(x.at, y.at, most), choice: x.choice, dare: x.dare };
+  return { by: each(x.by, y.by, count), best: each(x.best, y.best, (p, q) => (!p || !q ? p ?? q : { time: least(p.time, q.time), moves: least(p.moves, q.moves) })), at: each(x.at, y.at, most), choice: x.choice, dare: x.dare, days: joinDays(x.days, y.days) };
 }
 
 /** Entre todos sus equipos: { games, won, wins: { 'modo.nivel': n }, clean, dares, run, streak, fast, best }. */

@@ -3,6 +3,7 @@ import { announceLine } from './luisa.js';
 import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
 import { hushVoice, play } from '../../../audio/index.js';
+import { dateOf } from '../daily.js';
 import { dareText } from '../dares.js';
 import { Guide } from '../guide.js';
 import { LEVELS, MODES } from '../levels.js';
@@ -36,7 +37,7 @@ export class SoloTable {
     this.element = h('div.soli', { 'data-mode': game.mode },
       h('header.soli-top', {},
         h('button.btn.round-btn', { type: 'button', 'aria-label': 'Salir al inicio', on: { click: () => { this.#save(); this.on.exit(); } } }, icon('exit')),
-        h('p.soli-title', {}, h('b', {}, MODES[game.mode].name), h('small', {}, LEVELS[game.level].name)), this.meter,
+        h('p.soli-title', {}, h('b', {}, game.day ? 'Solitario del día' : MODES[game.mode].name), h('small', {}, `${game.day ? `${dateOf(game.day, 'short')}, ` : ''}${LEVELS[game.level].name}`)), this.meter,
         h('button.btn.round-btn', { type: 'button', 'aria-label': 'Esta partida: empezar de nuevo, otro reparto y cómo se juega', on: { click: () => this.#options() } }, icon('again'))),
       this.board.element,
       h('footer.soli-bar', {}, this.undoButton, this.note, this.hintButton));

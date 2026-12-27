@@ -54,7 +54,7 @@ const PAIRS = Object.keys(SCORING).find(inPairs);
 export class App {
   /**
    * cloud: el avance en línea (cloud.js), para los ajustes.
-   * extras: los modos que viven aparte (el Solitario y el juego en línea): { tab, look, door(), attach(app), stars }. Aquí sólo se les presta la pestaña y la pantalla, y se guarda lo que se gana ahí. stars: las que da por su cuenta, si da.
+   * extras: los modos que viven aparte (el Solitario y el juego en línea): { tab, look, door(), attach(app), stars, days }. Aquí sólo se les presta la pestaña y la pantalla, y se guarda lo que se gana ahí. stars: las que da por su cuenta, si da. days: sus días seguidos, si los cuenta.
    */
   constructor(root, cloud, extras = []) {
     this.root = root;
@@ -73,7 +73,7 @@ export class App {
     delete st.castLevels;
     cleanSetups(st);
     this.record = new Record();
-    this.trophies = new Trophies(() => extras.reduce((n, x) => n + (x.stars ?? 0), 0));
+    this.trophies = new Trophies(() => extras.reduce((n, x) => n + (x.stars ?? 0), 0), () => Math.max(0, ...extras.map((x) => x.days ?? 0)));
     this.rewards = new Rewards(this.trophies, (kind, what) => this.record.note(kind, what));
     const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
     /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */

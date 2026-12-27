@@ -193,12 +193,13 @@ test('el nivel sólo sube con las estrellas, y dice bien cuántas faltan', () =>
 
 // ── Medallas ──────────────────────────────────────────────────────────────
 
-const facts = (more) => ({ played: 0, wins: {}, won: 0, best: 0, stars: {}, feats: new Trophies().feats, ...more });
+const facts = (more) => ({ played: 0, wins: {}, won: 0, best: 0, stars: {}, feats: new Trophies().feats, days: 0, ...more });
 test('cada medalla se gana justo al completar lo que pide, y la que se ganó no se pierde aunque después se pida más', () => {
-  assert.equal(TOTAL_MEDALS, 24);
+  assert.equal(TOTAL_MEDALS, 27);
   const at = (f, id) => listChallenges(facts(f)).find((c) => c.id === id);
   assert.deepEqual([24, 25, 149, 150, 600].map((played) => at({ played }, 'mesa').won), [0, 1, 1, 2, 3]);
   assert.deepEqual([2, 3, 5, 8].map((best) => at({ best }, 'racha').won), [0, 1, 2, 3]);
+  assert.deepEqual([0, 2, 3, 7, 29, 30].map((days) => at({ days }, 'dias').won), [0, 0, 1, 2, 2, 3]);
   const everywhere = (n) => Object.fromEntries(Object.keys(SCORING).map((id) => [id, n]));
   assert.deepEqual([{ clasica: 40 }, everywhere(1), everywhere(8), everywhere(25)].map((wins) => at({ wins }, 'modos').won), [0, 1, 2, 3], 'ganar mucho en uno no completa los demás');
   assert.equal(listChallenges(facts(), ['mesa-plata']).find((c) => c.id === 'mesa').won, 2);
@@ -229,6 +230,20 @@ test('en Logros se abren todos de una vez, y se sabe cuánto queda por descubrir
   rewards.claim('mazos', ...mazos); rewards.claim('medallas', ...medallas);
   assert.deepEqual([rewards.waiting.count, open().waiting.count, rewards.left], [0, 0, before - 3]);
   assert.equal(open({}).left, 59 + 24 + 12 + 8 + TOTAL_MEDALS);
+});
+
+test('los días seguidos dan su medalla en Logros, se avisan sin terminar una partida de Carioca y no se pierden al faltar un día', () => {
+  let days = 2;
+  const trophies = new Trophies(() => 0, () => days), rewards = new Rewards(trophies), before = trophies.total;
+  assert.equal(rewards.celebration(true), null);
+  days = 3;
+  const { progress, big } = rewards.celebration(true);
+  assert.deepEqual([progress.moved.map((x) => [x.challenge.id, x.medal?.metal.id]), progress.stars.to - before, big], [[['dias', 'bronce']], 1, true]);
+  assert.ok(rewards.waiting.medallas.includes('dias-bronce'));
+  rewards.claim('medallas', 'dias-bronce');
+  trophies.counted(); // lo llama la app al terminar el solitario
+  days = 0; // aunque lo guardado se perdiera
+  assert.equal(new Rewards(new Trophies(() => 0, () => days)).challenges.find((c) => c.id === 'dias').won, 1);
 });
 
 // ── Partidas por equipo ───────────────────────────────────────────────────

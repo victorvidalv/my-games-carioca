@@ -26,7 +26,7 @@ test('el Solitario es una pieza aparte: el juego sólo lee lo que deja guardado,
   assert.deepEqual(breaks((f) => saved.includes(f), inside(`${SOLO}ui/`, `${SOLO}index.js`)), []);
   assert.deepEqual(breaks((f) => f.startsWith(SOLO) && !f.startsWith(`${SOLO}ui/`) && f !== `${SOLO}index.js`, (f) => !f.startsWith(SOLO) && !f.startsWith('js/engine/') || f.startsWith(`${SOLO}ui/`)), []);
   assert.deepEqual(breaks(inside(SOLO), (f) => /^js\/(ai|talk|pairs|tessa|letters)\/|^js\/app\/table|^js\/engine\/(?!cards|rng)/.test(f)), []);
-  for (const f of files.filter((x) => x.startsWith(SOLO) && !x.startsWith(`${SOLO}ui/`))) assert.ok(!/localStorage|document\.|Date\.now/.test(readFileSync(f, 'utf8')), f);
+  for (const f of files.filter((x) => x.startsWith(SOLO) && !x.startsWith(`${SOLO}ui/`))) assert.ok(!(f === `${SOLO}index.js` ? /localStorage|document\./ : /localStorage|document\.|Date\.now/).test(readFileSync(f, 'utf8')), f); // qué día es lo pregunta sólo index.js
 });
 
 test('ningún modo conoce a otro', () => {

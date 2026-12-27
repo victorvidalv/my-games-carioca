@@ -4,10 +4,12 @@
   /** El próximo sábado a mediodía (o hoy, si ya es sábado), más esos días. */
   const at = (days) => new RealDate(now.getFullYear(), now.getMonth(), now.getDate() + (6 - now.getDay()) + days, NOON).getTime();
   const number = (ms) => { const d = new RealDate(ms); return RealDate.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
-  const SAT = number(at(0));
+  const SAT = number(at(0)), TODAY = number(now.getTime()), told = (days) => ({ told: TODAY + days }); // told: el aviso de Tessa de ese día ya se vio
   // visita: lo que el juego tendría guardado ese día (js/tessa/visit.js)
   const DAYS = [
-    { name: 'Solitario', note: 'El modo nuevo, hoy mismo', solo: true, visita: { told: number(now.getTime()) }, main: true },
+    { name: 'Solitario del día', note: 'El de hoy, con dos días seguidos ya resueltos', solo: 0, visita: told(0), main: true },
+    { name: 'El de hoy, casi resuelto', note: 'Falta muy poco, para ver cómo termina y la medalla', solo: 0, almost: true, visita: told(0) },
+    { name: 'El de mañana', note: 'Otro reparto, y qué pasa si hoy no se jugó', solo: 1, visita: told(1) },
     { name: 'Sábado', note: 'Tessa está en la ciudad', days: 0, visita: { sat: SAT }, seat: true },
     { name: 'Domingo, después de jugar con ella', note: 'Te da las gracias', days: 1, visita: { played: SAT } },
     { name: 'Domingo, sin haber jugado', note: 'Te dice que será la próxima', days: 1, visita: {} },
@@ -23,13 +25,21 @@
     };
   }
 
-  function enter({ days, visita, seat, solo }) {
+  /** Lo que habría guardado del solitario del día: dos días seguidos antes de hoy y, si se pide, el de hoy casi listo. */
+  function setDaily(almost) {
+    const read = (key) => JSON.parse(localStorage.getItem(key) ?? '{}'), solo = read('carioca.solitario'), days = solo.days ?? [];
+    const has = days.some(([from, n]) => TODAY - 1 >= from && TODAY - 1 < from + n);
+    localStorage.setItem('carioca.solitario', JSON.stringify({ ...solo, days: almost ? [[TODAY - 2, 2]] : has ? days : [...days, [TODAY - 2, 2]] }));
+    if (almost && PRUEBA.almost[TODAY]) localStorage.setItem('carioca.partida.solitario-dia', JSON.stringify(PRUEBA.almost[TODAY]));
+  }
+
+  function enter({ days, visita, seat, solo, almost }) {
     const before = JSON.parse(localStorage.getItem('carioca.visita') ?? '{}');
     if (seat && before.sat !== SAT) visita = {}; // si ya la había elegido, sigue sentada
     localStorage.setItem('carioca.visita', JSON.stringify({ since: SAT - 30, ...visita }));
     const settings = JSON.parse(localStorage.getItem('carioca.ajustes') ?? '{}');
-    localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, apart: solo ? 'solitario' : null }));
-    if (!solo) setClock(at(days));
+    localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, apart: solo === undefined ? null : 'solitario' }));
+    if (solo === undefined) setClock(at(days)); else { setDaily(almost); if (solo) setClock(now.getTime() + solo * DAY); }
     door.remove();
     again.hidden = false;
     import('./juego.js').then(PRUEBA.load);
