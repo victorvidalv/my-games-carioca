@@ -2,7 +2,7 @@
 // Cada equipo cuenta sólo las suyas, con su propio nombre. Así al juntar dos no se suma dos veces la misma, ni se pierde la que se jugó sin conexión.
 // n: partidas terminadas ahí. at: la última vez que se jugó ahí, aunque la partida quedara a medias.
 // time: ms con una partida abierta y en pantalla ahí (stopwatch.js).
-// since y timed: desde cuándo se cuentan las partidas y el tiempo, si ya se había jugado antes. Hasta la 1.63 no se contaba nada, y hasta la 1.76, el tiempo no; lo de antes no se puede saber.
+// since y timed: desde cuándo se cuentan las partidas y el tiempo, si ya se había jugado antes. Hasta la 1.63 no se contaba nada, y hasta la 1.77, el tiempo no; lo de antes no se puede saber.
 const EVERY = 60 * 1000; // la fecha no se anota en cada jugada
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isDate = (x) => Number.isSafeInteger(x) && x > 0;

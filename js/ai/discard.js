@@ -36,12 +36,12 @@ function giftOf(view) {
 }
 
 /** Ya se bajó: guardar lo que podrá agregar luego y soltar los puntos altos. */
-function whenDown(view, { block, style }) {
+function whenDown(view, { block, style, regret }) {
   const gift = giftOf(view), next = view.players[(view.me + 1) % view.players.length];
   const stays = style.hoards ? 60 : 25; // quien remata no suelta nada que calce
   // Un comodín que calza se va en el próximo turno, y uno que no, no se le deja a quien todavía arma su juego.
   const kept = (c) => (fits(c, view) ? (c.joker ? 60 : stays) : c.joker && !next.down ? 45 : 0);
-  return least(view.hand, (c) => kept(c) - cardPoints(c) + wanted(c, view) * block * .3 + gift(c));
+  return least(view.hand, (c) => kept(c) - cardPoints(c) + wanted(c, view) * block * .3 + gift(c) + regret(c));
 }
 
 /** ¿Ya hay apuro? Alguien se bajó o le quedan pocas cartas. */
@@ -66,7 +66,7 @@ function whileBuilding(view, mind) {
   // Con la jugada lista y guardada a propósito no hay descuidos.
   if (!mind.holding && mind.slip('mistake')) {
     // Instinto: suelta una de las cartas que ve más sueltas, sin calcular. Con más nivel, nunca una que necesita.
-    const spare = skill.outs ? naturals.filter((c) => stillFine(hand, c, view)) : [];
+    const spare = skill.outs || (skill.careful && mind.rng() < skill.careful) ? naturals.filter((c) => stillFine(hand, c, view)) : [];
     const pool = spare.length ? spare : naturals, kept = pool.filter((c) => !gift(c) && settled(c));
     const loose = (kept.length ? kept : pool).slice().sort((a, b) => affinity(a, hand, needs) - affinity(b, hand, needs));
     const any = () => loose[Math.floor(mind.rng() * Math.min(skill.wild, loose.length))], heft = heftOf(view, mind);
@@ -100,7 +100,7 @@ function byLook(options, view, mind) {
   }
   return least(options.filter((o) => o.cost === min).sort((a, b) => a.link - b.link),
     (o) => o.link * 2 - cardPoints(o.card) * ((hurry && min > 1 ? 1.2 : .3) * caution + heft)
-      + (block ? wanted(o.card, view) * block : 0) + gift(o.card));
+      + (block ? wanted(o.card, view) * block : 0) + gift(o.card) + mind.regret(o.card));
 }
 
 /** Calculando: turnos que faltan con cada mano posible, peligro de cierre y a quién ayuda la carta. */
@@ -124,7 +124,7 @@ function byOutlook(options, view, mind, without) {
       - cardPoints(o.card) * (skill.shed * caution + heft)
       + (skill.keeps && fits(o.card, view) ? skill.keeps : 0)
       + helps(o.card) * block
-      + gift(o.card);
+      + gift(o.card) + mind.regret(o.card);
   });
   // Rompió su juego para soltar puntos: ya no vuelve a juntar, sólo toma del pozo lo que lo deja bajarse.
   if (pick.cost > min) mind.round(view).letGo = true;

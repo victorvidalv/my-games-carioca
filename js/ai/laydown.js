@@ -8,7 +8,7 @@ import { readyGroups } from '../engine/solver.js';
 import { bestLayOffs, fits } from './layoff.js';
 
 /** Entre las formas posibles de bajarse, la que deja la mano más fácil de soltar. */
-export function planLayDown(view, { skill }) {
+export function planLayDown(view, { skill, favor }) {
   const { hand, needs, rules } = view;
   const count = tally(hand);
   if (costOf(count, needs, rules, 1) > 0) return null;
@@ -21,10 +21,10 @@ export function planLayDown(view, { skill }) {
     const table = { ...view, melds: [...view.melds, ...own] };
     const going = new Set(skill.chains ? bestLayOffs(left, table).moves.map((m) => m.card) : left.filter((c) => fits(c, table)).map((c) => c.id));
     const cost = left.reduce((s, c) => s + (going.has(c.id) ? 2 : cardPoints(c) + 4), 0);
-    return { groups, left, cost };
+    return { groups, left, cost: cost - (favor?.(own) ?? 0) };
   };
   let best = rate(first);
-  if (!skill.chooses || !best.left.length || isFull(needs[0])) return best;
+  if (!(skill.chooses || favor) || !best.left.length || isFull(needs[0])) return best;
   for (const card of new Map(hand.map((c) => [cardKey(c), c])).values()) {
     count[cardKey(card)]--;
     const possible = costOf(count, needs, rules, 1) === 0;
