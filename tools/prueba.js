@@ -1,0 +1,61 @@
+// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige qué día es, parte con un avance inventado y no habla con el servicio.
+//   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
+// Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gameFiles } from './version.js';
+import { RELEASE } from '../js/app/release.js';
+import { ROAD } from '../js/audio/songs.js';
+
+const out = process.argv[2];
+if (!out) { console.error('Falta la carpeta: node tools/prueba.js <carpeta>'); process.exit(1); }
+const SONGS = ROAD.slice(0, 5), PACK = 4e6; // unas pocas canciones; cada paquete pesa esto, antes de escribirlo como texto
+const SAVE = 'tests/avances/1.84.json';     // alguien que ya terminó la primera ciudad del Tour
+const LEFT_OUT = ['carioca.partida.torneo'];
+const TYPES = { webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml', m4a: 'audio/mp4', wav: 'audio/wav' };
+const read = (path) => readFileSync(path, 'utf8'), here = (name) => read(new URL(`./prueba/${name}`, import.meta.url));
+const typeOf = (path) => TYPES[path.split('.').pop()];
+
+rmSync(join(out, 'paquetes'), { recursive: true, force: true });
+mkdirSync(join(out, 'paquetes'), { recursive: true });
+
+// El código, en un archivo: sin lo que instala y actualiza, sin servicio y con las canciones que van
+const work = mkdtempSync(join(tmpdir(), 'prueba-'));
+cpSync('js', join(work, 'js'), { recursive: true });
+const swap = (path, text) => writeFileSync(join(work, 'js', path), text);
+swap('app/server.js', "export const SERVER = 'https://prueba.invalid';\n");
+swap('app/updates.js', 'export const watchUpdates = () => ({ apply() {}, retry() {} });\n');
+swap('app/offline.js', 'export const currentInstall = () => null, onInstall = () => {}, retryInstall = () => {}, gameSaved = () => false, followInstall = () => {}, installStatus = () => null;\n');
+swap('audio/songs.js', read('js/audio/songs.js').replace(/^ {2}\{ id: '(\w+)'.*\n/gm, (line, id) => (SONGS.includes(id) ? line : '')));
+execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(work, 'js/main.js'), '--bundle', '--format=esm', '--charset=utf8', '--log-level=warning', `--outfile=${join(out, 'juego.js')}`], { stdio: 'inherit' });
+rmSync(work, { recursive: true });
+
+// Los estilos, en otro, con la letra adentro
+const css = [...read('index.html').matchAll(/href="(css\/[^"]+)"/g)].map((m) => read(m[1])).join('\n')
+  .replace(/url\(\.\.\/(fonts\/[^)]+)\)/g, (_, path) => `url(data:font/woff2;base64,${readFileSync(path, 'base64')})`);
+writeFileSync(join(out, 'juego.css'), `${css}\n${here('puerta.css')}`);
+
+// Imágenes y sonidos, en paquetes: { archivo: base64 }
+const list = {}, packs = [];
+let pack = {}, weight = 0;
+const close = () => { if (weight) { writeFileSync(join(out, 'paquetes', `${packs.length}.json`), JSON.stringify(pack)); packs.push(weight); pack = {}; weight = 0; } };
+const files = [...gameFiles().filter((path) => typeOf(path) && !path.startsWith('icons/')), ...SONGS.map((id) => `music/${id}.m4a`)];
+for (const path of files) {
+  const data = readFileSync(path), name = path === 'js/audio/cartas.wav' ? 'cartas.wav' : path; // el sonido de las cartas se pide desde donde quedó el código
+  if (weight + data.length > PACK) close();
+  pack[name] = data.toString('base64');
+  weight += data.length;
+  list[name] = [packs.length, typeOf(path)];
+}
+close();
+
+const save = JSON.parse(read(SAVE));
+for (const key of LEFT_OUT) delete save[key];
+save['carioca.enlace'] = { off: true };
+const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
+writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save })};`)
+  .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
+console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);
