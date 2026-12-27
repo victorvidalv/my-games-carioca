@@ -54,10 +54,10 @@ test('del as al 10 las cartas son iguales en todos los mazos', () => {
   for (const card of faces.filter((c) => !c.joker && c.rank <= 10)) for (const id of SPECIAL) assert.equal(cardImage(card, id), cardImage(card, 'clasico'));
 });
 
-test('el reverso de todos los mazos toma el color del modo y del nivel', () => {
-  for (const { id } of DECKS) for (const [mode, level] of [['clasica', 'facil'], ['torneo', 'experto']]) {
-    setBack(level, mode);
-    assert.ok(cardImage(null, id).includes(encodeURIComponent(BACKS[mode][level])), `${id} ${mode} ${level}`);
+test('el reverso de todos los mazos toma el color del modo', () => {
+  for (const { id } of DECKS) for (const mode of Object.keys(BACKS)) {
+    setBack(mode);
+    assert.ok(cardImage(null, id).includes(encodeURIComponent(BACKS[mode])), `${id} ${mode}`);
   }
-  setBack('normal', 'clasica');
+  setBack('clasica');
 });

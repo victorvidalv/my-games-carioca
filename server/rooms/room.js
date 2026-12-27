@@ -6,7 +6,7 @@ import { seatEvent, seatFrom, seatState } from '../../js/engine/seat.js';
 import { GAME_ROUNDS } from '../../js/engine/rules.js';
 import { Cpu } from '../../js/ai/cpu.js';
 import { getCharacter } from '../../js/app/characters.js';
-import { MODE, RIVALS } from '../../js/modes/online/cast.js';
+import { LATER, MODE, RIVALS } from '../../js/modes/online/cast.js';
 import { inTeams, lineUp, mateOf } from '../../js/pairs/teams.js';
 import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/modes/online/protocol.js';
 import { playWith, ready } from '../../js/pairs/ai/index.js';
@@ -29,7 +29,7 @@ const PILOT = 'normal'; // el piloto juega siempre igual, sea cual sea el nivel 
 
 export class Room {
   /**
-   * data: { host, seats: [{ id, name, avatar, canTeam, canAsk, left, at }], setup, mate, game, teams, play, finals }. canTeam: su juego sabe jugar por equipos; canAsk: y contestarle a su compañera. at: qué jugador es, mientras se juega (antes de la 1.65 no se guardaba: era su orden en la sala).
+   * data: { host, seats: [{ id, name, avatar, canTeam, canAsk, canLater, left, auto, at }], setup, mate, game, teams, play, finals }. canTeam: su juego sabe jugar por equipos; canAsk: y contestarle a su compañera; canLater: y conoce a los personajes que llegaron después (cast.js, LATER). auto: el piloto jugó por esa persona y todavía no vuelve. at: qué jugador es, mientras se juega (antes de la 1.65 no se guardaba: era su orden en la sala).
    * mate: con quién juega quien abrió la sala, una persona o 'cpu'. teams: la última partida es por equipos. play: cuántas partidas lleva la sala. finals: { persona: cómo terminó la última }, de quienes la están mirando o les falta verla.
    */
   constructor(data, { clock, send, rng = Math.random, changed = () => {}, times = TIMES, talk = null }) {
@@ -70,22 +70,28 @@ export class Room {
 
   /** Se sienta, o vuelve a su puesto. can: lo que sabe hacer su juego. Devuelve por qué no se pudo, o null. */
   join(id, { name, avatar }, can = []) {
-    const mine = this.seats[this.seatOf(id)], canTeam = can.includes('teams'), canAsk = can.includes('ask');
-    if (mine) Object.assign(mine, { name, avatar, canTeam, canAsk, left: false });
+    const mine = this.seats[this.seatOf(id)], canTeam = can.includes('teams'), canAsk = can.includes('ask'), canLater = can.includes('later');
+    if (mine) Object.assign(mine, { name, avatar, canTeam, canAsk, canLater, left: false });
     else if (this.playing) return 'La partida ya empezó.';
     else if (this.seats.length >= PEOPLE.most) return 'La mesa ya está completa.';
-    else this.seats.push({ id, name, avatar, canTeam, canAsk, left: false });
-    if (!this.playing) this.#nameAll();
+    else this.seats.push({ id, name, avatar, canTeam, canAsk, canLater, left: false });
+    if (!this.playing) { this.#nameAll(); this.data.setup = cleanSetup(this.#known(this.data.setup), null, this.#rivals); }
     this.changed();
     return null;
   }
 
+  /** Quienes pueden hacer de CPU: los que todos los juegos de la sala conocen. */
+  get #rivals() { return this.seats.every((x) => x.canLater) ? RIVALS : RIVALS.filter((id) => !LATER.includes(id)); }
+  /** Lo elegido, sin las CPU que alguien no conoce. */
+  #known(setup) { return Object.fromEntries(Object.entries(setup).filter(([key, x]) => !['rival', 'second'].includes(key) || this.#rivals.includes(x))); }
+
   /** Aparece en pantalla: le llega todo como está. */
   enter(id) {
     this.seen.set(id, { here: true, since: this.clock.now(), asleep: false });
+    this.#back(id);
     this.#show();
     if (this.playing) this.#deal(id, []);
-    else if (this.looking(id)) this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!this.data.teams, events: [], state: this.data.finals[id] });
+    else if (this.looking(id)) this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!this.data.teams, ...this.#absent(id), events: [], state: this.data.finals[id] });
     this.#go();
   }
 
@@ -103,9 +109,15 @@ export class Room {
     const now = this.seen.get(id);
     if (!now?.here) return this.enter(id);
     now.since = this.clock.now();
+    this.#back(id);
     if (now.asleep) { now.asleep = false; this.#show(); }
     this.#go();
   }
+
+  /** Sigue jugando la persona, no el piloto. Terminada la partida ya no cambia nada. */
+  #back(id) { const seat = this.seats[this.seatOf(id)]; if (this.playing && seat) seat.auto = false; }
+  /** ¿Terminó jugando el piloto por esa persona? Va junto al final. */
+  #absent(id) { return this.seats[this.seatOf(id)]?.auto ? { piloted: true } : {}; }
 
   /** Se va de la sala. Con la partida andando su puesto lo sigue el piloto y puede volver, pero si ya no quedaba nadie más, se termina. */
   leave(id) {
@@ -141,6 +153,8 @@ export class Room {
   setup(id, patch) {
     if (id !== this.data.host) return 'Eso lo elige quien abrió la sala.';
     if (this.playing) return 'La partida ya empezó.';
+    const late = LATER.includes(patch?.rival) || LATER.includes(patch?.second) ? this.seats.find((x) => !x.canLater) : null;
+    if (late) return `Para jugar con ese personaje, ${late.shown} tiene que cerrar el juego y abrirlo de nuevo.`; // su versión es de antes de que llegaran
     this.data.setup = cleanSetup(this.data.setup, patch, RIVALS);
     if (patch?.mate === 'cpu') this.data.mate = 'cpu';
     else if (Number.isInteger(patch?.mate)) this.data.mate = this.seats[(this.seatOf(id) + patch.mate) % this.seats.length]?.id ?? this.data.mate;
@@ -173,7 +187,7 @@ export class Room {
     this.data.seats = this.seats.filter((x) => this.isHere(x.id)); // quien ya no está no entra a la partida
     this.#nameAll();
     const { setup } = this.data, { scoring, level } = setup, teams = inTeams(setup), n = this.seats.length, cpus = cpusFor(setup, n), line = teams ? this.#line : [...this.seats, ...cpus].map((_, i) => i);
-    this.seats.forEach((x, i) => { x.at = line.indexOf(i); });
+    this.seats.forEach((x, i) => { x.at = line.indexOf(i); x.auto = false; });
     const players = line.map((i) => (i < n ? { name: this.seats[i].shown, character: this.seats[i].avatar, cpu: false } : { name: getCharacter(cpus[i - n], MODE).name, character: cpus[i - n], cpu: true, level }));
     this.game = Game.create({ players, rounds: [...GAME_ROUNDS], scoring, starter: Math.floor(this.rng() * players.length), seed: Math.floor(this.rng() * 2 ** 32) | 0 });
     this.data.play++;
@@ -207,6 +221,7 @@ export class Room {
     if (!clean) return 'Esa jugada no se entiende.';
     const now = this.seen.get(id);
     if (now) Object.assign(now, { since: this.clock.now(), asleep: false });
+    this.#back(id);
     const no = this.#move(i, clean, n);
     if (no) this.#deal(id, []); // lo que tenía en pantalla no era lo que hay
     return no;
@@ -257,7 +272,7 @@ export class Room {
   #deal(id, events, ack = null) {
     const i = this.playerOf(id), { teams } = this.data, n = this.s.players.length;
     const mate = this.#peeks(i) && { mate: this.#mateOf(i) };
-    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!teams, ...mate, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
+    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!teams, ...mate, ...(ack !== null && { n: ack }), ...(this.s.phase === 'gameEnd' && this.#absent(id)), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
     if (this.question?.id === id) this.#ask();
   }
 
@@ -352,8 +367,9 @@ export class Room {
 
   /** told: lo que le contestó su compañero, o null si no lo hizo a tiempo; sin él, puede preguntarle. */
   #auto(i, told) {
-    const cpu = this.cpus[i], view = this.game.view(i);
+    const cpu = this.cpus[i], view = this.game.view(i), seat = this.personAt(i);
     if (told === undefined && this.#asks(i, view)) return;
+    if (seat) seat.auto = true;
     const action = this.data.teams ? playWith(cpu, view, this.s.hands[mateOf(i)], { told, person: !!this.personAt(mateOf(i)) }) : cpu.next(view), no = this.#move(i, action);
     if (!no) return;
     console.error('Jugada automática rechazada', action.type, no); // no debería pasar; que igual siga la partida

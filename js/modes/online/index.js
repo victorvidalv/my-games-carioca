@@ -3,9 +3,11 @@
 import { toast } from '../../ui/toast.js';
 import { SERVER } from '../../app/server.js';
 import { loadCode, loadSeat, saveCode, saveSeat } from '../../app/storage.js';
+import { tallyOf } from '../../engine/scoring.js';
 import { MODE } from './cast.js';
 import { Link } from './link.js';
 import { newId } from './protocol.js';
+import { nextRivals } from './rivals.js';
 import { OnlineTable } from './table.js';
 import { Door } from './ui/door.js';
 import { askExit } from './ui/exit.js';
@@ -25,17 +27,18 @@ const WHY = {
 export class Multi {
   constructor({ url = SERVER, Socket } = {}) {
     this.url = url;
-    this.saved = { id: newId(), ...loadSeat() }; // { id: el secreto de este equipo, seat: la partida en que está o null, choice: el formato y la dificultad que eligió la última vez }
+    this.saved = { id: newId(), ...loadSeat() }; // { id: el secreto de este equipo, seat: la partida en que está o null, choice: el formato y la dificultad que eligió la última vez, counted: la última partida que ya sumó, stars: las estrellas que dio }
     this.link = new Link({ url, Socket, hello: () => this.#hello(), on: { state: (state, why) => this.#state(state, why), message: (m) => this.#hear(m) } });
     this.room = null;
     this.table = null; // la mesa, o null si se está en la sala o en el inicio
     this.lobby = null;
+    this.replay = false; // se viene de terminar una partida: toca proponer otros rivales
   }
 
   get tab() { return { id: MODE, icon: 'signal', name: 'Online', going: !!this.saved.seat }; }
-  get look() { return { scoring: MODE, level: this.room?.setup.level ?? 'normal' }; }
+  get look() { return { scoring: MODE }; }
 
-  /** app: { root, me(), take(pantalla, look), menu(), playing(partida) cada vez que cambia, finished() al terminar una }. */
+  /** app: { root, me(), won() → { stars, kept, feats, fresh } de este modo, take(pantalla, look), menu(), playing(partida) cada vez que cambia, finished(ganó) al terminar una, award(partida, lugares, cómo) → lo que dio estrella }. */
   attach(app) {
     this.app = app;
     if (typeof document === 'undefined') return;
@@ -56,7 +59,7 @@ export class Multi {
   /** Lo que va en el inicio cuando su pestaña está abierta. */
   door() {
     this.gate?.destroy();
-    this.gate = new Door({ url: this.url, code: loadCode(), seat: this.saved.seat, note: this.note, enter: (code, fresh) => this.enter(code, fresh), cancel: () => this.#stop() });
+    this.gate = new Door({ won: this.app.won(), url: this.url, code: loadCode(), seat: this.saved.seat, note: this.note, enter: (code, fresh) => this.enter(code, fresh), cancel: () => this.#stop() });
     this.note = null;
     return this.gate;
   }
@@ -67,13 +70,13 @@ export class Multi {
   }
   #hello() {
     const { name, character } = this.app.me();
-    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, can: ['teams', 'ask'], ...(this.fresh && { fresh: true }) };
+    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, can: ['teams', 'ask', 'later'], ...(this.fresh && { fresh: true }) };
   }
 
   /** Corta la conexión y olvida la sala en pantalla. */
   #stop() {
     this.link.close();
-    Object.assign(this, { room: null, table: null, lobby: null });
+    Object.assign(this, { room: null, table: null, lobby: null, replay: false });
   }
   /** Al inicio, a su pestaña. note: { text, paused, wrong } para decir ahí por qué. */
   #home(note = null) {
@@ -124,6 +127,8 @@ export class Multi {
     if (this.table) toast('Esa partida ya terminó');
     this.#keep({ seat: null });
     if (first) this.#recall(room);
+    if (first || this.replay) this.#invite(room);
+    this.replay = false;
     this.#toLobby();
   }
 
@@ -133,10 +138,18 @@ export class Multi {
     if (host && choice && seats.filter(Boolean).length === 1 && (choice.scoring !== setup.scoring || choice.level !== setup.level)) this.link.send({ t: 'setup', ...choice });
   }
 
+  /** Las CPU las pone quien abrió la sala: al abrirla y después de cada partida, entre los que tiene abiertos y le falta ganarles. Después puede cambiarlas, y a los demás les toca jugar con ellas aunque no las tengan. */
+  #invite({ host, seats, setup }) {
+    if (!host || (!this.replay && seats.filter(Boolean).length > 1)) return;
+    const { stars, kept } = this.app.won(), level = this.replay ? setup.level : this.saved.choice?.level ?? setup.level, now = [setup.rival, setup.second];
+    const next = nextRivals(now, { stars, kept, level }), patch = Object.fromEntries(['rival', 'second'].flatMap((key, i) => (setup[key] !== undefined && next[i] !== now[i] ? [[key, next[i]]] : [])));
+    if (Object.keys(patch).length) this.link.send({ t: 'setup', ...patch });
+  }
+
   #toLobby() {
     if (!this.lobby) {
       this.table = null;
-      this.lobby = new RoomScreen(this.app.root, { send: (m) => this.link.send(m), choose: (choice) => this.#keep({ choice }), leave: () => this.#leave() });
+      this.lobby = new RoomScreen(this.app.root, { send: (m) => this.link.send(m), choose: (choice) => this.#keep({ choice }), leave: () => this.#leave(), won: () => this.app.won() });
       this.app.take(this.lobby, this.look);
     } else this.app.take(this.lobby, this.look);
     this.lobby.show(this.room);
@@ -150,7 +163,7 @@ export class Multi {
       room: this.room, ui: seat?.game === m.game ? seat.ui : null,
       send: (message) => this.link.send(message),
       save: (ui, state) => { this.app.playing(state); this.#keep({ seat: { game: m.game, ui, label: `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`, faces: state.players.map(({ character }) => ({ character })) } }); },
-      over: (state) => this.#over(m.game, state),
+      over: (state, how) => this.#over(m, state, how),
       exit: () => this.#askExit(),
       done: (next) => this.#done(next),
     });
@@ -166,11 +179,15 @@ export class Multi {
   }
 
   /** La cuenta entre las jugadas, una sola vez: se puede cerrar el juego y volver mientras se mira el final. */
-  #over(game, { scores }) {
-    const counted = `${game}:${scores.flat().join()}`;
-    if (this.saved.counted === counted) return;
-    this.#keep({ counted });
-    this.app.finished();
+  #over({ game, teams }, state, { places, won, piloted }) {
+    const counted = `${game}:${state.scores.flat().join()}`;
+    if (this.saved.counted === counted) return this.saved.stars ?? [];
+    // Si se fue y la CPU cerró por ella, la partida queda jugada pero no suma.
+    const stars = piloted ? [] : this.app.award(state, places, { won, pairs: !!teams, tally: tallyOf(state) }).map(({ name, levelName }) => ({ name, levelName }));
+    this.#keep({ counted, stars });
+    this.app.finished(won && !piloted);
+    if (piloted && won) toast('La CPU terminó por ti: esta vez no hay estrellas', 4000);
+    return stars;
   }
 
   /** Terminó la partida: a la sala, por si hay revancha, o al inicio. */
@@ -178,6 +195,7 @@ export class Multi {
     this.#keep({ seat: null });
     if (next === 'home') return this.#leave();
     this.table = null;
+    this.replay = true;
     this.link.send({ t: 'again' });
     this.#toLobby();
   }

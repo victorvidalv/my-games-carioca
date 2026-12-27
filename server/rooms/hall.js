@@ -1,14 +1,14 @@
 // La sala: hay una sola, y nace con quien entra primero. Aquí se decide quién se sienta, se guarda y se bota si quedó olvidada. Tampoco sabe de red.
 import { randomInt } from 'node:crypto';
 import { cleanWho } from '../../js/modes/online/protocol.js';
-import { RIVALS } from '../../js/modes/online/cast.js';
+import { FIRST } from '../../js/modes/online/cast.js';
 import { Room } from './room.js';
 
 const MIN = 60000;
 export const LIMITS = { game: 7 * 24 * 60 * MIN, sweep: 60 * MIN }; // cuánto espera una partida en pausa, y cada cuánto se revisa
 
-/** Dos CPU distintas al azar, para partir. */
-const someone = () => { const i = randomInt(RIVALS.length); return { rival: RIVALS[i], second: RIVALS[(i + 1 + randomInt(RIVALS.length - 1)) % RIVALS.length] }; };
+/** Dos CPU distintas al azar, para partir, entre las que todos tienen abiertas. Después las elige el juego de quien abrió la sala, que sabe cuáles tiene. */
+const someone = () => { const i = randomInt(FIRST.length); return { rival: FIRST[i], second: FIRST[(i + 1 + randomInt(FIRST.length - 1)) % FIRST.length] }; };
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0]);
 
 export class Hall {

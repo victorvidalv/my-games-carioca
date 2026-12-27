@@ -17,7 +17,7 @@ const over = (s) => s.phase === 'roundEnd' || s.phase === 'gameEnd';
 
 export class OnlineTable extends TableBase {
   /**
-   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), over(partida) al terminar, exit(), done('again' | 'home') al terminar la partida.
+   * first: el primer mensaje play. opts: ui (orden del atril), room (la sala), send(mensaje) → ¿salió?, save(ui, partida), over(partida, { places, won }) al terminar → las estrellas que dio, exit(), done('again' | 'home') al terminar la partida.
    */
   constructor(root, first, opts) {
     super(root, Game.restore(first.state), opts.ui, { scores: () => this.sides.showScores(this.game), exit: opts.exit });
@@ -153,7 +153,11 @@ export class OnlineTable extends TableBase {
   }
   carryOn() { this.render(); this.#next(); this.#pump(); }
   /** Una partida terminada se cuenta apenas llega, antes de mostrarla: hay quien cierra el juego sin esperar el final. */
-  #count({ state }) { if (state.phase === 'gameEnd') this.opts.over(state); }
+  #count({ state, piloted = false }) {
+    if (state.phase !== 'gameEnd') return;
+    const game = Game.restore(structuredClone(state)), won = this.sides.outcome(game).how === 'win'; // un empate no es ganar
+    this.stars = this.opts.over(state, { places: this.sides.places(game), won, piloted });
+  }
 
   async #pump() {
     if (this.pumping) return;
@@ -256,7 +260,7 @@ export class OnlineTable extends TableBase {
       await wait(500);
       if (!still()) return;
       hush();
-      const { game } = this, choice = await this.#panel(this.sides.showFinale(game, () => this.#celebrate()));
+      const { game } = this, choice = await this.#panel(this.sides.showFinale(game, () => this.#celebrate(), this.stars));
       hushVoice();
       if (this.alive) this.opts.done(choice === 'rematch' ? 'again' : 'home');
       return;

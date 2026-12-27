@@ -17,7 +17,6 @@ import { showTalk } from './ui/coach-talk.js';
 import { showEnding, showNext, showResults } from './ui/league.js';
 import { showPostcard } from './ui/postcard.js';
 import { showRoute } from './ui/route.js';
-import { setTone } from './ui/tone.js';
 import { showTravel } from './ui/travel.js';
 
 // Con qué nivel se sienta cada rival, según el del tour: quien viene ganando en la tabla también es más difícil en la mesa.
@@ -42,7 +41,6 @@ export class LeagueRun {
 
   /** Sigue la partida guardada o vuelve a donde quedó. step: 'review' (la fecha terminó y falta contarla), 'travel', 'arrive' o 'next'. */
   start(game = null, ui, step = null) {
-    setTone(CITIES[Math.max(0, dateOf(this.l) - (step === 'review' || step === 'travel' || isOver(this.l) ? 1 : 0))]);
     if (game) return this.#play(game, ui);
     if (step === 'review' && dateOf(this.l)) return this.#review();
     if (isOver(this.l)) return this.#ending();
@@ -52,14 +50,13 @@ export class LeagueRun {
     this.#land(); // un tour nuevo
   }
 
-  destroy() { this.table?.destroy(); this.table = null; hushVoice(); setTone(null); }
+  destroy() { this.table?.destroy(); this.table = null; hushVoice(); }
 
   #save(more = {}) { this.on.save({ league: this.l, ...more }); }
 
   /** Bajan del tren, del barco o del avión: la postal de la ciudad y, después, Tessa. */
   #land() {
     const date = dateOf(this.l);
-    setTone(CITIES[date]);
     this.#save({ step: 'arrive' });
     showPostcard(this.root, { date, done: () => this.#arrive() });
   }

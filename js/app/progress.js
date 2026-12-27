@@ -86,7 +86,7 @@ export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(ST
 
 /** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, played }. name es '' si no se ha puesto uno; los tres últimos son los de plays.js. */
 export function describeProgress(data) {
-  const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key])]));
+  const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key], id)]));
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));
   const tour = Object.keys(GAME_KEYS).find((key) => SCORING[GAME_KEYS[key]].league), now = ongoing(openSave(GAME_KEYS[tour], data[tour]));
   const { name } = data['carioca.ajustes'] ?? {};

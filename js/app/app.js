@@ -41,7 +41,7 @@ const DEFAULTS = {
 export class App {
   /**
    * cloud: el avance en línea (cloud.js), para los ajustes.
-   * extra: un modo que vive aparte (el juego en línea), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla, y se cuentan sus partidas.
+   * extra: un modo que vive aparte (el juego en línea), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla, y se guarda lo que se gana ahí.
    */
   constructor(root, cloud, extra = null) {
     this.root = root;
@@ -78,11 +78,14 @@ export class App {
     extra?.attach({
       root,
       me: () => this.#me(),
-      /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring, level }. */
+      /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring }. */
       take: (screen, look) => { if (this.table !== screen) this.table?.destroy(); this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
       menu: () => { this.inExtra = true; this.showMenu(); },
       playing: (state) => this.record.playing(state),
       finished: () => this.record.count(),
+      /** Lo ganado en ese modo, y lo que suma una partida suya. */
+      won: () => this.#wonIn(extra.tab.id),
+      award: (state, places, how) => this.trophies.online(extra.tab.id, state, places, how),
     });
   }
 
@@ -125,6 +128,8 @@ export class App {
     await showPrizes(this.trophies.prizes.splice(0));
     this.celebrating = false;
   }
+
+  #wonIn(id) { const { stars, kept, feats, fresh } = this.trophies; return { stars: stars[id], kept, feats, fresh: fresh.filter((x) => x.scoring === id) }; }
 
   /** Nombre y avatar de la persona, según los ajustes. */
   #me() { return { name: this.settings.name.trim() || 'Tú', character: getAvatar(this.settings.avatar).id }; }
