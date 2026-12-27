@@ -104,8 +104,8 @@ html:not([data-scoring="calle"]) .seats:has(.cup) { gap: 4px; } html:not([data-s
 .actions .big { touch-action: none; }
 /* Mientras no se puede, el botón dice qué falta */
 .table .actions .big:disabled { opacity: 1; background: #0000002e; color: var(--muted); box-shadow: inset 0 0 0 1.5px #ffffff2b; line-height: 1.15; } .actions .big small { display: block; font-size: 14px; font-weight: 500; }
-.actions .big:not(:disabled) { animation: ready 1.3s ease-in-out infinite alternate; }
-@keyframes ready { from { box-shadow: inset 0 1px 0 #fff8, 0 2px 5px #0005, 0 0 0 0 #f0c75e00; } to { box-shadow: inset 0 1px 0 #fff8, 0 2px 5px #0005, 0 0 0 6px #f0c75e40; } }
+.actions .big:not(:disabled) { animation: can-lay 1.3s ease-in-out infinite alternate; }
+@keyframes can-lay { from { box-shadow: inset 0 1px 0 #fff8, 0 2px 5px #0005, 0 0 0 0 #f0c75e00; } to { box-shadow: inset 0 1px 0 #fff8, 0 2px 5px #0005, 0 0 0 6px #f0c75e40; } }
 .pair { display: flex; gap: 6px; } .pair .btn { padding: 0 13px; } .pair .btn:first-child { flex: 1; }
 
 /* Barra y atril */
