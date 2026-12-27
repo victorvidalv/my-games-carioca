@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { CHARACTERS, getCharacter, guestsOf, rosterOf } from '../js/app/characters.js';
 import { INVITED } from '../js/app/skins.js';
-import { addPlayed, addSeen, cleanGuests, guestHint, hasPlayed, joinGuests, listGuests, NEEDS, nextGuest, openedBetween, openGuests, playedIn, poolOf } from '../js/app/guests.js';
+import { addPlayed, addSeen, cleanGuests, guestHint, hasPlayed, joinGuests, listGuests, NEEDS, nextGuest, openGuests, playedIn, poolOf } from '../js/app/guests.js';
 import { cleanFeats, cleanReach } from '../js/app/feats.js';
 import { mergeProgress, sumsOf } from '../js/app/merge.js';
 import { cleanProgress } from '../js/app/progress.js';
@@ -38,7 +38,7 @@ test('se abren de a uno, jugando, y cada aviso sale una vez', () => {
   for (const mode of MODES) {
     let g = none; const told = [];
     for (let n = 1; n <= 40; n++) {
-      const left = nextGuest(g, mode), next = addPlayed(g, mode, n % 3 ? 'IPAD' : 'FONO'), now = openedBetween(g, next, mode);
+      const left = nextGuest(g, mode), next = addPlayed(g, mode, n % 3 ? 'IPAD' : 'FONO'), now = open(next, mode).filter((id) => !open(g, mode).includes(id));
       assert.equal(playedIn(next, mode), n);
       assert.equal(now.length, left === 1 ? 1 : 0);
       told.push(...now);

@@ -3,16 +3,16 @@
 //   Lo demás: si cambió en un solo lado, queda ese. Si cambió en los dos, de una partida queda la que va más adelante, y del resto, lo de este equipo.
 // Para saber qué cambió se guarda una huella de cada parte de la última vez que quedaron iguales (sumsOf).
 import { byDuel, byLeague } from '../engine/scoring.js';
-import { oldClaims } from './claims.js';
+import { oldClaims, openPeople } from './claims.js';
 import { cleanFeats, cleanReach } from './feats.js';
 import { joinDeeds } from './deeds.js';
-import { joinGuests } from './guests.js';
+import { joinGuests, openGuests } from './guests.js';
 import { joinPlays } from './plays.js';
 import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
 import { joinLetters } from '../letters/engine.js';
 
 const SETTINGS = 'carioca.ajustes', FEATS = 'carioca.logros', KEPT = 'carioca.abiertos';
-const REACH = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key]));
+const REACH = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), TOUR = Object.keys(GAME_KEYS).find((key) => byLeague(GAME_KEYS[key]));
 /** Ajustes de cada equipo: no se juntan ni cuentan como un cambio. */
 const OWN = ['at', 'paused', 'volume', 'music', 'round', 'known', 'open', 'queue'];
 
@@ -40,6 +40,12 @@ const joinFeats = (a, b) => ({
   online: most(a.online, b.online),
 });
 
+// Un lado sin actualizar no trae lo que todavía no se anotaba en su versión: se deduce de lo que sí trae, igual que al abrir el juego ahí. all: ese lado, en partes.
+/** Los premios que ya había abierto: no se le vuelven a regalar los mazos ni a anunciar los personajes que ya tenía. */
+const claimsOf = (all) => ({ personajes: openPeople(all.get(KEPT), all.get(GUESTS)), ...(all.get(CLAIMS) ?? oldClaims(all.get(KEPT)?.mazos)) });
+/** Cuánto había jugado del Torneo y del Tour. */
+const guestsOf = (all) => { const reach = cleanReach(all.get(REACH)); return openGuests(all.get(GUESTS), { feats: cleanFeats(all.get(FEATS), reach), reach, league: all.get(TOUR)?.league }); };
+
 /** Cuánto lleva algo a medias, de lo que más pesa a lo que menos. */
 function progress(mode, data) {
   const table = data?.state ? [data.state.roundIndex + 1, data.state.turnCount] : [0, 0];
@@ -64,11 +70,11 @@ export function mergeProgress(mine, theirs, sums) {
     let value;
     const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
     if (now(part, a) === now(part, b)) value = x;
-    else if (part === CLAIMS) value = each(x ?? oldClaims(a.get(KEPT)?.mazos), y ?? oldClaims(b.get(KEPT)?.mazos), union); // un equipo sin actualizar no vuelve a regalar los mazos que ya tenía
+    else if (part === CLAIMS) value = each(claimsOf(a), claimsOf(b), union);
+    else if (part === GUESTS) value = joinGuests(guestsOf(a), guestsOf(b));
     else if (adds && (x === undefined || y === undefined)) value = x ?? y;
     else if (part === KEPT) value = each(x, y, union);
     else if (part === PLAYS) value = joinPlays(x, y);
-    else if (part === GUESTS) value = joinGuests(x, y);
     else if (part === DEEDS) value = joinDeeds(x, y);
     else if (part === LETTERS) value = joinLetters(x, y);
     else if (part === REACH) value = most(cleanReach(x), cleanReach(y));

@@ -20,7 +20,7 @@ import { CITIES } from '../talk/cities.js';
 import { renderMenu } from '../ui/menu.js';
 import { askLevel } from '../ui/ask-level.js';
 import { toast } from '../ui/toast.js';
-import { showPrizes } from '../ui/prizes.js';
+import { showPeople } from '../ui/prizes.js';
 import { showProgress } from '../ui/rewards/progress.js';
 import { showRewards } from '../ui/rewards/screen.js';
 import { showSong } from '../ui/rewards/song.js';
@@ -139,17 +139,17 @@ export class App {
 
   /** Muestra, una sola vez, lo que se ganó jugando: los personajes, después la canción y, al volver al inicio (home), cuánto se avanzó. */
   async #celebrate(home = false) {
-    const prizes = this.trophies.prizes.splice(0), songs = this.#openSongs(), progress = home && this.rewards.takeProgress();
-    if (!prizes.length && !songs.length && !progress) return;
+    const { rewards } = this, people = rewards.newPeople, songs = this.#openSongs(), progress = home && rewards.takeProgress();
+    if (!people.length && !songs.length && !progress) return;
     this.celebrating = true;
-    if (prizes.length) { play('win'); await showPrizes(prizes); }
-    for (const id of songs) { play('win'); await showSong(id, { settings: this.settings, listen: () => this.#sing(id), left: this.rewards.nextSong }); }
+    if (people.length) { play('win'); await showPeople(people); rewards.toldPeople(people); }
+    for (const id of songs) { play('win'); await showSong(id, { settings: this.settings, listen: () => this.#sing(id), left: rewards.nextSong }); rewards.toldSongs([id]); }
     if (progress) await showProgress(progress);
     this.celebrating = false;
   }
   /** Las canciones recién abiertas entran a las que suenan. Devuelve cuáles son. */
   #openSongs() {
-    const fresh = this.rewards.newSongs();
+    const fresh = this.rewards.newSongs;
     if (fresh.length) this.#music(openMore(this.settings, this.rewards.songs));
     return fresh;
   }
