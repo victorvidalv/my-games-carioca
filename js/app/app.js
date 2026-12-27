@@ -105,6 +105,7 @@ export class App {
       reach: trophies.reach,
       feats: trophies.feats,
       kept: trophies.kept,
+      guests: trophies.guests,
       fresh: trophies.fresh,
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),

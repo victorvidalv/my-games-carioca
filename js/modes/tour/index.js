@@ -3,6 +3,8 @@
 import { TableController } from '../../app/table.js';
 import { newSeed } from '../../engine/rng.js';
 import { tourTally } from '../../engine/scoring.js';
+import { poolOf } from '../../app/guests.js';
+import { showDebut } from '../../ui/guests.js';
 import { playGame, resumeGame } from '../game.js';
 import { LeagueRun } from './run.js';
 import { MODE, newLeague } from './save.js';
@@ -14,7 +16,8 @@ function open(desk, { league, game, ui, step }) {
   desk.show(new LeagueRun(desk.root, league, me, {
     save: desk.save,
     match: (date) => desk.ended(date.state, date.ranking),
-    date: (l) => desk.trophies.date(l),
+    date: (l) => { desk.trophies.played(MODE); return desk.trophies.date(l); },
+    debut: async (ids) => { for (const id of ids) if (desk.trophies.debut(id, MODE)) await showDebut(id, MODE); },
     exit: (saved) => desk.exit(saved && 'Tour guardado'),
     again: async (l) => { await desk.clear(); tour.begin(desk, { league: l }); },
   }), game, ui, step);
@@ -33,7 +36,7 @@ export const tour = {
   ask: { title: 'Nuevo tour', going: 'el tour que tienes' },
   begin(desk, last) {
     const { level, tally, name } = desk.settings;
-    open(desk, { league: newLeague({ level, tally }, last?.league ?? null, newSeed(), name) });
+    open(desk, { league: newLeague({ level, tally }, last?.league ?? null, newSeed(), name, poolOf(MODE, desk.trophies.guests)) });
   },
   resume: (desk, saved) => (saved.league ? open(desk, saved) : resumeGame(desk, saved, () => openOld(desk, saved.game, saved.ui))),
 };

@@ -71,8 +71,9 @@ export const SKINS = {
 
 // Invitados: los que existen en un solo modo, además de los 18. No están en CHARACTERS, así que en los otros modos no aparecen, no se
 // descubren ni dan estrellas. Para sumar a alguien basta con ponerlo aquí, con sus dos imágenes en img/characters/<modo> (también en sw.js) y su voz.
+// Con about, su oficio, son de los que se abren jugando: cuánto pide cada uno está en guests.js.
 export const INVITED = {
-  // Torneo: los rivales salen al azar, y con doce más son treinta.
+  // Torneo: los rivales salen al azar, y con doce más son treinta de partida. Los seis últimos se abren jugando.
   eliminatoria: {
     gordon: { name: 'Gordon', color: '#b5673f', plays: 'arriesga' },    // gladiador
     abigail: { name: 'Abigail', color: '#5f74b0', plays: 'bloquea' },   // generala
@@ -86,6 +87,13 @@ export const INVITED = {
     norman: { name: 'Norman', color: '#8a9aa8', plays: 'aligera' },     // astronauta
     raymond: { name: 'Raymond', color: '#c98f3f', plays: 'espera' },    // hijo del Sol
     natalie: { name: 'Natalie', color: '#4f8a88', plays: 'disimula' },  // jinete de la estepa
+    // Se abren jugando torneos (guests.js).
+    paige: { name: 'Paige', color: '#8fa8c4', plays: 'disimula', about: 'Ninja' },
+    morris: { name: 'Morris', color: '#4a93a5', plays: 'espera', about: 'Buzo de escafandra' },
+    mortimer: { name: 'Mortimer', color: '#b5764a', plays: 'bloquea', about: 'Médico de la peste' },
+    agatha: { name: 'Agatha', color: '#c98a72', plays: 'remata', about: 'Medusa' },
+    angus: { name: 'Angus', color: '#94a35c', plays: 'corre', about: 'Minotauro' },
+    winifred: { name: 'Winifred', color: '#9068b5', plays: 'curiosea', about: 'Embajadora de otra galaxia' },
   },
   // Tour mundial: gente de otras ciudades y oficios, además de los 18 del circo.
   invertido: {
@@ -103,6 +111,13 @@ export const INVITED = {
     josephine: { name: 'Josephine', color: '#8c69b6', plays: 'curiosea' }, // florista
     wesley: { name: 'Wesley', color: '#7fa23c', plays: 'bloquea' }, // arquero
     matilda: { name: 'Matilda', color: '#c9584a', plays: 'calcula' }, // alpinista
+    // Se abren jugando fechas (guests.js).
+    ernest: { name: 'Ernest', color: '#cf9d4f', plays: 'aligera', about: 'Cartero' },
+    melissa: { name: 'Melissa', color: '#6fa0b8', plays: 'bloquea', about: 'Apicultora' },
+    archibald: { name: 'Archibald', color: '#86a077', plays: 'disimula', about: 'Guardia de palacio' },
+    kelly: { name: 'Kelly', color: '#4b86ad', plays: 'corre', about: 'Piloto de carreras' },
+    rodney: { name: 'Rodney', color: '#9280b8', plays: 'improvisa', about: 'Director de cine' },
+    octavia: { name: 'Octavia', color: '#c9788c', plays: 'arriesga', about: 'Cantante de ópera' },
   },
   // Online: la gente de la cuadra, que saca una mesa plegable a la vereda.
   calle: {

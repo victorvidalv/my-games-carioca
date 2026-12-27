@@ -2,6 +2,7 @@
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
 import { cast as viajeros, chats as charlas } from './viajeros.js';
+import { cast as leyendas, chats as anecdotas } from './leyendas-tour.js';
 
 export default {
   common: {
@@ -14,6 +15,7 @@ export default {
   // Las únicas frases que nombran a alguien de este modo: por eso van atadas a quienes participan.
   chats: [
     ...charlas,
+    ...anecdotas,
     { ...IDLE, id: 'chat-dove', as: 'charlie', with: 'ginger', lines: ['Edgar, tu paloma está en mi peluca'], answers: [{ as: 'ginger', lines: ['Es parte del truco. Creo'] }] },
     { ...IDLE, id: 'chat-lion', as: 'vincent', with: 'oliver', lines: ['Wilbur, ¿cerraste la jaula del león?'], answers: [{ as: 'oliver', lines: ['¿Cuál jaula?'] }] },
     { ...IDLE, id: 'chat-apple', as: 'damian', with: 'winston', lines: ['Reginald, ¿me sostiene esta manzana?'], answers: [{ as: 'winston', lines: ['¡Solo con contrato firmado!'] }] },
@@ -38,6 +40,7 @@ export default {
 
   cast: {
     ...viajeros,
+    ...leyendas,
     // Albert: vigilante nocturno. Bosteza, oye ruidos y cuenta sus llaves. Refunfuña, pero no se le escapa casi nada.
     vincent: { talk: -5, react: 1100, likes: { gift: 3, late: 3 }, lines: {
       hello: ['Nadie entra sin que yo lo vea', 'Hoy tampoco voy a dormir'], think: ['Alumbro un poco y decido…', '¿Eso fue un ruido?… Sigo'], iDraw: ['Falsa alarma', 'Otra llave que no abre nada'],

@@ -1,0 +1,25 @@
+/* Los rivales que se abren jugando: la colección y la presentación (js/ui/guests.js). */
+.guests { color: var(--text); }
+.guests header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .guests h3 { font: 700 24px/1.2 var(--serif); } .guests header b { color: var(--star); font-size: 20px; }
+.guests .how { margin: 2px 0 12px; color: var(--muted); }
+.guests ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.guests li { position: relative; overflow: hidden; height: 236px; border-radius: 18px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 2px var(--star); }
+.guests img { position: absolute; left: 50%; bottom: 26px; height: 74%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 4px 8px #0006); }
+.guests li > div { position: absolute; inset: auto 0 0; display: grid; padding: 46px 10px 11px; text-align: center; line-height: 1.25; background: linear-gradient(transparent, color-mix(in srgb, var(--felt-0) 94%, transparent) 46%); }
+.guests strong { font: 700 20px/1.2 var(--serif); } .guests small { font-size: 14px; } .guests small + small { color: var(--star); font-weight: 600; }
+.guests .shut { background: radial-gradient(circle at 50% 34%, var(--felt-8), var(--felt-2) 80%); box-shadow: inset 0 0 0 1.5px #ffffff26; } .guests .shut img { filter: brightness(0); opacity: .5; } .guests .shut strong { font: 600 16px/1.3 var(--sans); }
+.guests .asks, .guests .new { position: absolute; z-index: 1; top: 9px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; padding: 3px 11px 3px 8px; border-radius: 99px; background: color-mix(in srgb, var(--felt-0) 80%, transparent); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.guests .asks .icon { width: 15px; height: 15px; } .guests .new { padding: 3px 12px; background: var(--star); color: var(--ink); }
+@media (max-width: 900px) { .guests ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .guests ul { gap: 9px; } .guests li { height: 186px; border-radius: 15px; } .guests h3 { font-size: 21px; } .guests strong { font-size: 17px; } .guests small { font-size: 13px; } .guests .asks, .guests .new { top: 6px; font-size: 13px; } }
+
+.debut { overflow: hidden; width: min(720px, 94vw); padding: 0; color: var(--text); background: var(--felt-2); box-shadow: 0 0 0 3px var(--star), 0 30px 70px #000a; }
+.debut[open] { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0; }
+.debut .bust { position: relative; height: min(420px, 70vh); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); }
+.debut .bust img { position: absolute; left: 50%; bottom: 0; height: 90%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 6px 12px #0007); animation: debut-in .6s .1s var(--spring) both; }
+@keyframes debut-in { from { opacity: 0; transform: translateX(-50%) translateY(40px) scale(.94); } }
+.debut .who { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; padding: 24px 26px; font-size: 19px; }
+.debut .tag { padding: 3px 13px 4px; border-radius: 99px; background: var(--star); color: var(--ink); font-size: 16px; font-weight: 700; } .debut h2 { font-size: 42px; } .debut .plays { color: var(--muted); font-size: 17px; } .debut .plays b { color: var(--star); } .debut .btn { margin-top: 14px; min-width: 170px; }
+@media (max-width: 600px) { .debut[open] { grid-template-columns: 1fr; } .debut .bust { height: min(300px, 40vh); } .debut .who { align-items: center; text-align: center; padding: 18px 20px 22px; } .debut h2 { font-size: 34px; } }
+@media (max-height: 500px) { .debut .bust { height: 86dvh; } .debut .who { gap: 5px; padding: 14px 20px; } .debut h2 { font-size: 30px; } .debut .btn { margin-top: 6px; } }
+@media (prefers-reduced-motion: reduce) { .debut .bust img { animation: none; } }

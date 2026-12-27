@@ -7,16 +7,17 @@ import { crown, rivalPicker, starRow } from './rival-picker.js';
 import { byDuel, byLeague } from '../engine/scoring.js';
 import { STAGES } from '../engine/rules.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
+import { guestHint } from '../app/guests.js';
 import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';
 import { inPairs, MATE_AT } from '../app/setups.js';
 import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
 import { nextIn } from '../app/unlocks.js';
 
 /**
- * s: los ajustes, que aquí sólo se leen. won: { stars, reach, feats, kept }, lo ganado (app/trophies.js); fresh: lo recién ganado. league: en qué va el tour, y onTable abre su tabla.
+ * s: los ajustes, que aquí sólo se leen. won: { stars, reach, feats, kept, guests }, lo ganado (app/trophies.js); fresh: lo recién ganado. league: en qué va el tour, y onTable abre su tabla.
  * onCast(cast): se cambió a alguien. onMe(): tocaron a la persona. Devuelve { element, picker: la pantalla para elegir, paint() al cambiar de modo, me() si cambió la persona }.
  */
-export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onTable, onCast, onMe }) {
+export function rosterSection(s, { stars, reach, feats, kept, guests, fresh, league, onTable, onCast, onMe }) {
   const picker = rivalPicker(), title = h('h2'), tally = h('p.star-count'), chairs = h('div.chairs');
   const won = () => stars[s.scoring], here = (w) => w.scoring === s.scoring;
 
@@ -57,14 +58,15 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
 
   const tableButton = () => h('button.opener.to-table', { type: 'button', disabled: !league, on: { click: onTable } }, icon('league'),
     h('span', {}, h('strong', {}, 'Ver clasificación'), h('small', {}, !league ? 'Empieza un tour para entrar a la tabla' : league.over ? `Terminaste ${league.place}º, nivel ${league.level}` : league.played ? `Vas ${league.place}º con ${count(league.points)}` : `${league.where}: aún sin puntos`)));
-  /** Arriba, cuántos hay y, en el torneo, hasta dónde se ha llegado en el nivel elegido. En el tour, abajo, su tabla. */
+  /** Arriba, cuántos hay y cuánto falta jugar para otro rival; si ya están todos, en el torneo, hasta dónde se ha llegado en el nivel elegido. En el tour, abajo, su tabla. */
   function paintFeats() {
     const inLeague = byLeague(s.scoring), n = inLeague ? 0 : reach[s.level], done = inLeague ? countLeague(feats) : countFeats(feats);
     title.textContent = 'Logros';
     chairs.classList.remove('halves');
     chairs.replaceChildren(h('ul', {}, (inLeague ? listLeague(feats) : listFeats(feats)).map((x) => featRow(x, fresh.flatMap((w) => (w.feat === x.id ? w.lit : []))))), inLeague ? tableButton() : '');
-    tally.setAttribute('aria-label', `${done} de ${TOTAL_FEATS} logros, cada uno da una estrella`);
-    tally.replaceChildren(n && n !== WON ? h('small', {}, `Mejor: ${STAGES[n - 1].name.toLowerCase()}`) : '', icon('star'), h('b', {}, String(done)), ` de ${TOTAL_FEATS}`);
+    tally.setAttribute('aria-label', `${done} de ${TOTAL_FEATS} logros, cada uno da una estrella${guestHint(guests, s.scoring) ? `. ${guestHint(guests, s.scoring)}` : ''}`);
+    const note = guestHint(guests, s.scoring) ?? (n && n !== WON ? `Mejor: ${STAGES[n - 1].name.toLowerCase()}` : null);
+    tally.replaceChildren(note ? h('small', {}, note) : '', icon('star'), h('b', {}, String(done)), ` de ${TOTAL_FEATS}`);
   }
 
   const byFeats = () => byDuel(s.scoring) || byLeague(s.scoring);

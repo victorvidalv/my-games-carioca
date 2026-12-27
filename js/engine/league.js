@@ -36,18 +36,22 @@ const WEAK = 10; // cuántos débiles hay
 /** En qué fechas toca cada favorito, desde 0: repartidos, y el más fuerte en la última. */
 const MEET = [[14, 14], [9, 12], [5, 8], [1, 4]];
 const FAVORITES = MEET.length;
+/** En qué fechas tocan los que la persona todavía no conoce: desde la primera, salteadas. */
+const DEBUTS = [0, 2, 4, 6, 8, 10];
 
-/** ids: todos los rivales posibles; juegan 32. champion: quien ganó el tour anterior, que parte de favorito. tally: el puntaje de las partidas. */
-export function createLeague({ ids, level, seed, champion = null, tally }) {
+/** ids: todos los rivales posibles; juegan 32. champion: quien ganó el tour anterior, que parte de favorito. tally: el puntaje de las partidas. debuts: los que la persona todavía no conoce; juegan seguro, le tocan en las primeras fechas y son medianos. */
+export function createLeague({ ids, level, seed, champion = null, tally, debuts = [] }) {
   const rng = createRng(seed), int = (from, to) => from + Math.floor(rng() * (to - from + 1));
-  const players = shuffle(ids, rng).slice(0, SEATS - 1);
+  const late = debuts.filter((id) => ids.includes(id) && id !== champion).slice(0, DEBUTS.length), known = shuffle(ids, rng).filter((id) => !late.includes(id));
+  const players = [...known.slice(0, FAVORITES), ...late, ...known.slice(FAVORITES)].slice(0, SEATS - 1);
   if (players.length !== SEATS - 1) throw new Error('Faltan rivales');
   if (ids.includes(champion)) players.unshift(...(players.includes(champion) ? players.splice(players.indexOf(champion), 1) : (players.pop(), [champion])));
   const favorites = players.slice(0, FAVORITES), rest = shuffle(players.slice(FAVORITES), rng);
-  const tiers = Object.fromEntries([...favorites.map((id) => [id, 'favorito']), ...rest.slice(0, WEAK).map((id) => [id, 'debil'])]);
-  const seats = Array(SEATS).fill(null), others = shuffle(rest, rng);
+  const tiers = Object.fromEntries([...favorites.map((id) => [id, 'favorito']), ...rest.filter((id) => !late.includes(id)).slice(0, WEAK).map((id) => [id, 'debil'])]);
+  const seats = Array(SEATS).fill(null), others = shuffle(rest, rng).filter((id) => !late.includes(id));
   seats[MY_SEAT] = ME;
   favorites.forEach((id, i) => { const [a, b] = tableSeats(int(...MEET[i]))[0]; seats[rng() < .5 ? a : b] = id; });
+  late.forEach((id, i) => { const [a, b] = tableSeats(DEBUTS[i])[0]; seats[seats[a] ? b : a] = id; });
   return { version: VERSION, level, tally: tourTally({ tally }), rng: rng.getState(), seats: seats.map((id) => id ?? others.pop()), tiers, order: favorites, dates: [] };
 }
 
