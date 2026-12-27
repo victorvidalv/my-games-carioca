@@ -87,7 +87,8 @@ test('en el Torneo se juega de a dos: ninguna frase de sus voces supone más gen
 });
 
 test('quien habla de una manera muy suya (la mima, el que rima, la cavernícola, el autómata) sólo dice lo suyo, aunque se queden sin nada que decir', () => {
-  const alone = Object.entries(VOICES).flatMap(([mode, { cast }]) => Object.keys(cast).filter((id) => cast[id].only).map((id) => [mode, id]));
+  const alone = Object.entries(VOICES).filter(([mode]) => mode !== 'parejas').flatMap( // ahí la única es Tessa: tessa.test.js
+    ([mode, { cast }]) => Object.keys(cast).filter((id) => cast[id].only).map((id) => [mode, id]));
   assert.ok(alone.length);
   for (const [mode, id] of alone) {
     const { lines } = VOICES[mode].cast[id], own = new Set([...Object.values(lines), ...(VOICES[mode].chats ?? []).flatMap((x) => [...(x.as === id ? [x.lines] : []), ...x.answers.filter((a) => a.as === id).map((a) => a.lines)])].flat());

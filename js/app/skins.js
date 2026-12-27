@@ -141,5 +141,7 @@ export const INVITED = {
     graham: { name: 'Graham', color: '#73879c', plays: 'espera' },      // saxofonista del metro
   },
 };
+/** De visita: se sientan sólo algunos días (js/tessa/visit.js) y sólo de pareja. No cuentan entre los personajes de su modo: ni estrellas, ni descubrirlos, ni sorteos. */
+export const VISITORS = { torneo: { tessa: { name: 'Tessa', color: '#e8703f', plays: 'improvisa' } } };
 /** Los elencos que no son de ningún modo de SCORING: ahí todos son invitados, y las estrellas se les ganan a ellos. */
 export const APART = Object.keys(INVITED).filter((id) => !Object.hasOwn(SKINS, id));

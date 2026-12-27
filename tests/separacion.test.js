@@ -58,6 +58,15 @@ test('la sala no sabe de red ni de relojes: se prueba sola', () => {
   for (const f of ['server/rooms/room.js', 'server/rooms/hall.js', 'server/rooms/talk/index.js']) assert.ok(!/setTimeout|Date\.now|performance/.test(readFileSync(f, 'utf8')), f);
 });
 
+test('lo de Tessa es una pieza aparte: cuándo viene no sabe de pantallas, guardado ni reloj, y sus frases no saben de nada', () => {
+  const TESSA = 'js/tessa/', engine = ['visit.js', 'partner.js', 'poses.js'].map((x) => TESSA + x);
+  assert.deepEqual(breaks((f) => engine.includes(f), () => true), []);
+  assert.deepEqual(breaks((f) => f.startsWith(TESSA) && !f.startsWith(`${TESSA}ui/`), inside(`${TESSA}ui/`, 'js/ui/', 'js/app/', 'js/modes/', 'js/audio/index.js')), []);
+  assert.deepEqual(breaks(inside(TESSA), inside('js/modes/', 'js/app/', 'js/letters/', PAIRS)), []);
+  assert.deepEqual(breaks(inside('js/letters/'), inside(TESSA)), [], 'las cartas reciben los días que faltan, no saben de la visita');
+  assert.ok(!/Date\.now|localStorage/.test(readFileSync(`${TESSA}visit.js`, 'utf8')));
+});
+
 test('las cartas de Tessa son una pieza aparte: el motor no sabe de textos ni de pantallas, y de afuera sólo la usan la app, el inicio y lo que se guarda', () => {
   const LETTERS = 'js/letters/';
   assert.deepEqual(breaks((f) => f === `${LETTERS}engine.js` || f === `${LETTERS}story.js`, () => true), []);

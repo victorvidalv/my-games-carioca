@@ -18,3 +18,6 @@ export function compose(i, read, name, cityOf) {
     also: letter.with ? `y ${letter.with}` : '',
   };
 }
+
+/** Cuándo pasa por la ciudad de quien lee, en pocas palabras. days: en cuántos días, 0 si es hoy; null si no se sabe. */
+export const visitLine = (days) => (days === null ? '' : days > 1 ? `En ${days} días paso por tu ciudad.` : days ? '¡Mañana paso por tu ciudad!' : '¡Hoy estoy en tu ciudad!');

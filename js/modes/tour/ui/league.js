@@ -9,7 +9,7 @@ import { TALLIES, tourTally } from '../../../engine/scoring.js';
 import { DATES, ME, dateOf, isOver, rivalsOf, standings, tablesOf } from '../../../engine/league.js';
 import { CITIES } from '../../../talk/cities.js';
 import { getCharacter, portrait } from '../../../app/characters.js';
-import { look } from './tessa.js';
+import { look } from '../../../tessa/poses.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** Nivel y puntaje del tour, como se nombran. */

@@ -1,7 +1,7 @@
 // La voz dice una de las frases de la ocasión, nunca la misma que la última vez.
 import { playVoice } from '../audio/index.js';
 import { pickLine } from '../audio/voice.js';
-import { pickTessa } from '../audio/tessa.js';
+import { pickTessa } from '../tessa/voice.js';
 import { lastVoice, loadCheers, rememberCheer, rememberVoice } from './storage.js';
 
 /** Devuelve una promesa con los ms que dura, 0 si no llegó a sonar; o null si no había nada que decir. */

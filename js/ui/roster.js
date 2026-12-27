@@ -13,22 +13,26 @@ import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from
 import { inPairs, MATE_AT } from '../app/setups.js';
 import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
 import { nextIn } from '../app/unlocks.js';
+import { TESSA_ID } from '../tessa/index.js';
 
 /**
- * s: los ajustes, que aquí sólo se leen. won: { stars, reach, feats, kept, guests }, lo ganado (app/trophies.js); fresh: lo recién ganado. league: en qué va el tour, y onTable abre su tabla.
+ * s: los ajustes, que aquí sólo se leen. won: { stars, reach, feats, kept, guests }, lo ganado (app/trophies.js); fresh: lo recién ganado. league: en qué va el tour, y onTable abre su tabla. visit: la visita de Tessa (js/tessa): si está hoy, puede ser la pareja.
  * onCast(cast): se cambió a alguien. onMe(): tocaron a la persona. Devuelve { element, picker: la pantalla para elegir, paint() al cambiar de modo, me() si cambió la persona }.
  */
-export function rosterSection(s, { stars, reach, feats, kept, guests, fresh, league, onTable, onCast, onMe }) {
+export function rosterSection(s, { stars, reach, feats, kept, guests, fresh, league, visit, onTable, onCast, onMe }) {
   const picker = rivalPicker(), title = h('h2'), about = h('p'), tally = h('p.star-count'), chairs = h('div.chairs');
   const won = () => stars[s.scoring], here = (w) => w.scoring === s.scoring;
+  /** Quiénes se ven sentados: si hoy se eligió a Tessa, ocupa el puesto de la pareja sin borrar a la de siempre. */
+  const cast = () => (inPairs(s.scoring) && visit.seated ? s.cast.with(MATE_AT, TESSA_ID) : s.cast);
 
   // ── Puestos: tocar uno abre la pantalla con todos; nadie se repite ──────
 
   const isFresh = (star) => fresh.some((w) => here(w) && Object.entries(star).every(([k, v]) => w[k] === v));
   /** just: puesto recién cambiado, que entra con una animación. what: cómo se nombra lo que ocupa; sólo a un rival se le gana la estrella del nivel elegido, así que a la pareja no se le marca. */
   const chair = (i, just, what = 'rival') => {
-    const id = s.cast[i], c = id && getCharacter(id), open = { type: 'button', 'data-at': i, 'aria-label': c ? `${c.name}. Cambiar ${what}` : `Nadie. Elegir ${what}`, on: { click: () => change(i, what) } };
+    const id = cast()[i], c = id && getCharacter(id), open = { type: 'button', 'data-at': i, 'aria-label': c ? `${c.name}. Cambiar ${what}` : `Nadie. Elegir ${what}`, on: { click: () => change(i, what) } };
     if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
+    if (id === TESSA_ID) return h('button.chair.visitor', { ...open, style: `--c:${c.color}`, class: i === just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name), h('span.today', {}, 'Sólo hoy'));
     return h('button.chair', { ...open, style: `--c:${c.color}`, class: i === just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name),
       isMastered(won(), id) && crown(), starRow(won()[id], (level) => `${level === s.level && what === 'rival' ? 'now' : ''} ${isFresh({ id, level }) ? 'fresh' : ''}`));
   };
@@ -37,10 +41,11 @@ export function rosterSection(s, { stars, reach, feats, kept, guests, fresh, lea
     return h('button.chair.you', { type: 'button', style: `--c:${c.color}`, 'aria-label': 'Tú. Cambiar nombre o avatar', on: { click: onMe } }, h('img', { src: portrait(c.id), alt: '' }), h('strong', {}, s.name.trim() || 'Tú'));
   };
   const change = async (i, what) => {
-    const id = await picker.ask(s.cast, i, { what, free: !inPairs(s.scoring), swap: inPairs(s.scoring) ? (at) => (at === MATE_AT ? 'Tu pareja' : 'Tu rival') : null });
+    const id = await picker.ask(cast(), i, { what, visitor: what === 'pareja' && visit.here ? TESSA_ID : null, free: !inPairs(s.scoring), swap: inPairs(s.scoring) ? (at) => (at === MATE_AT ? 'Tu pareja' : 'Tu rival') : null });
     if (id === undefined) return;
     fresh = [];
-    onCast(s.cast.map((x, at, all) => (at === i ? id : id && x === id ? all[i] : x))); // si ya estaba en la mesa, cambian de puesto
+    if (what === 'pareja' && (visit.seated || id === TESSA_ID)) visit.seat(id === TESSA_ID);
+    if (id !== TESSA_ID) onCast(s.cast.map((x, at, all) => (at === i ? id : id && x === id ? all[i] : x))); // si ya estaba en la mesa, cambian de puesto
     paintSeats(i);
     chairs.querySelector(`[data-at="${i}"]`).focus({ preventScroll: true, focusVisible: false });
   };

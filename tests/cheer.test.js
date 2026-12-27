@@ -6,9 +6,9 @@ import { Game } from '../js/engine/game.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
 import { Cpu } from '../js/ai/cpu.js';
-import { TESSA } from '../js/audio/tessa.js';
-import { CHEERS, FACES, MAX, cheerFor, faceFor } from '../js/talk/cheer.js';
-import { LOOKS, POSES, pose } from '../js/modes/tour/ui/tessa.js';
+import { TESSA } from '../js/tessa/voice.js';
+import { CHEERS, FACES, MAX, cheerFor, faceFor } from '../js/tessa/cheer.js';
+import { LOOKS, POSES, pose } from '../js/tessa/poses.js';
 
 test('cada ocasión tiene sus frases y su cara', () => {
   const said = new Set(CHEERS.flatMap((c) => Object.keys(TESSA[c.id])));

@@ -32,6 +32,6 @@ export function looks(moods, wear = 'normal', turn = 0) {
 }
 export const look = (mood, wear) => looks([mood], wear)[0];
 
-/** Las de la mesa: se tapa los ojos, cruza los dedos, pide silencio, grita, celebra, se asombra, respira hondo, se come las uñas y te apunta. Qué pose va con cada frase lo dice talk/cheer.js. */
+/** Las de la mesa: se tapa los ojos, cruza los dedos, pide silencio, grita, celebra, se asombra, respira hondo, se come las uñas y te apunta. Qué pose va con cada frase lo dice tessa/cheer.js. */
 export const POSES = ['ojos', 'dedos', 'silencio', 'grito', 'bravo', 'asombro', 'respira', 'unas', 'confio'];
 export const pose = (name, wear) => file('mesa', dress(wear), name);

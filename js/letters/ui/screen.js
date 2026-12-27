@@ -47,7 +47,7 @@ export class LettersScreen {
   #card(i, fresh = false) {
     const letter = this.letters.read(i), { id, place, country } = letter, when = new Date(letter.at);
     const front = h('button.leaf.shown', { type: 'button', 'aria-label': `Postal de ${place}, ${country}. Dar vuelta`, on: { click: () => turn(true) } }, h('img', { src: art(id), alt: `Tessa en ${place}` }), h('span.where', {}, h('strong', {}, place), h('small', {}, country)));
-    const words = h('div.words', {}, h('p.hello', {}, letter.hello), letter.back && h('p', {}, letter.back), letter.story.map((x) => h('p', {}, x)), h('p.signed', {}, h('small', {}, 'Un abrazo,'), 'Tessa', letter.also && h('small', {}, letter.also)), letter.recall && h('p.ps', {}, `P. D.: ${letter.recall}`), h('p.ps.after', { hidden: !letter.after }, letter.after));
+    const words = h('div.words', {}, h('p.hello', {}, letter.hello), letter.back && h('p', {}, letter.back), letter.story.map((x) => h('p', {}, x)), h('div.close', {}, letter.visit && h('p.visit', {}, letter.visit), h('p.signed', {}, h('small', {}, 'Un abrazo,'), 'Tessa', letter.also && h('small', {}, letter.also))), letter.recall && h('p.ps', {}, `P. D.: ${letter.recall}`), h('p.ps.after', { hidden: !letter.after }, letter.after));
     const back = h('div.leaf.written', {}, words, h('div.rim', {},
       h('span.stamp', { style: `--art:url(../${art(id)})` }), h('span.postmark', {}, h('i', {}, place), h('b', {}, `${when.getDate()} ${MONTHS[when.getMonth()]}`)),
       h('p.address', {}, h('span', {}, this.name || 'Mi amiga'), h('span', {}, 'Donde sea que estés'))));
