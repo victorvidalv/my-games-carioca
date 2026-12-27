@@ -19,8 +19,8 @@ export function confetti(amount) {
   }));
 }
 
-/** Las estrellas recién ganadas, con a quién y en qué nivel. */
-export const wonStars = (stars) => stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'), stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)));
+/** Las estrellas recién ganadas, con a quién y en qué nivel, o por qué logro. */
+export const wonStars = (stars) => stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'), stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName ?? ''}`)));
 
 function step(row, players, table) {
   const { player, total, place } = row;

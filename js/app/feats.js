@@ -1,4 +1,4 @@
-// Los logros de los modos sin rivales que elegir: cinco del torneo, con hasta dónde se ha llegado en cada nivel, y cinco del tour. Cada logro completo da una estrella, violeta o verde.
+// Los logros: cinco del torneo, con hasta dónde se ha llegado en cada nivel, cinco del tour y tres de Online, que además tiene estrellas por rival. Cada logro completo da una estrella.
 import { LEVELS } from '../ai/levels.js';
 import { DATES } from '../engine/league.js';
 import { goalOf, STAGES } from '../engine/rules.js';
@@ -24,6 +24,7 @@ export function cleanFeats(saved, reach) {
     sweeps: byLevel((l) => whole(saved?.sweeps?.[l])),
     before: saved?.wins ? Math.min(whole(saved.before), TOTAL_FEATS) : done.length,
     league: cleanLeague(saved?.league),
+    online: cleanOnline(saved?.online),
   };
   // En la 1.50 y la 1.51 bastaba una final 3–0 y no se guardaba en qué nivel. Se anota en los que ya se ganaron, desde el más difícil, y la estrella que dio se conserva.
   const loose = whole(saved?.sweeps);
@@ -68,8 +69,8 @@ function moved(had, now) {
 export const listFeats = (feats) => progress(FEATS, feats);
 /** Estrellas del torneo: una por logro completo. */
 export const countFeats = (feats) => listFeats(feats).filter((x) => x.done).length;
-/** Lo que aportan los logros a la suma de todos los modos: el torneo, nunca menos que lo que ya se tenía, y el tour. */
-export const featStars = (feats) => Math.max(countFeats(feats), feats.before) + countLeague(feats);
+/** Lo que aportan los logros a la suma de todos los modos: el torneo, nunca menos que lo que ya se tenía, el tour y Online. */
+export const featStars = (feats) => Math.max(countFeats(feats), feats.before) + countLeague(feats) + countOnline(feats);
 export const gains = (before, after) => moved(listFeats(before), listFeats(after));
 /** Lo que se puede avanzar en la final que viene, además de ganarla. */
 export function atStake(feats, level, tally) {
@@ -97,4 +98,22 @@ export function addDate(feats, level, form, place = null) {
   for (const p of form) { run = p === 1 ? run + 1 : 0; streak = Math.max(streak, run); }
   const { best, dates } = feats.league;
   return { ...feats, league: { dates: Math.max(dates, form.length), streak, best: place ? { ...best, [level]: Math.min(best[level] || place, place) } : best } };
+}
+
+// ── Online ──────────────────────────────────────────────────────────────
+//   { games: partidas terminadas, pairs: ganadas de a dos, clasico y copa: ganadas en cada formato }. No dependen de que haya una CPU: con tres personas en la mesa de tres también cuentan.
+const ONLINE = ['games', 'pairs', 'clasico', 'copa'];
+const cleanOnline = (saved) => Object.fromEntries(ONLINE.map((k) => [k, whole(saved?.[k])]));
+const ONLINE_FEATS = [
+  { id: 'cuadra', name: 'Termina 5 partidas', about: 'Ganes o no, hasta el final', goal: 5, have: (f) => f.games },
+  { id: 'dupla', name: 'Gana 3 de a dos', about: 'En la mesa de 2 contra 2', goal: 3, have: (f) => f.pairs },
+  { id: 'formatos', name: 'Gana en Clásica y Moderna', about: 'Una partida en cada formato', goal: 2, have: (f) => Math.min(f.clasico, 1) + Math.min(f.copa, 1) },
+];
+export const listOnline = (feats) => progress(ONLINE_FEATS, feats.online);
+export const countOnline = (feats) => listOnline(feats).filter((x) => x.done).length;
+export const onlineGains = (before, after) => moved(listOnline(before), listOnline(after));
+/** Una partida en línea terminada. pairs: era de a dos. tally: con qué formato. */
+export function addOnline(feats, { won, pairs, tally }) {
+  const { online: o } = feats, plus = (k, yes) => o[k] + (yes ? 1 : 0);
+  return { ...feats, online: { games: o.games + 1, pairs: plus('pairs', won && pairs), clasico: plus('clasico', won && tally === 'clasico'), copa: plus('copa', won && tally === 'copa') } };
 }

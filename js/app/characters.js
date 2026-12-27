@@ -1,7 +1,7 @@
 // Personajes que pueden sentarse a la mesa. Imágenes en img/characters:
 //   <id>.webp = busto con fondo transparente · <id>-head.webp = ícono cuadrado
 // Estos son los de Individual. En los demás modos cada id es otra persona (skins.js). plays: a qué juega (js/ai/styles.js).
-import { INVITED, SKINS } from './skins.js';
+import { APART, INVITED, SKINS } from './skins.js';
 
 export const CHARACTERS = [
   { id: 'vincent', name: 'Vincent', color: '#8a5a3c', plays: 'bloquea' },
@@ -30,6 +30,8 @@ const guests = (scoring) => (Object.hasOwn(INVITED, scoring) ? INVITED[scoring] 
 export const guestsOf = (scoring) => Object.keys(guests(scoring));
 /** Los ids de quienes pueden tocar en un modo: los 18 de siempre y los que sólo existen ahí. */
 export const rosterOf = (scoring) => [...CHARACTERS.map((c) => c.id), ...guestsOf(scoring)];
+/** Los ids de aquellos a quienes se les ganan estrellas en un modo: los 18 de siempre, u otros 18 si el modo sólo tiene invitados. */
+export const starredIn = (mode) => (APART.includes(mode) ? guestsOf(mode) : CHARACTERS.map((c) => c.id));
 
 /** Los puestos de la mesa: siempre MAX_RIVALS, cada uno con un personaje o null (nadie). Sin repetidos y con al menos un rival. */
 export function cleanCast(saved) {
