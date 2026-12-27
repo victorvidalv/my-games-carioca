@@ -265,12 +265,13 @@ export class App {
         record.playing(mode, state, { known: () => loadGame(mode)?.play, facts: () => ({ tally: s.tally, level: s.level, ...legOf(data), ...tableFacts(state) }) });
         saveGame(mode, { ...data, play: record.play });
       },
-      /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. */
-      ended: (state, table, mate = null) => {
+      /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. own y lo que devuelve: record.js, ended. */
+      ended: (state, table, { mate = null, own = null } = {}) => {
         const won = table.every(({ player, place }) => (player === 0 || player === mate ? place === 1 : place > 1));
-        record.ended(state, table, mate);
+        const said = record.ended(state, table, { mate, won, level: s.level, own });
         record.over({ end: won ? 'won' : 'lost', place: table.find((x) => x.player === 0).place });
         rewards.finished(mode, won);
+        return said;
       },
       exit: (said) => { this.showMenu(); if (said) toast(said, 2200); },
     };

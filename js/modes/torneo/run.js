@@ -12,6 +12,7 @@ import { duelLines } from '../../audio/voice.js';
 import { hushVoice, play } from '../../audio/index.js';
 import { peekBracket, showBracket } from './ui/bracket.js';
 import { WON, readFinal } from '../../rewards/feats.js';
+import { LEVELS } from '../../ai/levels.js';
 import { beat, isClassic } from './words.js';
 
 export class TournamentRun {
@@ -67,6 +68,7 @@ export class TournamentRun {
       const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t);
       showBracket(this.root, {
         ...common, celebrate: won, gained: this.gained,
+        said: reached > Math.max(t.was, 1) && { big: won ? 'Tu primer torneo ganado' : `Primera vez en ${STAGES[last].at}`, rest: ` en ${LEVELS[t.level].name}` },
         title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[last].at}`,
         line: won ? `Le ganaste la final a ${name}${beat(t, score)}` : `${name} te ganó${beat(t, score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
         actions: [{ label: 'Otro torneo', main: true, go: () => this.on.again() }, home],

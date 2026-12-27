@@ -88,7 +88,7 @@ export async function run(times = 40, seed = 1) {
         if (modern) same(`${where}, cartas de la tabla`, game, $$('.also td', dlg).map(num), sorted.map((x) => x.total));
         same(`${where}, quién va primero: ${says}`, game, [/mpat(e|ados)\b/.test(says), first.length > 1 || (first[0].who[0] === 0 ? /^(Vas ganando|Ganaste)/ : new RegExp(`^${name(first[0])} (va ganando|ganó)`)).test(says), /menos puntos|más rondas/.test(says)], [first.length > 1, true, first.length === 1 && main(sorted[0]) === main(sorted[1])]);
       });
-      if (all === 8) await look(() => showFinale(game, [], () => {}, scoring === 'invertido' ? { city: CITIES[0], points: [3, 1, 0][rows[0].place - 1] } : null), (dlg) => {
+      if (all === 8) await look(() => showFinale(game, [], () => {}, scoring === 'invertido' ? { league: { city: CITIES[0], points: [3, 1, 0][rows[0].place - 1] } } : {}), (dlg) => {
         const won = rows[0].place === 1, first = rows.filter((x) => x.place === 1), title = text(dlg.querySelector('h2')), line = text(dlg.querySelector('.finale-head p'));
         same(`${where}, podio`, game, $$('.podium li', dlg).map((el) => [text(el.querySelector('strong')), num(el.querySelector('.plinth > b')), num(el.querySelector(modern ? '.plinth .cup' : '.plinth span'))]).sort(), rows.map((x) => [name(x), x.place, main(x)]).sort());
         same(`${where}, celebra`, game, [dlg.classList.contains('won'), /Ganaste|Empat/.test(title)], [won, won || (scoring !== 'invertido' && first.length > 1)]);

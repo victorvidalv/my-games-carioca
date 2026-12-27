@@ -3,6 +3,7 @@ import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
 import { avatar } from '../../../ui/card-view.js';
 import { count } from '../../../ui/points.js';
+import { ownMark } from '../../../ui/own-mark.js';
 import { confetti } from '../../../ui/finale.js';
 import { LEVELS } from '../../../ai/levels.js';
 import { TALLIES, tourTally } from '../../../engine/scoring.js';
@@ -103,7 +104,7 @@ function glance(title, ...parts) {
   return dlg;
 }
 
-/** El final del tour: el podio de los tres primeros, los logros y la tabla. */
+/** El final del tour: el podio de los tres primeros, si fue el mejor de la persona en ese nivel (was: el lugar que tenía), los logros y la tabla. */
 export function showEnding(root, { league: l, me, done = [], actions }) {
   const table = standings(l), mine = table.find((r) => r.id === ME), [first, second, third] = table, won = mine.place === 1;
   const step = (r, at) => {
@@ -113,7 +114,8 @@ export function showEnding(root, { league: l, me, done = [], actions }) {
       h('div.plinth', {}, h('b', {}, `${r.place}º`), h('strong', {}, p.name), h('span', {}, count(r.points)), h('small', {}, `${r.wins} ganadas`)));
   };
   const screen = h('section.tournament.league.in-city.ending', view(DATES - 1),
-    h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste el Tour mundial!` : `Terminaste ${mine.place}º en el Tour mundial`), h('p', {}, `${count(mine.points)} y ${mine.wins} ${mine.wins === 1 ? 'fecha ganada' : 'fechas ganadas'}`), stars(done)),
+    h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste el Tour mundial!` : `Terminaste ${mine.place}º en el Tour mundial`), h('p', {}, `${count(mine.points)} y ${mine.wins} ${mine.wins === 1 ? 'fecha ganada' : 'fechas ganadas'}`),
+      ownMark(mine.place < l.was && { big: `Tu mejor tour en ${LEVELS[l.level].name}`, rest: `. Antes, ${l.was}º` }), stars(done)),
     h('div.league-body', {}, h('ol.podium', {}, step(second, 2), step(first, 1), step(third, 3)), h('section', {}, h('h2', {}, 'Clasificación final'), leagueTable(l, me))),
     actionRow(actions));
   if (mine.place <= 3 && !calm.matches) screen.prepend(confetti(won ? 90 : 36));

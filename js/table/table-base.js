@@ -131,7 +131,7 @@ export class TableBase {
   syncHand(insertAt = null) {
     const needs = this.game.round.needs;
     if (this.ui.round !== this.s.roundIndex || this.ui.slots.length !== needs.length) {
-      this.ui = { ...(this.ui.tessa && { tessa: this.ui.tessa }), round: this.s.roundIndex, slots: needs.map(() => []), order: [] };
+      this.ui = { ...(this.ui.tessa && { tessa: this.ui.tessa }), downs: this.s.roundIndex ? this.ui.downs : [], round: this.s.roundIndex, slots: needs.map(() => []), order: [] };
       this.ui.order = sortCards(this.s.hands[ME], 'suit').map((c) => c.id);
     }
     const mine = new Set(this.s.hands[ME].map((c) => c.id));

@@ -12,7 +12,7 @@ function open(desk, game, ui) {
   desk.wear({ cast: seatCast(desk.settings.modes[ID].cast, rivals.map((p) => p.character)), level: rivals[0].level, tally: tallyOf(game.state) });
   playGame(desk, TableController, game, {
     ui,
-    award: () => { desk.ended(game.state, game.ranking); return desk.trophies.win(ID, game.state, game.places); },
+    award: (down) => ({ said: desk.ended(game.state, game.ranking, { own: { down } }), stars: desk.trophies.win(ID, game.state, game.places) }),
     again: () => open(desk, sameAgain(game)),
   });
 }

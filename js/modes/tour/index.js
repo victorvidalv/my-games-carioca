@@ -15,7 +15,8 @@ function open(desk, { league, game, ui, step }) {
   if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
   desk.show(new LeagueRun(desk.root, league, me, {
     save: desk.save,
-    match: (date) => desk.ended(date.state, date.ranking),
+    match: (date, down) => desk.ended(date.state, date.ranking, { own: { down } }),
+    best: () => desk.trophies.feats.league.best[league.level],
     date: (l) => { desk.trophies.played(MODE); return desk.trophies.date(l); },
     debut: async (ids) => { for (const id of ids) if (desk.trophies.debut(id, MODE)) await showDebut(id, MODE); },
       celebrate: desk.celebrate,
@@ -28,7 +29,7 @@ function openOld(desk, game, ui) {
   desk.wear({ level: game.state.players[1].level });
   playGame(desk, TableController, game, {
     ui,
-    award: () => { desk.ended(game.state, game.ranking); return desk.trophies.win(MODE, game.state, game.places); },
+    award: () => ({ said: desk.ended(game.state, game.ranking), stars: desk.trophies.win(MODE, game.state, game.places) }),
     again: () => tour.begin(desk),
   });
 }

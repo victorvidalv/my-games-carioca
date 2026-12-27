@@ -31,7 +31,7 @@ export const torneo = {
   begin(desk) {
     // Los recién abiertos llegan de a uno por torneo, y los demás esperan su turno.
     const { level, tally } = desk.settings, { ids, debuts: [debut, ...later] } = poolOf(MODE, desk.trophies.guests);
-    open(desk, { tournament: createTournament({ ids: ids.filter((id) => !later.includes(id)), level, tally, met: loadMet(), debut, seed: newSeed() }) });
+    open(desk, { tournament: { was: desk.trophies.reach[level], ...createTournament({ ids: ids.filter((id) => !later.includes(id)), level, tally, met: loadMet(), debut, seed: newSeed() }) } }); // was: hasta dónde había llegado en ese nivel
   },
   resume: open,
 };

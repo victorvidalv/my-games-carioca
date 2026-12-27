@@ -1,13 +1,16 @@
-// Lo que queda anotado de cada partida: cuántas se han jugado, cuánto rato y cuándo (plays.js), cómo terminaron las últimas, que los rivales recuerdan (history.js), y el diario para estudiar cómo se juega (journal.js).
+// Lo que queda anotado de cada partida: cuántas se han jugado, cuánto rato y cuándo (plays.js), cómo terminaron las últimas, que los rivales recuerdan (history.js), cuántas van con cada uno (encounters.js), cómo le fue a la persona frente a las suyas de antes (marks.js) y el diario para estudiar cómo se juega (journal.js).
 // Siempre sobre lo guardado: el juego puede estar abierto en dos pestañas.
 import { addGame, cleanHistory } from '../save/history.js';
+import { tallyOf } from '../engine/scoring.js';
 import { addNote, isOpen, kitOf, leaveGames, logGame } from '../save/journal.js';
+import { addEncounter } from '../rewards/encounters.js';
+import { addMark } from '../rewards/marks.js';
 import { addPlay, addTime, openPlays, touchPlay } from '../rewards/plays.js';
 import { hasPlayed } from '../save/progress.js';
 import { RELEASE } from './release.js';
 import { newCode } from '../save/save-code.js';
 import { Stopwatch } from './stopwatch.js';
-import { loadDevice, loadHistory, loadJournal, loadPlays, readAll, saveHistory, saveJournal, savePlays } from '../save/storage.js';
+import { loadDevice, loadEncounters, loadHistory, loadJournal, loadMarks, loadPlays, readAll, saveEncounters, saveHistory, saveJournal, saveMarks, savePlays } from '../save/storage.js';
 
 const TICK = 20000; // cada cuánto se anota el tiempo: es lo más que se pierde si el juego se corta
 const zone = () => -new Date().getTimezoneOffset();
@@ -64,10 +67,20 @@ export class Record {
     this.#time();
     savePlays(addPlay(loadPlays(), loadDevice(), Date.now()));
   }
-  /** Lo mismo, y los rivales se acordarán. table y mate: history.js, addGame. */
-  ended(state, table, mate) {
+  /**
+   * Lo mismo, y los rivales se acordarán. table y mate: history.js, addGame. won: si ganó la persona, sin empate. level: el elegido.
+   * own: { down: en cuántas rondas se bajó, o null si no se sabe }, si es de las que se comparan con las suyas de antes. Devuelve algo bueno que decirle, o null (marks.js).
+   */
+  ended(state, table, { mate, won, level, own }) {
     this.count();
     saveHistory(addGame(cleanHistory(loadHistory()), state, table, mate));
+    const { players, scores, scoring: mode } = state, people = players.map((p) => p.character);
+    saveEncounters(addEncounter(loadEncounters(), loadDevice(), mode, { rivals: people.filter((_, i) => i && i !== mate), mate: mate === null ? null : people[mate], won }));
+    if (!own) return null;
+    const { total: points, cup, place } = table.find((x) => x.player === 0), closed = scores.filter((round) => round[0] === 0).length;
+    const { marks, said } = addMark(loadMarks(), { mode, tally: tallyOf(state), size: players.length, at: Date.now(), points, cup, closed, down: own.down, place, level });
+    saveMarks(marks);
+    return said;
   }
 
   // ── El diario ───────────────────────────────────────────────────────────
