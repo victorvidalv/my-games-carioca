@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-fd7560280a46';
+const VERSION = 'carioca-548796098de8';
 const FILES = {
   'index.html': ['4ce1890d7c', 1651],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -43,7 +43,7 @@ const FILES = {
   'js/app/plays.js': ['5131ffbbba', 2638],
   'js/app/progress.js': ['442aa17631', 7492],
   'js/app/record.js': ['c2ec95418a', 1495],
-  'js/app/release.js': ['1bba949a2b', 124],
+  'js/app/release.js': ['0ebf6ec0cd', 124],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['42e8eb405e', 2538],
   'js/app/server.js': ['4829c69e3b', 334],
@@ -180,8 +180,8 @@ const FILES = {
   'js/ui/points.js': ['59efee852c', 2037],
   'js/ui/prizes.js': ['01087d8625', 1315],
   'js/ui/profile.js': ['de13a0b9e9', 2283],
-  'js/ui/rival-picker.js': ['a5a404015c', 5004],
-  'js/ui/roster.js': ['3e146aa9f6', 6322],
+  'js/ui/rival-picker.js': ['f87b2368ac', 5086],
+  'js/ui/roster.js': ['6e49ce595a', 6438],
   'js/ui/round-end.js': ['6dd59dcd6d', 8903],
   'js/ui/round-intro.js': ['c880f07efb', 5238],
   'js/ui/segmented.js': ['4ca64bad8d', 512],
