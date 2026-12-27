@@ -9,12 +9,12 @@ import { drawCard, FIGURES } from '../js/ui/deck.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [dir, ...only] = process.argv.slice(2);
-/** Ilustración del ancho pedido, centrada en x y con su borde de abajo en y. */
-function put(file, x, y, w) {
-  const data = readFileSync(file), h = w * data.readUInt32BE(20) / data.readUInt32BE(16);
+/** Ilustración centrada en x y con su borde de abajo en y, lo más grande que quepa en el ancho y el alto pedidos. */
+function put(file, x, y, wide, tall) {
+  const data = readFileSync(file), ratio = data.readUInt32BE(20) / data.readUInt32BE(16), w = Math.min(wide, tall / ratio), h = w * ratio;
   return `<image href="data:image/png;base64,${data.toString('base64')}" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}"/>`;
 }
-const figureOf = (id, { joker, rank, suit }) => (joker ? put(`${dir}/${id}/joker.png`, 127, 278, 164) : put(`${dir}/${id}/${'JQK'[rank - 11]}${suit}.png`, 126, 175, 142));
+const figureOf = (id, { joker, rank, suit }) => (joker ? put(`${dir}/${id}/joker.png`, 127, 278, 164, 230) : put(`${dir}/${id}/${'JQK'[rank - 11]}${suit}.png`, 126, 175, 142, 144));
 
 const browser = await chromium.launch(), page = await browser.newPage();
 for (const id of only.length ? only : SPECIAL) {

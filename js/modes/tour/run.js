@@ -35,7 +35,7 @@ const say = (cue) => { hushVoice(); if (cue) exclaim(cue); };
 export class LeagueRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data), match(game) al terminar una partida, date(tour) → logros que se completaron, exit(guardado), again(tour) }
+   * on: { save(data), match(game) al terminar una partida, date(tour) → logros que se completaron, celebrate() lo que se abrió con esa fecha, exit(guardado), again(tour) }
    */
   constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null, done: [] }); }
 
@@ -113,7 +113,7 @@ export class LeagueRun {
     showResults(this.root, {
       league: this.l, me: this.me, done: over ? [] : this.done,
       actions: over ? [{ label: 'Ver el final del tour', main: true, go: () => this.#farewell() }]
-        : [{ label: 'Continuar', main: true, go: () => this.#travel() }, { label: 'Guardar y salir', icon: 'exit', go: () => this.on.exit(true) }],
+        : [{ label: 'Continuar', main: true, go: async () => { await this.on.celebrate(); this.#travel(); } }, { label: 'Guardar y salir', icon: 'exit', go: () => this.on.exit(true) }],
     });
     play('settle');
   }

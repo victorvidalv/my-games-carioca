@@ -78,3 +78,20 @@ export const THEMES = [
   { id: 'papagayo', style: 'lambada', name: 'Papagayo', kind: 'Saxo y percusión', seconds: 110.3, bytes: 1369616, v: '7b5c8a1517' },
 ];
 export const getTheme = (id) => THEMES.find((t) => t.id === id);
+
+/**
+ * En qué orden se abren (app/songbook.js): con los cinco primeros se parte, cada uno de otro estilo, y después van alternando para que lo nuevo suene distinto a lo anterior.
+ * No se reordena, porque a alguien se le cerraría uno que ya tenía. Una grabación nueva que no esté en la lista queda sola al final.
+ */
+const ORDER = [
+  'brisa', 'paseo', 'cafe', 'chispa', 'domingo', 'miel', 'mango',
+  'luna', 'vitral', 'terraza', 'horizonte', 'semilla', 'humo', 'sombra',
+  'hamaca', 'mantel', 'abanico', 'cometa', 'ronda', 'corredor', 'papaya',
+  'costanera', 'sobremesa', 'malecon', 'moneda', 'dalia', 'camino', 'canela',
+  'atardecer', 'neon', 'farol', 'nube', 'parasol', 'rueda', 'limon',
+  'patio', 'seda', 'guayaba', 'pixel', 'trebol', 'suerte', 'coco',
+  'velero', 'tinta', 'balcon', 'circuito', 'girasol', 'puente', 'arena',
+  'olaso', 'satin', 'pregon', 'parque', 'romero', 'andando', 'caju',
+  'azulejo', 'pasaje', 'tamarindo', 'orbita', 'albahaca', 'tacon', 'papagayo', 'burbujas',
+];
+export const ROAD = [...ORDER.filter(getTheme), ...THEMES.map((t) => t.id).filter((id) => !ORDER.includes(id))];

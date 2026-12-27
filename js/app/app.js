@@ -10,6 +10,7 @@ import { openSave, setupIn, summary } from './saves.js';
 import { stayAwake } from './awake.js';
 import { openDeck } from './decks.js';
 import { Record } from './record.js';
+import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, keepSetup, openSetups, seated, setupOf } from './setups.js';
 import { loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
@@ -17,8 +18,11 @@ import { renderMenu } from '../ui/menu.js';
 import { askLevel } from '../ui/ask-level.js';
 import { toast } from '../ui/toast.js';
 import { showPrizes } from '../ui/prizes.js';
+import { showProgress } from '../ui/rewards/progress.js';
+import { showRewards } from '../ui/rewards/screen.js';
+import { showSong } from '../ui/rewards/song.js';
 import { setAudio, onSong, play, songTime } from '../audio/index.js';
-import { cleanMusic } from '../audio/playlist.js';
+import { choose, cleanMusic, openMore } from '../audio/playlist.js';
 
 const DEFAULTS = {
   name: 'Tú',
@@ -35,6 +39,7 @@ const DEFAULTS = {
   queue: 'todos', // al terminar un tema: todos, estilo o tema
   round: null, // qué temas faltan en la vuelta y cuáles ya sonaron (playlist.js)
   known: null, // los temas que había la última vez, para notar los nuevos
+  open: null,  // los que ya se abrieron (rewards.js); se ponen al día al abrir
   volume: .5,
 };
 
@@ -59,6 +64,10 @@ export class App {
     if (!Object.hasOwn(LEVELS, st.level)) st.level = 'normal';
     delete st.castLevels;
     cleanSetups(st);
+    this.record = new Record();
+    this.trophies = new Trophies();
+    this.rewards = new Rewards(this.trophies);
+    st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (st.music === 'off') st.paused = true;
     cleanMusic(st);
@@ -68,8 +77,6 @@ export class App {
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
     sortSavedGame(scoringOf);
-    this.record = new Record();
-    this.trophies = new Trophies();
     openSetups(st, this.trophies.stars, this.trophies.kept);
     st.deck = openDeck(st.deck, this.trophies.total, this.trophies.kept.mazos).id;
     this.celebrating = false;
@@ -82,7 +89,7 @@ export class App {
       take: (screen, look) => { if (this.table !== screen) { this.record.close(); this.table?.destroy(); } this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
       menu: () => { this.inExtra = true; this.showMenu(); },
       playing: (state) => this.record.playing(state),
-      finished: () => this.record.count(),
+      finished: (won = false) => { this.record.count(); this.rewards.finished(extra.tab.id, won); },
       /** Lo ganado en ese modo, y lo que suma una partida suya. */
       won: () => this.#wonIn(extra.tab.id),
       award: (state, places, how) => this.trophies.online(extra.tab.id, state, places, how),
@@ -109,25 +116,37 @@ export class App {
       feats: trophies.feats,
       kept: trophies.kept,
       fresh: trophies.fresh,
+      rewards: this.rewards,
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),
       onResume: () => MODES[st.scoring].resume(this.#desk(st.scoring), saves[st.scoring]),
       onTable: () => peekLeague(saves[LEAGUE].league, this.#me()),
+      onRewards: (opener, changed) => showRewards(this.rewards, { settings: st, me: this.#me(), opener, onDeck: (deck) => { st.deck = deck; saveSettings(st); wear(); changed(); }, onChange: changed }),
       cloud: this.cloud,
       extra: this.extra && { tab: this.extra.tab, open: this.inExtra, door: this.extra.door(), onToggle: (open) => { this.inExtra = open; wear(); } },
     });
     trophies.fresh = [];
-    this.#celebrate().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
+    this.#celebrate(true).then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
   }
 
-  /** Muestra lo que se abrió con las estrellas recién ganadas, una sola vez. */
-  async #celebrate() {
-    if (!this.trophies.prizes.length) return;
+  /** Muestra, una sola vez, lo que se ganó jugando: los personajes, después la canción y, al volver al inicio (home), cuánto se avanzó. */
+  async #celebrate(home = false) {
+    const prizes = this.trophies.prizes.splice(0), songs = this.#openSongs(), progress = home && this.rewards.takeProgress();
+    if (!prizes.length && !songs.length && !progress) return;
     this.celebrating = true;
-    play('win');
-    await showPrizes(this.trophies.prizes.splice(0));
+    if (prizes.length) { play('win'); await showPrizes(prizes); }
+    for (const id of songs) { play('win'); await showSong(id, { settings: this.settings, listen: () => this.#sing(id), left: this.rewards.nextSong }); }
+    if (progress) await showProgress(progress);
     this.celebrating = false;
   }
+  /** Las canciones recién abiertas entran a las que suenan. Devuelve cuáles son. */
+  #openSongs() {
+    const fresh = this.rewards.newSongs();
+    if (fresh.length) this.#music(openMore(this.settings, this.rewards.songs));
+    return fresh;
+  }
+  #sing(id) { this.#music({ ...choose(this.settings, id), paused: false }); }
+  #music(patch) { Object.assign(this.settings, patch); saveSettings(this.settings); setAudio(this.settings); }
 
   #wonIn(id) { const { stars, kept, feats, fresh } = this.trophies; return { stars: stars[id], kept, feats, fresh: fresh.filter((x) => x.scoring === id) }; }
 
@@ -146,7 +165,7 @@ export class App {
 
   /** Lo que la app le presta a un modo mientras se juega. */
   #desk(mode) {
-    const { root, settings: s, trophies, record } = this;
+    const { root, settings: s, trophies, rewards, record } = this;
     return {
       root, settings: s, trophies,
       me: () => this.#me(),
@@ -160,6 +179,8 @@ export class App {
       },
       /** Pone una pantalla ({ start(), destroy() }) y la echa a andar. */
       show: (screen, ...how) => { this.table = screen; stayAwake(true); screen.start(...how); },
+      /** Celebra lo que se abrió, en una pausa entre dos partidas. */
+      celebrate: () => this.#celebrate(),
       /** Antes de empezar otra cosa sin pasar por el inicio: celebra lo que se abrió y saca lo que había. */
       clear: async () => { await this.#celebrate(); this.table?.destroy(); },
       save: (data) => {
@@ -167,7 +188,11 @@ export class App {
         saveGame(mode, data);
         if (data.state) record.playing(data.state);
       },
-      ended: (state, table, mate) => record.ended(state, table, mate),
+      /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. */
+      ended: (state, table, mate = null) => {
+        record.ended(state, table, mate);
+        rewards.finished(mode, table.every(({ player, place }) => (player === 0 || player === mate ? place === 1 : place > 1)));
+      },
       exit: (said) => { this.showMenu(); if (said) toast(said, 2200); },
     };
   }

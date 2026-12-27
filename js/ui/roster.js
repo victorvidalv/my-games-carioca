@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { count } from './points.js';
 import { featRow } from './feats.js';
 import { crown, rivalPicker, starRow } from './rival-picker.js';
-import { byDuel, byLeague } from '../engine/scoring.js';
+import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
 import { STAGES } from '../engine/rules.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';
@@ -60,7 +60,7 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
   /** Arriba, cuántos hay y, en el torneo, hasta dónde se ha llegado en el nivel elegido. En el tour, abajo, su tabla. */
   function paintFeats() {
     const inLeague = byLeague(s.scoring), n = inLeague ? 0 : reach[s.level], done = inLeague ? countLeague(feats) : countFeats(feats);
-    title.textContent = 'Logros';
+    title.textContent = `Logros del ${SCORING[s.scoring].short ?? SCORING[s.scoring].name}`;
     chairs.classList.remove('halves');
     chairs.replaceChildren(h('ul', {}, (inLeague ? listLeague(feats) : listFeats(feats)).map((x) => featRow(x, fresh.flatMap((w) => (w.feat === x.id ? w.lit : []))))), inLeague ? tableButton() : '');
     tally.setAttribute('aria-label', `${done} de ${TOTAL_FEATS} logros, cada uno da una estrella`);

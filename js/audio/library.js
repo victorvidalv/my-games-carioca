@@ -1,6 +1,6 @@
 // Las grabaciones viven en su propia caché, aparte de la del juego: se descargan una sola vez y sirven
 // para todas las versiones. Lo guardado se reconoce por su huella (`v`), así un tema cambiado se renueva solo.
-import { THEMES } from './songs.js';
+import { ROAD, THEMES, getTheme } from './songs.js';
 
 const CACHE = 'musica-carioca'; // sin el prefijo de las versiones: el service worker no la borra
 const urlOf = ({ id, v }) => `music/${id}.m4a?v=${v}`;
@@ -59,7 +59,7 @@ export async function savedSongs() {
 let working = false;
 const AGAIN = 30000;
 let again = null;
-/** Guarda de a uno los temas que falten y bota los que ya no se usan. Si se corta, sigue sola en un rato; si no hay espacio, espera a que la llamen. */
+/** Guarda de a uno los temas que falten, en el orden en que se van abriendo, y bota los que ya no se usan. Si se corta, sigue sola en un rato; si no hay espacio, espera a que la llamen. */
 export async function keepSongs() {
   if (working) return;
   working = true;
@@ -72,7 +72,7 @@ export async function keepSongs() {
     for (const r of await cache.keys()) if (!wanted.has(r.url)) await cache.delete(r);
     const saved = new Set(await savedSongs());
     let missing = false;
-    for (const t of THEMES) if (!saved.has(t.id) && trouble !== 'espacio') await songData(t).catch(() => { missing = true; });
+    for (const t of ROAD.map(getTheme)) if (!saved.has(t.id) && trouble !== 'espacio') await songData(t).catch(() => { missing = true; });
     if (missing) trouble ??= 'red';
   } catch { trouble = 'red'; } finally { working = false; }
   tell();
