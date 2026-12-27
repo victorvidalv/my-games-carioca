@@ -1,6 +1,6 @@
 // El mapa del tour: por dónde pasa la ruta, sus naves y el mundo de fondo. Lo usan el viaje entre fechas (travel.js) y la ruta completa del final (route.js).
 import { LAND } from './world.js';
-import { CITIES } from '../../../talk/cities.js';
+import { CITIES } from '../../../tessa/cities.js';
 
 const TALL = 1.25; // los grados de latitud, un poco más largos: en un mapa plano Europa se ve aplastada
 const point = ([lon, lat]) => [lon * 5, -lat * 5 * TALL];

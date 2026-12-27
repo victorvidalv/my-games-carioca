@@ -2,7 +2,7 @@
 import { Game } from '../engine/game.js';
 import { newSeed } from '../engine/rng.js';
 import { GAME_ROUNDS } from '../engine/rules.js';
-import { CHARACTERS, getCharacter, nameRivals } from '../app/characters.js';
+import { CHARACTERS, getCharacter, nameRivals } from '../people/characters.js';
 
 /** Una partida nueva con lo elegido en los ajustes: la persona y, en orden de turno, los puestos ocupados. cast: quiénes, si no son los de los ajustes. */
 export function newGame(desk, cast = desk.settings.cast) {

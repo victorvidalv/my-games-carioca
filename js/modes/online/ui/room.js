@@ -3,7 +3,7 @@ import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
 import { segmented } from '../../../ui/segmented.js';
 import { formatChoice, levelChoice } from '../../../ui/setup-choice.js';
-import { getCharacter, portrait } from '../../../app/characters.js';
+import { getCharacter, portrait } from '../../../people/characters.js';
 import { MODE } from '../cast.js';
 import { PEOPLE, TABLES, cpusFor, scoringWith, tallyIn } from '../protocol.js';
 import { inTeams, TEAM_ABOUT } from '../../../pairs/teams.js';

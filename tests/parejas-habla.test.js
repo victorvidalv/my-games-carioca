@@ -6,13 +6,13 @@ import { measure } from '../tools/dialogos.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { MAX_LENGTH, allPhrases } from '../js/talk/phrases.js';
 import { SCENES } from '../js/talk/scenes.js';
-import { VOICES } from '../js/talk/voices/index.js';
+import { VOICES } from '../js/people/voices/index.js';
 import { PAIR_SCENES, pairTalk, scenes } from '../js/modes/parejas/talk/index.js';
 import { MOODS, REPLIED } from '../js/modes/parejas/talk/replies.js';
 import { MATES } from '../js/pairs/talk.js';
 import { mateOf, mates, sidesOf } from '../js/pairs/teams.js';
-import { rosterOf } from '../js/app/characters.js';
-import { addGame } from '../js/app/history.js';
+import { rosterOf } from '../js/people/characters.js';
+import { addGame } from '../js/save/history.js';
 import { createRng } from '../js/engine/rng.js';
 
 const MODE = 'torneo', MATE = mateOf(0), { common, cast } = VOICES.parejas, ROSTER = rosterOf(MODE).filter((id) => id !== 'tessa');

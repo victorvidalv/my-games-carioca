@@ -8,7 +8,7 @@ import { inTeams, lineUp, mateOf, mates, ruleOf, sidesOf } from '../js/pairs/tea
 import { cleanSetup } from '../js/modes/online/protocol.js';
 import { MODE, RIVALS } from '../js/modes/online/cast.js';
 import { Cpu } from '../js/ai/cpu.js';
-import { getCharacter } from '../js/app/characters.js';
+import { getCharacter } from '../js/people/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { DEFAULT_RULES, GAME_ROUNDS } from '../js/engine/rules.js';
 import { Game } from '../js/engine/game.js';
@@ -364,7 +364,7 @@ test('una CPU cubre a su compañero: si está por cerrar suelta lo que pesa, y n
 });
 
 test('jugar de a dos es asunto de js/pairs: ni el motor, ni las CPU, ni las pantallas de siempre saben de ellos', () => {
-  const files = ['engine', 'ai', 'talk', 'app', 'ui'].flatMap((dir) => readdirSync(`js/${dir}`, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `js/${dir}/${f}`));
+  const files = ['engine', 'ai', 'people', 'rewards', 'save', 'table', 'talk', 'app', 'ui'].flatMap((dir) => readdirSync(`js/${dir}`, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `js/${dir}/${f}`));
   assert.ok(files.length > 80);
   assert.deepEqual(files.filter((f) => /\bteams?\b/i.test(readFileSync(f, 'utf8'))), []);
 });

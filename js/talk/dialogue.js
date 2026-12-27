@@ -1,11 +1,11 @@
 // La conversación de la mesa. Con cada jugada: la memoria (chronicle.js) dice qué pasó, se busca la escena que mejor lo cuenta
 // (scenes.js), quien habla le pone su voz (voices/) y el director (director.js) decide si vale la pena y en qué momento.
-import { cleanHistory } from '../app/history.js';
+import { cleanHistory } from '../save/history.js';
 import { WORDS } from './preview.js';
 import { Chronicle } from './chronicle.js';
 import { Director } from './director.js';
 import { SCENES } from './scenes.js';
-import { BASE, VOICES } from './voices/index.js';
+import { BASE, VOICES } from '../people/voices/index.js';
 import { clock, recall } from './past.js';
 import { seasonFacts } from './season.js';
 import { cleanMemory, fill, pick } from './phrases.js';

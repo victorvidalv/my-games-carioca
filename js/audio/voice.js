@@ -1,6 +1,7 @@
 // Voz que anuncia cada ronda, la primera bajada y el final, con frases que sirven en los dos formatos. El torneo y el tour tienen además las suyas; las de Parejas están en js/modes/parejas/voice.js y las del juego en línea, en js/modes/online/voice.js. Los audios están en voice/, uno por frase.
+import { CLASSIC, TOUR as TOUR_MODE, TOURNAMENT } from '../engine/names.js';
 import { FULL_GAME, GAME_ROUNDS } from '../engine/rules.js';
-import { CITIES } from '../talk/cities.js';
+import { CITIES } from '../tessa/cities.js';
 
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
@@ -106,7 +107,7 @@ const trueAt = (lines, number, total) => {
 };
 /** Frases de una ronda. number y total: su lugar en esta partida. scoring: el modo. */
 export function roundLines(id, number, total, scoring) {
-  if (scoring !== 'eliminatoria') return trueAt(linesOf(id), number, total);
+  if (scoring !== TOURNAMENT) return trueAt(linesOf(id), number, total);
   // En un duelo sirven las que sólo dicen lo que toca, sin contar en qué ronda va ni hablar de puntos; las de partir, sólo al abrirlo. «Primera ronda» no: ahí es el nombre de una fase.
   return linesOf(id).filter((x) => !/ronda|mitad|terminamos|la última|se juega todo|punto/i.test(x.text) && (number === 1 || !/partimos|comenzamos|empezar/i.test(x.text)));
 }
@@ -114,7 +115,7 @@ export function roundLines(id, number, total, scoring) {
 export function leagueRoundLines(id, number, total, date) {
   if (number === 1 && id === GAME_ROUNDS[0]) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : TOUR.open);
   if (number === total && id === GAME_ROUNDS.at(-1)) return lineUp(TOUR.close);
-  return roundLines(id, number, total, 'invertido');
+  return roundLines(id, number, total, TOUR_MODE);
 }
 /** Al partir hacia una ciudad del tour. */
 export const travelLines = (cityId) => lineUp({ [`m-${cityId}`]: `${cityId === CITIES.at(-1).id ? 'Última' : 'Próxima'} parada: ${CITIES.find((c) => c.id === cityId).name}.` });
@@ -131,7 +132,7 @@ const lineUp = (texts) => Object.entries(texts).map(([id, text]) => ({ text, fil
 /** Todas las del torneo sobre el cuadro, por ocasión: 'fase-0' a 'fase-3', 'fuera', 'finalista', 'campeon' y 'estrella'. */
 export const DUEL_LINES = Object.fromEntries(Object.entries(DUEL).map(([occasion, texts]) => [occasion, lineUp(texts)]));
 /** tally: el formato. «Gana quien se lleve tres» sólo es cierto en Moderna. */
-export const duelLines = (occasion, tally) => DUEL_LINES[occasion].filter((x) => tally !== 'clasico' || !/se lleve tres/.test(x.text));
+export const duelLines = (occasion, tally) => DUEL_LINES[occasion].filter((x) => tally !== CLASSIC || !/se lleve tres/.test(x.text));
 /** Las que abren una ronda de duelo. wins: rondas ganadas, la persona primero. goal: las que hacen falta. Vacía si para ese marcador no hay. */
 export const duelRoundLines = (id, wins, goal) => DUEL_ROUND.filter(([round, score, , only]) => round === id && score === wins.join('–') && (only ?? goal) === goal).flatMap(([, , texts]) => lineUp(texts));
 

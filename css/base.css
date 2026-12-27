@@ -2,7 +2,7 @@
   /* El paño: del borde más oscuro al centro iluminado. Verde de base, el de Individual; cada modo tiene el suyo más abajo. */
   --felt-0: #04150e; --felt-1: #071c14; --felt-2: #0b2a1e; --felt-3: #0c3224; --felt-5: #114732; --felt-7: #1e6549; --felt-8: #2c7d5a; --accent: #17573d; --tint: #d5e6dc;
   --bg: #0e3b2a; --bg-light: #1a5a41; --shade: #0000002e; --shade-2: #00000047;
-  --line: #ffffff24; --text: #f7f3e8; --muted: #b5d0c2; --gold: #f0c75e; --ink: #1c1a14; --alert: #ffb3a3;
+  --text: #f7f3e8; --muted: #b5d0c2; --gold: #f0c75e; --ink: #1c1a14; --alert: #ffb3a3;
   --serif: "Baskerville", "Libre Baskerville", "Palatino Linotype", Georgia, serif;
   --sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
   /* La carta manda: todo se dimensiona desde aquí, según el lado que limite la pantalla. */

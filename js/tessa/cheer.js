@@ -1,6 +1,6 @@
 // Lo que Tessa grita desde su silla durante una partida del Tour, mientras juega un rival: sólo reacciona a algo que acaba de pasar y que está a la vista de todos.
 // Pocas veces: una por ronda y cinco por partida, y casi siempre menos. Nunca da pistas ni habla de cartas ajenas.
-// Las frases, una lista por ocasión, están en tessa/voice.js. No conoce la pantalla ni la voz: dice qué ocasión es, y app/table.js la muestra.
+// Las frases, una lista por ocasión, están en tessa/voice.js. No conoce la pantalla ni la voz: dice qué ocasión es, y table/table.js la muestra.
 import { tableOf } from '../engine/scoring.js';
 
 const ME = 0; // la persona, en la mesa
@@ -38,7 +38,7 @@ export const FACES = {
 export function faceFor(line, memo) { return (memo.face = FACES[line].find((x) => x !== memo.face) ?? FACES[line][0]); }
 
 /** Lo que está a la vista cuando le toca a un rival. */
-export function cheerFacts(s) {
+function cheerFacts(s) {
   const { hands, downTurn, turnCount, scores, rounds, roundIndex, players } = s;
   const seats = players.length, table = scores.length ? tableOf(s) : null, me = table?.find((x) => x.player === ME);
   const last = scores.at(-1);

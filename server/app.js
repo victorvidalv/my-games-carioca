@@ -16,18 +16,18 @@ async function readJson(req) {
 }
 
 /**
- * code: el código de sala. origins: desde qué páginas se puede llamar.
+ * code: el código de sala. origins: desde qué páginas se puede llamar. about: lo que /salud cuenta de esta versión (version.js).
  * modules: funciones que reciben { db, clock, entry } y devuelven sus rutas: { 'GET /v1/algo': ({ url, key, from, body }) => respuesta, o [estado, respuesta] }.
  * key es lo que viene como «Bearer», y quién es lo decide cada módulo; from, la dirección de quien llama; body(), lo que manda: se lee recién cuando ya se sabe que puede.
  * Un módulo con conexiones en vivo se cuelga de `server`. Quien pide el código de sala se lo pregunta a `entry`.
  */
-export function createApp({ db, code, origins, modules, clock = Date.now, log = () => {} }) {
+export function createApp({ db, code, origins, modules, about = {}, clock = Date.now, log = () => {} }) {
   const entry = new Entry({ code, origins, clock });
   const routes = Object.assign({}, ...modules.map((module) => module({ db, clock, entry })));
 
   async function answer(req) {
     const url = new URL(req.url, 'http://x'), route = `${req.method} ${url.pathname}`;
-    if (route === 'GET /salud') { db.prepare('SELECT 1').get(); return { ok: true }; }
+    if (route === 'GET /salud') { db.prepare('SELECT 1').get(); return { ok: true, ...about }; }
     if (!Object.hasOwn(routes, route)) throw new Stop(404);
     return routes[route]({ url, key: /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1], from: Entry.from(req), body: () => readJson(req) });
   }

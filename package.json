@@ -7,6 +7,7 @@
     "start": "python3 -m http.server 5173",
     "test": "node --test tests/*.test.js",
     "sellar": "node tools/version.js",
+    "servicio": "node tools/servicio.js",
     "torneo": "node tests/torneo.js"
   }
 }

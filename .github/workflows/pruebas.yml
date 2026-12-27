@@ -1,0 +1,46 @@
+# Prueba el juego en cada cambio que se propone y en lo que se publica. No publica nada: eso lo hace GitHub Pages con lo que llega a main.
+name: Pruebas
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reglas:
+    name: Reglas, guardado y servicio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26 # la del servicio (server/Dockerfile)
+      - run: npm ci --prefix server --ignore-scripts
+      - run: npm test
+      - name: ¿Hace falta un Deploy?
+        if: always()
+        run: npm run -s servicio 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
+
+  pantalla:
+    name: En pantalla (${{ matrix.prueba }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        prueba: [inicio, cartas, jugar, sala]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci --prefix server --ignore-scripts
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: sudo apt-get install -y fonts-inter && install -D .github/letra.conf ~/.config/fontconfig/fonts.conf && fc-match system-ui
+      - run: node tests/${{ matrix.prueba }}.js

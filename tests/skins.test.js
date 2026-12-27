@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { AVATARS, CHARACTERS, getAvatar, getCharacter, guestsOf, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
-import { INVITED, SKINS, VISITORS } from '../js/app/skins.js';
-import { cleanStars } from '../js/app/stars.js';
+import { AVATARS, CHARACTERS, getAvatar, getCharacter, guestsOf, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/people/characters.js';
+import { INVITED, SKINS, VISITORS } from '../js/people/skins.js';
+import { cleanStars } from '../js/rewards/stars.js';
 import { createRng } from '../js/engine/rng.js';
 import { SCORING } from '../js/engine/scoring.js';
-import { addGame, cleanHistory } from '../js/app/history.js';
+import { addGame, cleanHistory } from '../js/save/history.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { SCENES } from '../js/talk/scenes.js';
-import { BASE, VOICES } from '../js/talk/voices/index.js';
+import { BASE, VOICES } from '../js/people/voices/index.js';
 import { allPhrases, cleanMemory, MAX_LENGTH } from '../js/talk/phrases.js';
 
 const MODES = ['clasica', ...Object.keys(SKINS)], ids = CHARACTERS.map((c) => c.id);

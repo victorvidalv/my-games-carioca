@@ -1,16 +1,16 @@
 // El progreso de quien juega: su nivel, las canciones que se abren jugando, las medallas y los premios que le quedan por abrir. Se apoya en lo ganado (trophies.js) y en las partidas (deeds.js).
 // Siempre sobre lo guardado, como record.js: el juego puede estar abierto en dos pestañas.
-import { APART } from './skins.js';
-import { addClaims, cleanClaims, fillClaims, oldClaims, openPeople, startOf } from './claims.js';
-import { DECKS } from './decks.js';
-import { addDeed, readDeeds } from './deeds.js';
-import { listGuests, NEEDS } from './guests.js';
-import { levelOf } from './level.js';
-import { TOTAL_MEDALS } from './medals.js';
-import { FIRST, nextSong, openSongs } from './songbook.js';
-import { countStars } from './stars.js';
-import { loadClaims, loadDeeds, loadDevice, saveClaims, saveDeeds } from './storage.js';
-import { ROAD as PEOPLE } from './unlocks.js';
+import { APART } from '../people/skins.js';
+import { addClaims, cleanClaims, fillClaims, oldClaims, openPeople, startOf } from '../rewards/claims.js';
+import { DECKS } from '../rewards/decks.js';
+import { addDeed, readDeeds } from '../rewards/deeds.js';
+import { listGuests, NEEDS } from '../rewards/guests.js';
+import { levelOf } from '../rewards/level.js';
+import { TOTAL_MEDALS } from '../rewards/medals.js';
+import { FIRST, nextSong, openSongs } from '../rewards/songbook.js';
+import { countStars } from '../rewards/stars.js';
+import { loadClaims, loadDeeds, loadDevice, saveClaims, saveDeeds } from '../save/storage.js';
+import { ROAD as PEOPLE } from '../rewards/unlocks.js';
 import { ROAD as SONGS } from '../audio/songs.js';
 
 export class Rewards {

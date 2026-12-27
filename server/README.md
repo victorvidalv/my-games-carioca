@@ -10,6 +10,7 @@ Guarda en línea el avance de cada persona, con copias anteriores, dice cómo va
 | `database.js` | Abre la base. Cada módulo crea sus tablas. |
 | `progress/` | Módulo del avance. `index.js`, qué se puede pedir y los topes; `owners.js`, de quién es cada avance (de su código se guarda sólo la huella, y a la vista sólo el de quien mostró el código de sala); `store.js`, cómo se guarda: leer, guardar sin pisar y copias anteriores (las 12 últimas y una por día, 45 días); `journal.js`, el diario de lo que juega la familia, en tablas; `study.js`, qué se saca de él. |
 | `rooms/` | Módulo del juego en línea, por WebSocket en `/rooms`. `socket.js`, la red y sus topes; `hall.js`, la única sala: quién se sienta y cuándo se cierra; `room.js`, la partida, también dos contra dos (las reglas de los equipos están en `js/pairs/teams.js` y cómo juega una CPU con compañero, en `js/pairs/ai`); `talk/`, lo que comentan las CPU; `store.js`, los archivos `sala.json` y `frases.json` de la carpeta de datos, para que un reinicio no corte una partida. |
+| `version.js` | Qué versión está corriendo, para saber si le falta un Deploy. |
 | `jugador.js` | Consola: ver los avances, volver a una copia, dar un código nuevo a quien perdió el suyo. |
 | `estudio.js` | Consola: cómo juega cada persona. Sólo mira. |
 
@@ -40,10 +41,16 @@ La sala exige ese código en el primer mensaje de cada conexión, y ahí corren 
 5. **Storage → Volume**: nombre `datos`, ruta `/data`. Sin esto, el avance se pierde en cada instalación.
 6. **Domains**: el dominio con HTTPS, hacia el puerto `8080` (viene en 80).
 7. **Advanced**: sin «Zero Downtime» y con una sola réplica: dos procesos no deben escribir la misma base.
-8. **Deploy**. En `https://DOMINIO/salud` tiene que decir `{"ok":true}`.
-9. La dirección va en `js/app/server.js`.
+8. **Deploy**. En `https://DOMINIO/salud` tiene que decir `"ok":true`, con la versión del juego.
+9. La dirección va en `js/save/server.js`.
 
 Sin **Auto Deploy** el servicio cambia sólo cuando se aprieta **Deploy**; el juego se publica aparte.
+
+## ¿Hace falta un Deploy?
+
+    npm run servicio     desde la raíz del repositorio
+
+El servicio usa parte del juego (el motor, la CPU, los diálogos…), así que un cambio en `js/` a veces también es suyo. En `/salud` dice su versión y una huella de todos los archivos que usa; el comando la compara con la de los archivos que hay aquí. Si son iguales no hace falta nada, aunque el juego ya vaya en otra versión. En GitHub, el resumen de cada revisión lo dice solo.
 
 ## Consola
 

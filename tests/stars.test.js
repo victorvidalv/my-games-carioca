@@ -1,9 +1,9 @@
 import { LEVELS } from '../js/ai/levels.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, cleanCast, seatCast } from '../js/app/characters.js';
-import { cleanFeats } from '../js/app/feats.js';
-import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS, totalStars } from '../js/app/stars.js';
+import { CHARACTERS, cleanCast, seatCast } from '../js/people/characters.js';
+import { cleanFeats } from '../js/rewards/feats.js';
+import { cleanStars, newStars, addStars, countStars, isMastered, TOTAL_STARS, totalStars } from '../js/rewards/stars.js';
 
 const game = (...cpus) => ({ players: [{ name: 'Yo', cpu: false, character: 'risa' }, ...cpus.map(([character, level]) => ({ character, level, cpu: true }))] });
 const ids = (won) => won.map((w) => `${w.id}:${w.level}`);

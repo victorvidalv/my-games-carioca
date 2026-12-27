@@ -5,7 +5,7 @@ import { LEVELS } from '../ai/levels.js';
 
 const LIST = new Intl.ListFormat('es');
 
-/** feat: uno de listFeats (app/feats.js). lit: puntos recién ganados (gains), que se prenden con una animación; si con ellos se completó, también la estrella. */
+/** feat: uno de listFeats (rewards/feats.js). lit: puntos recién ganados (gains), que se prenden con una animación; si con ellos se completó, también la estrella. */
 export function featRow({ name, about, goal, have, done, levels }, lit = []) {
   // Uno por nivel: cada punto lleva la inicial del suyo, porque se pueden ganar en cualquier orden.
   const dots = (levels ? Object.entries(LEVELS).map(([id, l]) => [levels.includes(id), l.name[0]]) : Array.from({ length: goal }, (_, i) => [i < have]))

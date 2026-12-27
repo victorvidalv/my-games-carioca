@@ -3,6 +3,7 @@
 //   node server/estudio.js 3                sólo la 3 (los números, en server/jugador.js lista)
 //   node server/estudio.js todos 30         los últimos 30 días. También: 3 30
 //   node server/estudio.js sql "SELECT …"   cualquier otra pregunta. Las tablas están en progress/journal.js
+import { CLASSIC, INDIVIDUAL, MODERN, ONLINE, PAIRS, SOLITAIRE, TOUR, TOURNAMENT } from '../js/engine/names.js';
 import { readDatabase } from './database.js';
 import { nameOf, readGames, readNotes, study, studyAll } from './progress/study.js';
 
@@ -17,8 +18,8 @@ if (who === 'sql') {
   process.exit(0);
 }
 
-const MODES = { clasica: 'Individual', torneo: 'Parejas', eliminatoria: 'Torneo', invertido: 'Tour', calle: 'Online', solitario: 'Solitario' };
-const LEVELS = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil', experto: 'Experto' }, FORMATS = { clasico: 'Clásica', copa: 'Moderna', libre: 'Clásico', medido: 'Movimientos', reloj: 'Contrarreloj' };
+const MODES = { [INDIVIDUAL]: 'Individual', [PAIRS]: 'Parejas', [TOURNAMENT]: 'Torneo', [TOUR]: 'Tour', [ONLINE]: 'Online', [SOLITAIRE]: 'Solitario' };
+const LEVELS = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil', experto: 'Experto' }, FORMATS = { [CLASSIC]: 'Clásica', [MODERN]: 'Moderna', libre: 'Clásico', medido: 'Movimientos', reloj: 'Contrarreloj' };
 const say = (names, id) => names[id] ?? id ?? '—';
 const spent = (ms) => { if (ms === null) return '—'; const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const part = (n, all) => (all ? `${Math.round(n / all * 100)} %` : '—');

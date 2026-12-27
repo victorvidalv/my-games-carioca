@@ -10,7 +10,7 @@ import { sortCards } from '../engine/cards.js';
 import { cardPoints, tableOf } from '../engine/scoring.js';
 import { cup, evened, roundsOf, signed, tied } from './points.js';
 import { getRound } from '../engine/rules.js';
-import { getCharacter, portrait } from '../app/characters.js';
+import { getCharacter, portrait } from '../people/characters.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const WINNER_MS = 1300;

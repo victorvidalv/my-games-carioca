@@ -1,7 +1,7 @@
 // Los logros del torneo: qué los completa, qué se conserva de antes y qué estrellas dan.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addReach, addWin, atStake, cleanFeats, cleanReach, countFeats, featStars, gains, listFeats, readFinal, TOTAL_FEATS, WON } from '../js/app/feats.js';
+import { addReach, addWin, atStake, cleanFeats, cleanReach, countFeats, featStars, gains, listFeats, readFinal, TOTAL_FEATS, WON } from '../js/rewards/feats.js';
 
 const none = cleanFeats(null, cleanReach(null));
 /** plays: [nivel, con la final sin comodines, 3–0] por torneo ganado. */

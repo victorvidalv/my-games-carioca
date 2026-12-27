@@ -8,7 +8,7 @@ import { cup, signed } from '../../ui/points.js';
 import { winnerPanel } from '../../ui/round-end.js';
 import { sortCards } from '../../engine/cards.js';
 import { cardPoints } from '../../engine/scoring.js';
-import { getCharacter } from '../../app/characters.js';
+import { getCharacter } from '../../people/characters.js';
 import { mates, sidesOf } from '../teams.js';
 import { isOurs, outcome, teamName } from './words.js';
 

@@ -1,7 +1,7 @@
 // El viaje entre dos fechas: un mapa con la ruta hecha y la que falta, y un avión, un barco o un tren que avanza hasta la ciudad que viene.
 import { h } from '../../../ui/dom.js';
 import { CRAFT, RAD, WORLD, distance, evenly, legOf, line, spot, thousands } from './atlas.js';
-import { CITIES } from '../../../talk/cities.js';
+import { CITIES } from '../../../tessa/cities.js';
 import { look } from '../../../tessa/poses.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');

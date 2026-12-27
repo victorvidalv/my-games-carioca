@@ -2,16 +2,16 @@
 import { Game } from '../../engine/game.js';
 import { newSeed } from '../../engine/rng.js';
 import { roundsIn, STAGES } from '../../engine/rules.js';
-import { cupTally, duelWins } from '../../engine/scoring.js';
+import { tournamentTally, duelWins } from '../../engine/scoring.js';
 import { ME, championOf, isOver, myDuel, reachOf, settle, stageOf } from '../../engine/tournament.js';
 import { MODE } from './save.js';
-import { getCharacter } from '../../app/characters.js';
+import { getCharacter } from '../../people/characters.js';
 import { DuelTable } from './table.js';
-import { announce } from '../../app/announcer.js';
+import { announce } from '../../table/announcer.js';
 import { duelLines } from '../../audio/voice.js';
 import { hushVoice, play } from '../../audio/index.js';
 import { peekBracket, showBracket } from './ui/bracket.js';
-import { WON, readFinal } from '../../app/feats.js';
+import { WON, readFinal } from '../../rewards/feats.js';
 import { beat, isClassic } from './words.js';
 
 export class TournamentRun {
@@ -29,7 +29,7 @@ export class TournamentRun {
   #save(duel = {}) { this.on.save({ tournament: this.t, ...duel }); }
 
   #duel() {
-    const { rival } = myDuel(this.t), tally = cupTally(this.t);
+    const { rival } = myDuel(this.t), tally = tournamentTally(this.t);
     this.#play(Game.create({
       players: [{ ...this.me, cpu: false }, { name: getCharacter(rival).name, cpu: true, level: this.t.level, character: rival }],
       rounds: [...roundsIn(STAGES[stageOf(this.t)], tally)], scoring: MODE, tally, seed: newSeed(),
@@ -89,6 +89,6 @@ export class TournamentRun {
     });
     if (after) play('settle');
     this.on.debut(id);
-    announce(`torneo-fase-${f}`, duelLines(`fase-${f}`, cupTally(t)));
+    announce(`torneo-fase-${f}`, duelLines(`fase-${f}`, tournamentTally(t)));
   }
 }

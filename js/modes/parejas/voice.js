@@ -1,4 +1,5 @@
 // Lo que Luisa dice sólo cuando se juega de a dos, además de lo de siempre que siga siendo cierto (js/audio/voice.js). Los audios son voice/j*.m4a: si cambia un texto se graba de nuevo, con otro número.
+import { PAIRS } from '../../engine/names.js';
 import { endLines, firstDownLines, pointLines, roundLines } from '../../audio/voice.js';
 
 const PAIR = {
@@ -16,7 +17,7 @@ export const OCCASIONS = Object.keys(PAIR);
 export const pairLines = (occasion) => Object.entries(PAIR[occasion]).map(([n, text]) => ({ text, file: `voice/j${n}.m4a` }));
 
 /** Las que abren una ronda. La primera y la última tienen las suyas, junto a las de siempre. */
-export const pairRoundLines = (id, number, total) => [...(number === 1 && id === '2t' ? pairLines('open') : number === total && id === 'sucia' ? pairLines('last') : []), ...roundLines(id, number, total, 'torneo')];
+export const pairRoundLines = (id, number, total) => [...(number === 1 && id === '2t' ? pairLines('open') : number === total && id === 'sucia' ? pairLines('last') : []), ...roundLines(id, number, total, PAIRS)];
 /** ours: si la primera en bajarse fue la persona o su pareja. */
 export const pairDownLines = (ours) => (ours ? [...pairLines('down'), ...firstDownLines(false)] : firstDownLines(true));
 export const pairPointLines = (ours) => (ours ? pairLines('point') : [...pairLines('lost'), ...pointLines(false)]);

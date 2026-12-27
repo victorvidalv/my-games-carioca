@@ -2,6 +2,7 @@
 // Para el motor y para las CPU es una partida de cuatro como cualquiera: cada uno juega su mano y sus puntos quedan a su nombre.
 // Los equipos son cómo se sientan (uno de cada uno, para que los turnos se intercalen), cómo se cuenta al final (los puntos de los dos, juntos)
 // y que en su turno cada uno puede ver las cartas de su compañero: las personas con ui/peek.js, y las CPU con ai/.
+import { CLASSIC, MODERN } from '../engine/names.js';
 import { byCups, rank, tallyOf, totals } from '../engine/scoring.js';
 
 const TABLE = 4; // la única mesa en que se puede
@@ -32,7 +33,7 @@ export function sidesOf({ scores, scoring, tally }, upTo = scores.length) {
 /** El lugar de cada puesto: el de su equipo. */
 export const placesOf = (state) => { const sides = sidesOf(state); return state.players.map((_, p) => sides.find((x) => x.players.includes(p)).place); };
 
-const RULE = { clasico: 'Los puntos de los dos se suman. Gana el equipo que termina con menos.', copa: '+1 por cada ronda que gana el equipo y −1 por cada 100 puntos entre los dos. Si empatan, gana el que tenga menos puntos.' };
+const RULE = { [CLASSIC]: 'Los puntos de los dos se suman. Gana el equipo que termina con menos.', [MODERN]: '+1 por cada ronda que gana el equipo y −1 por cada 100 puntos entre los dos. Si empatan, gana el que tenga menos puntos.' };
 export const ruleOf = (s) => RULE[tallyOf(s)];
 /** Lo que se dice de cada formato al elegirlo. */
-export const TEAM_ABOUT = { clasico: 'Gana el equipo con menos puntos', copa: '+1 por ronda, −1 por cada 100 puntos del equipo' };
+export const TEAM_ABOUT = { [CLASSIC]: 'Gana el equipo con menos puntos', [MODERN]: '+1 por ronda, −1 por cada 100 puntos del equipo' };

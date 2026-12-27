@@ -1,7 +1,7 @@
 // De quién es cada avance. Un avance se abre con su código, y de los de cualquiera se guarda sólo la huella.
 // El de quien mostró el código de sala se guarda además a la vista (shown): sale en la lista de su familia, para saber de quién es cada uno y recuperarlo si alguien lo pierde.
 import { createHash } from 'node:crypto';
-import { newCode, readCode } from '../../js/app/save-code.js';
+import { newCode, readCode } from '../../js/save/save-code.js';
 
 const print = (code) => createHash('sha256').update(code).digest('hex');
 export const MOST = 300; // avances en total: el juego es público, y nadie debe poder llenar el disco

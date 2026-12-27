@@ -1,10 +1,11 @@
 // Cómo se eligen el formato y la dificultad, igual en todos los modos: al empezar (ask-level.js) y en la sala de Online (modes/online/ui/room.js).
+import { CLASSIC, MODERN } from '../engine/names.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';
 import { formatOf, TALLIES } from '../engine/scoring.js';
 
-const MARK = { clasico: 'scores', copa: 'cup' };
+const MARK = { [CLASSIC]: 'scores', [MODERN]: 'cup' };
 const levels = Object.keys(LEVELS);
 /** Cuántas barras se encienden dice cuánto cuesta. */
 export const bars = (level) => h('i.bars', { 'aria-hidden': 'true' }, levels.map((_, i) => h('b', { class: i <= levels.indexOf(level) ? 'on' : '' })));

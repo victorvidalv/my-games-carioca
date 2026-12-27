@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { FELTS } from '../js/app/dress.js';
 import { BACKS } from '../js/ui/deck.js';
 import { SCORING } from '../js/engine/scoring.js';
 
 const MODES = [...Object.keys(SCORING), 'calle', 'solitario'];
-const base = readFileSync('css/base.css', 'utf8'), multi = readFileSync('css/multi.css', 'utf8'), solo = readFileSync('css/solitario.css', 'utf8'), app = readFileSync('js/app/dress.js', 'utf8');
+const base = readFileSync('css/base.css', 'utf8'), multi = readFileSync('css/multi.css', 'utf8'), solo = readFileSync('css/solitario.css', 'utf8');
 const colors = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+): (#\w{6})\b/g)].map((m) => [m[1], m[2]]));
 const ruleOf = (css, mode) => css.match(new RegExp(`^\\[data-scoring="${mode}"\\] \\{([^}]*)\\}`, 'm'))[1];
 const root = Object.assign({}, ...[...base.matchAll(/^:root \{([^}]*)\}/gm)].map((m) => colors(m[1])));
@@ -29,7 +30,7 @@ function apart(a, b) {
 test('cada modo define su paño entero, y la barra del sistema usa el mismo', () => {
   for (const mode of MODES) {
     for (const name of FELT) assert.ok(own[mode][name], `${mode}: falta ${name}`);
-    assert.ok(app.includes(`${mode}: '${own[mode].bg}'`), mode);
+    assert.equal(FELTS[mode], own[mode].bg, mode);
   }
 });
 

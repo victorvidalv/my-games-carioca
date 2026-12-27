@@ -80,7 +80,7 @@ export const THEMES = [
 export const getTheme = (id) => THEMES.find((t) => t.id === id);
 
 /**
- * En qué orden se abren (app/songbook.js): con los cinco primeros se parte, cada uno de otro estilo, y después van alternando para que lo nuevo suene distinto a lo anterior.
+ * En qué orden se abren (rewards/songbook.js): con los cinco primeros se parte, cada uno de otro estilo, y después van alternando para que lo nuevo suene distinto a lo anterior.
  * No se reordena, porque a alguien se le cerraría uno que ya tenía. Una grabación nueva que no esté en la lista queda sola al final.
  */
 const ORDER = [

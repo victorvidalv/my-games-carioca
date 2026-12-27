@@ -221,4 +221,3 @@ export class Board {
   /** Quita una carta de la vista: la tomó la cascada. */
   hide(card) { this.cards[card].el.style.visibility = 'hidden'; }
 }
-export const CARDS_EACH = KING, HOMES = SUITS;

@@ -1,4 +1,5 @@
 // Duelo del torneo en Clásica: el cierre de ronda y los puntajes de siempre, con lo que cambia por ser un duelo. Al terminar, el cartel es de quien pasa de fase, que no siempre es quien cerró.
+import { CLASSIC } from '../../../engine/names.js';
 import { scoreTable } from '../../../ui/dialogs.js';
 import { showRoundEnd } from '../../../ui/round-end.js';
 import { count } from '../../../ui/points.js';
@@ -8,7 +9,7 @@ import { duelScores } from './duel-scores.js';
 
 /** Se resuelve al seguir: a la ronda siguiente o, si el duelo terminó, al cuadro. */
 export function showPointsRound(game, stage, sound) {
-  const { players, phase, rounds, roundIndex } = game.state, last = roundIndex >= roundsIn(STAGES[stage], 'clasico').length - 1;
+  const { players, phase, rounds, roundIndex } = game.state, last = roundIndex >= roundsIn(STAGES[stage], CLASSIC).length - 1;
   if (phase !== 'gameEnd') return showRoundEnd(game, sound, last ? { line: `Empate a ${count(game.totals[0])}: se juega otra ronda`, next: 'Desempatar' } : {});
   const [first, second] = game.ranking, what = stage === STAGES.length - 1 ? 'la final' : 'el duelo';
   return showRoundEnd(game, sound, {

@@ -1,13 +1,14 @@
 // Los modos, en pestañas arriba del inicio. Tocar una muestra lo de ese modo; cada una guarda lo suyo.
+import { INDIVIDUAL, PAIRS, TOUR, TOURNAMENT } from '../engine/names.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { segmented } from './segmented.js';
 import { SCORING } from '../engine/scoring.js';
 
-const MARK = { clasica: 'person', torneo: 'people', eliminatoria: 'bracket', invertido: 'globe' };
+const MARK = { [INDIVIDUAL]: 'person', [PAIRS]: 'people', [TOURNAMENT]: 'bracket', [TOUR]: 'globe' };
 
 /** De qué se trata cada uno, en una línea, bajo el título. */
-export const MOTTO = { clasica: 'Tú contra uno, dos o tres rivales', torneo: 'Tú y tu pareja contra otros dos', eliminatoria: 'Duelos de a dos hasta la final', invertido: 'Quince ciudades y una sola tabla' };
+export const MOTTO = { [INDIVIDUAL]: 'Tú contra uno, dos o tres rivales', [PAIRS]: 'Tú y tu pareja contra otros dos', [TOURNAMENT]: 'Duelos de a dos hasta la final', [TOUR]: 'Quince ciudades y una sola tabla' };
 
 const body = (mark, name, going) => [icon(mark), h('strong', {}, name), going && h('i.going', { role: 'img', 'aria-label': 'En curso' })];
 

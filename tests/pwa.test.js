@@ -34,7 +34,7 @@ test('la versión corresponde al contenido (si falla: npm run sellar)', () => {
 });
 
 test('nada se pide a otros servidores, salvo al servicio del juego, y su dirección está en un solo archivo', () => {
-  const sw = readFileSync('sw.js', 'utf8'), HOUSE = 'js/app/server.js', urls = (f) => readFileSync(f, 'utf8').match(/https?:\/\/(?!www\.w3\.org)[^'"`\s)]+/g) ?? [];
+  const sw = readFileSync('sw.js', 'utf8'), HOUSE = 'js/save/server.js', urls = (f) => readFileSync(f, 'utf8').match(/https?:\/\/(?!www\.w3\.org)[^'"`\s)]+/g) ?? [];
   for (const f of filesOf(sw).filter((x) => /\.(js|css|html|webmanifest)$/.test(x) && x !== HOUSE)) assert.deepEqual(urls(f), [], f);
   assert.deepEqual(urls(HOUSE).filter((x) => x !== 'http://localhost:8080').map((x) => new URL(x).protocol), ['https:']);
 });

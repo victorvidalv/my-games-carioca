@@ -1,7 +1,8 @@
 // Lo que los rivales saben de antes de sentarse: las últimas partidas de este modo (history.js), la hora y el día.
 // Devuelve hechos que las escenas usan igual que los de la partida, vistos por quien habla.
-import { readGame } from '../app/history.js';
-import { getCharacter } from '../app/characters.js';
+import { INDIVIDUAL } from '../engine/names.js';
+import { readGame } from '../save/history.js';
+import { getCharacter } from '../people/characters.js';
 import { scoringOf } from '../engine/scoring.js';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -36,6 +37,6 @@ export function recall(history, id, s) {
   if (games.length === 3 && games.every((g) => g.place > 1)) out.run = 'drought';
   // El puntaje sólo se compara entre partidas clásicas del mismo largo: en los otros modos importa otra cuenta.
   const { you, cups, rounds } = saved.at(-1);
-  if (you > 1 && !cups && mode === 'clasica' && rounds === s.rounds.length) Object.assign(out, { sum: there ? 'seen' : 'told', puntos: you });
+  if (you > 1 && !cups && mode === INDIVIDUAL && rounds === s.rounds.length) Object.assign(out, { sum: there ? 'seen' : 'told', puntos: you });
   return out;
 }

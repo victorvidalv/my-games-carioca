@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, saveGame, clearGame, sortSavedGame } from '../js/app/storage.js';
+import { loadGame, saveGame, clearGame, sortSavedGame } from '../js/save/storage.js';
 import { scoringOf } from '../js/engine/scoring.js';
 
 const data = new Map();

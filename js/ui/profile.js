@@ -1,7 +1,7 @@
 // Quien juega: su nombre y su avatar, los mismos que se ven en la mesa y en los resultados. Un botón con lo elegido; las opciones se abren al centro.
 import { h } from './dom.js';
 import { optionDialog } from './option-dialog.js';
-import { AVATARS, getAvatar, headshot, portrait } from '../app/characters.js';
+import { AVATARS, getAvatar, headshot, portrait } from '../people/characters.js';
 
 /** onPick recibe { name } o { avatar }. */
 export function profileButton(settings, onPick) {

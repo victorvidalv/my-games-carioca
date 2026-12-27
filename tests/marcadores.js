@@ -6,14 +6,14 @@ import { createDeck } from '/js/engine/cards.js';
 import { Game } from '/js/engine/game.js';
 import { createRng, shuffle } from '/js/engine/rng.js';
 import { GAME_ROUNDS, STAGES, roundsIn } from '/js/engine/rules.js';
-import { rosterOf } from '/js/app/characters.js';
+import { rosterOf } from '/js/people/characters.js';
 import { showFinalScores, showScores } from '/js/ui/dialogs.js';
 import { showFinale } from '/js/ui/finale.js';
 import { showRoundEnd } from '/js/ui/round-end.js';
 import { TEAM } from '/js/pairs/ui/index.js';
 import { showDuelRound, showDuelScores } from '/js/modes/torneo/ui/duel-end.js';
 import { showPointsRound, showPointsScores } from '/js/modes/torneo/ui/points-end.js';
-import { CITIES } from '/js/talk/cities.js';
+import { CITIES } from '/js/tessa/cities.js';
 
 const $$ = (s, el = document) => [...el.querySelectorAll(s)], text = (el) => el?.textContent.trim() ?? null, num = (el) => Number([...(el?.childNodes ?? [])].map((x) => x.textContent).join(' ').replace('−', '-').match(/-?\d+/)?.[0]); // el primer número que se lee
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms)), sum = (l) => l.reduce((a, b) => a + b, 0);

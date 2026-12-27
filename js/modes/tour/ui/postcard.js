@@ -1,6 +1,6 @@
 // La postal: al llegar, la ciudad sola y su nombre en grande. Sigue sola a los dos segundos, o al tocarla.
 import { h } from '../../../ui/dom.js';
-import { CITIES } from '../../../talk/cities.js';
+import { CITIES } from '../../../tessa/cities.js';
 
 const STAY_MS = 2300, LATE_MS = 1200; // cuánto se queda, y cuánto se espera la imagen
 

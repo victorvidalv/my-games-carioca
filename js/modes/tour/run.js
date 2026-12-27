@@ -5,12 +5,12 @@ import { dateOf, isOver, placeOf, rivalsOf, settle, tierOf } from '../../engine/
 import { GAME_ROUNDS } from '../../engine/rules.js';
 import { MODE, known } from './save.js';
 import { TourTable } from './table.js';
-import { getCharacter } from '../../app/characters.js';
+import { getCharacter } from '../../people/characters.js';
 import { hushVoice, play, playScene } from '../../audio/index.js';
 import { tourEndLines, travelLines } from '../../audio/voice.js';
-import { announce, exclaim } from '../../app/announcer.js';
-import { CITIES } from '../../talk/cities.js';
-import { brief, goodbye, onTheWay, review } from '../../talk/coach.js';
+import { announce, exclaim } from '../../table/announcer.js';
+import { CITIES } from '../../tessa/cities.js';
+import { brief, goodbye, onTheWay, review } from '../../tessa/coach.js';
 import { remarks } from '../../talk/preview.js';
 import { seasonOf } from '../../talk/season.js';
 import { showTalk } from './ui/coach-talk.js';

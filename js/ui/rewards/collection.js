@@ -1,9 +1,9 @@
 // Los personajes que se abren jugando, modo por modo: los que ya están y, en silueta, los que faltan, con las estrellas que piden.
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { getCharacter, portrait } from '../../app/characters.js';
-import { countStars } from '../../app/stars.js';
-import { isOpen, modeName, needOf, ROAD } from '../../app/unlocks.js';
+import { getCharacter, portrait } from '../../people/characters.js';
+import { countStars } from '../../rewards/stars.js';
+import { isOpen, modeName, needOf, ROAD } from '../../rewards/unlocks.js';
 
 function person(id, mode, open) {
   const c = getCharacter(id, mode), need = needOf(id, mode);

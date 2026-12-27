@@ -4,12 +4,10 @@
 // RONDAS: cuántas se juegan, para una partida corta. DEMORA: ms que tarda cada mensaje. CORTES=1: cada tanto a alguien se le corta, se le congela la red o se le recarga la app.
 // AUSENCIA=1, con RONDAS=2: a alguien se le corta mirando el resumen de la primera ronda y vuelve cuando la partida ya terminó.
 // Necesita Playwright (NODE_PATH=$(npm root -g)) y las dependencias del servidor (npm ci --prefix server). No es parte de `npm test`.
-import { createRequire } from 'node:module';
 import { createServer, connect } from 'node:net';
-import { createServer as createHttp } from 'node:http';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, extname, normalize } from 'node:path';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { openDatabase } from '../server/database.js';
@@ -20,20 +18,15 @@ import { Cpu } from '../js/ai/cpu.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { placesOf, sidesOf } from '../js/pairs/teams.js';
 import { Game } from '../js/engine/game.js';
+import { chromium, openSite } from './sitio.js';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12, RONDAS = 8, AUSENCIA = 0, EQUIPOS = '' } = process.env;
 GAME_ROUNDS.splice(+RONDAS);
 const CODE = '246810', WHO = [['Victoria', 'barba', { width: 1180, height: 820 }], ['Ana', 'rubia', { width: 820, height: 1180 }], ['Leo', 'jockey', { width: 390, height: 844 }]].slice(0, +PERSONAS);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
 
 // El juego y la sala, en este mismo proceso para poder mirar la partida entera.
-const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
-const site = createHttp((req, res) => {
-  const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
-  try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); }
-});
-const sitePort = await listen(site), dir = mkdtempSync(join(tmpdir(), 'sala-')), db = openDatabase(dir), { server: http, entry } = createApp({ db, code: CODE, modules: [progress], origins: [`http://localhost:${sitePort}`] });
+const site = await openSite(), sitePort = site.port, dir = mkdtempSync(join(tmpdir(), 'sala-')), db = openDatabase(dir), { server: http, entry } = createApp({ db, code: CODE, modules: [progress], origins: [`http://localhost:${sitePort}`] });
 const roomPort = await listen(http), quick = Object.fromEntries(Object.entries(TIMES).map(([k, ms]) => [k, Math.round(ms / (k === 'intro' || k === 'grace' ? 4 : k === 'idle' || k === 'lobby' || k === 'recess' ? 1 : +RAPIDEZ))]));
 const { hall, close } = openRooms({ server: http, entry, dir, times: quick });
 
@@ -70,7 +63,7 @@ for (const [name, avatar, viewport] of WHO) {
     const action = brain.next(room.game.view(seat));
     return action.type === 'discard' ? action.card : null;
   });
-  await context.route('**/js/app/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const SERVER = 'http://localhost:${net.port}';` }));
+  await context.route('**/js/save/server.js', (r) => r.fulfill({ contentType: 'text/javascript', body: `export const SERVER = 'http://localhost:${net.port}';` }));
   await page.addInitScript(([n, a]) => {
     window.wire = []; // lo último que pasó con la conexión, por si algo falla
     const note = (x) => { wire.push(`${Math.round(performance.now())} ${x}`); if (wire.length > 25) wire.shift(); };

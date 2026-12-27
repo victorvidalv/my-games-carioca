@@ -1,15 +1,16 @@
 // Parejas: la persona y una CPU contra otras dos, sin conexión. Se juega con las reglas de siempre y se cuenta de a dos (js/pairs).
 // Hasta la 1.71 este lugar era el de la Copa, cada uno por su cuenta: de ahí vienen sus personajes, sus estrellas y su clave, `torneo`. La que haya quedado a medias se puede terminar.
-import { TableController } from '../../app/table.js';
+import { PAIRS } from '../../engine/names.js';
+import { TableController } from '../../table/table.js';
 import { tallyOf } from '../../engine/scoring.js';
-import { isVisitor } from '../../app/characters.js';
-import { MATE_AT } from '../../app/setups.js';
+import { isVisitor } from '../../people/characters.js';
+import { MATE_AT } from '../../save/setups.js';
 import { TEAM_ABOUT, mateOf, sidesOf } from '../../pairs/teams.js';
 import { TESSA_ID } from '../../tessa/index.js';
 import { newGame, playGame, resumeGame, sameAgain } from '../game.js';
 import { PairsTable } from './table.js';
 
-const ID = 'torneo', MATE = mateOf(0);
+const ID = PAIRS, MATE = mateOf(0);
 const withTessa = (state) => state.players[MATE].character === TESSA_ID;
 
 /** Una partida nueva. Si hoy se eligió a Tessa, juega ella en vez de la pareja de siempre. */

@@ -3,7 +3,7 @@
 import { LEVELS } from '../js/ai/levels.js';
 import { DATES, ME, createLeague, dateOf, isOver, rivalsOf, settle, standings, tierOf } from '../js/engine/league.js';
 import { createRng } from '../js/engine/rng.js';
-import { rosterOf } from '../js/app/characters.js';
+import { rosterOf } from '../js/people/characters.js';
 
 // Cada cuánto queda primero y segundo un buen jugador, según quiénes le toquen: favorito, mediano o débil. Lo jugó la CPU Experto en el lugar de la persona,
 // 1000 partidas de ocho rondas por caso, con los niveles de la 1.58. Si cambian los niveles (js/ai/levels.js) o con qué nivel juega cada rival, hay que medirlo de nuevo.

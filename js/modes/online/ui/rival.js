@@ -4,10 +4,10 @@ import { icon } from '../../../ui/icons.js';
 import { featRow } from '../../../ui/feats.js';
 import { crown, starRow } from '../../../ui/rival-picker.js';
 import { STYLES } from '../../../ai/styles.js';
-import { getCharacter, headshot, portrait } from '../../../app/characters.js';
-import { countOnline, listOnline } from '../../../app/feats.js';
-import { countStars, isMastered, TOTAL_STARS } from '../../../app/stars.js';
-import { isOpen, needOf, nextIn, ROAD } from '../../../app/unlocks.js';
+import { getCharacter, headshot, portrait } from '../../../people/characters.js';
+import { countOnline, listOnline } from '../../../rewards/feats.js';
+import { countStars, isMastered, TOTAL_STARS } from '../../../rewards/stars.js';
+import { isOpen, needOf, nextIn, ROAD } from '../../../rewards/unlocks.js';
 import { MODE } from '../cast.js';
 
 const plural = (n) => (n > 1 ? `Faltan ${n}` : 'Falta 1');

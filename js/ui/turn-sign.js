@@ -1,7 +1,7 @@
 // Letrero de turno: entra, se lee y se va. No bloquea toques ni arrastres.
 import { h, $ } from './dom.js';
 import { avatar } from './card-view.js';
-import { getCharacter } from '../app/characters.js';
+import { getCharacter } from '../people/characters.js';
 
 export function hideTurn() { $('.turn-sign')?.remove(); }
 

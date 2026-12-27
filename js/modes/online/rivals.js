@@ -1,5 +1,5 @@
 // Quiénes hacen de CPU en la mesa, propuestos por el juego de quien abre la sala.
-import { isOpen, ROAD } from '../../app/unlocks.js';
+import { isOpen, ROAD } from '../../rewards/unlocks.js';
 import { MODE } from './cast.js';
 
 /**

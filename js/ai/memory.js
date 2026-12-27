@@ -2,7 +2,7 @@
 import { cardKey } from '../engine/cards.js';
 
 /** Cartas tapadas del pozo y las que los rivales tomaron de él y siguen en su mano, hasta donde recuerda este nivel. */
-export function remembered(view, limit) {
+function remembered(view, limit) {
   if (!limit) return [];
   const pile = [], held = new Map();
   for (const h of view.history) {

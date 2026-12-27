@@ -1,9 +1,9 @@
 import { App } from './app/app.js';
 import { watchUpdates } from './app/updates.js';
-import { Cloud } from './app/cloud.js';
-import { SERVER } from './app/server.js';
+import { Cloud } from './save/cloud.js';
+import { SERVER } from './save/server.js';
 import { followInstall, gameSaved } from './app/offline.js';
-import { tryReplaced } from './app/storage.js';
+import { tryReplaced } from './save/storage.js';
 import { Multi } from './modes/online/index.js';
 import { Solitario } from './modes/solitario/index.js';
 import { keepSongs } from './audio/library.js';

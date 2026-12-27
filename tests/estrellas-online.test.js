@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { starredIn } from '../js/app/characters.js';
-import { addOnline, cleanFeats, cleanReach, countOnline, featStars, listOnline, onlineGains } from '../js/app/feats.js';
-import { mergeProgress } from '../js/app/merge.js';
-import { describeProgress } from '../js/app/progress.js';
-import { addStars, cleanStars, countStars, newStars, TOTAL_STARS, totalStars } from '../js/app/stars.js';
-import { STAR_KEYS } from '../js/app/storage.js';
+import { starredIn } from '../js/people/characters.js';
+import { addOnline, cleanFeats, cleanReach, countOnline, featStars, listOnline, onlineGains } from '../js/rewards/feats.js';
+import { mergeProgress } from '../js/save/merge.js';
+import { describeProgress } from '../js/save/progress.js';
+import { addStars, cleanStars, countStars, newStars, TOTAL_STARS, totalStars } from '../js/rewards/stars.js';
+import { STAR_KEYS } from '../js/save/parts.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { FIRST, LATER, MODE, RIVALS } from '../js/modes/online/cast.js';
 import { placesOf } from '../js/pairs/teams.js';

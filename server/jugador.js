@@ -5,7 +5,7 @@
 //   node server/jugador.js codigo 3      un código nuevo para el 3, si perdió el suyo
 //   node server/jugador.js quitar 3      borra el 3, con todas sus copias y su diario
 // Cómo juega cada uno se ve con server/estudio.js.
-import { showCode } from '../js/app/save-code.js';
+import { showCode } from '../js/save/save-code.js';
 import { openDatabase } from './database.js';
 import { Journal } from './progress/journal.js';
 import { Owners } from './progress/owners.js';

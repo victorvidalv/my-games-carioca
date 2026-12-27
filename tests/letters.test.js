@@ -6,9 +6,9 @@ import { answer, cleanLetters, joinLetters, mailbox, mend, openNext, recallOf, W
 import { compose, named } from '../js/letters/compose.js';
 import { Letters } from '../js/letters/index.js';
 import { LETTERS, RECALL } from '../js/letters/story.js';
-import { CITIES } from '../js/talk/cities.js';
-import { openSave } from '../js/app/saves.js';
-import { GAME_KEYS } from '../js/app/storage.js';
+import { CITIES } from '../js/tessa/cities.js';
+import { openSave } from '../js/save/saves.js';
+import { GAME_KEYS } from '../js/save/parts.js';
 import { MODE as LEAGUE, tripOf } from '../js/modes/tour/save.js';
 
 const at = (day, hour = 12) => new Date(2027, 0, day, hour).getTime(), total = LETTERS.length, cityOf = (id) => CITIES.find((c) => c.id === id)?.name ?? '';

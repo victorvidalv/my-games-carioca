@@ -5,7 +5,7 @@ import { installBar } from './install-bar.js';
 import { byDuel, byLeague } from '../engine/scoring.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
-import { setupOf } from '../app/setups.js';
+import { setupOf } from '../save/setups.js';
 import { modeTabs, MOTTO } from './game-mode.js';
 import { profileButton } from './profile.js';
 import { rewardsButton } from './rewards/button.js';
@@ -13,7 +13,7 @@ import { musicButton } from './music-player.js';
 import { settingsButton } from './settings.js';
 import { rosterSection } from './roster.js';
 import { lettersButton } from '../letters/ui/button.js';
-import { getAvatar } from '../app/characters.js';
+import { getAvatar } from '../people/characters.js';
 
 /** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. guests: lo jugado para abrir otros (guests.js). rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. letters: las cartas de Tessa (js/letters); onLetters abre la suya. visit: su visita de los sábados (js/tessa). saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extras: los modos que viven aparte, cada uno con su pestaña y su propia puerta de entrada: { list: [{ tab, door: { go, panel } }], open: el que está abierto o null, onOpen(id o null) }. */
 export function renderMenu(root, { settings: s, stars, reach, feats, kept, guests, fresh, rewards, letters, visit, saves, league, onChange, onStart, onResume, onTable, onRewards, onLetters, cloud, extras }) {

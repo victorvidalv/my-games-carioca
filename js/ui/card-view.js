@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { cardImage } from './deck.js';
 import { cardName, SUITS, rankLabel } from '../engine/cards.js';
 import { posToRank, jokerSpots, jokerStands } from '../engine/melds.js';
-import { getCharacter, headshot } from '../app/characters.js';
+import { getCharacter, headshot } from '../people/characters.js';
 
 /** deck: el mazo, si no es el que está en uso. */
 export const picture = (card, deck) => h('img', { src: cardImage(card, deck), alt: card ? cardName(card) : '', draggable: false });

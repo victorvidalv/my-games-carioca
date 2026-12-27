@@ -5,6 +5,7 @@
 //   seats   los 32 rivales, en su puesto del calendario (la persona va siempre en MY_SEAT)
 //   tiers   { id: 'favorito' | 'debil' }: el resto son medianos. Se sortean al empezar el tour y no cambian: nadie se ajusta a cómo le va a la persona.
 //   dates   por cada fecha jugada, sus once mesas en el orden de tableSeats: [[lugar, marca] de cada puesto]. La marca son los puntos de Moderna o, en un tour clásico, los de cartas
+import { CLASSIC, MODERN } from './names.js';
 import { createRng, shuffle } from './rng.js';
 import { TALLIES, tourTally } from './scoring.js';
 
@@ -64,8 +65,8 @@ export const tierOf = (l, id) => l.tiers[id] ?? 'mediano';
 
 // Con cuánto terminan las tres personas de una mesa: resultados de partidas completas entre CPU, de los más comunes a los más raros.
 const MARKS = {
-  copa: [[1, 0, -1], [2, 0, -1], [2, 1, -2], [2, 0, -2], [3, 0, -2], [3, -1, -2], [2, 1, -1], [3, 0, -1], [1, 0, -2], [4, -1, -2], [3, 1, -2], [1, 0, 0], [2, -1, -2], [3, 1, -3], [1, 1, -1], [4, 0, -2], [3, 0, -3], [2, 1, 0], [4, 1, -3], [5, -1, -2]],
-  clasico: [[227, 277, 381], [198, 287, 383], [116, 363, 421], [120, 359, 373], [174, 268, 474], [38, 360, 438], [199, 350, 386], [171, 323, 324], [131, 259, 412], [280, 322, 350], [127, 231, 426], [236, 256, 479], [176, 246, 340], [296, 344, 357], [158, 179, 400], [309, 338, 380], [122, 205, 379], [258, 308, 500], [128, 225, 294], [189, 378, 561]],
+  [MODERN]: [[1, 0, -1], [2, 0, -1], [2, 1, -2], [2, 0, -2], [3, 0, -2], [3, -1, -2], [2, 1, -1], [3, 0, -1], [1, 0, -2], [4, -1, -2], [3, 1, -2], [1, 0, 0], [2, -1, -2], [3, 1, -3], [1, 1, -1], [4, 0, -2], [3, 0, -3], [2, 1, 0], [4, 1, -3], [5, -1, -2]],
+  [CLASSIC]: [[227, 277, 381], [198, 287, 383], [116, 363, 421], [120, 359, 373], [174, 268, 474], [38, 360, 438], [199, 350, 386], [171, 323, 324], [131, 259, 412], [280, 322, 350], [127, 231, 426], [236, 256, 479], [176, 246, 340], [296, 344, 357], [158, 179, 400], [309, 338, 380], [122, 205, 379], [258, 308, 500], [128, 225, 294], [189, 378, 561]],
 };
 
 function play(l, table, rng) {
@@ -96,7 +97,7 @@ export const tablesOf = (l, date) => tableSeats(date).map((t, m) => t.map((seat,
 
 /** La tabla después de tantas fechas: [{ id, place, points, wins, seconds, mark, form }]. form: el lugar que sacó en cada fecha. Manda el puntaje; si empatan, las fechas ganadas y después los puntos de Moderna o, en un tour clásico, quien haya juntado menos en las cartas. */
 export function standings(l, dates = dateOf(l)) {
-  const sign = tourTally(l) === 'copa' ? 1 : -1, rows = new Map(l.seats.map((id) => [id, { id, points: 0, wins: 0, seconds: 0, mark: 0, form: [] }]));
+  const sign = tourTally(l) === MODERN ? 1 : -1, rows = new Map(l.seats.map((id) => [id, { id, points: 0, wins: 0, seconds: 0, mark: 0, form: [] }]));
   for (let d = 0; d < dates; d++) for (const x of tablesOf(l, d).flat()) {
     const r = rows.get(x.id);
     r.points += x.points; r.mark += x.mark; r.wins += x.place === 1; r.seconds += x.place === 2; r.form.push(x.place);

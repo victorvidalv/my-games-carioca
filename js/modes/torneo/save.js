@@ -1,14 +1,15 @@
 // El torneo entre una visita y otra: leer el guardado y decir en qué va. No conoce la pantalla.
+import { TOURNAMENT } from '../../engine/names.js';
 import { Game } from '../../engine/game.js';
 import { STAGES } from '../../engine/rules.js';
-import { byDuel, cupTally, duelWins, tallyOf } from '../../engine/scoring.js';
+import { byDuel, tournamentTally, duelWins, tallyOf } from '../../engine/scoring.js';
 import { isOver, myDuel, restoreTournament, stageOf } from '../../engine/tournament.js';
 import { LEVELS } from '../../ai/levels.js';
-import { getCharacter, nameRivals, rosterOf } from '../../app/characters.js';
+import { getCharacter, nameRivals, rosterOf } from '../../people/characters.js';
 import { versus } from '../../ui/points.js';
 import { isClassic } from './words.js';
 
-export const MODE = 'eliminatoria';
+export const MODE = TOURNAMENT;
 
 /** Lo guardado: { tournament, game, ui }, con game en null si se quedó en el cuadro. null si no hay nada que seguir. */
 export function readSaved(data) {
@@ -16,7 +17,7 @@ export function readSaved(data) {
   if (!tournament || isOver(tournament)) return null;
   const { rival } = myDuel(tournament);
   let game = null;
-  try { if (byDuel(data.state?.scoring) && data.state.players[1].character === rival && tallyOf(data.state) === cupTally(tournament)) { game = Game.restore(data.state); nameRivals(game.state); } } catch { /* el duelo parte de nuevo */ }
+  try { if (byDuel(data.state?.scoring) && data.state.players[1].character === rival && tallyOf(data.state) === tournamentTally(tournament)) { game = Game.restore(data.state); nameRivals(game.state); } } catch { /* el duelo parte de nuevo */ }
   return { tournament, game, ui: game ? data.ui : undefined };
 }
 

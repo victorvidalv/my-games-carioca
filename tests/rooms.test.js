@@ -5,7 +5,7 @@ import { LIMITS } from '../server/rooms/hall.js';
 import { TIMES } from '../server/rooms/room.js';
 import { cleanName, cleanSetup, distinct } from '../js/modes/online/protocol.js';
 import { MODE, RIVALS } from '../js/modes/online/cast.js';
-import { getCharacter } from '../js/app/characters.js';
+import { getCharacter } from '../js/people/characters.js';
 import { finish, table } from './sala-sin-red.js';
 
 test('dos personas y una CPU juegan una partida completa, con cada puntaje', () => {

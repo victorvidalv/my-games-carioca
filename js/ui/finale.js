@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { showFinalScores } from './dialogs.js';
 import { count, cup, evened, shortRounds, spoken, tied, signed } from './points.js';
 import { getRound } from '../engine/rules.js';
-import { getCharacter, portrait } from '../app/characters.js';
+import { getCharacter, portrait } from '../people/characters.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SUITS = ['♠', '♥', '♣', '♦'];

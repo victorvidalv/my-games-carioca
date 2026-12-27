@@ -1,9 +1,9 @@
 // Tour mundial: quince fechas con su tabla (run.js). Aquí se le da lo que necesita de la app.
 // Hasta la 1.52 este lugar era el de la Copa invertida: la que haya quedado a medias se puede terminar, y después viene un tour.
-import { TableController } from '../../app/table.js';
+import { TableController } from '../../table/table.js';
 import { newSeed } from '../../engine/rng.js';
 import { tourTally } from '../../engine/scoring.js';
-import { poolOf } from '../../app/guests.js';
+import { poolOf } from '../../rewards/guests.js';
 import { showDebut } from '../../ui/guests.js';
 import { playGame, resumeGame } from '../game.js';
 import { LeagueRun } from './run.js';

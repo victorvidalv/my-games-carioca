@@ -4,7 +4,7 @@ import { icon } from '../../ui/icons.js';
 import { confetti, REVEAL_MS, wonStars } from '../../ui/finale.js';
 import { cup } from '../../ui/points.js';
 import { getRound } from '../../engine/rules.js';
-import { getCharacter, portrait } from '../../app/characters.js';
+import { getCharacter, portrait } from '../../people/characters.js';
 import { sidesOf } from '../teams.js';
 import { isOurs, outcome, teamName, verdict } from './words.js';
 import { showFinalScores } from './scores.js';

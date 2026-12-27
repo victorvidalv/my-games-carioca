@@ -3,10 +3,10 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';
 import { STYLES } from '../ai/styles.js';
-import { countStars, isMastered } from '../app/stars.js';
-import { isOpen, needOf, nextIn, ROAD } from '../app/unlocks.js';
+import { countStars, isMastered } from '../rewards/stars.js';
+import { isOpen, needOf, nextIn, ROAD } from '../rewards/unlocks.js';
 import { SCORING } from '../engine/scoring.js';
-import { CHARACTERS, getCharacter, portrait } from '../app/characters.js';
+import { CHARACTERS, getCharacter, portrait } from '../people/characters.js';
 
 /** Una estrella por nivel: encendida si ya le ganaste ahí. */
 export const starRow = (won, mark = () => '') => h('span.stars', { 'aria-label': `${won.length} de ${Object.keys(LEVELS).length} estrellas` },

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 import { SCORING } from '../js/engine/scoring.js';
-import { getCharacter, rosterOf } from '../js/app/characters.js';
+import { getCharacter, rosterOf } from '../js/people/characters.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { STYLES } from '../js/ai/styles.js';

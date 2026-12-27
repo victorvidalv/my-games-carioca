@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { picture } from './card-view.js';
-import { DECKS, isOpen, openDeck } from '../app/decks.js';
+import { DECKS, isOpen, openDeck } from '../rewards/decks.js';
 
 // Lo que mejor muestra un mazo: un as, las tres figuras, un número y el comodín
 const SAMPLE = [{ rank: 1, suit: 0 }, { rank: 13, suit: 1 }, { rank: 12, suit: 2 }, { rank: 11, suit: 3 }, { rank: 7, suit: 1 }, { rank: 0, suit: -1, joker: true }];

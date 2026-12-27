@@ -1,10 +1,10 @@
-// Juega una partida completa sin pantalla, con los tiempos de la mesa (js/app/table.js), y le cuenta cada momento a quien escuche.
+// Juega una partida completa sin pantalla, con los tiempos de la mesa (js/table/table.js), y le cuenta cada momento a quien escuche.
 // La usan las pruebas de los diálogos y tools/dialogos.js.
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS, STAGES, roundsIn } from '../js/engine/rules.js';
-import { getCharacter, rosterOf } from '../js/app/characters.js';
+import { getCharacter, rosterOf } from '../js/people/characters.js';
 import { playWith, ready } from '../js/pairs/ai/index.js';
 import { mateOf } from '../js/pairs/teams.js';
 import { pairTalk } from '../js/modes/parejas/talk/index.js';

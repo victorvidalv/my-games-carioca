@@ -1,4 +1,4 @@
-// El diario de lo que juega la familia (js/app/journal.js), en tablas ordenadas, para estudiarlo después (study.js). Va aparte de los avances: si se borra, nadie pierde nada.
+// El diario de lo que juega la familia (js/save/journal.js), en tablas ordenadas, para estudiarlo después (study.js). Va aparte de los avances: si se borra, nadie pierde nada.
 //   games     una fila por partida y por equipo. La misma partida (id) puede tener dos si se siguió en otro equipo
 //   spells    los ratos en que se jugó cada una
 //             result: 'won', 'lost', 'left' (se dejó por otra) o nada, si se puede seguir

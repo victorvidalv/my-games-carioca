@@ -1,10 +1,10 @@
 // Online, el juego en línea: une su pestaña del inicio (ui/door.js), la sala (ui/room.js) y la mesa en línea (table.js) con lo que llega del servidor (link.js).
 // El resto del juego no lo conoce: main.js se lo entrega a la app, que sólo le presta la pestaña y la pantalla (attach).
 import { toast } from '../../ui/toast.js';
-import { SERVER } from '../../app/server.js';
-import { loadCode, loadSeat, saveCode, saveSeat } from '../../app/storage.js';
+import { SERVER } from '../../save/server.js';
+import { loadCode, loadSeat, saveCode, saveSeat } from '../../save/storage.js';
 import { tallyOf } from '../../engine/scoring.js';
-import { tableFacts } from '../../app/journal.js';
+import { tableFacts } from '../../save/journal.js';
 import { MODE } from './cast.js';
 import { Link } from './link.js';
 import { newId } from './protocol.js';

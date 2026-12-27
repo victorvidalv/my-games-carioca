@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_RULES, STAGES, getRound, goalOf, meldSize, roundsIn } from '../js/engine/rules.js';
-import { cupTally, duelWinner, duelWins, duelOver, outcomeOf, ranking } from '../js/engine/scoring.js';
+import { tournamentTally, duelWinner, duelWins, duelOver, outcomeOf, ranking } from '../js/engine/scoring.js';
 import { createTournament, settle, stageOf, isOver, championOf, reachOf, myDuel, restoreTournament, ME, SIZE } from '../js/engine/tournament.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
-import { rosterOf } from '../js/app/characters.js';
+import { rosterOf } from '../js/people/characters.js';
 import { LEVELS } from '../js/ai/levels.js';
 
 const ids = rosterOf('eliminatoria'), levels = Object.keys(LEVELS);
@@ -327,7 +327,7 @@ test('torneos completos en Clásica: pasa siempre quien suma menos, y lo guardad
 test('un torneo de antes de elegir formato es Moderna, y un cuadro de Clásica que no cuadra no se abre', () => {
   const old = settle(start(5), 2, 1);
   delete old.tally;
-  assert.equal(cupTally(restore(JSON.parse(JSON.stringify(old)))), 'copa');
+  assert.equal(tournamentTally(restore(JSON.parse(JSON.stringify(old)))), 'copa');
   assert.equal(settle(old, 2, 0).scores.length, 2);
   const now = settle(createTournament({ ids, level: 'normal', tally: 'clasico', seed: 5 }), 12, 40);
   assert.ok(restore(now));

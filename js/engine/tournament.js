@@ -3,9 +3,10 @@
 //   tally      con qué formato se juegan los duelos (scoring.js); hasta la 1.72 no se elegía y no está: es Moderna
 //   slots[f]   quiénes juegan la fase f, de a pares: 16, 8, 4, 2 y, al final, quien gana el torneo
 //   scores[f]  marcador de cada duelo de esa fase, en el mismo orden: las rondas de cada uno, [[2, 1], [0, 2]…], o en Clásica sus puntos, [[12, 40]…]. Ahí gana el menor y, si son iguales, manda quién pasó
+import { CLASSIC } from './names.js';
 import { createRng, shuffle } from './rng.js';
 import { goalOf, roundsIn, STAGES } from './rules.js';
-import { cupTally } from './scoring.js';
+import { tournamentTally } from './scoring.js';
 
 const VERSION = 1;
 export const ME = 'yo'; // la persona, entre los ids de los rivales
@@ -24,7 +25,7 @@ export function createTournament({ ids: all, level, tally, seed, met = [], debut
   const near = half - 1 - first.length, mine = shuffle([ME, ...first, ...rivals.slice(0, near)], rng), other = shuffle(rivals.slice(near), rng);
   if (first.length) { const at = mine.indexOf(debut), next = mine.indexOf(ME) ^ 1; [mine[at], mine[next]] = [mine[next], mine[at]]; }
   const slots = rng() < .5 ? [...mine, ...other] : [...other, ...mine];
-  return { version: VERSION, level, tally: cupTally({ tally }), rng: rng.getState(), slots: [slots], scores: [] };
+  return { version: VERSION, level, tally: tournamentTally({ tally }), rng: rng.getState(), slots: [slots], scores: [] };
 }
 
 /** Fase por jugar: 0 es la primera ronda y STAGES.length, que ya terminó. */
@@ -35,7 +36,7 @@ export const championOf = (t) => (isOver(t) ? t.slots.at(-1)[0] : null);
 export const reachOf = (t, id = ME) => t.slots.filter((s) => s.includes(id)).length;
 
 /** ¿Se suman los puntos? */
-const byPoints = (t) => cupTally(t) === 'clasico';
+const byPoints = (t) => tournamentTally(t) === CLASSIC;
 /** Quién pasó de fase en el duelo número m, o null si falta jugarlo. */
 export const winnerOf = (t, stage, m) => t.slots[stage + 1]?.[m] ?? null;
 
@@ -73,7 +74,7 @@ export function settle(t, mine, theirs, { goal = goalOf(STAGES[stageOf(t)]?.roun
   const rng = createRng(t.rng), slots = t.slots.slice(), scores = t.scores.slice();
   do {
     const now = slots.at(-1), at = now.indexOf(ME);
-    const played = Array.from({ length: now.length / 2 }, (_, m) => (at >> 1 !== m ? draw(rng, roundsIn(STAGES[scores.length], cupTally(t)), points) : at % 2 ? [theirs, mine] : [mine, theirs]));
+    const played = Array.from({ length: now.length / 2 }, (_, m) => (at >> 1 !== m ? draw(rng, roundsIn(STAGES[scores.length], tournamentTally(t)), points) : at % 2 ? [theirs, mine] : [mine, theirs]));
     scores.push(played);
     slots.push(played.map(([a, b], m) => (at >= 0 && at >> 1 === m ? now[won ? at : at ^ 1] : now[m * 2 + ((points ? a < b : a > b) ? 0 : 1)])));
   } while (!slots.at(-1).includes(ME) && scores.length < STAGES.length);

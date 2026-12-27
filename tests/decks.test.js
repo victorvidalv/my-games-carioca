@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DECKS, isOpen, openDeck } from '../js/app/decks.js';
+import { DECKS, isOpen, openDeck } from '../js/rewards/decks.js';
 import { existsSync } from 'node:fs';
 import { SPECIAL } from '../js/ui/deck-styles.js';
 import { BACKS, cardImage, FIGURES, setBack } from '../js/ui/deck.js';
 import { cardKey, createDeck } from '../js/engine/cards.js';
-import { cleanFeats } from '../js/app/feats.js';
-import { cleanStars, totalStars } from '../js/app/stars.js';
-import { CHARACTERS } from '../js/app/characters.js';
+import { cleanFeats } from '../js/rewards/feats.js';
+import { cleanStars, totalStars } from '../js/rewards/stars.js';
+import { CHARACTERS } from '../js/people/characters.js';
 import { LEVELS } from '../js/ai/levels.js';
 
 const LEVEL_IDS = Object.keys(LEVELS);

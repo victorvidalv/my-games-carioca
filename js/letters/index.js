@@ -1,5 +1,5 @@
 // Las cartas de Tessa, para la app: qué hay en el correo, abrir y contestar. Une el motor (engine.js) con los textos (story.js) y con lo que la app le presta. Las pantallas están en ui/.
-// Todo lo de las cartas vive en esta carpeta; de afuera sólo la conocen js/app/app.js y js/app/merge.js, progress.js y storage.js, que las guardan.
+// Todo lo de las cartas vive en esta carpeta; de afuera sólo la conocen js/app/app.js, el inicio y js/save, que las guarda.
 import { compose, visitLine } from './compose.js';
 import { answer, cleanLetters, mailbox, mend, openNext } from './engine.js';
 import { LETTERS } from './story.js';

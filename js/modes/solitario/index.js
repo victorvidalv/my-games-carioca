@@ -1,7 +1,8 @@
 // El Solitario: une su puerta en el inicio (ui/door.js), la mesa (ui/table.js) y lo que se guarda (save.js).
 // Como Online, el resto del juego no lo conoce: main.js se lo entrega a la app, que sólo le presta la pestaña y la pantalla (attach).
+import { SOLITAIRE } from '../../engine/names.js';
 import { newSeed } from '../../engine/rng.js';
-import { clearGame, loadDevice, loadGame, loadSolo, saveGame, saveSolo } from '../../app/storage.js';
+import { clearGame, loadDevice, loadGame, loadSolo, saveGame, saveSolo } from '../../save/storage.js';
 import { bestRun, dayOf, dealOf, hasDay, runAt } from './daily.js';
 import { pickDare } from './dares.js';
 import { countSolo, soloGains } from './feats.js';
@@ -11,7 +12,7 @@ import { labelOf, soloDoor } from './ui/door.js';
 import { askStart } from './ui/start.js';
 import { SoloTable } from './ui/table.js';
 
-export const MODE = 'solitario';
+export const MODE = SOLITAIRE;
 const DAY = `${MODE}-dia`; // el del día se guarda aparte, para no pisar lo que esté a medias
 const SONG_EVERY = 4; // un solitario es corto: cuatro ganados suman como una partida para las canciones y las medallas
 
