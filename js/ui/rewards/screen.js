@@ -3,10 +3,12 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { segmented } from '../segmented.js';
 import { headshot } from '../../app/characters.js';
+import { NEEDS } from '../../app/guests.js';
 import { DECKS } from '../../app/decks.js';
 import { TOTAL_MEDALS } from '../../app/medals.js';
 import { nextUp } from '../../app/next-up.js';
 import { deckShelf } from '../deck-shelf.js';
+import { guestCollection } from '../guests.js';
 import { deckArt, medalArt, nextMedal } from './art.js';
 import { collection } from './collection.js';
 import { crest } from './crest.js';
@@ -38,7 +40,7 @@ export function showRewards(rewards, { settings, me, opener, onDeck, onChange })
   const panels = {
     medallas: () => { const { challenges, waiting } = rewards; return [medalGrid(challenges, waiting.medallas, (id) => open('medallas', id))]; },
     mazos: () => [deckShelf({ total: trophies.total, kept: trophies.kept.mazos, waiting: rewards.waiting.mazos, inUse: () => settings.deck, onPick: onDeck, onOpen: (id) => open('mazos', id) })],
-    personajes: () => collection(trophies),
+    personajes: () => { const [...modes] = collection(trophies), online = modes.pop(); return [...modes, ...Object.keys(NEEDS).map((mode) => guestCollection(mode, trophies.guests)), online]; },
   };
   const paintBody = () => { body.replaceChildren(...panels[tab]()); body.dataset.tab = tab; };
   const tabs = h('div.reward-tabs');

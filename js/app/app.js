@@ -115,6 +115,7 @@ export class App {
       reach: trophies.reach,
       feats: trophies.feats,
       kept: trophies.kept,
+      guests: trophies.guests,
       fresh: trophies.fresh,
       rewards: this.rewards,
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },

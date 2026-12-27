@@ -143,7 +143,7 @@ test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', ()
 });
 
 test('los invitados existen sólo en su modo', () => {
-  assert.equal(Object.keys(INVITED.eliminatoria).length, 12);
+  assert.equal(Object.keys(INVITED.eliminatoria).length, 18);
   const all = Object.values(INVITED).flatMap((x) => Object.keys(x));
   assert.equal(new Set([...all, ...ids]).size, all.length + ids.length, 'cada id es de alguien distinto');
   for (const mode of MODES) {

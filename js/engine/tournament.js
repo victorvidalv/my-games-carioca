@@ -14,13 +14,15 @@ export const SIZE = 2 ** STAGES.length;
 /**
  * ids: todos los rivales posibles; juegan 15 al azar. met: los que la persona enfrentó últimamente, el más reciente primero.
  * Ésos quedan fuera del cuadro mientras alcancen los demás, y si no, en la mitad contraria a la suya: ahí sólo podría tocarle uno, en la final.
+ * debut: alguien que todavía no conoce; si viene, le toca en el primer duelo.
  * Mientras más rivales existan, más atrás se acuerda: siempre deja libres a los que llenan la mitad de la persona, y a uno más para que no sean siempre los mismos.
  */
-export function createTournament({ ids, level, tally, seed, met = [] }) {
-  const rng = createRng(seed), half = SIZE / 2;
-  const again = met.filter((id) => ids.includes(id)).slice(0, ids.length - half).reverse(), rivals = [...shuffle(ids.filter((id) => !again.includes(id)), rng), ...again].slice(0, SIZE - 1);
-  if (rivals.length !== SIZE - 1) throw new Error('Faltan rivales');
-  const mine = shuffle([ME, ...rivals.slice(0, half - 1)], rng), other = shuffle(rivals.slice(half - 1), rng);
+export function createTournament({ ids: all, level, tally, seed, met = [], debut = null }) {
+  const rng = createRng(seed), half = SIZE / 2, first = all.includes(debut) ? [debut] : [], ids = all.filter((id) => !first.includes(id)), places = SIZE - 1 - first.length;
+  const again = met.filter((id) => ids.includes(id)).slice(0, ids.length - half).reverse(), rivals = [...shuffle(ids.filter((id) => !again.includes(id)), rng), ...again].slice(0, places);
+  if (rivals.length !== places) throw new Error('Faltan rivales');
+  const near = half - 1 - first.length, mine = shuffle([ME, ...first, ...rivals.slice(0, near)], rng), other = shuffle(rivals.slice(near), rng);
+  if (first.length) { const at = mine.indexOf(debut), next = mine.indexOf(ME) ^ 1; [mine[at], mine[next]] = [mine[next], mine[at]]; }
   const slots = rng() < .5 ? [...mine, ...other] : [...other, ...mine];
   return { version: VERSION, level, tally: cupTally({ tally }), rng: rng.getState(), slots: [slots], scores: [] };
 }
