@@ -50,7 +50,7 @@ export const saveMet = (ids) => write('carioca.enfrentados', ids);
 /** Lo ganado en el torneo, el tour y Online, para sus logros (feats.js). */
 export const loadFeats = () => read('carioca.logros', null);
 export const saveFeats = (feats) => write('carioca.logros', feats);
-/** Cuántas partidas se han jugado y cuándo fue la última (plays.js). */
+/** Cuántas partidas se han jugado, cuánto rato y cuándo fue la última (plays.js). */
 export const PLAYS = 'carioca.jugadas';
 export const loadPlays = () => read(PLAYS, null);
 export const savePlays = (plays) => write(PLAYS, plays);
