@@ -3,10 +3,10 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-4f39bc3fa86e';
+const VERSION = 'carioca-8b4fdac5a838';
 const FILES = {
-  'index.html': ['6fe02ff43f', 1890],
-  'manifest.webmanifest': ['0c4d2901c9', 581],
+  'index.html': ['bcf4fef6cc', 1888],
+  'manifest.webmanifest': ['e5d8f5b719', 586],
   'css/base.css': ['43b62e876e', 10723],
   'css/decks.css': ['039c8825c7', 4662],
   'css/guests.css': ['a891534c45', 4237],
@@ -55,7 +55,7 @@ const FILES = {
   'js/app/plays.js': ['19d6b4f836', 3673],
   'js/app/progress.js': ['2336d73f2b', 8428],
   'js/app/record.js': ['f996191443', 2322],
-  'js/app/release.js': ['d6bdafe0c3', 124],
+  'js/app/release.js': ['a6543b9413', 124],
   'js/app/rewards.js': ['dab4e79763', 8528],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['42e8eb405e', 2538],
@@ -238,10 +238,11 @@ const FILES = {
   'js/ui/table-view.js': ['67f037dac0', 15155],
   'js/ui/toast.js': ['70802af73f', 274],
   'js/ui/turn-sign.js': ['9428b5a2fd', 1141],
-  'icons/icon-180.png': ['840ccdd19f', 7009],
-  'icons/icon-192.png': ['e4cae17080', 7516],
-  'icons/icon-512.png': ['ee423c81a9', 24765],
-  'icons/icon.svg': ['5bc4dc8936', 590],
+  'icons/app-180.png': ['6f81069dfd', 24183],
+  'icons/app-192.png': ['a12b475d0d', 27086],
+  'icons/app-512.png': ['2604737396', 139829],
+  'icons/app-android-512.png': ['48cd4c8188', 124621],
+  'icons/tab.svg': ['f2699ed7e4', 379],
   'img/characters/arthur-head.webp': ['55ea2d41bf', 19994],
   'img/characters/arthur.webp': ['dc1a54acd1', 61210],
   'img/characters/audrey-head.webp': ['ea13cc38bd', 16320],
