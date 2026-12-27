@@ -101,8 +101,8 @@ export class App {
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
     sortSavedGame(scoringOf);
-    this.plays = openPlays(loadPlays(), hasPlayed(readAll()), Date.now()); // partidas jugadas y cuándo fue la última
-    if (this.plays) savePlays(this.plays);
+    const plays = openPlays(loadPlays(), hasPlayed(readAll()), Date.now()); // partidas jugadas y cuándo fue la última
+    if (plays) savePlays(plays);
     this.seen = null; // por dónde iba la mesa abierta
     this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
     this.reach = cleanReach(loadStars(TOURNAMENT)); // en el torneo, hasta dónde se llegó en cada nivel
@@ -169,14 +169,15 @@ export class App {
     this.celebrating = false;
   }
 
-  #count() { savePlays(this.plays = addPlay(this.plays, loadDevice(), Date.now())); }
+  /** Siempre sobre lo guardado: el juego puede estar abierto en dos pestañas. */
+  #count() { savePlays(addPlay(loadPlays(), loadDevice(), Date.now())); }
   /** La mesa guardó cómo va. Sólo abrirla no es jugar: tiene que haber pasado algún turno. */
   #playing({ roundIndex, turnCount }) {
     const now = `${roundIndex}.${turnCount}`, moved = this.seen !== null && this.seen !== now;
     this.seen = now;
     if (!moved) return;
-    const next = touchPlay(this.plays, loadDevice(), Date.now());
-    if (next !== this.plays) savePlays(this.plays = next);
+    const plays = loadPlays(), next = touchPlay(plays, loadDevice(), Date.now());
+    if (next !== plays) savePlays(next);
   }
   #saveGame(mode, data) {
     if (!data) return clearGame(mode);
