@@ -22,7 +22,7 @@ export class Solitario {
   /** Las estrellas que dan sus logros. */
   get stars() { return countSolo(loadSolo()); }
 
-  /** app: { root, take(pantalla, look), menu(), playing(cómo va), counted(canción), celebrate() }. */
+  /** app: { root, take(pantalla, look), menu(), playing(cómo va, para el diario), play: con qué id se guarda, left() al dejar una, counted(canción), celebrate() }. */
   attach(app) { this.app = app; }
   #saved() { return openGame(loadGame(MODE)); }
 
@@ -40,7 +40,7 @@ export class Solitario {
   }
   /** La que estaba a medias queda como dejada. */
   #leave(game) {
-    if (game?.started) saveSolo(addLeft(loadSolo(), loadDevice()));
+    if (game?.started) { saveSolo(addLeft(loadSolo(), loadDevice())); this.app.left(); }
     clearGame(MODE);
   }
   #begin(choice) {
@@ -55,8 +55,8 @@ export class Solitario {
     this.#greeted = greet === 'sigue' ? this.#greeted : hello;
     const table = new SoloTable(this.app.root, game, {
       fresh, greet, on: {
-        save: (g) => saveGame(MODE, g),
-        playing: (g) => this.app.playing({ roundIndex: 0, turnCount: g.made }),
+        save: (g) => saveGame(MODE, { ...g.toJSON(), play: this.app.play }),
+        playing: () => this.#playing(game, start),
         won: (g) => this.#won(g),
         exit: (over = false) => { if (over) this.#leave(game); this.app.menu(); },
         other: async () => { await this.app.celebrate(); if (this.app.shows(table)) { this.#leave(this.#saved()); this.#begin(start); } },
@@ -65,8 +65,15 @@ export class Solitario {
       },
     });
     this.app.take(table, this.look);
-    this.app.playing({ roundIndex: 0, turnCount: game.made });
+    this.#playing(game, start);
     table.start();
+  }
+  /** start: con qué modo empezó. Si después siguió sin límite, los movimientos o el tiempo no alcanzaron. */
+  #playing(game, start) {
+    this.app.playing({ roundIndex: 0, turnCount: game.made }, {
+      known: () => loadGame(MODE)?.play,
+      facts: () => ({ tally: start.mode, level: start.level, more: { moves: game.made, hints: game.hints, undos: game.undos, dare: game.dareState === true, ...(game.mode !== start.mode && { free: true }) } }),
+    });
   }
 
   /** Cuenta la ganada, una sola vez, y dice qué dejó. */

@@ -14,8 +14,9 @@ import { ROAD as PEOPLE } from './unlocks.js';
 import { ROAD as SONGS } from '../audio/songs.js';
 
 export class Rewards {
-  constructor(trophies) {
-    this.trophies = trophies;
+  /** note(qué, cuál): lo que se anota en el diario cuando se abre algo (record.js). */
+  constructor(trophies, note = () => {}) {
+    Object.assign(this, { trophies, note });
     saveClaims(this.claims);
     trophies.counted();
     this.#seen = this.#now();
@@ -91,6 +92,8 @@ export class Rewards {
   /** Ya se le contó. */
   told({ prize, rivals, waits }) {
     const { claims } = this, people = [...prize?.people ?? [], ...rivals].map(({ mode, id }) => `${mode}.${id}`);
+    for (const id of people) this.note('person', id);
+    if (prize?.song) this.note('song', prize.song);
     const now = addClaims(addClaims(claims, 'canciones', prize?.song ? [prize.song] : []), 'personajes', people);
     saveClaims(prize ? { ...now, turno: { at: this.deeds.games, owed: waits === 'song' && !prize.song } } : now);
   }
@@ -105,7 +108,7 @@ export class Rewards {
     return { mazos, medallas, count: mazos.length + medallas.length };
   }
   /** Se abrieron. kind: 'mazos' o 'medallas'. */
-  claim(kind, ...ids) { saveClaims(addClaims(this.claims, kind, ids)); }
+  claim(kind, ...ids) { for (const id of ids) this.note('prize', `${kind}.${id}`); saveClaims(addClaims(this.claims, kind, ids)); }
 
   /** Cuántas cosas quedan por descubrir, entre todo lo que se abre jugando. Las de Online cuentan sólo para quien lo juega. */
   get left() {

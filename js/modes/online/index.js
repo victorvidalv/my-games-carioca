@@ -4,6 +4,7 @@ import { toast } from '../../ui/toast.js';
 import { SERVER } from '../../app/server.js';
 import { loadCode, loadSeat, saveCode, saveSeat } from '../../app/storage.js';
 import { tallyOf } from '../../engine/scoring.js';
+import { tableFacts } from '../../app/journal.js';
 import { MODE } from './cast.js';
 import { Link } from './link.js';
 import { newId } from './protocol.js';
@@ -157,13 +158,16 @@ export class Multi {
 
   #play(m) {
     if (this.table?.id === m.game && this.table.alive) return this.table.receive(m);
-    const { seat } = this.saved;
+    const { seat } = this.saved, known = () => (this.saved.seat?.game === m.game ? this.saved.seat.play : null);
     this.lobby = null;
     this.table = new OnlineTable(this.app.root, m, {
       room: this.room, ui: seat?.game === m.game ? seat.ui : null,
       send: (message) => this.link.send(message),
-      save: (ui, state) => { this.app.playing(state); this.#keep({ seat: { game: m.game, ui, label: `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`, faces: state.players.map(({ character }) => ({ character })) } }); },
-      over: (state, how) => this.#over(m, state, how),
+      save: (ui, state) => {
+        this.app.playing(state, { known, facts: () => ({ tally: tallyOf(state), level: state.players.find((p) => p.cpu)?.level, ...tableFacts(state), more: { people: state.players.filter((p) => !p.cpu).length, teams: !!m.teams } }) });
+        this.#keep({ seat: { game: m.game, play: this.app.play, ui, label: `Ronda ${state.roundIndex + 1} de ${state.rounds.length}`, faces: state.players.map(({ character }) => ({ character })) } });
+      },
+      over: (state, how) => this.#over(m, state, how, known),
       exit: () => this.#askExit(),
       done: (next) => this.#done(next),
     });
@@ -179,13 +183,13 @@ export class Multi {
   }
 
   /** La cuenta entre las jugadas, una sola vez: se puede cerrar el juego y volver mientras se mira el final. */
-  #over({ game, teams }, state, { places, won, piloted }) {
+  #over({ game, teams }, state, { places, won, piloted }, known) {
     const counted = `${game}:${state.scores.flat().join()}`;
     if (this.saved.counted === counted) return this.saved.stars ?? [];
     // Si se fue y la CPU cerró por ella, la partida queda jugada pero no suma.
     const stars = piloted ? [] : this.app.award(state, places, { won, pairs: !!teams, tally: tallyOf(state) }).map(({ name, levelName }) => ({ name, levelName }));
     this.#keep({ counted, stars });
-    this.app.finished(won && !piloted);
+    this.app.finished(won && !piloted, { known, place: places[0], ...(piloted && { end: 'left' }) });
     if (piloted && won) toast('La CPU terminó por ti: esta vez no hay estrellas', 4000);
     return stars;
   }

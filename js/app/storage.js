@@ -2,13 +2,18 @@ import { SCORING } from '../engine/scoring.js';
 import { APART } from './skins.js';
 import { newCode } from './save-code.js';
 
+/** El diario de lo que se juega, que espera aquí hasta poder enviarse (journal.js). Es lo único que se puede perder: si falta espacio, se suelta para que quepa el avance. */
+const JOURNAL = 'carioca.diario';
 let closed = false; // con el avance recién cambiado por otro, lo que hay en pantalla ya no se guarda: falta sólo volver a cargar
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
 const write = (key, value) => {
   if (closed) return;
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado o sin espacio */ }
+  const text = JSON.stringify(value);
+  try { localStorage.setItem(key, text); } catch { // modo privado o sin espacio
+    if (key !== JOURNAL) try { localStorage.removeItem(JOURNAL); localStorage.setItem(key, text); } catch { /* no hay más que soltar */ }
+  }
 };
 /** Cada modo tiene lo suyo aparte. Lo de Individual conserva el nombre que tenía cuando era la única. */
 const keyOf = (name, scoring) => (scoring === 'clasica' ? name : `${name}.${scoring}`);
@@ -65,6 +70,9 @@ export const saveDeeds = (deeds) => write(DEEDS, deeds);
 export const loadClaims = () => read(CLAIMS, null);
 export const saveClaims = (claims) => write(CLAIMS, claims);
 
+export const loadJournal = () => read(JOURNAL, null);
+export const saveJournal = (journal) => write(JOURNAL, journal);
+
 /** Las cartas de Tessa que ya se leyeron y qué se le contestó (js/letters/engine.js). */
 export const LETTERS = 'carioca.cartas';
 export const loadLetters = () => read(LETTERS, null);
@@ -89,7 +97,7 @@ export const STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [st
 export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, LETTERS, VISIT, DEEDS, CLAIMS, SOLO, SOLO_GAME, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
 const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
-export const HERE = [LINK, ROOM, SEAT, DEVICE, BEFORE, DONE];
+export const HERE = [LINK, ROOM, SEAT, DEVICE, JOURNAL, BEFORE, DONE];
 
 /** Con qué nombre cuenta sus partidas este equipo. Se inventa una vez. */
 export function loadDevice() {

@@ -1,6 +1,7 @@
-// El módulo del avance: qué se puede pedir. De quién es cada uno está en owners.js, y cómo se guarda, en store.js.
+// El módulo del avance: qué se puede pedir. De quién es cada uno está en owners.js; cómo se guarda, en store.js, y el diario de lo que se juega, en journal.js.
 import { Stop } from '../app.js';
 import { Limit } from '../limits.js';
+import { Journal } from './journal.js';
 import { Owners } from './owners.js';
 import { Progress } from './store.js';
 
@@ -21,7 +22,7 @@ function cleanAbout(x, now) {
 }
 
 export function progress({ db, clock, entry }) {
-  const owners = new Owners(db, clock), store = new Progress(db, clock);
+  const owners = new Owners(db, clock), store = new Progress(db, clock), journal = new Journal(db, clock);
   const wrong = new Limit(20, 15 * MINUTE, clock); // códigos que no existen, por dirección
   const asks = new Limit(60, MINUTE, clock); // pedidos, por avance
   const births = new Limit(8, DAY, clock), allBirths = new Limit(40, DAY, clock); // avances nuevos, por dirección y entre todas
@@ -48,6 +49,12 @@ export function progress({ db, clock, entry }) {
       const said = cleanAbout(about, clock()), { id } = base > 0 || owners.find(key) ? who(key, from) : create(key, from);
       const out = store.write(id, base, box, said);
       return [out.taken ? 409 : 200, out];
+    },
+    /** Lo jugado en ese equipo desde la última vez. Se recibe sólo de la familia: el juego es público, y de los demás no hace falta saber nada. */
+    'POST /v1/diario': async ({ key, from, body }) => {
+      const { id, family } = who(key, from);
+      if (!family) stop(403);
+      return journal.write(id, await body() ?? {}) ? {} : stop(400);
     },
     /** Ese equipo sigue con otro código. */
     'POST /v1/salir': ({ key, from }) => { owners.move(who(key, from).id, true); return {}; },

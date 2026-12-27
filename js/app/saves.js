@@ -2,8 +2,9 @@
 import { Game } from '../engine/game.js';
 import { byDuel, byLeague, cupTally, TALLIES, tallyOf, tourTally } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
+import { stageOf } from '../engine/tournament.js';
 import { readSaved as readTournament, describe as describeTournament } from '../modes/torneo/save.js';
-import { readSaved as readLeague, describe as describeLeague, ongoing } from '../modes/tour/save.js';
+import { readSaved as readLeague, describe as describeLeague, ongoing, tripOf } from '../modes/tour/save.js';
 import { inPairs } from './setups.js';
 
 /**
@@ -26,6 +27,13 @@ export const setupIn = ({ league, tournament, game }) => {
   const level = (league ?? tournament)?.level ?? game.state.players.find((p) => p.cpu)?.level;
   return { level: Object.hasOwn(LEVELS, level) ? level : 'normal', tally: league ? tourTally(league) : tournament ? cupTally(tournament) : tallyOf(game.state) };
 };
+
+const stamp = (text) => { let n = 7; for (const c of text) n = Math.imul(n ^ c.codePointAt(0), 16777619) >>> 0; return n.toString(36); };
+/** De qué tour o torneo es una partida, y en qué fecha o fase va, desde 1: { run, step }. {} si no es de ninguno. Sirve para saber hasta dónde se llega (journal.js). */
+export function legOf({ league, tournament }) {
+  if (league) { const { id, form } = tripOf({ league }); return { run: id, step: form.length + 1 }; }
+  return tournament ? { run: stamp(tournament.slots[0].join()), step: stageOf(tournament) + 1 } : {};
+}
 
 /** Lo que se dice de algo guardado: { label, faces }, y lines si conviene en dos líneas. null si es un tour que ya terminó. */
 export function summary(saved) {

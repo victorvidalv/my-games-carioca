@@ -7,9 +7,9 @@ import { LETTERS } from './story.js';
 export class Letters {
   /**
    * load() y save(cartas): lo guardado. name(): cómo se llama quien juega, o ''. started(): si ya terminó la primera ciudad del Tour. trip(): en qué va su tour (engine.js, recallOf) o null.
-   * cityOf(id): el nombre de una ciudad. days(): en cuántos días pasa Tessa por aquí (js/tessa), o null. now(): la hora.
+   * cityOf(id): el nombre de una ciudad. days(): en cuántos días pasa Tessa por aquí (js/tessa), o null. note(qué, cuál): para anotar que se abrió o se contestó una. now(): la hora.
    */
-  constructor(from) { this.from = { now: () => Date.now(), ...from }; }
+  constructor(from) { this.from = { now: () => Date.now(), note: () => {}, ...from }; }
 
   /** Siempre sobre lo guardado: el juego puede estar abierto en dos pestañas. */
   get #all() {
@@ -27,6 +27,7 @@ export class Letters {
     const { read, waiting } = this.mail;
     if (!waiting) return null;
     this.from.save(openNext(this.#all, this.from.trip(), this.from.now()));
+    this.from.note('letter', LETTERS[read].id);
     return read;
   }
   /** Una carta ya leída: su postal, lo que dice, cuándo se abrió y lo que se le puede contestar. visit: cuándo pasa por aquí, sólo en la más nueva y contado desde hoy. replies es null si ya no se puede: se abrió la siguiente. */
@@ -35,5 +36,9 @@ export class Letters {
     return { id, place, country, at: read[i].at, ...compose(i, read, this.from.name(), this.from.cityOf), visit: i === read.length - 1 ? visitLine(this.from.days?.() ?? null) : '', reply: replies.find((r) => r.id === read[i].reply) ?? null, replies: i === read.length - 1 ? replies : null };
   }
   /** Contesta la última; null, para arrepentirse. */
-  answer(id) { this.from.save(answer(this.#all, id)); }
+  answer(id) {
+    const { read } = this.#all;
+    this.from.save(answer(this.#all, id));
+    if (id && read.length) this.from.note('reply', `${LETTERS[read.length - 1].id}.${id}`);
+  }
 }

@@ -33,7 +33,7 @@ const site = createHttp((req, res) => {
   const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
   try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); }
 });
-const sitePort = await listen(site), dir = mkdtempSync(join(tmpdir(), 'sala-')), { server: http, entry } = createApp({ db: openDatabase(dir), code: CODE, modules: [progress], origins: [`http://localhost:${sitePort}`] });
+const sitePort = await listen(site), dir = mkdtempSync(join(tmpdir(), 'sala-')), db = openDatabase(dir), { server: http, entry } = createApp({ db, code: CODE, modules: [progress], origins: [`http://localhost:${sitePort}`] });
 const roomPort = await listen(http), quick = Object.fromEntries(Object.entries(TIMES).map(([k, ms]) => [k, Math.round(ms / (k === 'intro' || k === 'grace' ? 4 : k === 'idle' || k === 'lobby' || k === 'recess' ? 1 : +RAPIDEZ))]));
 const { hall, close } = openRooms({ server: http, entry, dir, times: quick });
 
@@ -89,7 +89,7 @@ const go = async ({ page }) => {
   await page.waitForSelector('.menu');
   await wait(200);
   for (let i = 0; i < 8 && await page.locator('dialog[open]').count(); i++) { await page.locator('dialog[open] .btn').last().click(); await wait(150); } // los premios que esperaban
-  await page.click('.scoring label:nth-child(5)');
+  await page.click('.scoring label:last-child');
   await page.waitForFunction(() => document.querySelector('.join p'));
   if (await page.locator('.digits .dot').count()) return page.click('.go:not([hidden]) .btn.solid');
   for (const n of CODE) await page.click(`.pad button:text-is("${n}")`);
@@ -170,6 +170,13 @@ if (ended && EQUIPOS) for (const [i, p] of people.entries()) if (finals[i]) { //
   assert.deepEqual(view, real, `el final de ${p.name}`);
 }
 const plays = await Promise.all(people.map((p) => p.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('carioca.jugadas') ?? '{}').by ?? {}).reduce((sum, x) => sum + x.n, 0)))); // la partida cuenta una vez, aunque se recargue mirando el final
+// Y en el diario queda una sola fila, con el final, aunque se corte o se recargue en medio. Puede que ya se haya enviado.
+const kept = await Promise.all(people.map((p) => p.page.evaluate(() => [localStorage.getItem('carioca.equipo'), localStorage.getItem('carioca.diario')].map((x) => JSON.parse(x)))));
+const diary = kept.map(([device, x]) => { const sent = db.prepare('SELECT * FROM games WHERE device = ?').all(device).map((g) => ({ ...g, end: g.result, more: JSON.parse(g.more) })); return [...sent.filter((g) => !x?.games.some((y) => y.n === g.n)), ...x?.games ?? []]; });
+if (ended) for (const [i, p] of people.entries()) if (finals[i]) {
+  const { data } = hall.room, state = data.finals[data.seats.find((x) => x.name === p.name).id], places = EQUIPOS ? placesOf(state) : Game.restore(structuredClone(state)).places, [{ mode, more, round, place, end }] = diary[i];
+  assert.deepEqual([diary[i].length, mode, more, round, place, ['won', 'lost', 'left'].includes(end)], [1, 'calle', { people: people.length, teams: !!EQUIPOS }, +RONDAS, places[0], true], `el diario de ${p.name}`);
+}
 for (const [i, p] of people.entries()) if (ended && !finals[i]) console.log(p.name, 'no vio el final', await p.page.evaluate(() => [Math.round(performance.now()), ...window.wire]), await p.page.evaluate(() => document.querySelector('.prompt, .join p')?.textContent));
 // Las estrellas de cada uno: una por CPU que dejó atrás, si terminó la partida en persona; ni más, aunque se recargue, ni menos.
 const stars = await Promise.all(people.map((p) => p.page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('carioca.estrellas.calle') ?? '{}')).flatMap(([id, levels]) => levels.map((level) => `${id} ${level}`)))));
