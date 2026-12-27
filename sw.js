@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-0302ff643914';
+const VERSION = 'carioca-65d311a5f11d';
 const FILES = {
   'index.html': ['0e0d266ecf', 1700],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -14,7 +14,7 @@ const FILES = {
   'css/multi.css': ['7904e9916a', 14131],
   'css/music.css': ['a65cc312ff', 7274],
   'css/pairs.css': ['8c9506d003', 8989],
-  'css/rewards.css': ['20bfbd1810', 24617],
+  'css/rewards.css': ['6de2c1c2c7', 24702],
   'css/table.css': ['18bc38f927', 40438],
   'css/tour.css': ['5c03ce4b8d', 13467],
   'css/tournament.css': ['cf2288b579', 16059],
@@ -195,7 +195,7 @@ const FILES = {
   'js/ui/rewards/medals.js': ['0a8c387fd4', 1498],
   'js/ui/rewards/open.js': ['e2473dc96b', 2009],
   'js/ui/rewards/progress.js': ['52087cc02f', 3892],
-  'js/ui/rewards/screen.js': ['3acba91d67', 5196],
+  'js/ui/rewards/screen.js': ['e04a744b6d', 5203],
   'js/ui/rewards/song.js': ['868dc2076e', 1989],
   'js/ui/rival-picker.js': ['f87b2368ac', 5086],
   'js/ui/roster.js': ['2e72227dc7', 6506],
