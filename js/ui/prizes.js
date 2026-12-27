@@ -1,17 +1,21 @@
-// Lo que se abre con las estrellas: aparece en su propia ventana al salir del final de la partida.
+// Los personajes que se abren jugando: aparecen en su propia ventana al salir del final de la partida.
+import { getCharacter, portrait } from '../app/characters.js';
+import { NEEDS } from '../app/guests.js';
+import { byLeague } from '../engine/scoring.js';
 import { h } from './dom.js';
 import { confetti } from './finale.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** prizes: [{ tag: 'Nuevo personaje', many: 'Nuevos personajes', name, color, art, why }], con art ya armado; why dice cómo se ganó, si no fue con estrellas; many es el título cuando hay varios del mismo tipo. Se resuelve al cerrar. */
-export function showPrizes(prizes) {
-  const one = prizes.length === 1, mixed = new Set(prizes.map((p) => p.tag)).size > 1, title = `¡${one ? prizes[0].tag : (!mixed && prizes[0].many) || 'Premios nuevos'}!`;
-  const played = prizes.filter((p) => p.why).length, how = !played ? 'con tus estrellas' : played === prizes.length ? 'jugando' : 'con tus estrellas y jugando';
+/** people: [{ mode, id }] (app/rewards.js). Los del Torneo y del Tour se abren jugando; los demás, con estrellas. Se resuelve al cerrar. */
+export function showPeople(people) {
+  const one = people.length === 1, title = one ? '¡Nuevo personaje!' : '¡Nuevos personajes!';
+  const played = people.filter(({ mode }) => NEEDS[mode]).length, how = !played ? 'con tus estrellas' : played === people.length ? 'jugando' : 'con tus estrellas y jugando';
+  const line = !one ? `Los ganaste ${how}` : `Lo ganaste ${how}${played ? `. Te espera en tu próximo ${byLeague(people[0].mode) ? 'tour' : 'torneo'}` : ''}`;
   return new Promise((resolve) => {
     const dlg = h('dialog.prizes', { 'aria-label': title }, h('h2', {}, title),
-      h('p', {}, one ? prizes[0].why ?? `Lo ganaste ${how}` : `Los ganaste ${how}`),
-      h('ul', {}, prizes.map((p, i) => h('li', { style: `--c:${p.color ?? 'var(--felt-8)'};--i:${i}` }, p.art, h('div', {}, mixed && h('small', {}, p.tag), h('strong', {}, p.name))))),
+      h('p', {}, line),
+      h('ul', {}, people.map(({ mode, id }, i) => { const c = getCharacter(id, mode); return h('li', { style: `--c:${c.color};--i:${i}` }, h('img', { src: portrait(id, mode), alt: '' }), h('div', {}, h('strong', {}, c.name))); })),
       h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Seguir'));
     if (!calm.matches) dlg.prepend(confetti(30));
     dlg.addEventListener('close', () => { dlg.remove(); resolve(); });

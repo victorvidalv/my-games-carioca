@@ -1,6 +1,6 @@
 // El progreso de quien juega: su nivel, las canciones que se abren jugando, las medallas y los premios que le quedan por abrir. Se apoya en lo ganado (trophies.js) y en las partidas (deeds.js).
 // Siempre sobre lo guardado, como record.js: el juego puede estar abierto en dos pestañas.
-import { addClaims, cleanClaims, oldClaims } from './claims.js';
+import { addClaims, cleanClaims, oldClaims, openPeople } from './claims.js';
 import { DECKS } from './decks.js';
 import { addDeed, readDeeds } from './deeds.js';
 import { levelOf } from './level.js';
@@ -22,7 +22,7 @@ export class Rewards {
 
   get deeds() { return readDeeds(loadDeeds()); }
   /** Lo que ya se abrió. */
-  get claims() { return cleanClaims(loadClaims(), { ...oldClaims(this.trophies.kept.mazos), canciones: openSongs(0) }); }
+  get claims() { return { personajes: this.trophies.had, ...cleanClaims(loadClaims(), { ...oldClaims(this.trophies.kept.mazos), canciones: openSongs(0) }) }; }
   get level() { return levelOf(this.trophies.total); }
   get challenges() {
     const { games, ...deeds } = this.deeds, { stars, feats } = this.trophies;
@@ -34,12 +34,21 @@ export class Rewards {
   get songs() { return openSongs(this.deeds.games); }
   /** Cuántas partidas faltan para la próxima, o null. */
   get nextSong() { return nextSong(this.deeds.games); }
-  /** Las que se abrieron y todavía no se le cuentan. Desde aquí se dan por contadas. */
-  newSongs() {
-    const { claims, songs } = this, fresh = songs.filter((id) => !claims.canciones.includes(id));
-    if (fresh.length) saveClaims(addClaims(claims, 'canciones', fresh));
-    return fresh;
+  /** Las que se abrieron y todavía no se le cuentan. */
+  get newSongs() { const { canciones } = this.claims; return this.songs.filter((id) => !canciones.includes(id)); }
+
+  // ── Personajes ──────────────────────────────────────────────────────────
+
+  /** Los que se abrieron y todavía no se le cuentan: [{ mode, id }]. A los del Torneo y del Tour que ya le tocaron se los presentaron ahí mismo. */
+  get newPeople() {
+    const { kept, guests } = this.trophies, { personajes } = this.claims;
+    return openPeople(kept, guests).filter((x) => !personajes.includes(x)).map((x) => { const [mode, id] = x.split('.'); return { mode, id }; }).filter(({ id }) => !guests.seen.includes(id));
   }
+
+  /** Ya se le contaron. Se anota después de mostrarlos: si el juego se cierra en medio de la celebración, sigue al volver a abrirlo. */
+  toldSongs(ids) { this.#told('canciones', ids); }
+  toldPeople(people) { this.#told('personajes', people.map(({ mode, id }) => `${mode}.${id}`)); }
+  #told(kind, ids) { saveClaims(addClaims(this.claims, kind, ids)); }
 
   // ── Premios por abrir ───────────────────────────────────────────────────
 
@@ -55,7 +64,7 @@ export class Rewards {
 
   // ── Lo que se avanzó ────────────────────────────────────────────────────
 
-  #now() { return { games: this.deeds.games, stars: this.trophies.total, challenges: this.challenges, waiting: this.waiting.count }; }
+  #now() { const { mazos, medallas } = this.waiting; return { games: this.deeds.games, stars: this.trophies.total, challenges: this.challenges, waiting: [...mazos, ...medallas] }; }
   /**
    * Lo que cambió desde la última vez que se preguntó, si se terminó alguna partida; si no, null:
    * { stars: { from, to }, moved: [{ challenge, from, medal: la que se ganó o null }], nextSong, prizes: premios nuevos por abrir }.
@@ -68,6 +77,6 @@ export class Rewards {
       if (challenge.won === was.won && challenge.have === was.have) return [];
       return [{ challenge, from: challenge.won === was.won ? was.have : 0, medal: challenge.won > was.won ? challenge.medals[challenge.won - 1] : null }];
     });
-    return { stars: { from: before.stars, to: now.stars }, moved, nextSong: this.nextSong, prizes: now.waiting - before.waiting };
+    return { stars: { from: before.stars, to: now.stars }, moved, nextSong: this.nextSong, prizes: now.waiting.filter((id) => !before.waiting.includes(id)).length };
   }
 }
