@@ -32,9 +32,10 @@ const PIPS = {
 
 const twoWay = (half) => `${half}<g transform="rotate(180 125 175)">${half}</g>`;
 
+// Con ilustración, la pinta lleva un borde claro para que no se pierda sobre plumas y sombreros.
 function court(rank, suit, figure) {
   const { defs, art } = figure ? { defs: '', art: figure } : courtHalf(rank, suit);
-  const half = `<g clip-path="url(#h)" stroke="${LINE}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${art}</g>${pip(suit, 69, 47, 29)}`;
+  const half = `<g clip-path="url(#h)" stroke="${LINE}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${art}</g>${figure ? `<g stroke="#fffdf6" stroke-width="22" stroke-linejoin="round">${pip(suit, 69, 47, 29)}</g>` : ''}${pip(suit, 69, 47, 29)}`;
   return `${defs}<clipPath id="h"><path d="M51 27h148v148H51Z"/></clipPath>
     <rect x="51" y="27" width="148" height="296" fill="#fffdf6"/>
     ${twoWay(half)}

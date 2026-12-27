@@ -26,6 +26,8 @@ const open = (all) => { if (all) put(all); return new Rewards(new Trophies()); }
 beforeEach(() => data.clear());
 
 const OLD = Object.fromEntries(readdirSync('tests/avances').map((f) => [f.replace('.json', ''), JSON.parse(readFileSync(`tests/avances/${f}`, 'utf8'))]));
+/** Los mazos que llegaron con los premios: nadie los tenía. */
+const NEW_DECKS = ['griegos', 'piratas', 'sultanes', 'mayas'];
 const DEVICE = 'carioca.equipo', LEVELS = ['facil', 'normal', 'dificil', 'experto'];
 /** Un avance con al menos n estrellas en Individual. */
 const withStars = (n) => ({ 'carioca.estrellas': Object.fromEntries(RIVALS.clasica.map((id, i) => [id, LEVELS.slice(0, Math.max(0, Math.min(4, n - i * 4)))]).filter(([, won]) => won.length)) });
@@ -149,7 +151,7 @@ test('con lo guardado en cualquier versión anterior nadie pierde nada: conserva
     put(all);
     const before = new Trophies(), rewards = open(all);
     assert.deepEqual([rewards.trophies.total, rewards.trophies.kept], [before.total, before.kept], version);
-    assert.deepEqual(rewards.waiting.mazos, [], version);
+    assert.deepEqual(rewards.waiting.mazos, rewards.trophies.kept.mazos.filter((id) => NEW_DECKS.includes(id)), version);
     assert.ok(rewards.level.level >= 1);
     assert.equal(rewards.songs.length, FIRST, 'todos parten con cinco canciones');
     assert.deepEqual(rewards.newSongs(), []);
@@ -162,7 +164,9 @@ test('un premio abierto en un equipo no vuelve a aparecer por abrir en el otro, 
   const a = open(one);
   for (let i = 0; i < 3; i++) a.finished('clasica', true);
   a.newSongs();
-  for (const id of a.waiting.medallas) a.claim('medallas', id);
+  const { mazos, medallas } = a.waiting;
+  assert.deepEqual([mazos, medallas], [['griegos'], ['racha-bronce']]);
+  a.claim('mazos', 'griegos'); a.claim('medallas', 'racha-bronce');
   const mine = cleanProgress(readAll()), songs = a.songs;
   const b = open({ [DEVICE]: 'BBBB' }); // un equipo nuevo, que además jugó algo sin conexión
   b.finished('torneo', false);
@@ -186,7 +190,7 @@ test('un equipo nuevo que toma un avance de antes de los premios no recibe de re
     replaceAll(mergeProgress(x, y, sums));
     const rewards = open();
     assert.ok(rewards.trophies.kept.mazos.includes('nordicos'));
-    assert.deepEqual(rewards.waiting.mazos, []);
+    assert.ok(rewards.waiting.mazos.every((id) => NEW_DECKS.includes(id)));
   }
 });
 

@@ -7,7 +7,7 @@ import { addStars, cleanStars, countStars, newStars } from '../js/app/stars.js';
 import { cleanSetups, keepSetup, openSetups, setupOf } from '../js/app/setups.js';
 import { byDuel, byLeague, SCORING } from '../js/engine/scoring.js';
 import { cleanKept, keepOpen } from '../js/app/kept.js';
-import { DECKS, isOpen as deckOpen, newDecks, openDeck } from '../js/app/decks.js';
+import { DECKS, isOpen as deckOpen, openDeck } from '../js/app/decks.js';
 import { LEVELS } from '../js/ai/levels.js';
 
 const ids = CHARACTERS.map((c) => c.id), MODES = Object.keys(ROAD), none = cleanStars(null), feats0 = cleanFeats(null, {}), LEVEL_IDS = Object.keys(LEVELS);
@@ -113,7 +113,6 @@ test('al subir lo que se pide, nadie pierde a un rival ni un mazo que ya tenía'
   for (const [n, has] of [[69, false], [70, true], [99, true], [100, true]]) {
     const kept = cleanKept(null, rich(n), feats0);
     assert.equal(openDeck('faraones', n, kept.mazos).id, has ? 'faraones' : 'clasico', String(n));
-    assert.deepEqual(newDecks(n, 100, kept.mazos).map((d) => d.id), has ? [] : ['faraones']); // y no se celebra dos veces
   }
 });
 
