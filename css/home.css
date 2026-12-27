@@ -58,35 +58,52 @@
   .cover { flex: 1 0 auto; } .setup { flex: 0 0 45vh; height: auto; max-height: none; align-self: stretch; }
   .fan { width: clamp(76px, 9vh, 140px); } .cover h1 { font-size: clamp(56px, 10vw, 84px); } .cover .motto { margin: 7px 0 13px; } .go { --tall: 72px; --low: 54px; } .gear { width: 44px; height: 44px; }
 }
+/* iPad de pie más bajo y teléfono: el abanico va al lado del nombre, y ese alto es para la bandeja */
+@media (max-width: 560px), (max-aspect-ratio: 1/1) and (max-height: 1140px) {
+  .menu:not(.room) .cover { flex: none; display: grid; grid-template: auto auto / auto 290px; justify-content: center; align-items: center; column-gap: 74px; width: 100%; }
+  .fan { grid-row: 1 / 3; width: 82px; margin: 24px 0 20px 50px; } .cover h1 { align-self: end; } .cover .motto { align-self: start; margin: 6px 0 0; text-align: left; }
+  .go { grid-column: 1 / -1; justify-self: center; margin-top: 10px; } .foot { grid-column: 1 / -1; margin: 0; } .setup { flex: 1 0 auto; }
+}
 /* iPad más chico: los tres botones, más juntos */
 @media (min-width: 561px) and (max-width: 1240px) { .duo { gap: 10px; } .duo .opener { gap: 10px; padding: 0 14px 0 9px; font-size: 18px; } }
 @media (min-width: 561px) and (max-width: 1100px) and (min-aspect-ratio: 1/1) { .stage { gap: 22px; } .setup { gap: 12px; } .setup > section { gap: 10px; } .duo .opener { padding: 0 9px; font-size: 17px; } .duo .opener::after { content: none; } }
 
-/* ── Teléfono ── todo a la vista sin deslizar: el abanico al lado del nombre y los tres botones en una fila */
+/* ── Teléfono ── todo a la vista sin deslizar */
 @media (max-width: 560px) {
   .menu { padding-inline: 14px; gap: 12px; } .stage { gap: 12px; }
-  .cover { flex: none; display: grid; grid-template: auto auto / auto auto; justify-content: center; align-items: center; column-gap: 34px; width: 100%; }
-  .fan { grid-row: 1 / 3; width: 50px; margin: 14px 0 12px 26px; } .cover h1 { align-self: end; font-size: 44px; } .cover .motto { align-self: start; max-width: 200px; min-height: 2.5em; margin: 4px 0 0; font-size: 15px; line-height: 1.25; text-align: left; }
-  .go { --tall: 70px; --low: 50px; grid-column: 1 / -1; gap: 9px; width: 100%; min-height: calc(var(--tall) + var(--low) + 9px); margin-top: 10px; } .go .btn { font-size: 21px; } .go .soft { font-size: 18px; } .menu .hint { font-size: 15px; }
-  .foot { grid-column: 1 / -1; height: 34px; margin: 0; } .version { font-size: 14px; } .gear { width: 44px; height: 44px; } .gear .icon { width: 21px; height: 21px; }
-  .setup { --in: 10px; flex: 1 0 372px; gap: 10px; border-radius: 24px; } .setup > section { gap: 8px; }
+  .menu:not(.room) .cover { grid-template-columns: auto 200px; column-gap: 34px; }
+  .fan { width: 50px; margin: 14px 0 12px 26px; } .cover h1 { font-size: 44px; } .cover .motto { max-width: 200px; min-height: 2.5em; margin: 4px 0 0; font-size: 15px; line-height: 1.25; }
+  .go { --tall: 70px; --low: 50px; gap: 9px; width: 100%; min-height: calc(var(--tall) + var(--low) + 9px); margin-top: 10px; } .go .btn { font-size: 21px; } .go .soft { font-size: 18px; } .menu .hint { font-size: 15px; }
+  .foot { height: 40px; } .version { font-size: 14px; } .gear { width: 44px; height: 40px; } .gear .icon { width: 21px; height: 21px; }
+  .setup { --in: 10px; flex: 1 0 410px; gap: 10px; border-radius: 24px; } .setup > section { gap: 8px; }
   .roster-head { min-height: 56px; } .setup h2 { font-size: 21px; } .roster-head div p { margin-top: 2px; font-size: 14px; line-height: 1.15; } .star-count { font-size: 15px; gap: 4px; } .star-count b { font-size: 18px; } .star-count .icon { width: 18px; height: 18px; } .roster-head .star-count { padding: 5px 10px 5px 8px; }
   .duo { gap: 8px; } .duo .opener { flex-direction: column; justify-content: center; gap: 3px; min-height: 68px; padding: 6px 4px; font-size: 14px; border-radius: 16px; } .duo .opener::after { content: none; } .duo .opener strong { flex: none; max-width: 100%; text-align: center; } .duo :is(.avatar, .disc, .crest) { --size: 34px; } .level .badge { right: 6px; top: -7px; min-width: 23px; height: 23px; font-size: 14px; }
   .chairs { gap: 8px; } .setup .chair strong { font-size: 18px; } .setup .chair:not(.free) strong { left: 10px; bottom: 32px; } .setup .chair .stars { left: 8px; bottom: 9px; gap: 1px; } .setup .chair .stars .icon { width: 19px; height: 19px; } .setup .change { width: 28px; height: 28px; right: 6px; top: 6px; } .setup .change .icon { width: 16px; height: 16px; }
   .setup .chairs.halves { gap: 10px; } .setup .chairs.two { gap: 7px; } .setup .pair-up h3 { font-size: 15px; margin-bottom: 4px; } .setup .halves .chair { border-radius: 15px; } .setup .halves .chair:not(.free) strong { left: 7px; right: 3px; bottom: 27px; font-size: 15px; } .setup .halves .chair .stars { left: 5px; bottom: 8px; gap: 0; } .setup .halves .chair .stars .icon { width: 16px; height: 16px; }
   .setup .feats, .setup .feats ul { gap: 6px; } .setup .to-table { min-height: 48px; padding: 0 12px; border-radius: 14px; font-size: 16px; } .setup .to-table small { font-size: 13px; white-space: nowrap; }
-  .digits { gap: 6px; flex-basis: 52px; min-height: 40px; } .digits b { border-radius: 11px; } .pad { gap: 6px; } .pad button { min-height: 34px; font-size: 23px; border-radius: 12px; }
+  .digits { gap: 6px; flex-basis: 52px; min-height: 40px; } .digits b { border-radius: 11px; } .pad { gap: 6px; } .pad button { font-size: 25px; border-radius: 12px; }
 }
+@media (max-width: 385px) { .setup .feat { gap: 0 7px; padding: 0 9px; } .setup .feat strong { font-size: 14px; line-height: 1.1; } }
 /* ── Teléfono acostado ── */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   .menu { padding-block: 8px; gap: 8px; } .stage { flex: 1 0 auto; min-height: 292px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(14px, 3vw, 40px); }
   .fan { width: 42px; margin: auto 0 9px; } .cover h1 { font-size: 36px; } .cover .motto { margin: 2px 0 8px; font-size: 14px; }
-  .go { --tall: 58px; --low: 42px; gap: 7px; min-height: calc(var(--tall) + var(--low) + 7px); } .go .btn { font-size: 19px; border-radius: 15px; } .go .soft { font-size: 17px; } .resume small { font-size: 13px; line-height: 1.1; } .faces .avatar { --size: 34px; }
+  .go { --tall: 63px; --low: 42px; gap: 7px; min-height: calc(var(--tall) + var(--low) + 7px); } .go .btn { font-size: 19px; border-radius: 15px; } .go .soft { font-size: 17px; } .resume small { font-size: 13px; line-height: 1.1; } .faces .avatar { --size: 34px; }
   .foot { height: 26px; } .version { font-size: 13px; } .gear { width: 40px; height: 40px; } .gear .icon { width: 19px; height: 19px; }
   .setup { --in: 9px; gap: 8px; border-radius: 20px; } .setup > section { gap: 6px; } .roster-head { min-height: 28px; } .setup h2 { font-size: 19px; } .roster-head > div { display: flex; align-items: baseline; gap: 10px; } .roster-head div p { margin: 0; font-size: 13px; } .roster-head div :is(h2, p) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .setup .roster-head h2 { flex: none; } .star-count { font-size: 14px; } .star-count b { font-size: 16px; } .star-count .icon { width: 16px; height: 16px; } .roster-head .star-count { padding: 2px 9px 2px 7px; }
   .chairs { gap: 9px; } .setup .chair strong { font-size: 18px; } .setup .chair:not(.free) strong { left: 10px; bottom: 29px; } .setup .chair .stars { left: 8px; bottom: 7px; } .setup .chair .stars .icon { width: 18px; height: 18px; } .setup .change { width: 26px; height: 26px; right: 6px; top: 6px; } .setup .change .icon { width: 15px; height: 15px; }
   .setup .chairs.halves { gap: 10px; } .setup .chairs.two { gap: 7px; } .setup .pair-up h3 { margin-bottom: 3px; font-size: 13px; } .setup .halves .chair:not(.free) strong { left: 8px; bottom: 24px; font-size: 15px; } .setup .halves .chair .stars { left: 6px; gap: 0; } .setup .halves .chair .stars .icon { width: 15px; height: 15px; }
   .setup .feats, .setup .feats ul { gap: 4px; } .setup .to-table { min-height: 34px; padding: 0 12px; border-radius: 12px; font-size: 15px; } .setup .to-table small { font-size: 12px; } .setup .to-table :is(strong, small) { white-space: nowrap; } .setup .to-table > span:not(.faces) { display: flex; align-items: baseline; gap: 10px; }
   .duo { gap: 8px; } .duo .opener { min-height: 42px; padding: 0 8px; gap: 7px; font-size: 15px; border-radius: 14px; } .duo :is(.avatar, .disc, .crest) { --size: 30px; }
-  .join { gap: 7px; } .digits { flex: 0 0 36px; min-height: 0; } .digits b { border-radius: 9px; font-size: 22px; } .pad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .pad > span { display: none; } .pad button { min-height: 32px; font-size: 21px; border-radius: 10px; }
+  .join { gap: 7px; } .digits { flex: 0 0 36px; min-height: 0; } .digits b { border-radius: 9px; font-size: 22px; } .pad { gap: 6px; } .pad button { min-height: 32px; font-size: 21px; border-radius: 10px; }
 }
+
+/* ── La sala ── la misma portada y la misma bandeja; abajo, en vez de los botones, lo que se elige para jugar */
+.room .cover { justify-content: center; } .room .hint { flex: none; margin: 6px 0 18px; } .room .setup .chairs { min-height: 190px; }
+@media (min-width: 561px) and (max-width: 1100px) { .opts .segmented strong { font-size: 15px; } }
+@media (max-aspect-ratio: 1/1) { .room .stage { gap: 20px; } .room .cover { flex: 0 1 auto; padding: 3vh 0 2vh; } .room .go { min-height: 0; } .room .setup { flex: 1 0 auto; } .room .setup .chairs { min-height: 260px; } }
+@media (max-width: 560px) {
+  .room .cover { display: flex; padding: 0; } .room .sign .icon { display: none; } .room .hint { min-height: 0; margin: 2px 0 0; } .room .stage { gap: 14px; } .room .roster-head { min-height: 34px; } .room .chair.free strong { font-size: 15px; text-align: center; } .room .setup .chairs { min-height: 178px; } .room .setup .chairs.four { min-height: 270px; }
+  .room .setup .chairs.halves { grid-template-columns: minmax(0, 1fr); min-height: 320px; } .room .setup .halves .chair { border-radius: 18px; } .room .setup .halves .chair:not(.free) strong { left: 11px; bottom: 32px; font-size: 18px; } .room .setup .halves .chair .stars { left: 8px; }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .room .hint { min-height: 0; margin: 2px 0 10px; } .room .setup { height: auto; min-height: 100%; } .room .setup .chairs { min-height: 150px; } }

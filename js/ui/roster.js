@@ -47,7 +47,7 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
     const n = countStars(won()), next = nextIn(s.scoring, won(), kept), pairs = inPairs(s.scoring), who = pairs ? 'personaje' : 'rival';
     title.textContent = pairs ? 'Dos contra dos' : 'Tus rivales';
     tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas`);
-    about.textContent = next ? `${next > 1 ? `Faltan ${next} estrellas` : 'Falta 1 estrella'} para otro ${who}` : 'Ya los abriste a todos';
+    about.textContent = next ? `${next > 1 ? `Faltan ${next} estrellas` : 'Falta 1 estrella'} para otro ${who}` : 'Ya están todos abiertos';
     tally.replaceChildren(icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
     chairs.classList.toggle('halves', pairs);
     if (!pairs) return chairs.replaceChildren(...s.cast.map((_, i) => chair(i, just)));
