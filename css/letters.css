@@ -30,7 +30,7 @@
 .postal { position: relative; min-height: 0; width: min(100cqw, 150cqh, 1080px); aspect-ratio: 3 / 2; transition: transform .26s ease-out; filter: drop-shadow(0 16px 24px #0009); } .postal.turning { transform: scaleX(0); transition-timing-function: ease-in; } .postal.from-envelope { animation: grow .45s cubic-bezier(.2, .8, .25, 1); } @keyframes grow { from { transform: scale(.82); } }
 .leaf { display: block; width: 100%; height: 100%; border-radius: 10px; background: #fffaf0; color: #23305a; text-align: left; } .shown { position: relative; padding: clamp(7px, 1.4cqw, 16px); } .shown img { height: 100%; object-fit: cover; border-radius: 4px; }
 .where { position: absolute; left: clamp(7px, 1.4cqw, 16px); bottom: clamp(7px, 1.4cqw, 16px); display: flex; align-items: baseline; gap: 10px; padding: 7px 20px 8px 14px; background: #fffaf0; border-radius: 0 14px 0 4px; } .where strong { font: 700 clamp(20px, 3cqw, 32px)/1 var(--serif); } .where small { font-size: clamp(13px, 1.6cqw, 17px); opacity: .75; }
-.written { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(130px, 25%, 270px); gap: clamp(12px, 2.4cqw, 28px); padding: clamp(12px, 2.4cqw, 28px); background: linear-gradient(105deg, #fffcf3, #f8edd6); }
+.written { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(130px, 21%, 230px); gap: clamp(12px, 2.4cqw, 28px); padding: clamp(12px, 2.4cqw, 28px); background: linear-gradient(105deg, #fffcf3, #f8edd6); }
 .words { --hand-max: 33; --hand-min: 21; min-height: 0; overflow-y: auto; touch-action: pan-y; padding-right: 6px; font: 600 var(--hand, 26px)/1.16 "Caveat", cursive; } .words p + p { margin-top: .42em; } .words p { text-wrap: pretty; } .words .hello { font-size: 1.16em; }
 .words .signed { text-align: right; padding-right: 8%; font-size: 1.5em; line-height: 1; } .signed small { font-size: .62em; margin-right: .5em; } .signed small + small, .signed small:last-child { margin: 0 0 0 .35em; } .words .ps { color: #7a45b5; }
 .rim { position: relative; border-left: 1.5px solid #23305a33; padding-left: clamp(10px, 2cqw, 24px); display: flex; flex-direction: column; align-items: flex-end; }
@@ -47,6 +47,9 @@
 .bundle li > * { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%; padding: 9px 9px 10px; border-radius: 7px; color: #23305a; background: #fffaf0; box-shadow: 0 8px 16px #0007; transform: rotate(var(--tilt, 0deg)); transition: transform .2s var(--spring); } .bundle button:active { transform: scale(.97); }
 .bundle li img { aspect-ratio: 3 / 2; object-fit: cover; border-radius: 3px; } .bundle strong { font: 700 20px/1.1 var(--serif); padding-left: 3px; } .bundle small { display: flex; align-items: center; gap: 3px; font-size: 14px; opacity: .8; } .bundle small .icon { width: 15px; height: 15px; }
 .bundle .coming > * { background: none; box-shadow: inset 0 0 0 2px #fff6e44d; color: #fff6e4; } .coming .envelope { width: 60%; margin: 11.5% 20%; } .coming div .envelope { opacity: .5; }
+
+/* Escrita, aprovecha toda la mesa: así la letra queda más grande */
+@media (min-aspect-ratio: 1/1) { .postal:has(.written) { aspect-ratio: auto; width: min(100cqw, 1140px); height: min(100cqh, 760px); } }
 
 /* De pie, la carta escrita crece a lo alto y la estampilla queda arriba */
 @media (max-aspect-ratio: 1/1) {

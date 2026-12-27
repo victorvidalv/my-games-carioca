@@ -110,16 +110,16 @@ test('quien ya venía avanzado en el Tour también recibe la primera, con cualqu
   assert.ok(seen >= 5, String(seen));
 });
 
-test('los textos: quince cartas completas, breves, con nombre o sin él', () => {
-  assert.equal(total, 15);
+test('los textos: cada carta completa y breve, con nombre o sin él', () => {
+  assert.ok(total >= 15);
   assert.equal(new Set(LETTERS.map((x) => x.id)).size, total);
-  for (const [i, x] of LETTERS.entries()) {
+  for (const x of LETTERS) {
     assert.ok(existsSync(`img/letters/${x.id}.webp`), `falta la postal de ${x.id}`);
     assert.equal(x.replies.length, 3); assert.equal(x.replies[0].id, 'gusto'); assert.equal(new Set(x.replies.map((r) => r.id)).size, 3);
     assert.ok(x.replies.every((r) => r.say.length <= 32 && r.back), x.id);
-    assert.equal(!x.silence, i === total - 1, x.id);
+    assert.ok(x.silence && x.place && x.country, x.id);
     const words = x.text.join(' ').split(/\s+/).length;
-    assert.ok(words >= 60 && words <= 105, `${x.id}: ${words}`);
+    assert.ok(words >= 60 && words <= 135, `${x.id}: ${words}`);
   }
   const lines = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.map((r) => r.back)]), ...Object.values(RECALL).flat()].filter(Boolean);
   assert.equal(new Set(lines).size, lines.length, 'ninguna frase se repite');
@@ -128,4 +128,10 @@ test('los textos: quince cartas completas, breves, con nombre o sin él', () => 
     assert.ok(!/\{tu\}|undefined|\s[,.;:]|,[.!?]|^\s|\s$| {2}|—/.test(out), out);
     assert.match(out, /^[«¿¡A-ZÁÉÍÓÚÑ{]/, out);
   }
+});
+
+test('ninguna carta dice que es la última, y la que va al final no promete un día', () => {
+  const all = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.flatMap((r) => [r.say, r.back])]), ...Object.values(RECALL).flat()];
+  assert.deepEqual(all.filter((x) => /última carta|esta es la última|(^|[^\p{L}])fin([^\p{L}]|$)|despid[eo]|adiós|hasta siempre/iu.test(x)), []);
+  for (const [i, x] of LETTERS.entries()) assert.equal(/en tres días/i.test(x.text.at(-1)), i < total - 1, x.id);
 });

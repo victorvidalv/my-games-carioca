@@ -44,7 +44,7 @@ export class LettersScreen {
   #card(i, fresh = false) {
     const letter = this.letters.read(i), { id, place, country } = letter, when = new Date(letter.at);
     const front = h('button.leaf.shown', { type: 'button', 'aria-label': `Postal de ${place}, ${country}. Dar vuelta`, on: { click: () => turn(true) } }, h('img', { src: art(id), alt: `Tessa en ${place}` }), h('span.where', {}, h('strong', {}, place), h('small', {}, country)));
-    const words = h('div.words', {}, h('p.hello', {}, letter.hello), letter.back && h('p', {}, letter.back), letter.story.map((x) => h('p', {}, x)), h('p.signed', {}, h('small', {}, 'Un abrazo,'), 'Tessa', i > 1 && h('small', {}, 'y Comodín')), letter.recall && h('p.ps', {}, `P. D.: ${letter.recall}`), h('p.ps.after', { hidden: !letter.after }, letter.after));
+    const words = h('div.words', {}, h('p.hello', {}, letter.hello), letter.back && h('p', {}, letter.back), letter.story.map((x) => h('p', {}, x)), h('p.signed', {}, h('small', {}, 'Un abrazo,'), 'Tessa', letter.also && h('small', {}, letter.also)), letter.recall && h('p.ps', {}, `P. D.: ${letter.recall}`), h('p.ps.after', { hidden: !letter.after }, letter.after));
     const back = h('div.leaf.written', {}, words, h('div.rim', {},
       h('span.stamp', { style: `--art:url(../${art(id)})` }), h('span.postmark', {}, h('i', {}, place), h('b', {}, `${when.getDate()} ${MONTHS[when.getMonth()]}`)),
       h('p.address', {}, h('span', {}, this.name || 'Mi amiga'), h('span', {}, 'Donde sea que estés'))));
@@ -68,7 +68,7 @@ export class LettersScreen {
       const flip = h('button.btn.big', { type: 'button', class: written ? 'soft' : 'solid', on: { click: () => turn(!written) } }, written ? 'Ver la postal' : 'Leer la carta');
       if (!written) return foot.replaceChildren(flip);
       const now = this.letters.read(i), { on } = this.letters.mail;
-      const next = on ? `Tessa te escribe de nuevo el ${WEEK[on.getDay()]}` : '';
+      const next = on ? `Tessa te escribe de nuevo el ${WEEK[on.getDay()]}` : now.last ? 'Tessa te escribe apenas tenga noticias' : '';
       if (!now.replies) return foot.replaceChildren(...[now.reply && h('p.sent', {}, icon('check'), `Le contestaste: «${now.reply.say}»`), flip].filter(Boolean));
       foot.replaceChildren(
         h('div.answers', { role: 'group', 'aria-label': 'Contestarle a Tessa' }, now.replies.map((r) => h('button.btn', { type: 'button', 'aria-pressed': String(now.reply?.id === r.id), on: { click: () => reply(r.id) } }, r.say))),
@@ -95,7 +95,7 @@ export class LettersScreen {
     this.#show('bundle', 'Cartas de Tessa', this.#home, h('div.scroller', {}, h('ul', {},
       Array.from({ length: read }, (_, i) => { const { id, place, reply } = this.letters.read(i); return h('li', { style: `--tilt:${[-2, 1.4, -.8, 2.2, -1.6][i % 5]}deg` }, h('button', { type: 'button', 'aria-label': `Carta desde ${place}`, on: { click: () => { play('lift'); this.#card(i); } } }, h('img', { src: art(id), alt: '', loading: 'lazy' }), h('strong', {}, place), reply && h('small', {}, icon('check'), 'Contestada'))); }),
       waiting !== null ? h('li.coming', {}, h('button', { type: 'button', on: { click: () => this.#arrived() } }, envelope(), h('strong', {}, 'Llegó otra')))
-        : on && h('li.coming', {}, h('div', {}, envelope(), h('strong', {}, 'La próxima'), h('small', {}, `Llega el ${WEEK[on.getDay()]}`))))));
+        : h('li.coming', {}, h('div', {}, envelope(), h('strong', {}, 'La próxima'), h('small', {}, on ? `Llega el ${WEEK[on.getDay()]}` : 'Apenas tenga noticias'))))));
   }
 }
 
