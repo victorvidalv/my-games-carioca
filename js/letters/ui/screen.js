@@ -1,11 +1,12 @@
-// La pantalla de las cartas: el sobre recién llegado, la postal, lo que dice por detrás y qué contestarle; y el atado con las que ya se leyeron, para volver a ellas.
+// La pantalla de las cartas: lo que hay en el buzón, el sobre que se abre, la postal, lo que dice por detrás y qué contestarle.
+// No dice cuántas cartas son ni cuándo llega la próxima (Victor): sólo se ven las que ya llegaron.
 import { h } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { play } from '../../audio/index.js';
 import { envelope } from './envelope.js';
 
 const art = (id) => `img/letters/${id}.webp`;
-const WEEK = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 const TURN_MS = 260, OPEN_MS = 1600;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, calm() ? 0 : ms));
@@ -13,7 +14,7 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, calm() ? 0 : ms));
 export class LettersScreen {
   /** letters: ../index.js. name: el de quien juega, o ''. onExit(): volver al inicio. */
   constructor(root, letters, { name, onExit }) { Object.assign(this, { root, letters, name, onExit }); }
-  start() { const { mail } = this.letters; if (mail.waiting === null) this.#pile(); else this.#arrived(); }
+  start() { if (this.letters.mail.read) this.#box(); else this.#arrived(); }
   destroy() {}
 
   #show(name, title, back, ...body) {
@@ -23,9 +24,11 @@ export class LettersScreen {
     return screen;
   }
   #home = { label: 'Volver al inicio', icon: 'home', go: () => this.onExit() };
+  #back = { label: 'Ver todas las cartas', icon: 'back', go: () => this.#box() };
 
   /** Llegó una: el sobre en la mesa. Al tocarlo se abre y sale la postal. */
   #arrived() {
+    const back = this.letters.mail.read ? this.#back : this.#home;
     const slot = h('img', { alt: '' });
     const button = h('button.sealed', { type: 'button', 'aria-label': 'Abrir la carta de Tessa', on: { click: async () => {
       button.disabled = true;
@@ -37,7 +40,7 @@ export class LettersScreen {
       await wait(OPEN_MS);
       if (screen.isConnected) this.#card(i, true);
     } } }, envelope(h('span.slip', {}, slot), h('b.to', {}, this.name ? `Para ${this.name}` : 'Para ti')));
-    const screen = this.#show('arrived', 'Llegó una carta de Tessa', this.#home, h('div.desk', {}, button, h('p.tip', {}, 'Tócala para abrirla')));
+    const screen = this.#show('arrived', 'Llegó una carta de Tessa', back, h('div.desk', {}, button, h('p.tip', {}, 'Tócala para abrirla')));
   }
 
   /** Una carta: primero la postal; al darla vuelta, el mensaje. fresh: recién sacada del sobre. */
@@ -48,7 +51,7 @@ export class LettersScreen {
     const back = h('div.leaf.written', {}, words, h('div.rim', {},
       h('span.stamp', { style: `--art:url(../${art(id)})` }), h('span.postmark', {}, h('i', {}, place), h('b', {}, `${when.getDate()} ${MONTHS[when.getMonth()]}`)),
       h('p.address', {}, h('span', {}, this.name || 'Mi amiga'), h('span', {}, 'Donde sea que estés'))));
-    const card = h('div.postal', { class: fresh ? 'from-envelope' : '' }, front), foot = h('footer'), screen = this.#show('reading', place, i === this.letters.mail.read - 1 && fresh ? this.#home : { label: 'Ver todas las cartas', icon: 'back', go: () => this.#pile() }, h('div.desk', {}, card), foot);
+    const card = h('div.postal', { class: fresh ? 'from-envelope' : '' }, front), foot = h('footer'), screen = this.#show('reading', place, this.#back, h('div.desk', {}, card), foot);
     let written = false;
 
     /** Le da vuelta: se angosta hasta desaparecer y vuelve por el otro lado. Así funciona igual en todos los navegadores. */
@@ -67,12 +70,11 @@ export class LettersScreen {
     const paintFoot = () => {
       const flip = h('button.btn.big', { type: 'button', class: written ? 'soft' : 'solid', on: { click: () => turn(!written) } }, written ? 'Ver la postal' : 'Leer la carta');
       if (!written) return foot.replaceChildren(flip);
-      const now = this.letters.read(i), { on } = this.letters.mail;
-      const next = on ? `Tessa te escribe de nuevo el ${WEEK[on.getDay()]}` : now.last ? 'Tessa te escribe apenas tenga noticias' : '';
+      const now = this.letters.read(i);
       if (!now.replies) return foot.replaceChildren(...[now.reply && h('p.sent', {}, icon('check'), `Le contestaste: «${now.reply.say}»`), flip].filter(Boolean));
       foot.replaceChildren(
         h('div.answers', { role: 'group', 'aria-label': 'Contestarle a Tessa' }, now.replies.map((r) => h('button.btn', { type: 'button', 'aria-pressed': String(now.reply?.id === r.id), on: { click: () => reply(r.id) } }, r.say))),
-        h('p.soon', {}, [now.reply && !now.last ? 'Tu respuesta va en camino.' : !now.reply && 'Contéstale si quieres.', next && `${next}.`].filter(Boolean).join(' ')), flip);
+        flip, h('p.soon', {}, now.reply ? 'Le contestaste a Tessa.' : 'Contéstale si quieres.'));
     };
     /** Tocar la que ya estaba la retira. */
     const reply = (id) => {
@@ -89,13 +91,12 @@ export class LettersScreen {
     addEventListener('resize', function again() { if (screen.isConnected) fit(words); else removeEventListener('resize', again); });
   }
 
-  /** Las ya leídas, sobre la mesa, y cuándo llega la próxima. */
-  #pile() {
-    const { read, on, waiting } = this.letters.mail;
+  /** Lo que hay en el buzón: primero la que llegó, si hay, y después las leídas, de la más nueva a la más antigua. */
+  #box() {
+    const { read, waiting } = this.letters.mail;
     this.#show('bundle', 'Cartas de Tessa', this.#home, h('div.scroller', {}, h('ul', {},
-      Array.from({ length: read }, (_, i) => { const { id, place, reply } = this.letters.read(i); return h('li', { style: `--tilt:${[-2, 1.4, -.8, 2.2, -1.6][i % 5]}deg` }, h('button', { type: 'button', 'aria-label': `Carta desde ${place}`, on: { click: () => { play('lift'); this.#card(i); } } }, h('img', { src: art(id), alt: '', loading: 'lazy' }), h('strong', {}, place), reply && h('small', {}, icon('check'), 'Contestada'))); }),
-      waiting !== null ? h('li.coming', {}, h('button', { type: 'button', on: { click: () => this.#arrived() } }, envelope(), h('strong', {}, 'Llegó otra')))
-        : h('li.coming', {}, h('div', {}, envelope(), h('strong', {}, 'La próxima'), h('small', {}, on ? `Llega el ${WEEK[on.getDay()]}` : 'Apenas tenga noticias'))))));
+      !!waiting && h('li.fresh', {}, h('button', { type: 'button', on: { click: () => this.#arrived() } }, envelope(), h('strong', {}, 'Carta nueva'))),
+      Array.from({ length: read }, (_, n) => { const i = read - 1 - n, { id, place, reply } = this.letters.read(i); return h('li', { style: `--tilt:${[-2, 1.4, -.8, 2.2, -1.6][i % 5]}deg` }, h('button', { type: 'button', 'aria-label': `Carta desde ${place}`, on: { click: () => { play('lift'); this.#card(i); } } }, h('img', { src: art(id), alt: '', loading: 'lazy' }), h('strong', {}, place), reply && h('small', {}, icon('check'), 'Contestada'))); }))));
   }
 }
 

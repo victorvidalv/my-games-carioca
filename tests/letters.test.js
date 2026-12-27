@@ -17,30 +17,30 @@ const cities = CITIES.map((c) => c.id), trip = (...form) => ({ id: 'a', form, ci
 
 test('la primera llega al terminar la primera ciudad, y cada una de las otras, tres días después de abrir la anterior', () => {
   assert.equal(WAIT, 3);
-  assert.deepEqual(mail(none, 1, 12, false), { read: 0, waiting: null, days: null });
-  assert.deepEqual(mail(none, 1), { read: 0, waiting: 0, days: null });
+  assert.deepEqual(mail(none, 1, 12, false), { read: 0, waiting: 0 });
+  assert.deepEqual(mail(none, 1), { read: 0, waiting: 1 });
   const one = openNext(none, null, at(1, 23));
-  assert.deepEqual([1, 2, 3].map((d) => mail(one, d, 23).days), [3, 2, 1]);
-  assert.deepEqual(mail(one, 4, 0), { read: 1, waiting: 1, days: null }, 'temprano el tercer día, aunque la otra se abriera de noche');
-  assert.equal(mail(one, 1, 12, false).days, 3, 'empezar un tour nuevo no corta la correspondencia');
+  assert.deepEqual([1, 2, 3, 4].map((d) => mail(one, d, d < 4 ? 23 : 0).waiting), [0, 0, 0, 1], 'temprano el tercer día, aunque la otra se abriera de noche');
+  assert.equal(mail(one, 4, 12, false).waiting, 1, 'empezar un tour nuevo no corta la correspondencia');
 });
 
-test('un mes sin jugar no pierde cartas ni junta varias', () => {
+test('si no se abre, no llega otra: un mes sin jugar no junta varias ni pierde ninguna', () => {
+  assert.equal(mail(none, 40).waiting, 1);
   const one = openNext(none, null, at(1));
   assert.equal(mail(one, 40).waiting, 1);
-  assert.deepEqual(mail(openNext(one, null, at(40)), 40), { read: 2, waiting: null, days: 3 });
+  assert.deepEqual(mail(openNext(one, null, at(40)), 42), { read: 2, waiting: 0 });
 });
 
-test('leídas todas, no promete otra; si después se escriben más, llegan', () => {
+test('leídas todas el buzón queda en cero; si después se escriben más, llegan', () => {
   let all = none;
-  for (let i = 0; i < total; i++) { assert.equal(mail(all, 1 + i * 3).waiting, i); all = openNext(all, null, at(1 + i * 3)); }
-  assert.deepEqual(mail(all, 200), { read: total, waiting: null, days: null });
-  assert.equal(mailbox(all, { started: true, total: total + 1, now: at(200) }).waiting, total);
+  for (let i = 0; i < total; i++) { assert.deepEqual(mail(all, 1 + i * 3), { read: i, waiting: 1 }); all = openNext(all, null, at(1 + i * 3)); }
+  assert.deepEqual(mail(all, 200), { read: total, waiting: 0 });
+  assert.equal(mailbox(all, { started: true, total: total + 1, now: at(200) }).waiting, 1);
 });
 
 test('cambiar la fecha del equipo no deja la próxima carta esperando años', () => {
   const ahead = openNext(none, null, at(300));
-  assert.equal(mail(mend(ahead, at(5)), 5).days, 3);
+  assert.deepEqual([7, 8].map((d) => mail(mend(ahead, at(5)), d).waiting), [0, 1]);
   assert.equal(mend(ahead, at(300, 1)), ahead, 'el mismo día no se toca');
   assert.equal(mend(none, at(1)), none);
 });
@@ -134,4 +134,8 @@ test('ninguna carta dice que es la última, y la que va al final no promete un d
   const all = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.flatMap((r) => [r.say, r.back])]), ...Object.values(RECALL).flat()];
   assert.deepEqual(all.filter((x) => /última carta|esta es la última|el fin(al)? de|(^|[.!?»] )fin\.|despid[eo]|adiós|hasta siempre/i.test(x)), []);
   for (const [i, x] of LETTERS.entries()) assert.equal(/en tres días/i.test(x.text.at(-1)), i < total - 1, x.id);
+});
+
+test('la pantalla y el buzón no dicen cuántas cartas son ni cuándo llega la próxima', () => {
+  for (const f of ['screen', 'button']) assert.ok(!/próxima carta|La próxima|escribe de nuevo|LETTERS|\btotal\b|getDay|faltan/.test(readFileSync(`js/letters/ui/${f}.js`, 'utf8')), f);
 });

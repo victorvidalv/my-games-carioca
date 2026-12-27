@@ -52,13 +52,10 @@ await Promise.all(Object.entries(SIZES).map(async ([size, [width, height, fits]]
     await page.waitForSelector('.menu'); await page.waitForTimeout(200);
     for (let k = 0; k < 8 && await page.locator('dialog[open]').count(); k++) { await page.locator('dialog[open] .btn').last().click(); await page.waitForTimeout(120); }
     await page.click('.mail');
-    if (i + 1 < LETTERS.length) { await page.waitForSelector('.sealed'); await page.evaluate(() => document.querySelector('header .btn').click()); await page.waitForSelector('.menu'); }
-    await page.evaluate(async ([i, day]) => { const all = JSON.parse(localStorage['carioca.cartas']); all.read[i].at = day; localStorage['carioca.cartas'] = JSON.stringify(all); }, [i, Date.now()]);
-    if (i + 1 < LETTERS.length) await page.click('.mail');
     await page.waitForSelector('.bundle');
-    if (await page.locator('.bundle li button').count() !== i + 1) fail(at, 'no están todas las leídas');
-    const pile = await page.evaluate(look); pile.trouble.forEach((x) => fail(at, 'atado:', x));
-    await page.locator('.bundle li button').nth(i).click();
+    if (await page.locator('.bundle li button').count() !== Math.min(i + 2, LETTERS.length)) fail(at, 'no están la nueva y todas las leídas');
+    const pile = await page.evaluate(look); pile.trouble.forEach((x) => fail(at, 'buzón:', x));
+    await page.locator('.bundle li button').nth(i + 1 < LETTERS.length ? 1 : 0).click();
     await page.waitForSelector('.shown'); await page.evaluate(() => document.querySelector('.shown img').decode().catch(() => {}));
     (await page.evaluate(look)).trouble.forEach((x) => fail(at, 'postal:', x));
     if (folder) await page.screenshot({ path: `${folder}/${size}-${i + 1}-postal.png` });

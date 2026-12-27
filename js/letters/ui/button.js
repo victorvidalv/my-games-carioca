@@ -1,15 +1,16 @@
-// El sobre del inicio: chico y apagado si no hay nada nuevo; con color y moviéndose un poco cuando llegó carta. Nunca se abre solo.
+// El buzón del inicio. Aparece al terminar la primera ciudad del Tour y dice si hay carta: con una, la bandera arriba y un 1 en rojo; sin ninguna, cerrado y con un 0 tranquilo. Nunca se abre solo.
 import { h } from '../../ui/dom.js';
-import { envelope } from './envelope.js';
 
 /** letters: ../index.js. onOpen(): se tocó. null si todavía no empieza la correspondencia. */
 export function lettersButton(letters, onOpen) {
   if (!letters.begun) return null;
-  const button = h('button.mail', { type: 'button', on: { click: onOpen } }, envelope());
+  const box = h('img', { alt: '' }), count = h('b'), button = h('button.mail', { type: 'button', on: { click: onOpen } }, box, count);
   const paint = () => {
-    const fresh = letters.mail.waiting !== null;
-    button.classList.toggle('unread', fresh);
-    button.setAttribute('aria-label', fresh ? 'Llegó una carta de Tessa' : 'Cartas de Tessa');
+    const { waiting } = letters.mail;
+    button.classList.toggle('unread', waiting > 0);
+    button.setAttribute('aria-label', waiting ? 'Buzón: llegó una carta de Tessa' : 'Buzón: cartas de Tessa');
+    box.src = `img/letters/buzon-${waiting ? 'con-cartas' : 'cerrado'}.webp`;
+    count.textContent = waiting;
   };
   paint();
   // El juego puede quedar abierto en el inicio varios días.

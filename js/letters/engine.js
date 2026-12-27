@@ -2,7 +2,7 @@
 //   Lo guardado: { read: [{ at, reply, trip, recall }] }, una por carta leída y en orden.
 //     at      cuándo se abrió · reply: el id de lo que se contestó, si se contestó
 //     trip    { id, n }: en qué iba el Tour ese día, para saber qué se jugó después · recall: { kind, city, n }, lo que la carta recuerda, que ya no cambia
-// La primera llega al terminar la primera ciudad del Tour, y cada una de las que siguen, al tercer día de haber abierto la anterior. Así nunca se juntan varias, y quien pasa un mes sin jugar no pierde ninguna.
+// La primera llega al terminar la primera ciudad del Tour, y cada una de las que siguen, al tercer día de haber abierto la anterior (Victor): si no se abre, no llega otra. Así nunca se juntan varias, y quien pasa un mes sin jugar no pierde ninguna.
 // Se cuentan días del calendario, no horas: la que se abre el lunes en la noche trae la siguiente el jueves temprano.
 export const WAIT = 3;
 const DAY = 864e5;
@@ -32,12 +32,10 @@ export function mend(letters, now) {
   return !last || dayOf(last.at) <= dayOf(now) ? letters : { read: letters.read.with(-1, { ...last, at: now }) };
 }
 
-/** En qué está el correo: { read: cuántas se han leído, waiting: el número de la que llegó y no se ha abierto, o null, days: cuántos días faltan para la próxima, o null si ya llegó o no hay más }. total: cuántas hay escritas. */
+/** Qué hay en el buzón: { read: cuántas se han leído, waiting: cuántas hay por abrir, 1 o 0 }. total: cuántas hay escritas. */
 export function mailbox({ read }, { started, total, now }) {
-  const n = read.length;
-  if (n >= total || (!n && !started)) return { read: n, waiting: null, days: null };
-  const days = n ? dayOf(read[n - 1].at) + WAIT - dayOf(now) : 0;
-  return days > 0 ? { read: n, waiting: null, days } : { read: n, waiting: n, days: null };
+  const n = read.length, due = n ? dayOf(now) - dayOf(read[n - 1].at) >= WAIT : started;
+  return { read: n, waiting: n < total && due ? 1 : 0 };
 }
 
 /**

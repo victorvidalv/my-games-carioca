@@ -17,25 +17,22 @@ export class Letters {
     if (all !== saved) this.from.save(all);
     return all;
   }
-  /** { read, waiting, days } (engine.js), y on: el día en que llega la próxima, o null. */
-  get mail() {
-    const { started, now } = this.from, mail = mailbox(this.#all, { started: started(), total: LETTERS.length, now: now() });
-    const d = new Date(now());
-    return { ...mail, on: mail.days ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + mail.days) : null };
-  }
-  /** Si ya empezó la correspondencia: hay algo leído o por leer. */
-  get begun() { const { read, waiting } = this.mail; return read > 0 || waiting !== null; }
+  /** { read, waiting }: cuántas se han leído y cuántas hay por abrir (engine.js). */
+  get mail() { return mailbox(this.#all, { started: this.from.started(), total: LETTERS.length, now: this.from.now() }); }
+  /** Si ya empezó la correspondencia: hay algo leído o por leer. Antes de eso no hay buzón. */
+  get begun() { const { read, waiting } = this.mail; return read + waiting > 0; }
 
   /** Abre la que llegó y devuelve su número, o null si no hay. */
   open() {
-    const { waiting } = this.mail;
-    if (waiting !== null) this.from.save(openNext(this.#all, this.from.trip(), this.from.now()));
-    return waiting;
+    const { read, waiting } = this.mail;
+    if (!waiting) return null;
+    this.from.save(openNext(this.#all, this.from.trip(), this.from.now()));
+    return read;
   }
-  /** Una carta ya leída: su postal, lo que dice, cuándo llegó y lo que se le puede contestar. replies es null si ya no se puede: llegó la siguiente. */
+  /** Una carta ya leída: su postal, lo que dice, cuándo se abrió y lo que se le puede contestar. replies es null si ya no se puede: se abrió la siguiente. */
   read(i) {
     const { read } = this.#all, { id, place, country, replies } = LETTERS[i];
-    return { id, place, country, at: read[i].at, ...compose(i, read, this.from.name(), this.from.cityOf), reply: replies.find((r) => r.id === read[i].reply) ?? null, replies: i === read.length - 1 ? replies : null, last: i === LETTERS.length - 1 };
+    return { id, place, country, at: read[i].at, ...compose(i, read, this.from.name(), this.from.cityOf), reply: replies.find((r) => r.id === read[i].reply) ?? null, replies: i === read.length - 1 ? replies : null };
   }
   /** Contesta la última; null, para arrepentirse. */
   answer(id) { this.from.save(answer(this.#all, id)); }

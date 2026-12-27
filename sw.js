@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-745410063730';
+const VERSION = 'carioca-97cf9baceb4a';
 const FILES = {
   'index.html': ['875ae866f9', 1843],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -12,7 +12,7 @@ const FILES = {
   'css/guests.css': ['a891534c45', 4237],
   'css/home.css': ['7462e32a01', 17348],
   'css/league.css': ['9627193251', 13644],
-  'css/letters.css': ['4cb25d888f', 11746],
+  'css/letters.css': ['0d78bf0459', 11972],
   'css/menu.css': ['553e8fb5ad', 24700],
   'css/multi.css': ['69fee418ec', 12202],
   'css/music.css': ['aed2492967', 7112],
@@ -96,12 +96,12 @@ const FILES = {
   'js/engine/solver.js': ['f9a84288a3', 7922],
   'js/engine/tournament.js': ['4cbcea4935', 7177],
   'js/letters/compose.js': ['38862c923e', 1634],
-  'js/letters/engine.js': ['542bed4810', 5200],
-  'js/letters/index.js': ['a7bfc8f20e', 2501],
+  'js/letters/engine.js': ['c006bf768c', 5009],
+  'js/letters/index.js': ['9798febde2', 2334],
   'js/letters/story.js': ['1878ad8915', 24741],
-  'js/letters/ui/button.js': ['2aee84e53f', 976],
+  'js/letters/ui/button.js': ['fb31078e31', 1167],
   'js/letters/ui/envelope.js': ['63988bd55d', 1161],
-  'js/letters/ui/screen.js': ['de7a920941', 7715],
+  'js/letters/ui/screen.js': ['28eed9d9c1', 7343],
   'js/main.js': ['41e46403cc', 2357],
   'js/modes/game.js': ['af5f8fb236', 2199],
   'js/modes/index.js': ['017fd299d0', 867],
@@ -708,6 +708,8 @@ const FILES = {
   'img/letters/amsterdam.webp': ['14989fb392', 214574],
   'img/letters/atenas.webp': ['4ce7d49b55', 178378],
   'img/letters/brighton.webp': ['dd5c725b9f', 159142],
+  'img/letters/buzon-cerrado.webp': ['d0bade174b', 12958],
+  'img/letters/buzon-con-cartas.webp': ['a75a9fa38a', 16488],
   'img/letters/cusco.webp': ['9f9890dc5c', 222874],
   'img/letters/edimburgo.webp': ['557f812205', 219668],
   'img/letters/encuentro.webp': ['0ee53ff392', 179932],
