@@ -3,7 +3,7 @@
 import { TableController } from '../../app/table.js';
 import { ME } from '../../app/table-base.js';
 import { play } from '../../audio/index.js';
-import { playWith, ready } from '../../pairs/teammate.js';
+import { playWith, ready } from '../../pairs/ai/index.js';
 import { mateOf } from '../../pairs/teams.js';
 import { TEAM } from '../../pairs/ui/index.js';
 import { pairTalk } from './talk.js';
@@ -39,8 +39,8 @@ export class PairsTable extends TableController {
 
   /** Cada CPU juega viendo las cartas de su compañera. La de la persona, antes de bajarse, le pregunta y espera lo que haga falta. */
   async decide(p) {
-    const cpu = this.cpus[p], view = this.game.view(p), plan = p === MATE ? ready(cpu, view) : null, told = plan ? await this.#ask(plan) : null;
-    return playWith(cpu, view, this.s.hands[mateOf(p)], told);
+    const cpu = this.cpus[p], view = this.game.view(p), mateHand = this.s.hands[mateOf(p)], person = p === MATE, plan = person ? ready(cpu, view, mateHand) : null, told = plan ? await this.#ask(plan) : null;
+    return playWith(cpu, view, mateHand, { told, person });
   }
   #ask(plan) {
     return new Promise((resolve) => {
