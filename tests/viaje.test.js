@@ -50,7 +50,7 @@ test('al viajar se nota el cambio de color, y ninguna mesa compite con las carta
 });
 
 test('cada nave tiene su sonido, y pesan poco', () => {
-  const run = readFileSync('js/app/league-run.js', 'utf8');
+  const run = readFileSync('js/modes/tour/run.js', 'utf8');
   assert.match(run, /playScene\(`js\/audio\/viaje-/);
   for (const by of new Set(CITIES.map((c) => c.by).filter(Boolean))) {
     const file = `js/audio/viaje-${by.normalize('NFD').replace(/[\u0300-\u036f]/g, '')}.m4a`;

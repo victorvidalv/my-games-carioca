@@ -1,4 +1,4 @@
-// Estrellas: una por rival y nivel, en tres colecciones aparte: doradas en la clásica, celestes en la copa y verdes en la invertida. Se gana terminando la partida en primer lugar, con ese rival detrás.
+// Estrellas: una por rival y nivel, en tres colecciones aparte: doradas en Individual, celestes en Parejas y verdes en la copa invertida. Se gana terminando la partida en primer lugar, con ese rival detrás.
 // El torneo tiene las suyas, violetas, por sus logros (feats.js).
 import { LEVELS } from '../ai/levels.js';
 import { CHARACTERS, getCharacter } from './characters.js';

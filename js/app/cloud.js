@@ -113,7 +113,7 @@ export class Cloud {
     }
     if (!same()) return;
     if (link.left) await this.#ask(link.left, 'salir', { method: 'POST' }).then(() => { delete link.left; }, (error) => { if (error.status) delete link.left; });
-    // Con el código de sala, puesto aquí o en el multijugador, se entra a la lista de la familia. Una vez por avance.
+    // Con el código de sala, puesto aquí o en Online, se entra a la lista de la familia. Una vez por avance.
     const room = loadCode(), mark = `${key} ${room}`;
     if (room && link.joined !== mark) await this.#ask(key, 'jugadores', { method: 'POST', body: { code: room } }).then(() => { link.joined = mark; }, (error) => { if (error.status === 403) link.joined = mark; });
     if (!same()) return;

@@ -1,0 +1,42 @@
+// Una partida completa en la mesa, de la primera ronda al podio y la revancha. Es lo que Individual y Parejas tienen en común, y lo que queda para las partidas de antes.
+import { Game } from '../engine/game.js';
+import { newSeed } from '../engine/rng.js';
+import { GAME_ROUNDS } from '../engine/rules.js';
+import { CHARACTERS, getCharacter, nameRivals } from '../app/characters.js';
+
+/** Una partida nueva con lo elegido en los ajustes: la persona y, en orden de turno, los puestos ocupados. */
+export function newGame(desk) {
+  const { cast, level, tally, scoring } = desk.settings;
+  return Game.create({
+    players: [{ ...desk.me(), cpu: false }, ...cast.filter(Boolean).map((id) => ({ name: getCharacter(id, scoring).name, cpu: true, level, character: id }))],
+    rounds: [...GAME_ROUNDS], scoring, tally, seed: newSeed(),
+  });
+}
+/** Otra con los mismos en los mismos puestos. */
+export const sameAgain = ({ state: { players, scoring, tally } }) => Game.create({ players: players.map((p) => ({ ...p })), rounds: [...GAME_ROUNDS], scoring, tally, seed: newSeed() });
+
+/** Pone la mesa. Table: la de ese modo. mark: lo que se guarda junto a la partida. award(): anota cómo terminó y devuelve las estrellas ganadas. again(): la revancha. */
+export function playGame(desk, Table, game, { ui, mark = {}, award, again }) {
+  desk.show(new Table(desk.root, game, {
+    ui,
+    onSave: (data) => desk.save(data && { ...data, ...mark }),
+    onFinish: award,
+    onExit: (saved) => desk.exit(saved && 'Partida guardada'),
+    onRematch: async () => { await desk.clear(); again(); },
+  }));
+}
+
+/** Sigue una guardada: la persona pudo cambiar su nombre o su avatar desde el inicio, y los personajes llevan los nombres de hoy. Si no se puede abrir, se descarta. */
+export function resumeGame(desk, { game }, open) {
+  try {
+    // Partidas guardadas antes de que hubiera personajes: se les asigna uno a cada rival.
+    game.state.players.filter((p) => p.cpu).forEach((p, i) => { p.character ||= CHARACTERS[i].id; });
+    nameRivals(game.state);
+    Object.assign(game.state.players[0], desk.me());
+    open();
+  } catch (error) {
+    console.error(error);
+    desk.save(null);
+    desk.exit();
+  }
+}

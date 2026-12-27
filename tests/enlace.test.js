@@ -1,7 +1,7 @@
 // La conexión con la sala: vuelve sola si se corta, y cuando se cierra no queda ningún intento dando vueltas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FINAL, Link } from '../js/multi/link.js';
+import { FINAL, Link } from '../js/modes/online/link.js';
 
 /** Un enlace con conexiones de mentira y el reloj de la prueba. */
 function make(t, react = () => {}) {

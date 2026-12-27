@@ -6,17 +6,17 @@ import { loadHistory, loadPhrases, savePhrases } from './storage.js';
 const now = () => performance.now();
 
 export class Talker {
-  /** busy(): la persona tiene una carta en el aire. final: es la final del torneo. season: cómo llegan a esta fecha del tour (talk/season.js). */
-  constructor({ busy, final, season }) {
-    Object.assign(this, { final, season });
-    this.dialogue = new Dialogue({ used: loadPhrases(), onUse: savePhrases, past: loadHistory(), free: () => !busy() && canSpeak() });
+  /** busy(): la persona tiene una carta en el aire. facts: lo que se sabe de este modo y va con cada momento (final, si es la final del torneo; season, cómo llegan a esta fecha del tour). dialogue: cómo se conversa, si no es como siempre (talk/dialogue.js). */
+  constructor({ busy, facts = {}, dialogue = {} }) {
+    this.facts = facts;
+    this.dialogue = new Dialogue({ ...dialogue, used: loadPhrases(), onUse: savePhrases, past: loadHistory(), free: () => !busy() && canSpeak() });
   }
 
   /** Lo que acaba de pasar en la mesa. */
   tell(event, state) {
     this.state = state;
     if (event.type === 'deal') hush();
-    this.#show(this.dialogue.on({ ...event, final: this.final, season: this.season }, state, now()));
+    this.#show(this.dialogue.on({ ...event, ...this.facts }, state, now()));
   }
 
   /** Luisa va a hablar: los globos le ceden la palabra. voice: promesa con los ms que dura, 0 si no sonó. guess: cuánto suele durar, mientras se sabe. */

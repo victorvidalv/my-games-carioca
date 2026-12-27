@@ -26,3 +26,6 @@ export function shuffle(list, rng) {
   }
   return a;
 }
+
+/** Una semilla al azar, para empezar una partida. */
+export const newSeed = () => crypto.getRandomValues(new Int32Array(1))[0];

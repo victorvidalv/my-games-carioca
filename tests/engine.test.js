@@ -5,7 +5,7 @@ import { analyze, extendMeld, tidy, jokerSpots, jokerStands, layOffCards } from 
 import { DEFAULT_RULES as R, ROUNDS, getRound, meldSize } from '../js/engine/rules.js';
 import { solve, readyGroups } from '../js/engine/solver.js';
 import { createRng } from '../js/engine/rng.js';
-import { cardPoints, cups, rank, ranking, ruleOf, tableOf } from '../js/engine/scoring.js';
+import { cardPoints, cups, rank, ranking, tallyOf, ruleOf, tableOf, tourTally } from '../js/engine/scoring.js';
 import { Game } from '../js/engine/game.js';
 import { playGame } from './simulate.js';
 
@@ -255,11 +255,14 @@ test('tour clásico: gana quien tiene menos puntos; si empatan, quien ganó más
   }
 });
 
-test('el puntaje elegido vale sólo en el tour, y sin elegir es de copa', () => {
+test('el puntaje se elige en todos los modos menos en los duelos, y sin elegir es el de cada uno', () => {
   const make = (scoring, tally) => Game.create({ players: [{}, {}, {}], rounds: ['2t'], seed: 3, scoring, tally }), scores = [[0, 90, 30], [95, 0, 30], [0, 5, 30]];
-  for (const id of ['clasica', 'torneo']) assert.equal('tally' in make(id, 'clasico').state, false);
+  for (const id of ['clasica', 'torneo']) { assert.equal('tally' in make(id).state, false); for (const t of ['copa', 'clasico']) { const g = make(id, t); assert.equal(g.state.tally, t); assert.equal(g.ranking[0].cup !== null, t === 'copa'); assert.equal(Game.restore(JSON.parse(JSON.stringify(g.state))).state.tally, t); } }
+  assert.equal('tally' in Game.create({ players: [{}, {}], rounds: ['2t'], seed: 3, scoring: 'eliminatoria', tally: 'copa' }).state, false);
+  assert.deepEqual([tallyOf({ scoring: 'clasica' }), tallyOf({ scoring: 'torneo' }), tallyOf({ scoring: 'invertido' }), tallyOf({}), tourTally({}), tourTally({ tally: 'clasico' })], ['clasico', 'copa', 'copa', 'clasico', 'copa', 'clasico']);
+  assert.deepEqual(ranking(scores, 3, 'clasica', 'copa'), ranking(scores, 3, 'torneo'), 'la copa se cuenta igual en cualquier modo');
   assert.deepEqual([undefined, 'x', 'toString', 'copa', 'clasico'].map((t) => make('invertido', t).state.tally), ['copa', 'copa', 'copa', 'copa', 'clasico']);
-  assert.deepEqual(ranking(scores, 3, 'clasica', 'clasico'), ranking(scores, 3, 'clasica'), 'el modo Clásica no desempata por rondas');
+  assert.deepEqual(ranking(scores, 3, 'clasica', 'clasico'), ranking(scores, 3, 'clasica'), 'fuera del tour no se desempata por rondas');
   const old = { ...make('invertido').state, scores }; delete old.tally;
   assert.deepEqual(tableOf(old), ranking(scores, 3, 'torneo'), 'una fecha guardada antes de poder elegir sigue siendo de copa');
   assert.match(ruleOf(old), /^\+1 por ronda/);

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../server/app.js';
 import { openDatabase } from '../server/database.js';
-import { VERSION, newId } from '../js/multi/protocol.js';
+import { VERSION, newId } from '../js/modes/online/protocol.js';
 
 const installed = existsSync('server/node_modules/ws'), options = installed ? {} : { skip: 'falta: npm ci --prefix server' };
 const { WebSocket } = installed ? await import('../server/node_modules/ws/wrapper.mjs') : {}, { openRooms } = installed ? await import('../server/rooms/index.js') : {};

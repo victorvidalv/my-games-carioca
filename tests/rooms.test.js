@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LIMITS } from '../server/rooms/hall.js';
 import { TIMES } from '../server/rooms/room.js';
-import { cleanName, cleanSetup, distinct } from '../js/multi/protocol.js';
-import { MODE, RIVALS } from '../js/multi/cast.js';
+import { cleanName, cleanSetup, distinct } from '../js/modes/online/protocol.js';
+import { MODE, RIVALS } from '../js/modes/online/cast.js';
 import { getCharacter } from '../js/app/characters.js';
 import { finish, table } from './sala-sin-red.js';
 

@@ -1,10 +1,10 @@
-// Quién es cada rival en los modos que no son la Clásica: otra persona, con otro nombre, otro color, otra imagen
+// Quién es cada rival en los modos que no son Individual: otra persona, con otro nombre, otro color, otra imagen
 // (img/characters/<modo>/<id>.webp y <id>-head.webp) y su propia forma de jugar (plays: uno de los estilos de js/ai/styles.js, el que calza con
 // cómo habla). Conserva el oficio del personaje de base, porque el id manda en lo demás: lo que dice por su oficio (js/talk/voices/base.js) y
 // qué estrellas se le ganan. En cada modo están los diez estilos, y los seis que se conocen primero (unlocks.js) juegan distinto entre sí.
 // Los nombres son ingleses y no se repiten en ningún modo.
 export const SKINS = {
-  // Copa: a bordo de un transatlántico de los años veinte.
+  // Parejas (Copa, hasta la 1.71): a bordo de un transatlántico de los años veinte.
   torneo: {
     vincent: { name: 'Evelyn', color: '#a5794a', plays: 'bloquea' },    // detective con lupa
     scarlett: { name: 'Edmund', color: '#8a93a8', plays: 'aligera' },   // caballero de sombrero de copa
@@ -104,7 +104,7 @@ export const INVITED = {
     wesley: { name: 'Wesley', color: '#7fa23c', plays: 'bloquea' }, // arquero
     matilda: { name: 'Matilda', color: '#c9584a', plays: 'calcula' }, // alpinista
   },
-  // Multijugador: la gente de la cuadra, que saca una mesa plegable a la vereda.
+  // Online: la gente de la cuadra, que saca una mesa plegable a la vereda.
   calle: {
     howard: { name: 'Howard', color: '#c9973a', plays: 'aligera' },     // cocinero de carrito
     roxanne: { name: 'Roxanne', color: '#c2683c', plays: 'arriesga' },  // patinadora de skate

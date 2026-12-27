@@ -1,4 +1,4 @@
-// Lo único que se pregunta al empezar algo nuevo: la dificultad y, en el tour, con qué puntaje se juega.
+// Lo único que se pregunta al empezar algo nuevo: la dificultad y, donde se elige, con qué puntaje se juega.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';

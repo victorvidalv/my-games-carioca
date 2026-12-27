@@ -1,6 +1,6 @@
 // Personajes que pueden sentarse a la mesa. Imágenes en img/characters:
 //   <id>.webp = busto con fondo transparente · <id>-head.webp = ícono cuadrado
-// Estos son los de la Clásica. En los demás modos cada id es otra persona (skins.js). plays: a qué juega (js/ai/styles.js).
+// Estos son los de Individual. En los demás modos cada id es otra persona (skins.js). plays: a qué juega (js/ai/styles.js).
 import { INVITED, SKINS } from './skins.js';
 
 export const CHARACTERS = [

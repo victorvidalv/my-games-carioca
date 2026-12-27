@@ -7,11 +7,15 @@ import { Dialogue } from '../js/talk/dialogue.js';
 import { SCENES } from '../js/talk/scenes.js';
 import { BASE, VOICES } from '../js/talk/voices/index.js';
 import { allPhrases, cleanMemory, MAX_LENGTH, pick } from '../js/talk/phrases.js';
+import { MATES } from '../js/pairs/talk.js';
+import { PAIR_SCENES } from '../js/modes/parejas/talk.js';
 import { CHARACTERS, rosterOf } from '../js/app/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 
-const CHATS = Object.values(VOICES).flatMap((m) => m.chats ?? []), EVERY = [...SCENES, ...CHATS], scene = Object.fromEntries(EVERY.map((x) => [x.id, x]));
+const CHATS = Object.values(VOICES).flatMap((m) => m.chats ?? []), EVERY = [...SCENES, ...CHATS], scene = Object.fromEntries([...EVERY, ...MATES, ...PAIR_SCENES].map((x) => [x.id, x]));
+/** Los modos con voces propias de punta a cabo; las de Parejas van encima de otras (parejas.test.js). */
+const WHOLE = Object.keys(VOICES).filter((id) => !VOICES[id].over);
 const COPA = (g) => ({ cast: ['scarlett', 'charlie', 'ruby'], scoring: 'torneo', seed: 9000 + g });
 
 // ── Las frases ──
@@ -36,10 +40,10 @@ test('lo que va entre llaves siempre se puede llenar en esa escena', () => {
   for (const x of EVERY) {
     check(x.id, x.lines, x.when);
     for (const a of x.answers ?? []) check(x.id, a.lines, x.when, true);
-    if (x.also) { assert.ok(scene[x.also], x.id); check(x.id, scene[x.also].lines, x.when); }
+    if (x.also) { assert.ok(scene[x.also], x.id); check(x.id, scene[x.also].lines ?? [], x.when); }
     if (!CHATS.includes(x)) assert.ok(x.lines.some((t) => !/\{(tu|dos|quien)\}/.test(t)), `${x.id} necesita una frase sin nombre`);
   }
-  for (const [who, lines] of [...Object.entries(BASE), ...Object.values(VOICES).flatMap((m) => [...Object.entries(m.cast), ['cualquiera', { lines: m.common }]])].map(([k, v]) => [k, v.lines])) {
+  for (const [who, lines] of [...Object.entries(BASE), ...Object.values(VOICES).flatMap((m) => [...Object.entries(m.cast), ['cualquiera', { lines: m.common }], ['cualquiera', { lines: m.cup ?? {} }]])].map(([k, v]) => [k, v.lines])) {
     for (const [id, list] of Object.entries(lines)) {
       const reply = id.endsWith(':re'), x = scene[id.replace(':re', '')];
       assert.ok(x && (!reply || x.answers), `${who}: no hay escena ${id}`);
@@ -62,7 +66,7 @@ test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente t
   const OFTEN = ['hello', 'think', 'iDraw', 'iDownFirst', 'iDown', 'youOpen', 'youDown', 'youDownFast', 'heDown', 'fedYou', 'fedYouAgain', 'fedMeAgain', 'downFedByMe', 'youOne', 'iOne', 'slow', 'iWon', 'youWon', 'heWon', 'soClose', 'stuck', 'last'];
   // De a dos no hay otro rival de quien hablar, y se saluda y se cierra de otra manera.
   const DUEL = [...OFTEN.filter((x) => !['hello', 'heDown', 'heWon', 'stuck'].includes(x)), 'helloDuel', 'helloStage', 'helloFinal', 'duelWon', 'duelLost'];
-  for (const mode of Object.keys(VOICES)) {
+  for (const mode of WHOLE) {
     const often = mode === 'eliminatoria' ? DUEL : OFTEN, seats = mode === 'eliminatoria' ? [0] : [0, 6, 12];
     const roster = rosterOf(mode), own = Object.fromEntries(roster.map((id) => [id, [BASE[id] ?? { lines: {} }, VOICES[mode].cast[id]].map((v) => v.lines)]));
     for (const id of roster) assert.deepEqual(often.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
@@ -185,8 +189,9 @@ function standings(s) {
   const sum = seats(s).map((i) => s.scores.reduce((a, r) => a + r[i], 0)), wins = seats(s).map((i) => s.scores.filter((r) => r.every((v, j) => j === i || v > r[i])).length);
   const cup = sum.map((t, i) => s.scores.filter((r) => r[i] === 0).length - Math.floor(t / 100));
   if (s.scoring === 'eliminatoria') return { better: (a, b) => wins[a] > wins[b] };
-  if (s.tally === 'clasico') { const best = seats(s).map((i) => sum[i] - wins0(s, i) / 100), top = [...sum].sort((a, b) => a - b); return { better: (a, b) => best[a] < best[b], gap: (top[1] - top[0]) / 20 }; }
-  if (s.scoring === 'clasica') return { better: (a, b) => sum[a] < sum[b], gap: Infinity };
+  const classic = (s.tally ?? (s.scoring === 'clasica' ? 'clasico' : 'copa')) === 'clasico';
+  if (classic && s.scoring === 'invertido') { const best = seats(s).map((i) => sum[i] - wins0(s, i) / 100), top = [...sum].sort((a, b) => a - b); return { better: (a, b) => best[a] < best[b], gap: (top[1] - top[0]) / 20 }; }
+  if (classic) return { better: (a, b) => sum[a] < sum[b], gap: Infinity };
   const order = seats(s).sort((a, b) => cup[b] - cup[a] || sum[a] - sum[b]);
   return { better: (a, b) => cup[a] > cup[b] || (cup[a] === cup[b] && sum[a] < sum[b]), gap: cup[order[0]] - cup[order[1]] };
 }

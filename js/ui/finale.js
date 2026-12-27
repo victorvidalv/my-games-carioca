@@ -19,6 +19,9 @@ export function confetti(amount) {
   }));
 }
 
+/** Las estrellas recién ganadas, con a quién y en qué nivel. */
+export const wonStars = (stars) => stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'), stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)));
+
 function step(row, players, table) {
   const { player, total, place } = row;
   const p = players[player], c = getCharacter(p.character);
@@ -61,8 +64,7 @@ export function showFinale(game, stars, onReveal, league = null) {
     const dlg = h('dialog.finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''} ${league ? 'in-city' : ''}`, style: league ? `--city:url(../img/tour/${league.city.id}.webp)` : '' },
       h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line),
         league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en el tour`),
-        stars.length > 0 && h('p.won-stars', {}, h('b', {}, stars.length > 1 ? 'Estrellas nuevas' : 'Estrella nueva'),
-          stars.map((w) => h('span', {}, icon('star'), `${w.name} ${w.levelName}`)))),
+        wonStars(stars)),
       h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players, table))),
       h('p.finale-last', {}, last),
       h('div.finale-actions', {},

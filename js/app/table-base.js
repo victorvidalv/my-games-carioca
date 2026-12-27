@@ -1,6 +1,6 @@
 // Lo que tiene toda mesa, juegue uno contra la CPU o varias personas en línea: la mano ordenada a gusto, la zona de armado,
 // arrastrar y tocar, abrir la ronda, mostrar lo que hace un rival y pintar. No decide de quién es el turno ni quién mueve a los demás.
-// Quien la extiende (table.js, multi/table.js) dice cómo se aplica una jugada (apply), qué sigue al abrirse la ronda (carryOn) y después de
+// Quien la extiende (table.js, modes/*/table.js) dice cómo se aplica una jugada (apply), qué sigue al abrirse la ronda (carryOn) y después de
 // jugar (afterMove) y, si quiere, el resto de lo que está bajo «Lo que cada mesa hace a su manera».
 import { sortCards } from '../engine/cards.js';
 import { analyzeOpening, extendMeld, jokerSpots, layOffCards, tidy } from '../engine/melds.js';
@@ -421,11 +421,13 @@ export class TableBase {
   announceFirstDown(player) {
     const { phase, downTurn } = this.s;
     if (phase === 'roundEnd' || phase === 'gameEnd' || downTurn.filter((t) => t !== null).length !== 1) return;
-    this.luisa(announce('bajada', firstDownLines(this.against(player))), VOICE_MS.down);
+    this.luisa(announce('bajada', this.downLines(player)), VOICE_MS.down);
   }
 
-  /** ¿Juega contra la persona? */
-  against(player) { return player !== ME; }
+  /** ¿Lo que hace ese puesto le sirve a la persona? */
+  ours(player) { return player === ME; }
+  /** Lo que dice Luisa cuando ese puesto es el primero en bajarse. */
+  downLines(player) { return firstDownLines(!this.ours(player)); }
   /** Cómo va cada uno, junto a su nombre. */
   get standings() { return this.game.ranking; }
 

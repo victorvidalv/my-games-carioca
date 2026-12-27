@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/audio/tessa.js';
-import { OCCASIONS, streetLines } from '../js/multi/voice.js';
+import { OCCASIONS, streetLines } from '../js/modes/online/voice.js';
+import { OCCASIONS as PAIRS, pairLines } from '../js/modes/parejas/voice.js';
 import { CITIES } from '../js/talk/cities.js';
 import { DATES } from '../js/engine/league.js';
 import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
@@ -47,13 +48,13 @@ test('en el multijugador, lo que abre la partida nombra su primera ronda', () =>
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines)];
+  const said = [...PAIRS.flatMap(pairLines), ...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines)];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => `${x.file.startsWith('voice/y-')} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 4_500_000, `${total} bytes`);
+  assert.ok(total < 4_800_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {

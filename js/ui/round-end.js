@@ -1,6 +1,6 @@
 // Cierre de ronda: quién la ganó, cuánto sumó cada uno y cómo van. Nada más.
 // La suma se cuenta carta por carta y después pasa al total y a su barra: la más corta va ganando.
-// En torneo la barra lleva una marca cada 100 puntos: al cruzarla se pierde una copa, y quien cerró gana una.
+// Por copas la barra lleva una marca cada 100 puntos: al cruzarla se pierde una copa, y quien cerró gana una.
 // El cartel es de quien ganó la ronda; la corona, de quien va ganando la partida. La fila propia va en claro. Un toque adelanta todo.
 import { h } from './dom.js';
 import { icon } from './icons.js';
@@ -50,7 +50,7 @@ export function showRoundEnd(game, sound) {
       old: h('i.old', { style: `width:${part(before[i])}` }), added: h('i.added', { style: 'width:0' }),
     };
     if (isCup) el.total.append(el.cup = cup(past.find((x) => x.player === i).cup), el.small = h('small', {}, `${before[i]} pts`));
-    /** Muestra el total t; en torneo mueve también la copa. */
+    /** Muestra el total t; por copas mueve también la copa. */
     el.show = (t) => {
       if (!isCup) { el.total.textContent = String(t); return; }
       el.small.textContent = `${t} pts`;

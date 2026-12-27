@@ -20,9 +20,10 @@ export const mixed = (g) => { const scoring = MODES[g % 4], all = rosterOf(scori
 
 /**
  * on(event, state, t): lo mismo que recibe Dialogue.on, con 'luisa' ({ until }) incluida. mute: sin la voz de Luisa. slow: cada tanto la persona se queda pensando.
+ * choose(p, game, cpus, tell): qué juega cada uno, si no es lo que jugaría su CPU por su cuenta.
  * Devuelve { game, ms }.
  */
-export function playMatch({ cast, scoring = 'clasica', tally, rounds, stage = 0, season, seed, name = 'Ana', level = 'normal', mute = false, slow = false }, on) {
+export function playMatch({ cast, scoring = 'clasica', tally, rounds, stage = 0, season, seed, name = 'Ana', level = 'normal', mute = false, slow = false, choose = (p, game, cpus) => cpus[p].next(game.view(p)) }, on) {
   const players = [{ name, character: 'risa' }, ...cast.map((character) => ({ name: getCharacter(character, scoring).name, character, cpu: true, level }))];
   const duel = scoring === 'eliminatoria', final = duel && stage === STAGES.length - 1;
   const game = Game.create({ players, scoring, tally, rounds: rounds ?? (duel ? [...STAGES[stage].rounds] : [...GAME_ROUNDS]), seed });
@@ -56,7 +57,7 @@ export function playMatch({ cast, scoring = 'clasica', tally, rounds, stage = 0,
     t += p ? ponder() : between(acted === 0 ? HUMAN.draw : acted === 1 ? HUMAN.play : HUMAN.more);
     acted++;
     const giver = s.history.findLast((x) => x.type !== 'reshuffle').player, first = s.downTurn.every((x) => x === null);
-    const res = game.dispatch(p, cpus[p].next(game.view(p)));
+    const res = game.dispatch(p, choose(p, game, cpus, tell));
     if (!res.ok) throw new Error(res.error);
     const e = res.events[0], over = s.phase === 'roundEnd' || s.phase === 'gameEnd';
     if (e.type === 'laidDown' && first && !over) luisa(VOICE.down);

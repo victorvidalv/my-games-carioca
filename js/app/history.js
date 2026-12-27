@@ -1,7 +1,8 @@
-// Últimas partidas terminadas, para que los rivales se acuerden: [{ you, rounds, scoring, rivals: [{ id, total }], cups }], la más reciente al final.
+// Últimas partidas terminadas, para que los rivales se acuerden: [{ you, rounds, scoring, rivals: [{ id, total }], cups, mate }], la más reciente al final.
 // rounds: cuántas rondas tuvo; los puntajes sólo se comparan entre partidas del mismo largo.
-// scoring: el modo, porque en cada uno el mismo id es otra persona. Hasta la 1.26 no se guardaba y todos eran los de la clásica.
-// cups: puntos de copa de todos, la persona primero, o rondas ganadas si fue un duelo del torneo; no está si la partida fue clásica.
+// scoring: el modo, porque en cada uno el mismo id es otra persona. Hasta la 1.26 no se guardaba y todos eran los de Individual.
+// cups: puntos de copa de todos, la persona primero, o rondas ganadas si fue un duelo del torneo; no está si se jugó por puntos.
+// mate: con quién jugó la persona, si fue de a dos. Ahí los rivales son los otros dos, y los puntos de cada uno son los de su equipo.
 import { rosterOf } from './characters.js';
 import { rank, scoringOf } from '../engine/scoring.js';
 
@@ -10,27 +11,32 @@ const known = (id, scoring) => rosterOf(scoringOf(scoring)).includes(id);
 
 export const cleanHistory = (saved) => (Array.isArray(saved) ? saved : [])
   .filter((g) => Number.isFinite(g?.you) && Array.isArray(g.rivals) && g.rivals.length && g.rivals.every((r) => known(r?.id, g.scoring) && Number.isFinite(r.total)))
+  .filter((g) => g.mate === undefined || (known(g.mate, g.scoring) && g.rivals.length === 2))
   .map((g) => ({ ...g, scoring: scoringOf(g.scoring) }))
   .map(({ cups, ...g }) => (Array.isArray(cups) && cups.length === g.rivals.length + 1 && cups.every(Number.isFinite) ? { ...g, cups } : g))
   .filter((g, i, all) => all.slice(i + 1).filter((x) => x.scoring === g.scoring).length < KEEP);
 
-/** results: la tabla de posiciones de la partida (Game.ranking). */
-export function addGame(history, { players, rounds, scoring }, results) {
-  const seat = players.map((_, i) => results.find((x) => x.player === i)), totals = seat.map((x) => x.total);
-  return cleanHistory([...history, { you: totals[0], rounds: rounds?.length, scoring, cups: seat.map((x) => x.cup ?? x.wins), rivals: players.map((p, i) => ({ id: p.character, total: totals[i] })).slice(1) }]);
+/** results: la tabla de posiciones, [{ player, total, cup o wins }]; de a dos, con los puntos del equipo en cada uno. mate: el puesto de la pareja de la persona, o null. */
+export function addGame(history, { players, rounds, scoring }, results, mate = null) {
+  const seats = players.map((_, i) => i).filter((i) => i !== mate), of = (i) => results.find((x) => x.player === i);
+  return cleanHistory([...history, {
+    you: of(0).total, rounds: rounds?.length, scoring, cups: seats.map((i) => of(i).cup ?? of(i).wins),
+    rivals: seats.slice(1).map((i) => ({ id: players[i].character, total: of(i).total })), ...(mate !== null && { mate: players[mate].character }),
+  }]);
 }
 
-/** `won` y `lostTo` exigen que no haya empate en el primer lugar. `close`: qué tan cerca quedó del primero. */
-export function readGame(game) {
-  const table = rank([game.you, ...game.rivals.map((r) => r.total)].map((total, i) => ({ id: game.rivals[i - 1]?.id ?? null, me: !i, total, cup: game.cups?.[i] ?? null })));
+/** won y lostTo (los ids de quienes le ganaron) exigen que no haya empate en el primer lugar. close: qué tan cerca quedó del primero. size: cuántos competían; de a dos son dos. */
+export function readGame({ you, rivals, cups, scoring, mate = null }) {
+  const row = (ids, total, i) => ({ ids, me: !i, total, cup: cups?.[i] ?? null });
+  const table = rank([row([], you, 0), ...(mate ? [row(rivals.map((r) => r.id), rivals[0].total, 1)] : rivals.map((r, i) => row([r.id], r.total, i + 1)))]);
   const [first, next] = table, mine = table.find((x) => x.me), alone = next.place > 1;
   return {
     won: alone && first.me,
-    lostTo: alone ? first.id : null,
+    lostTo: alone ? first.ids : [],
     place: mine.place,
     size: table.length,
-    close: game.cups ? first.cup - mine.cup <= 1 : mine.total - first.total <= 40,
-    scoring: game.scoring,
-    has: (id) => game.rivals.some((r) => r.id === id),
+    close: cups ? first.cup - mine.cup <= 1 : mine.total - first.total <= 40,
+    scoring, mate,
+    has: (id) => rivals.some((r) => r.id === id),
   };
 }

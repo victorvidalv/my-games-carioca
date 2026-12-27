@@ -9,6 +9,7 @@ import { BASE, VOICES } from './voices/index.js';
 import { clock, recall } from './past.js';
 import { seasonFacts } from './season.js';
 import { cleanMemory, fill, pick } from './phrases.js';
+import { byCups } from '../engine/scoring.js';
 
 const FAMILY_REST = 150000; // una misma clase de comentario cansa aunque cambien las palabras
 const YOURS = 1800; // lo que dura el letrero «Tu turno»: después sólo juega la persona
@@ -18,11 +19,18 @@ const OWN = 2; // tener algo propio que decir anima un poco a hablar
 
 const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : typeof want === 'boolean' ? !!f[k] === want : f[k] === want));
 
+const both = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, [...(a[k] ?? []), ...(b[k] ?? [])]]));
+/** El elenco de un modo. Si va encima de otro (over), cada quien suma lo suyo a lo que ya decía ahí. */
+function castOf(voices, key) {
+  const mine = Object.hasOwn(voices, key) ? voices[key] : null, under = mine?.over && castOf(voices, mine.over);
+  return !under ? mine : { ...under, common: both(under.common, mine.common), cast: Object.fromEntries(Object.entries(under.cast).map(([id, v]) => [id, { ...v, lines: both(v.lines, mine.cast[id]?.lines) }])) };
+}
+
 export class Dialogue {
   /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? people: los puestos en que hay personas. cast: qué elenco habla (una clave de voices), si no es el del modo. memory: quién mira la partida, si hay que contar algo más que lo de siempre. */
   constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, people = [0], cast = null, memory = new Chronicle(people), cadence } = {}) {
     Object.assign(this, { rng, onUse, today, free, scenes, base, voices, people, cast, used: cleanMemory(used, { scenes, base, voices }), past: cleanHistory(past) });
-    this.memory = memory; this.director = new Director(cadence); this.families = new Map(); this.times = {};
+    this.memory = memory; this.director = new Director(cadence); this.families = new Map(); this.times = {}; this.casts = {};
   }
   get said() { return this.director.said; }
 
@@ -56,10 +64,10 @@ export class Dialogue {
   get nextAt() { return this.director.waiting[0]?.at ?? null; }
 
   /** Quien habla: lo suyo en este modo y, debajo, lo de su oficio. */
-  #mode(s) { const key = this.cast ?? s.scoring; return Object.hasOwn(this.voices, key) ? this.voices[key] : null; }
+  #mode(s) { const key = this.cast ?? s.scoring; return (this.casts[key] ??= [castOf(this.voices, key)])[0]; }
   #voice(s, seat) {
     const id = s.players[seat].character, mode = this.#mode(s), base = this.base[id] ?? {}, skin = mode?.cast[id] ?? {};
-    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : mode?.common?.[scene] ?? []) };
+    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : [...(mode?.common?.[scene] ?? []), ...(byCups(s) ? mode?.cup?.[scene] ?? [] : [])]) };
   }
 
   #consider(f, s, t, season) {

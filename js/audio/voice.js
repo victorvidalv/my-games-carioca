@@ -1,5 +1,6 @@
-// Voz que anuncia cada ronda, la primera bajada y el final; la copa, la copa invertida, el torneo y el tour tienen frases propias. Los audios están en voice/, uno por frase.
+// Voz que anuncia cada ronda, la primera bajada y el final; el puntaje de copa, el torneo y el tour tienen frases propias; las de Parejas están en js/modes/parejas/voice.js y las del juego en línea, en js/modes/online/voice.js. Los audios están en voice/, uno por frase.
 import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../engine/rules.js';
+import { tallyOf } from '../engine/scoring.js';
 import { CITIES } from '../talk/cities.js';
 
 const ROUND_LINES = [
@@ -14,7 +15,7 @@ const ROUND_LINES = [
   ['Penúltima ronda: escala sucia.', 'Ya casi terminamos: escala sucia.', 'Del as al rey: ¡escala sucia!'],
   ['¡Ronda final! Escala real.', 'La última y nos vamos: ¡escala real!', 'Se juega todo: ¡escala real!'],
 ];
-// Las de la copa. last: sólo si la ronda es la última (true) o si no lo es (false).
+// Las que se dicen cuando el puntaje es de copa. last: sólo si la ronda es la última (true) o si no lo es (false).
 const CUP_ROUND_LINES = [
   ['Damas y caballeros, ¡comienza la copa! Dos tríos.', '¡Vamos por la copa! Primer punto en juego: dos tríos.'],
   ['La copa sigue en juego: un trío y una escala.', '¡Otro punto en juego! Un trío y una escala.'],
@@ -57,6 +58,11 @@ const TIE_WIN = { id: 'tg5', text: '¡Qué final! Ganaste la copa en el desempat
 const TIE_LOSE = { id: 'tp3', text: '¡Por poquito! La copa se decidió en el desempate.', when: tied };
 const TIE = [{ id: 'te1', text: '¡Empate total en la copa!' }];
 const CUP_END = {
+  clasica: {
+    win: [{ id: 'tg1', text: '¡Ganaste! ¡La copa es tuya!' }, { id: 'tg2', text: '¡Qué partida! ¡Levanta esa copa, que es tuya!' }, TIE_WIN],
+    lose: [{ id: 'tp1', text: 'Terminó la partida. La copa se la lleva un rival.' }, { id: 'tp2', text: 'Esta copa se escapó. ¿Vamos por otra?' }, TIE_LOSE],
+    tie: TIE,
+  },
   torneo: {
     win: [
       { id: 'tg1', text: '¡Ganaste! ¡La copa es tuya!' }, { id: 'tg2', text: '¡Qué partida! ¡Levanta esa copa, que es tuya!' },
@@ -131,13 +137,13 @@ const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 
 const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
   .map((x, i) => ({ file: file(`t${n + 1}-${'abcd'[i]}`), text: x.text ?? x, last: x.last }))
   .filter((x) => x.last === undefined || x.last === isLast);
-/** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. */
-export function roundLines(id, number, total, scoring) {
+/** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. scoring y tally: el modo y el puntaje. */
+export function roundLines(id, number, total, scoring, tally) {
   const n = FULL_GAME.indexOf(id);
   // En un duelo sirven las de la clásica que sólo dicen lo que toca, sin contar en qué ronda va; las de partir, sólo al abrirlo. «Primera ronda» no: ahí es el nombre de una fase.
   if (scoring === 'eliminatoria') return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => !(number === 1 ? /ronda|mitad|terminamos|la última|se juega todo/i : /ronda|partimos|comenzamos|empezar|mitad|terminamos|la última|se juega todo/i).test(x.text));
   if (scoring === 'invertido') return (INVERTED_LINES[INVERTED.indexOf(id)] ?? []).map((text, i) => ({ file: file(`v${number}-${'ab'[i]}`), text }));
-  if (scoring === 'torneo') return cupRoundLines(n, number === total);
+  if (tallyOf({ scoring, tally }) === 'copa') return cupRoundLines(n, number === total);
   const fits = (text) => {
     const said = ORDINALS.findIndex((o) => text.includes(`${o} ronda`) || text.includes(`${o.toLowerCase()} ronda`));
     return (said < 0 || said === number - 1) && (!/penúltima/i.test(text) || number === total - 1);

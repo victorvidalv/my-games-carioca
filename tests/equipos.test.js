@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { TIMES } from '../server/rooms/room.js';
-import { arranged } from '../js/multi/arranged.js';
-import { inTeams, lineUp, mateOf, mates, ruleOf, sidesOf } from '../js/multi/teams.js';
-import { cleanSetup } from '../js/multi/protocol.js';
-import { MODE, RIVALS } from '../js/multi/cast.js';
+import { arranged } from '../js/pairs/arranged.js';
+import { inTeams, lineUp, mateOf, mates, ruleOf, sidesOf } from '../js/pairs/teams.js';
+import { cleanSetup } from '../js/modes/online/protocol.js';
+import { MODE, RIVALS } from '../js/modes/online/cast.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { getCharacter } from '../js/app/characters.js';
 import { createRng } from '../js/engine/rng.js';
@@ -14,7 +14,7 @@ import { DEFAULT_RULES, GAME_ROUNDS } from '../js/engine/rules.js';
 import { Game } from '../js/engine/game.js';
 import { fits } from '../js/ai/layoff.js';
 import { cups } from '../js/engine/scoring.js';
-import { playWith, ready } from '../server/rooms/teammate.js';
+import { playWith, ready } from '../js/pairs/teammate.js';
 import { costOf, tally } from '../js/engine/cost.js';
 import { finish, table } from './sala-sin-red.js';
 
@@ -363,7 +363,7 @@ test('una CPU cubre a su compañero: si está por cerrar suelta lo que pesa, y n
   }
 });
 
-test('los equipos son asunto del multijugador: ni el motor, ni las CPU, ni las pantallas de siempre saben de ellos', () => {
+test('jugar de a dos es asunto de js/pairs: ni el motor, ni las CPU, ni las pantallas de siempre saben de ellos', () => {
   const files = ['engine', 'ai', 'talk', 'app', 'ui'].flatMap((dir) => readdirSync(`js/${dir}`, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `js/${dir}/${f}`));
   assert.ok(files.length > 80);
   assert.deepEqual(files.filter((f) => /\bteams?\b/i.test(readFileSync(f, 'utf8'))), []);

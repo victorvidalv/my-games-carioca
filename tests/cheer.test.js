@@ -8,7 +8,7 @@ import { createRng } from '../js/engine/rng.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { TESSA } from '../js/audio/tessa.js';
 import { CHEERS, FACES, MAX, cheerFor, faceFor } from '../js/talk/cheer.js';
-import { LOOKS, POSES, pose } from '../js/ui/tessa.js';
+import { LOOKS, POSES, pose } from '../js/modes/tour/ui/tessa.js';
 
 test('cada ocasión tiene sus frases y su cara', () => {
   const said = new Set(CHEERS.flatMap((c) => Object.keys(TESSA[c.id])));

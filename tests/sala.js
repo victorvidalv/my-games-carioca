@@ -18,7 +18,7 @@ import { openRooms } from '../server/rooms/index.js';
 import { TIMES } from '../server/rooms/room.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
-import { sidesOf } from '../js/multi/teams.js';
+import { sidesOf } from '../js/pairs/teams.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12, RONDAS = 8, AUSENCIA = 0, EQUIPOS = '' } = process.env;

@@ -208,7 +208,8 @@ test('jugar anota la fecha a lo más una vez por minuto, y no suma partidas', ()
 
 test('de lo jugado antes no se inventa un número: se dice desde cuándo se cuenta', () => {
   assert.equal(openPlays(null, false, T), null);
-  for (const all of Object.values(OLD)) {
+  for (const [version, all] of Object.entries(OLD)) {
+    if (!isNewer('1.64', version)) continue; // desde la 1.64 se cuentan
     assert.deepEqual(readPlays(openPlays(all[PLAYS] ?? null, hasPlayed(all), T)), { games: 0, since: T, played: null });
     const { games, played } = describeProgress(all);
     assert.deepEqual([games, played], [0, null]);
@@ -220,6 +221,6 @@ test('de lo jugado antes no se inventa un número: se dice desde cuándo se cuen
 });
 
 test('la partida en línea se cuenta apenas llega, sin esperar a mostrarla', () => {
-  const table = readFileSync('js/multi/table.js', 'utf8');
+  const table = readFileSync('js/modes/online/table.js', 'utf8');
   for (const where of ['receive(m) {', 'start() {']) assert.match(table.slice(table.indexOf(where), table.indexOf(where) + 160), /this\.#count\(/, where);
 });

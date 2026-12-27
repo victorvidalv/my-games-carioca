@@ -1,4 +1,4 @@
-// Qué parte puede usar a cuál. El multijugador es un agregado: si se borra, el resto del juego sigue igual.
+// Qué parte puede usar a cuál. Cada modo vive en su carpeta de js/modes y no conoce a los demás. El juego en línea es un agregado: si se borra, el resto sigue igual.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -14,9 +14,21 @@ test('lo que se importa existe', () => {
   assert.deepEqual(uses.filter((x) => !existsSync(x.to)), []);
 });
 
-test('el juego no conoce el multijugador: sólo main.js se lo entrega a la app', () => {
-  assert.deepEqual(breaks((f) => f.startsWith('js/') && !f.startsWith('js/multi/') && f !== 'js/main.js', inside('js/multi/')), []);
+const ONLINE = 'js/modes/online/', PAIRS = 'js/pairs/';
+test('el juego no conoce el modo en línea: sólo main.js se lo entrega a la app', () => {
+  assert.deepEqual(breaks((f) => f.startsWith('js/') && !f.startsWith(ONLINE) && f !== 'js/main.js', inside(ONLINE)), []);
   assert.deepEqual(breaks(inside('js/'), inside('server/')), []);
+});
+
+test('ningún modo conoce a otro', () => {
+  const modes = readdirSync('js/modes').filter((x) => !x.endsWith('.js'));
+  assert.deepEqual(modes.toSorted(), ['individual', 'online', 'parejas', 'torneo', 'tour']);
+  for (const mode of modes) assert.deepEqual(breaks(inside(`js/modes/${mode}/`), (f) => inside(...modes.filter((x) => x !== mode).map((x) => `js/modes/${x}/`))(f)), [], mode);
+});
+
+test('lo común de la mesa no sabe en qué modo se juega', () => {
+  assert.deepEqual(breaks(inside('js/app/table', 'js/app/talker.js', 'js/app/announcer.js', 'js/app/trophies.js'), inside('js/modes/', PAIRS)), []);
+  assert.deepEqual(breaks(inside('js/ui/', 'js/talk/', 'js/audio/'), inside('js/modes/', PAIRS)), []);
 });
 
 test('el motor y la CPU no conocen ni la pantalla ni la red', () => {
@@ -27,18 +39,18 @@ test('el motor y la CPU no conocen ni la pantalla ni la red', () => {
 test('el servidor usa del juego sólo lo que no tiene pantalla, y sus módulos no se conocen entre sí', () => {
   const seen = new Set(), walk = (f) => { if (seen.has(f)) return; seen.add(f); for (const x of uses) if (x.file === f) walk(x.to); };
   walk('server/index.js');
-  assert.deepEqual([...seen].filter(inside('js/ui/', 'js/multi/ui/', 'js/audio/')), []);
-  assert.ok(![...seen].some((f) => ['js/multi/index.js', 'js/multi/table.js', 'js/multi/link.js'].includes(f)));
+  assert.deepEqual([...seen].filter((f) => f.startsWith('js/audio/') || f.startsWith('js/ui/') || (f.startsWith('js/') && f.includes('/ui/'))), []);
+  assert.ok(![...seen].some((f) => ['index.js', 'table.js', 'link.js'].map((x) => ONLINE + x).includes(f)));
   assert.deepEqual(breaks(inside('server/rooms/'), inside('server/progress/')), []);
   assert.deepEqual(breaks(inside('server/progress/'), inside('server/rooms/')), []);
   assert.deepEqual(breaks((f) => ['server/app.js', 'server/entry.js', 'server/limits.js', 'server/database.js'].includes(f), inside('server/rooms/', 'server/progress/')), []);
 });
 
-test('los equipos son una pieza aparte del multijugador', () => {
-  assert.deepEqual(breaks((f) => f.startsWith('js/multi/') && !f.startsWith('js/multi/ui/team/') && !['js/multi/table.js', 'js/multi/ui/room.js'].includes(f), inside('js/multi/ui/team/')), [], 'sus pantallas las usan sólo la mesa y la sala');
-  assert.deepEqual(breaks((f) => f === 'js/multi/teams.js', (f) => !f.startsWith('js/engine/')), []);
-  assert.deepEqual(breaks((f) => f.startsWith('server/') && f !== 'server/rooms/talk/index.js' && f !== 'server/rooms/talk/voices.js', inside('server/rooms/talk/team')), []);
-  assert.deepEqual(breaks((f) => f !== 'server/rooms/room.js', inside('server/rooms/teammate.js')), [], 'las CPU que juegan de a dos son asunto de la sala');
+test('jugar de a dos es una pieza aparte: la usan sólo los modos que lo tienen y la sala', () => {
+  assert.deepEqual(breaks((f) => !inside(PAIRS, 'js/modes/parejas/', ONLINE, 'server/rooms/')(f), inside(PAIRS)), []);
+  assert.deepEqual(breaks(inside(PAIRS), inside('js/modes/', 'js/app/table', 'js/app/app.js')), [], 'y no sabe en cuál se está usando');
+  assert.deepEqual(breaks((f) => f === `${PAIRS}teams.js`, (f) => !f.startsWith('js/engine/')), []);
+  assert.deepEqual(breaks((f) => f.startsWith(PAIRS) && !f.startsWith(`${PAIRS}ui/`), inside(`${PAIRS}ui/`)), []);
 });
 
 test('la sala no sabe de red ni de relojes: se prueba sola', () => {

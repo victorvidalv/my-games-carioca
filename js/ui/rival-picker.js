@@ -1,4 +1,4 @@
-// Pantalla grande con todos los rivales, para decidir quién ocupa un puesto de la mesa.
+// Pantalla grande con todos los personajes de un modo, para decidir quién ocupa un puesto de la mesa.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { LEVELS } from '../ai/levels.js';
@@ -39,7 +39,7 @@ export function rivalPicker() {
       if (shut) {
         const need = needOf(id, mode), left = need - countStars(stars);
         tile.append(h('span.need', {}, icon('lock'), h('b', {}, icon('star'), String(need)), h('small', {}, left > 1 ? `Faltan ${left}` : 'Falta 1')));
-        tile.setAttribute('aria-label', `Rival por descubrir. Se abre con ${need} ${need > 1 ? 'estrellas' : 'estrella'} de la ${SCORING[mode].name}; ${left > 1 ? `faltan ${left}` : 'falta 1'}`);
+        tile.setAttribute('aria-label', `Personaje por descubrir. Se abre con ${need} ${need > 1 ? 'estrellas' : 'estrella'} de ${SCORING[mode].name}; ${left > 1 ? `faltan ${left}` : 'falta 1'}`);
       } else tile.append(starRow(stars[id]), isMastered(stars, id) ? crown() : fresh.includes(id) ? h('span.new', {}, 'Nuevo') : '');
     }
     hint.hidden = !next;
@@ -47,20 +47,26 @@ export function rivalPicker() {
   };
   const nobody = h('button.btn.soft.nobody', { type: 'button', on: { click: () => done(null) } }, 'Nadie');
   const hint = h('p'), grid = h('div.rival-grid');
-  const dlg = h('dialog.rivals', { 'aria-label': 'Elige un rival' },
-    h('header', {}, h('div', {}, h('h2', {}, 'Elige un rival'), hint), nobody,
+  const title = h('h2');
+  const dlg = h('dialog.rivals', {},
+    h('header', {}, h('div', {}, title, hint), nobody,
       h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', on: { click: () => dlg.close() } }, icon('close'))),
     grid);
   dlg.addEventListener('close', () => { settle?.(undefined); settle = null; });
   return {
     element: dlg,
     paint,
-    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. */
-    ask(cast, index) {
+    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. what: 'rival' o 'pareja'. free: si el puesto puede quedar vacío. swap(puesto): qué es quien ya está sentado ahí, si se le puede cambiar el puesto; si no, no se puede elegir. */
+    ask(cast, index, { what = 'rival', free = true, swap = null } = {}) {
       [seated, seat] = [cast, index];
+      title.textContent = what === 'pareja' ? 'Elige tu pareja' : 'Elige un rival';
+      dlg.setAttribute('aria-label', title.textContent);
+      nobody.hidden = !free;
       CHARACTERS.forEach((c, i) => {
-        const at = seated.indexOf(c.id);
-        tiles[i].disabled = locked(c.id) || (at >= 0 && at !== seat);
+        const at = seated.indexOf(c.id), there = at >= 0 && at !== seat;
+        tiles[i].disabled = locked(c.id) || (there && !swap);
+        tiles[i].classList.toggle('there', there && !!swap);
+        tiles[i].querySelector('em').textContent = (there && swap?.(at)) || 'En la mesa';
         tiles[i].classList.toggle('current', at === seat);
       });
       // Siempre queda al menos un rival.

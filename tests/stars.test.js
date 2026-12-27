@@ -70,7 +70,7 @@ test('los puestos quedan como en la última partida', () => {
 });
 
 test('cada nivel tiene su color de mesa en cada modo, ninguno repetido, y la barra del sistema usa el mismo', () => {
-  const css = readFileSync('css/base.css', 'utf8'), app = readFileSync('js/app/app.js', 'utf8');
+  const css = readFileSync('css/base.css', 'utf8'), app = readFileSync('js/app/dress.js', 'utf8');
   const vars = (block) => [...block.matchAll(/--([\w-]+): (#\w{6})/g)].map((m) => m[1]);
   const seen = [];
   for (const mode of Object.keys(SCORING)) for (const id of Object.keys(LEVELS)) {

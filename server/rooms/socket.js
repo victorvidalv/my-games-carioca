@@ -2,7 +2,7 @@
 // El código viaja en el primer mensaje, nunca en la dirección, para que no quede en los registros.
 import { WebSocketServer } from 'ws';
 import { Entry } from '../entry.js';
-import { VERSION, isId } from '../../js/multi/protocol.js';
+import { VERSION, isId } from '../../js/modes/online/protocol.js';
 
 export const PATH = '/rooms';
 const HELLO_MS = 8000, BEAT_MS = 8000; // cuánto se espera el saludo, y cada cuánto se comprueba que sigue ahí

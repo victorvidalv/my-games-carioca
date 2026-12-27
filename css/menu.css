@@ -92,7 +92,7 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (max-width: 560px), (max-height: 500px) { .rival > small { left: 11px; bottom: 25px; padding: 0; background: none; font-size: 13px; text-shadow: 0 1px 3px #000; } .rival strong { bottom: 39px; } .rival .stars { bottom: 7px; } .rival .stars .icon { width: 15px; height: 15px; } .rival::after { inset-block-start: 38%; } }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .rival img { left: 70%; } .rival .mastery { left: 7px; top: 5px; width: 25px; height: 25px; } .rival .mastery .icon { width: 16px; height: 16px; } }
 .rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
-.rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:disabled em { display: block; }
+.rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:is(:disabled, .there) em { display: block; } .rival.there em { top: 7px; transform: translateX(-50%); padding: 3px 10px; font-size: 14px; color: var(--star); }
 .rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }
 /* Por descubrir: sólo la silueta y las estrellas que pide */
 .rivals header div { flex: 1; min-width: 0; } .rivals header p { margin-top: 3px; font-size: 16px; line-height: 1.25; color: var(--muted); }

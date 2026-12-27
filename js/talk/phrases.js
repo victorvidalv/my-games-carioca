@@ -22,7 +22,7 @@ const inScene = (x) => [...(x.lines ?? []), ...(x.answers ?? []).flatMap((a) => 
 const inVoice = (v) => Object.values(v.lines ?? {}).flat();
 /** Todo lo que alguien puede llegar a decir. */
 export const allPhrases = ({ scenes = SCENES, base = BASE, voices = VOICES } = {}) => [...scenes.flatMap(inScene), ...Object.values(base).flatMap(inVoice),
-  ...Object.values(voices).flatMap((m) => [...Object.values(m.common ?? {}).flat(), ...(m.chats ?? []).flatMap(inScene), ...Object.values(m.cast).flatMap(inVoice)])];
+  ...Object.values(voices).flatMap((m) => [...Object.values(m.common ?? {}).flat(), ...Object.values(m.cup ?? {}).flat(), ...(m.chats ?? []).flatMap(inScene), ...Object.values(m.cast).flatMap(inVoice)])];
 
 /** Lo guardado puede traer frases que ya no existen: quedan sólo las vigentes, de la más antigua a la más reciente. from: { scenes, base, voices }, si no son las del juego. */
 export function cleanMemory(saved, from) {

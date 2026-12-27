@@ -1,0 +1,39 @@
+// Tour mundial: quince fechas con su tabla (run.js). Aquí se le da lo que necesita de la app.
+// Hasta la 1.52 este lugar era el de la Copa invertida: la que haya quedado a medias se puede terminar, y después viene un tour.
+import { TableController } from '../../app/table.js';
+import { newSeed } from '../../engine/rng.js';
+import { tourTally } from '../../engine/scoring.js';
+import { playGame, resumeGame } from '../game.js';
+import { LeagueRun } from './run.js';
+import { MODE, newLeague } from './save.js';
+
+function open(desk, { league, game, ui, step }) {
+  const me = desk.me();
+  desk.wear({ level: league.level, tally: tourTally(league) });
+  if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
+  desk.show(new LeagueRun(desk.root, league, me, {
+    save: desk.save,
+    match: (date) => desk.ended(date.state, date.ranking),
+    date: (l) => desk.trophies.date(l),
+    exit: (saved) => desk.exit(saved && 'Tour guardado'),
+    again: async (l) => { await desk.clear(); tour.begin(desk, { league: l }); },
+  }), game, ui, step);
+}
+
+function openOld(desk, game, ui) {
+  desk.wear({ level: game.state.players[1].level });
+  playGame(desk, TableController, game, {
+    ui,
+    award: () => { desk.ended(game.state, game.ranking); return desk.trophies.win(MODE, game.state, game.places); },
+    again: () => tour.begin(desk),
+  });
+}
+
+export const tour = {
+  ask: { title: 'Nuevo tour', going: 'el tour que tienes', tally: true },
+  begin(desk, last) {
+    const { level, tally, name } = desk.settings;
+    open(desk, { league: newLeague({ level, tally }, last?.league ?? null, newSeed(), name) });
+  },
+  resume: (desk, saved) => (saved.league ? open(desk, saved) : resumeGame(desk, saved, () => openOld(desk, saved.game, saved.ui))),
+};

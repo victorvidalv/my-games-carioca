@@ -2,8 +2,8 @@
 // El motor es el del juego (js/talk). La sala le avisa lo que pasa y él contesta con mensajes 'say'; si no existiera, la partida sería igual.
 import { seatFrom } from '../../../js/engine/seat.js';
 import { Dialogue } from '../../../js/talk/dialogue.js';
-import { SCENES } from './scenes.js';
-import { TEAM_SCENES, TeamChronicle } from './team.js';
+import { SCENES, TEAM_SCENES } from './scenes.js';
+import { TeamChronicle } from '../../../js/pairs/talk.js';
 import { cast } from './voices.js';
 
 const LUISA = { round: 3500, down: 2200, point: 2700 }; // cuánto habla Luisa en cada equipo: se la deja terminar

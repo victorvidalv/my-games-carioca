@@ -1,7 +1,7 @@
 // La sala: hay una sola, y nace con quien entra primero. Aquí se decide quién se sienta, se guarda y se bota si quedó olvidada. Tampoco sabe de red.
 import { randomInt } from 'node:crypto';
-import { cleanWho } from '../../js/multi/protocol.js';
-import { RIVALS } from '../../js/multi/cast.js';
+import { cleanWho } from '../../js/modes/online/protocol.js';
+import { RIVALS } from '../../js/modes/online/cast.js';
 import { Room } from './room.js';
 
 const MIN = 60000;
