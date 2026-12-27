@@ -5,11 +5,11 @@ import { ME } from '../../app/table-base.js';
 import { TableController } from '../../app/table.js';
 import { hushVoice, voiceBusy } from '../../audio/index.js';
 import { leagueEndLines, leagueRoundLines } from '../../audio/voice.js';
-import { cheerFor, faceFor } from '../../talk/cheer.js';
+import { cheerFor, faceFor } from '../../tessa/cheer.js';
 import { showFinale } from '../../ui/finale.js';
 import { bubbled, canSpeak } from '../../ui/speech.js';
-import { hideCheer, showCheer } from './ui/cheer.js';
-import { pose } from './ui/tessa.js';
+import { hideCheer, showCheer } from '../../tessa/ui/cheer.js';
+import { pose } from '../../tessa/poses.js';
 
 const CHEER_MS = 2300; // lo que se ve Tessa cuando se asoma: cabe en el turno de un rival
 

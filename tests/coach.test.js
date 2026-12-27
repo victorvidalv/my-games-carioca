@@ -10,9 +10,9 @@ import { CITIES } from '../js/talk/cities.js';
 import * as LINES from '../js/talk/coach-lines.js';
 import { brief, goodbye, onTheWay, review } from '../js/talk/coach.js';
 import { Memory, keyOf } from '../js/talk/memory.js';
-import { TESSA } from '../js/audio/tessa.js';
+import { TESSA } from '../js/tessa/voice.js';
 import { LAND } from '../js/modes/tour/ui/world.js';
-import { LOOKS, MOODS, looks } from '../js/modes/tour/ui/tessa.js';
+import { LOOKS, MOODS, looks } from '../js/tessa/poses.js';
 
 const who = known('Ana');
 /** Un tour entero con esta suerte: [antes de cada fecha], [después], [viajes] y el final. */

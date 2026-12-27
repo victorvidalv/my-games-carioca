@@ -2,6 +2,8 @@
 // {tu} es la pareja de quien habla, salvo en helloTeams, palWon y exMate, que también se le dicen a un rival; en palWon, {otro} es la pareja de quien habla.
 // Quien no ha puesto su nombre no oye las frases con {tu}: cada escena tiene de las otras.
 
+import { voice as tessa } from '../../tessa/partner.js';
+
 const common = {
   helloMate: ['Tú y yo, entonces. Buen comienzo', 'Me alegra jugar contigo', 'Mismo bote, {tu}. Rememos parejo', 'Yo te cuido la espalda'],
   helloTeams: ['Dos contra dos, así me gusta', 'A ver qué pareja se entiende mejor', 'De a dos el viaje es más corto'],
@@ -145,6 +147,9 @@ const cast = {
     waited: ['Espero. Es una variable aceptable'], againMate: ['Dos veces contigo. Ya es un patrón'],
   } },
 };
+
+// Tessa juega de pareja los sábados. Lo suyo está con todo lo de ella, en js/tessa.
+cast.tessa = tessa;
 
 // over: van encima de las voces de ese modo.
 export default { over: 'torneo', common, cast };

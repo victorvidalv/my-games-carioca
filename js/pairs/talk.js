@@ -4,7 +4,7 @@ import { mates, sidesOf } from './teams.js';
 
 /**
  * La memoria de la mesa, que además cuenta: withYou, si quien habla juega con la persona a quien le habla; pal, si quien jugó es su compañero;
- * ourWin, si la ronda la cerró su equipo; ourLead, si su equipo va ganando; stuckWithYou, si quien quedó con más puntos es del equipo de esa persona.
+ * ourWin, si la ronda la cerró su equipo; ourLead, si su equipo va ganando; behind, si va perdiendo; youDown, si esa persona ya se bajó; stuckWithYou, si quien quedó con más puntos es del equipo de esa persona.
  */
 export class TeamChronicle extends Chronicle {
   on(e, s) {
@@ -16,7 +16,7 @@ export class TeamChronicle extends Chronicle {
   }
   seenBy(seat, f, you = this.people[0]) {
     const { actor, won, stuck } = f.seats;
-    return { ...super.seenBy(seat, f, you), withYou: mates(seat, you), pal: actor !== seat && mates(actor, seat), ourWin: mates(won, seat), ourLead: mates(f.ahead, seat), stuckWithYou: mates(stuck, you) };
+    return { ...super.seenBy(seat, f, you), withYou: mates(seat, you), pal: actor !== seat && mates(actor, seat), ourWin: mates(won, seat), ourLead: mates(f.ahead, seat), behind: f.ahead !== undefined && !mates(f.ahead, seat), youDown: !!f.down[you], stuckWithYou: mates(stuck, you) };
   }
 }
 

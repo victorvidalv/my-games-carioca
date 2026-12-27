@@ -20,10 +20,10 @@ const OWN = 2; // tener algo propio que decir anima un poco a hablar
 const fits = (when, f) => Object.entries(when).every(([k, want]) => (Array.isArray(want) ? f[k] >= want[0] && f[k] <= want[1] : typeof want === 'boolean' ? !!f[k] === want : f[k] === want));
 
 const both = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, [...(a[k] ?? []), ...(b[k] ?? [])]]));
-/** El elenco de un modo. Si va encima de otro (over), cada quien suma lo suyo a lo que ya decía ahí. */
+/** El elenco de un modo. Si va encima de otro (over), cada quien suma lo suyo a lo que ya decía ahí; quien no estaba, entra con lo que trae. */
 function castOf(voices, key) {
   const mine = Object.hasOwn(voices, key) ? voices[key] : null, under = mine?.over && castOf(voices, mine.over);
-  return !under ? mine : { ...under, common: both(under.common, mine.common), cast: Object.fromEntries(Object.entries(under.cast).map(([id, v]) => [id, { ...v, lines: both(v.lines, mine.cast[id]?.lines) }])) };
+  return !under ? mine : { ...under, common: both(under.common, mine.common), cast: { ...mine.cast, ...Object.fromEntries(Object.entries(under.cast).map(([id, v]) => [id, { ...v, lines: both(v.lines, mine.cast[id]?.lines) }])) } };
 }
 
 export class Dialogue {
@@ -75,8 +75,10 @@ export class Dialogue {
     // A quién se le habla: a la persona que jugó o, si no fue una, a cualquiera de las que hay.
     const yous = this.people.includes(f.seats.actor) ? [f.seats.actor] : this.people;
     for (let seat = 0; seat < s.players.length; seat++) for (const you of this.people.includes(seat) ? [] : yous) {
-      const id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
-      const seen = { ...this.memory.seenBy(seat, f, you), ...now, ...before, ...race }, voice = this.#voice(s, seat);
+      const voice = this.#voice(s, seat), id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
+      const mine = this.said.filter((x) => x.seat === seat);
+      if (mine.length >= (voice.most ?? Infinity) || t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0)) continue;
+      const seen = { ...this.memory.seenBy(seat, f, you), ...now, ...before, ...race };
       for (const scene of [...this.scenes, ...chats]) {
         const family = scene.family ?? scene.id;
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
