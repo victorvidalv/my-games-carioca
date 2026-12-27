@@ -1,5 +1,4 @@
 /* Mazo: el botón del inicio y la ventana para elegirlo */
-.duo:has(.deck) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .deck { padding-left: 14px; } .deck strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pair-cards, .tile-cards { position: relative; flex: none; width: calc(var(--k) * 1.55); height: calc(var(--k) * 1.4); --k: 30px; }
 :is(.pair-cards, .tile-cards) img { position: absolute; top: 0; left: 0; width: var(--k); border-radius: 6%; box-shadow: 0 1px 4px #0008; transform: rotate(-7deg); transform-origin: 50% 90%; } :is(.pair-cards, .tile-cards) img + img { left: calc(var(--k) * .5); transform: rotate(8deg); }
@@ -29,14 +28,11 @@
 .prizes li > .prize-deck { inset: 0; z-index: 0; display: block; padding: 0; background: none; } .prize-deck img { position: absolute; top: 9%; left: 13%; width: 58%; height: auto; border-radius: 6%; box-shadow: 0 4px 12px #0008; transform: rotate(-8deg); } .prize-deck img + img { left: auto; right: 13%; top: 11%; transform: rotate(8deg); }
 
 @media (min-width: 700px) and (min-height: 700px) { .dlg-options.decks { width: min(760px, 94vw); } .duo .pair-cards { --k: 34px; } }
-@media (min-width: 700px) and (max-width: 1240px) and (min-height: 700px) and (min-aspect-ratio: 1/1) { .duo:has(.deck) { gap: 10px; } .duo:has(.deck) .opener { gap: 9px; padding: 0 13px 0 9px; font-size: 18px; } }
-@media (min-width: 561px) and (max-width: 1100px) and (min-aspect-ratio: 1/1) { .duo:has(.deck) .opener { padding: 0 9px; font-size: 17px; } .duo:has(.deck) .opener::after { content: none; } }
 @media (max-width: 560px) {
-  .duo:has(.deck) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .duo:has(.deck) .profile { grid-column: 1 / -1; } .duo:has(.deck) .opener { padding: 0 13px 0 9px; gap: 9px; font-size: 17px; }
   .prize-deck + div strong { font-size: 15px; } .dlg-options.decks { padding: 20px 14px; } .deck-stage { padding: 14px 10px 12px; } .deck-show { --k: 12.6vw; } .deck-info { flex-direction: column; align-items: stretch; gap: 10px; } .deck-state { justify-items: start; } .deck-bar { width: 100%; }
   .deck-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .deck-tile { grid-column: span 2; } .deck-tile:nth-child(n + 4) { grid-column: span 3; } .deck-tile strong { font-size: 16px; } .tile-cards { --k: 44px; }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-  .duo .pair-cards { --k: 24px; } .duo:has(.deck) { gap: 8px; } .duo:has(.deck) .opener { gap: 7px; padding: 0 7px; font-size: 14.500px; border-radius: 16px; } .duo:has(.deck) :is(.avatar, .disc) { --size: 32px; } .dlg-options.decks { width: min(760px, 96vw); } .deck-stage { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 6px 12px; gap: 14px; } .deck-show { --k: 48px; } .decks .btn.big { min-height: 44px; }
+  .duo .pair-cards { --k: 24px; } .dlg-options.decks { width: min(760px, 96vw); } .deck-stage { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 6px 12px; gap: 14px; } .deck-show { --k: 48px; } .decks .btn.big { min-height: 44px; }
   .deck-info { min-height: 0; flex-direction: column; align-items: flex-start; gap: 4px; } .deck-info strong { font-size: 20px; } .deck-info span { font-size: 15px; } .deck-state { justify-items: start; gap: 3px; } .deck-state p { font-size: 16px; } .deck-tile { padding: 6px 4px 3px; gap: 1px; } .tile-cards { --k: 30px; margin-bottom: 1px; } .deck-tile strong { font-size: 15px; } .deck-total { display: none !important; }
 }

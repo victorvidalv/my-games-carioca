@@ -5,6 +5,7 @@ import { count } from './points.js';
 import { featRow } from './feats.js';
 import { crown, rivalPicker, starRow } from './rival-picker.js';
 import { byDuel, byLeague } from '../engine/scoring.js';
+import { LEVELS } from '../ai/levels.js';
 import { STAGES } from '../engine/rules.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';
@@ -17,7 +18,7 @@ import { nextIn } from '../app/unlocks.js';
  * onCast(cast): se cambió a alguien. onMe(): tocaron a la persona. Devuelve { element, picker: la pantalla para elegir, paint() al cambiar de modo, me() si cambió la persona }.
  */
 export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onTable, onCast, onMe }) {
-  const picker = rivalPicker(), title = h('h2'), tally = h('p.star-count'), chairs = h('div.chairs');
+  const picker = rivalPicker(), title = h('h2'), about = h('p'), tally = h('p.star-count'), chairs = h('div.chairs');
   const won = () => stars[s.scoring], here = (w) => w.scoring === s.scoring;
 
   // ── Puestos: tocar uno abre la pantalla con todos; nadie se repite ──────
@@ -45,8 +46,9 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
   function paintSeats(just = null) {
     const n = countStars(won()), next = nextIn(s.scoring, won(), kept), pairs = inPairs(s.scoring), who = pairs ? 'personaje' : 'rival';
     title.textContent = pairs ? 'Dos contra dos' : 'Tus rivales';
-    tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas${next ? `. Con ${next} más se abre otro ${who}` : ''}`);
-    tally.replaceChildren(next ? h('small', {}, `${next > 1 ? `Faltan ${next}` : 'Falta 1'} para otro ${who}`) : '', icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
+    tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas`);
+    about.textContent = next ? `${next > 1 ? `Faltan ${next} estrellas` : 'Falta 1 estrella'} para otro ${who}` : 'Ya los abriste a todos';
+    tally.replaceChildren(icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
     chairs.classList.toggle('halves', pairs);
     if (!pairs) return chairs.replaceChildren(...s.cast.map((_, i) => chair(i, just)));
     const side = (name, ...two) => h('div.pair-up', {}, h('h3', {}, name), h('div.chairs.two', {}, two));
@@ -64,7 +66,8 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
     chairs.classList.remove('halves');
     chairs.replaceChildren(h('ul', {}, (inLeague ? listLeague(feats) : listFeats(feats)).map((x) => featRow(x, fresh.flatMap((w) => (w.feat === x.id ? w.lit : []))))), inLeague ? tableButton() : '');
     tally.setAttribute('aria-label', `${done} de ${TOTAL_FEATS} logros, cada uno da una estrella`);
-    tally.replaceChildren(n && n !== WON ? h('small', {}, `Mejor: ${STAGES[n - 1].name.toLowerCase()}`) : '', icon('star'), h('b', {}, String(done)), ` de ${TOTAL_FEATS}`);
+    about.textContent = n && n !== WON ? `Tu mejor torneo en ${LEVELS[s.level].name}: ${STAGES[n - 1].name.toLowerCase()}` : 'Cada uno da una estrella';
+    tally.replaceChildren(icon('star'), h('b', {}, String(done)), ` de ${TOTAL_FEATS}`);
   }
 
   const byFeats = () => byDuel(s.scoring) || byLeague(s.scoring);
@@ -77,7 +80,7 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
   paint();
 
   return {
-    element: h('section', {}, h('div.roster-head', {}, title, tally), chairs), picker: picker.element,
+    element: h('section', {}, h('div.roster-head', {}, h('div', {}, title, about), tally), chairs), picker: picker.element,
     paint: () => { fresh = []; paint(); },
     me: () => { if (inPairs(s.scoring)) paintSeats(); },
   };
