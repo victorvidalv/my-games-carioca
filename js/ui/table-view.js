@@ -24,6 +24,9 @@ function whatDid({ history, downTurn }, player) {
 }
 const dots = () => h('span.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
+/** Algo más que decir de quien juega ahí, si su fila lo trae. */
+const tagOf = (row) => row.tag && h('span.tag', {}, row.tag);
+
 export class TableView {
   constructor(root, on) {
     this.on = on;
@@ -113,9 +116,9 @@ export class TableView {
       if (i === me) return [];
       const n = state.hands[i].length, row = ranking.find((x) => x.player === i);
       const { down, took, threw, last } = whatDid(state, i), busy = thinking === i, gone = aside?.[i];
-      const heard = [gone, `${n} ${n === 1 ? 'carta' : 'cartas'}`, spoken(row), down && 'se bajó', took && `tomó ${written(took)} del pozo`, threw && `botó ${written(threw)}`];
+      const heard = [gone, `${n} ${n === 1 ? 'carta' : 'cartas'}`, row.tag, spoken(row), down && 'se bajó', took && `tomó ${written(took)} del pozo`, threw && `botó ${written(threw)}`];
       return [h('div.seat', { 'data-seat': i, class: `${state.turn === i ? 'active' : ''} ${n <= 2 ? 'close' : ''} ${busy ? 'thinks' : ''} ${last ? 'last' : ''} ${gone ? 'gone' : ''}`, 'aria-label': `${p.name}: ${heard.filter(Boolean).join(', ')}` },
-        h('div.face', {}, avatar(p)),
+        h('div.face', {}, avatar(p), tagOf(row)),
         h('div.info', {}, h('div.who', {}, h('strong', {}, p.name), standing(row)),
           gone ? h('div.did', {}, h('span.why', {}, gone)) : h('div.did', { class: down ? 'is-down' : '' }, down && h('span.down-chip', {}, icon('check'), 'Se bajó'),
             busy ? h('span.move', {}, took && !threw ? ['Tomó ', tiny(took)] : !down && 'Pensando', dots())
@@ -215,7 +218,7 @@ export class TableView {
     const key = `${state.players[me].character} ${state.players[me].name} ${row.total} ${row.cup} ${row.wins}`;
     if (e.me.dataset.key !== key) {
       e.me.dataset.key = key;
-      e.me.replaceChildren(avatar(state.players[me]) ?? '', h('div', {}, h('strong', {}, state.players[me].name), h('div.my-points', {}, standing(row))));
+      e.me.replaceChildren(avatar(state.players[me]) ?? '', h('div', {}, h('strong', {}, state.players[me].name), h('div.my-points', {}, tagOf(row), standing(row))));
     }
     e.me.classList.toggle('active', state.turn === me);
     e.discard.hidden = !canDiscard;

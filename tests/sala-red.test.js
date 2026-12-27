@@ -38,7 +38,9 @@ async function serve(t, { code = CODE, dir = mkdtempSync(join(tmpdir(), 'sala-')
 }
 
 test('con el código se entra, y dos personas empiezan una partida', options, async (t) => {
-  const { enter } = await serve(t), ana = await enter(), leo = await enter({ who: { name: 'Leo', avatar: 'barba' } });
+  const { enter } = await serve(t), ana = await enter();
+  await ana.wait('room'); // abre la sala quien llega primero
+  const leo = await enter({ who: { name: 'Leo', avatar: 'barba' } });
   await ana.until((c) => c.got.findLast((m) => m.t === 'room')?.room.seats.length === 2);
   assert.deepEqual((await leo.wait('room')).room.seats.map((x) => x.name), ['Leo', 'Ana']);
   leo.send({ t: 'start' });

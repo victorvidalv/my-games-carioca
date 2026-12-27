@@ -1,5 +1,6 @@
 // La sala completa, con navegadores de verdad jugando entre ellos y una red mala entre medio:  node tests/sala.js
 //   PERSONAS=3 MESA=4 PUNTAJE=torneo DEMORA=300 CORTES=1 VUELTAS=1 node tests/sala.js
+// EQUIPOS=1 o EQUIPOS=2, con MESA=4: dos contra dos, y quien abre la sala juega con esa persona; EQUIPOS=cpu: con una CPU.
 // RONDAS: cuántas se juegan, para una partida corta. DEMORA: ms que tarda cada mensaje. CORTES=1: cada tanto a alguien se le corta, se le congela la red o se le recarga la app.
 // AUSENCIA=1, con RONDAS=2: a alguien se le corta mirando el resumen de la primera ronda y vuelve cuando la partida ya terminó.
 // Necesita Playwright (NODE_PATH=$(npm root -g)) y las dependencias del servidor (npm ci --prefix server). No es parte de `npm test`.
@@ -17,9 +18,10 @@ import { openRooms } from '../server/rooms/index.js';
 import { TIMES } from '../server/rooms/room.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
+import { sidesOf } from '../js/multi/teams.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12, RONDAS = 8, AUSENCIA = 0 } = process.env;
+const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12, RONDAS = 8, AUSENCIA = 0, EQUIPOS = '' } = process.env;
 GAME_ROUNDS.splice(+RONDAS);
 const CODE = '246810', WHO = [['Victoria', 'barba', { width: 1180, height: 820 }], ['Ana', 'rubia', { width: 820, height: 1180 }], ['Leo', 'jockey', { width: 390, height: 844 }]].slice(0, +PERSONAS);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
@@ -53,6 +55,8 @@ async function network() {
   return net;
 }
 
+/** Qué jugador de la partida es esa persona, o -1. */
+const playerOf = (name) => hall.room?.playerOf(hall.room.data.seats.find((x) => x.name === name)?.id) ?? -1;
 const browser = await chromium.launch(), people = [];
 for (const [name, avatar, viewport] of WHO) {
   const net = await network(), context = await browser.newContext({ viewport, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
@@ -60,7 +64,7 @@ for (const [name, avatar, viewport] of WHO) {
   page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|ERR_/.test(m.text())) errors.push(m.text()); });
   const brain = new Cpu('normal');
   await context.exposeFunction('advice', () => { // qué botaría una CPU en su lugar
-    const { room } = hall, seat = room?.data.seats.findIndex((x) => x.name === name), s = room?.s;
+    const { room } = hall, seat = playerOf(name), s = room?.s;
     if (!s || s.turn !== seat || s.phase !== 'play') return null;
     const action = brain.next(room.game.view(seat));
     return action.type === 'discard' ? action.card : null;
@@ -89,7 +93,8 @@ const go = async ({ page }) => {
 for (const p of people) { await go(p); await p.page.waitForSelector('.menu.room'); }
 const [host] = people;
 if (PUNTAJE !== 'clasica') await host.page.click('.room-tally label:nth-child(2)');
-if (+MESA === 4) await host.page.click('.room-size label:nth-child(2)');
+if (+MESA === 4) await host.page.click(`.room-size label:nth-child(${EQUIPOS ? 3 : 2})`);
+if (EQUIPOS) await host.page.click(`.room-mate label${EQUIPOS === 'cpu' ? ':last-child' : `:nth-child(${EQUIPOS})`}`);
 await host.page.waitForFunction((n) => document.querySelectorAll('div.chair:not(.free) .role').length >= n && !document.querySelector('.go .solid').disabled, people.length);
 await host.page.click('.go .solid');
 
@@ -97,17 +102,18 @@ const play = async (p) => { const r = await p.page.evaluate(async (s) => { const
 const logs = new Map(), start = (p) => logs.set(p.name, play(p));
 for (const p of people) { await p.page.waitForSelector('.table'); start(p); }
 
-assert.deepEqual(hall.room.s.players.map((x) => x.cpu), Array.from({ length: +MESA }, (_, i) => i >= people.length)); // las CPU llenan lo que falta
+if (!EQUIPOS) assert.deepEqual(hall.room.s.players.map((x) => x.cpu), Array.from({ length: +MESA }, (_, i) => i >= people.length)); // las CPU llenan lo que falta
+else { const mate = hall.room.s.players[(playerOf(host.name) + 2) % 4]; assert.equal(EQUIPOS === 'cpu' ? mate.cpu : mate.name, EQUIPOS === 'cpu' || people[+EQUIPOS].name); }
 const done = () => !hall.room?.playing; // la mesa queda libre al terminar
 let over = false, checks = 0, chaos = 0;
 /** Cada tanto, con la mesa quieta, lo que ve cada uno tiene que ser lo que hay en el servidor. */
 const compare = async () => {
-  for (const [i, p] of people.entries()) {
-    const seq = hall.room?.seq, seat = hall.room?.data.seats.findIndex((x) => x.name === p.name), s = hall.room?.s;
+  for (const p of people) {
+    const seq = hall.room?.seq, seat = playerOf(p.name), s = hall.room?.s;
     if (!s || seat < 0 || !['draw', 'play'].includes(s.phase)) continue;
     const n = s.players.length, rest = Array.from({ length: n - 1 }, (_, k) => (seat + k + 1) % n);
     const real = { hand: s.hands[seat].map((c) => c.id).sort((a, b) => a - b), counts: rest.map((k) => s.hands[k].length), laid: s.melds.flatMap((m) => m.cards).length, names: rest.map((k) => s.players[k].name) };
-    const still = () => Date.now() > p.net.bad && hall.room?.seq === seq && hall.room.isHere(hall.room.data.seats[seat]?.id);
+    const still = () => Date.now() > p.net.bad && hall.room?.seq === seq && hall.room.isHere(hall.room.personAt(seat)?.id);
     let same = false, view = null;
     for (const end = Date.now() + 5000 + DEMORA * 3; !same && still() && Date.now() < end;) { // lo que falte por mostrar toma un momento
       await wait(150);
@@ -153,11 +159,17 @@ await problems;
 for (const p of people) if (!(await p.page.locator('.table').count())) await go(p).catch(() => {}); // quien quedó afuera por la señal, entra
 const ended = done(), finals = await Promise.all(people.map((p) => p.page.waitForSelector('dialog.finale', { timeout: ended ? 25000 : 1 }).then(() => 1, () => 0))); // a quien se le cortó justo al final lo ve al volver
 if (ended && finals[0]) { await go(host); finals[0] = await host.page.waitForSelector('dialog.finale', { timeout: 25000 }).then(() => 1, () => 0); }
+if (ended && EQUIPOS) for (const [i, p] of people.entries()) if (finals[i]) { // cada uno ve su equipo y el puntaje de los dos sumado
+  const { data } = hall.room, s = data.finals[data.seats.find((x) => x.name === p.name).id], sides = sidesOf(s), mine = sides.find((x) => x.players.includes(0));
+  const real = [mine, ...sides.filter((x) => x !== mine)].map((x) => `${x.place}º ${x.players.map((k) => (k === 0 ? 'Tú' : s.players[k].name)).sort().join(' y ')} ${x.total} pts`);
+  const view = await p.page.evaluate(() => [...document.querySelectorAll('dialog.finale .podium .plinth')].map((x) => `${x.querySelector('b').textContent} ${x.querySelector('strong').textContent.split(' y ').sort().join(' y ')} ${x.querySelector('span:last-child').textContent}`));
+  assert.deepEqual(view, real, `el final de ${p.name}`);
+}
 const plays = await Promise.all(people.map((p) => p.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('carioca.jugadas') ?? '{}').by ?? {}).reduce((sum, x) => sum + x.n, 0)))); // la partida cuenta una vez, aunque se recargue mirando el final
 for (const [i, p] of people.entries()) if (ended && !finals[i]) console.log(p.name, 'no vio el final', await p.page.evaluate(() => [Math.round(performance.now()), ...window.wire]), await p.page.evaluate(() => document.querySelector('.prompt, .join p')?.textContent));
 for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
 for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
-console.log({ personas: people.length, mesa: +MESA, puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, cuenta: plays, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
+console.log({ personas: people.length, mesa: +MESA, equipos: EQUIPOS || 'no', puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, cuenta: plays, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
 if (process.env.FOTOS) for (const p of people) await p.page.screenshot({ path: `${process.env.FOTOS}/${p.name}.png` });
 await browser.close(); close(); http.close(); site.close(); for (const p of people) p.net.close();
 process.exit(ended && finals.every(Boolean) && plays.every((n) => n === 1) && people.every((p) => !p.errors.length) ? 0 : 1);

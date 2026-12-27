@@ -67,7 +67,7 @@ export class Multi {
   }
   #hello() {
     const { name, character } = this.app.me();
-    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, ...(this.fresh && { fresh: true }) };
+    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, can: ['teams'], ...(this.fresh && { fresh: true }) };
   }
 
   /** Corta la conexión y olvida la sala en pantalla. */

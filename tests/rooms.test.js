@@ -1,49 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Hall, LIMITS } from '../server/rooms/hall.js';
+import { LIMITS } from '../server/rooms/hall.js';
 import { TIMES } from '../server/rooms/room.js';
 import { cleanName, cleanSetup, distinct } from '../js/multi/protocol.js';
 import { MODE, RIVALS } from '../js/multi/cast.js';
 import { getCharacter } from '../js/app/characters.js';
-import { Game } from '../js/engine/game.js';
-import { Cpu } from '../js/ai/cpu.js';
-import { createRng } from '../js/engine/rng.js';
-import { FakeClock } from './reloj-falso.js';
-
-/** La sala sin red, con personas que sólo conocen los mensajes que les llegan. */
-function table(seed = 1, saved = null) {
-  const clock = new FakeClock(), inbox = {}, disk = { room: saved }, rng = createRng(seed);
-  const store = { load: () => structuredClone(disk.room), save: (x) => { disk.room = JSON.parse(JSON.stringify(x)); } };
-  const hall = new Hall({ clock, store, rng, send: (id, m) => (inbox[id] ??= []).push(JSON.parse(JSON.stringify(m))) });
-  const last = (id, t) => inbox[id]?.findLast((m) => m.t === t);
-  const person = (id, name, avatar = 'risa') => ({
-    id, who: { name, avatar }, brain: new Cpu('normal', rng),
-    get room() { return last(id, 'room')?.room; }, get play() { return last(id, 'play'); }, get s() { return this.play?.state; },
-    get server() { return hall.of(id); },
-    enter(fresh) { const r = hall.enter(id, this.who, fresh); r.room?.enter(id); return r.no ?? null; },
-    /** Juega si le toca, sabiendo sólo lo que recibió. */
-    turn() {
-      const s = this.s, r = this.server;
-      if (!r?.isHere(id) || !s) return false;
-      if (s.phase === 'roundEnd') { if (!this.room.seats[0].ready) { r.nextRound(id); return true; } return false; }
-      if (s.turn !== 0 || s.phase === 'gameEnd') return false;
-      assert.equal(r.act(id, this.brain.next(Game.restore(structuredClone(s)).view(0))), null);
-      return true;
-    },
-  });
-  return { clock, hall, inbox, disk, person };
-}
-/** Deja pasar el tiempo hasta que la partida termine; cada persona juega apenas puede. */
-function finish({ clock }, people, room, ms = 4 * 3600e3) {
-  const end = clock.now() + ms;
-  while (room.playing && clock.now() < end) if (!people.some((p) => p.turn())) clock.run(500);
-  assert.equal(room.playing, false, 'la partida no terminó');
-}
+import { finish, table } from './sala-sin-red.js';
 
 test('dos personas y una CPU juegan una partida completa, con cada puntaje', () => {
   for (const scoring of ['clasica', 'torneo']) {
-    const t = table(3), ana = t.person('a', 'Ana', 'rubia'), leo = t.person('b', 'Leo', 'barba');
+    const t = table(3), ana = t.person('a', 'Ana', { avatar: 'rubia' }), leo = t.person('b', 'Leo', { avatar: 'barba' });
     assert.equal(ana.enter(), null);
     assert.equal(ana.server.start('a'), 'Falta que entre alguien más.');
     assert.equal(leo.enter(), null);
@@ -83,7 +50,7 @@ test('en la mesa de cuatro las CPU llenan lo que falta: tres personas y una, o d
     const room = ana.server;
     assert.equal(room.setup('L', { table: 4 }), 'Eso lo elige quien abrió la sala.');
     assert.equal(room.setup('A', { table: 4, scoring, level: 'experto', rival: 'howard', second: 'gloria' }), null);
-    for (const p of people) assert.deepEqual(p.room.setup, { scoring, level: 'experto', table: 4, rival: 'howard', second: 'gloria' });
+    for (const p of people) assert.deepEqual(p.room.setup, { scoring, level: 'experto', table: 4, rival: 'howard', second: 'gloria', teams: false });
     if (n === 3) assert.equal(t.person('X', 'Otra').enter(), 'La mesa ya está completa.'); // el cuarto puesto es de la CPU
     assert.equal(room.start('A'), null);
     const real = room.s.players;
@@ -113,7 +80,7 @@ test('en la mesa de cuatro las CPU llenan lo que falta: tres personas y una, o d
 });
 
 test('las dos CPU son siempre distintas, y lo que venga mal queda como estaba', () => {
-  const now = { scoring: 'torneo', level: 'facil', table: 4, rival: 'howard', second: 'gloria' }, set = (patch) => cleanSetup(now, patch, RIVALS);
+  const now = { scoring: 'torneo', level: 'facil', table: 4, rival: 'howard', second: 'gloria', teams: false }, set = (patch) => cleanSetup(now, patch, RIVALS);
   assert.deepEqual(set({ rival: 'gloria' }), { ...now, rival: 'gloria', second: 'howard' });
   assert.deepEqual(set({ second: 'howard' }), { ...now, rival: 'gloria', second: 'howard' });
   assert.deepEqual(set({ rival: 'trevor', second: 'trevor' }), { ...now, rival: 'trevor', second: 'howard' });
@@ -126,7 +93,7 @@ test('las salas que dejó guardadas la 1.63 siguen donde iban', () => {
     const saved = JSON.parse(readFileSync(new URL(`salas/1.63/${file}.json`, import.meta.url))), t = table(1, saved), people = [...ids].map((id) => t.person(id, saved.seats.find((x) => x.id === id).name));
     for (const p of people) assert.equal(p.enter(), null);
     const { server: room, s } = people[0];
-    assert.deepEqual(room.data.setup, { ...saved.setup, table: 3, second: room.data.setup.second });
+    assert.deepEqual(room.data.setup, { ...saved.setup, table: 3, second: room.data.setup.second, teams: false });
     assert.deepEqual([s.players.length, s.roundIndex, s.turnCount, s.scores], [3, saved.game.roundIndex, saved.game.turnCount, saved.game.scores], file);
     assert.deepEqual(s.hands[0], saved.game.hands[0]);
     finish(t, people, room);
@@ -389,7 +356,7 @@ test('los nombres llegan cortos, en una línea y sin confundirse', () => {
   assert.ok([...cleanName('x'.repeat(500))].length <= 14);
   for (const x of [null, 5, {}, [], '   ']) assert.equal(cleanName(x), '');
   assert.deepEqual(distinct(['Ana', 'ana', '', 'Ana']), ['Ana', 'ana 2', 'Jugador 3', 'Ana 3']);
-  const t = table(47), a = t.person('a', 'Ana'), b = t.person('b', 'ana'), c = t.person('c', '<img src=x>', 'nadie');
+  const t = table(47), a = t.person('a', 'Ana'), b = t.person('b', 'ana'), c = t.person('c', '<img src=x>', { avatar: 'nadie' });
   a.enter(); b.enter(); c.enter();
   assert.deepEqual(c.room.seats.map((x) => x.name), ['<img src=x>', 'Ana', 'ana 2']);
   assert.equal(c.room.seats[0].avatar, 'risa');

@@ -421,8 +421,13 @@ export class TableBase {
   announceFirstDown(player) {
     const { phase, downTurn } = this.s;
     if (phase === 'roundEnd' || phase === 'gameEnd' || downTurn.filter((t) => t !== null).length !== 1) return;
-    this.luisa(announce('bajada', firstDownLines(player !== ME)), VOICE_MS.down);
+    this.luisa(announce('bajada', firstDownLines(this.against(player))), VOICE_MS.down);
   }
+
+  /** ¿Juega contra la persona? */
+  against(player) { return player !== ME; }
+  /** Cómo va cada uno, junto a su nombre. */
+  get standings() { return this.game.ranking; }
 
   // ── Pintado ─────────────────────────────────────────────────────────────
 
@@ -483,7 +488,7 @@ export class TableBase {
       state: this.s,
       label: this.game.duel ? this.label : null, place: this.city,
       round: this.game.round,
-      ranking: this.game.ranking,
+      ranking: this.standings,
       me: ME,
       myTurn: this.myTurn,
       thinking: this.thinking,

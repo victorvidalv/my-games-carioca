@@ -4,7 +4,9 @@
 // la otra CPU; si la escena no trae a nadie más, es la otra persona, y entre tres la frase no sale. Sin {tu} ni {otro}, tiene que servirle a cualquiera.
 // Ninguna dice cuántos hay en la mesa: pueden ser tres o cuatro.
 // Nadie se burla de quien se va, tarda o queda con muchos puntos: juega la familia.
-export const cast = {
+import { TEAM_LINES } from './team-voices.js';
+
+const own = {
   // Howard: cocinero de carrito. Alimenta a todo el mundo, quiera o no. Mide la vida en salsas y servilletas.
   howard: { only: true, talk: -14, react: 700, likes: { gift: 3, end: 2 }, lines: {
     hello: ['{tu}, {otro}: ¿con todo o sin ají?', 'Se juega con la guata llena, digo yo', 'Traje servilletas para la mesa'], think: ['A fuego lento sale mejor…', 'Le falta sal a esta mano…'],
@@ -39,7 +41,7 @@ export const cast = {
     iDraw: ['Me resbalé', 'Paso repetido', 'Sin ritmo esta carta'], iTake: ['¡Entra justo en el compás!', 'Ese paso ya lo ensayé'], iDownFirst: ['¡Abro la batalla!', '¡Al centro de la ronda!'], iDown: ['¡Y… congelado!', '¡Giro de cabeza y abajo!'],
     iDownLast: ['El mejor paso va al final'], youOpen: ['¡{tu} se robó la pista!', '¡Ese paso no me lo sabía, {tu}!'], youDown: ['¡Bien pisado, {tu}!', '¡Se movió bien {tu}!'], youDownFast: ['¡{tu} bailó antes de la música!'], youDownBefore: ['Yo sigo haciendo la entrada'],
     fedYou: ['Eso fue un paso en falso', 'Te presto ese paso, {tu}'], fedYouAgain: ['{veces} pasos míos ya baila {tu}', 'Van {veces}. Clases gratis, {tu}'], heFedYou: ['¡{tu} y {otro} bailan en pareja!', 'Eso estaba ensayado'],
-    fedMe: ['Gracias por la pista, {tu}'], fedMeAgain: ['¡{veces} de {tu}! Somos dúo'], downFedByMe: ['Coreografía mía, {tu}. De nada'], iDownFedByYou: ['¡{tu} puso la música!'],
+    fedMe: ['Gracias por la pista, {tu}'], fedMeAgain: ['¡{veces} de {tu}! Vamos al compás'], downFedByMe: ['Coreografía mía, {tu}. De nada'], iDownFedByYou: ['¡{tu} puso la música!'],
     youOne: ['{tu} prepara el paso final', '¡{tu} ya está saludando al público!'], iOne: ['Me queda la pose final', 'Un giro y me voy'], iOneStuck: ['{veces} vueltas. Ya me mareé'],
     soClose: ['¡Me cortaron la canción!'], youSoClose: ['Te faltó un compás, {tu}'], iWon: ['¡Pose! ¡Foto! ¡Gracias!', '¡Esta pista tiene mi nombre!', '¿Lo repito más lento? Je'], iWonFirst: ['¡Ya entré en calor!'], iWonAgain: ['¡{veces} batallas al hilo!'],
     youWon: ['Me inclino, {tu}. Qué final', '¡Un aplauso para {tu}!', '{tu} ganó la batalla. Bien ahí'], youWonAgain: ['¡{veces}! ¡{tu} tiene el ritmo!'], youWonHeStuck: ['{tu} gira. {otro}, dame la mano'], stuck: ['{pts}. Me caí de la pose', '{pts} puntos… con estilo, eso sí'], youStuck: ['Un tropezón, {tu}, y se sigue'],
@@ -142,7 +144,7 @@ export const cast = {
     soClose: ['Ay, si ya estaba saludando'], youSoClose: ['Por una ruedita, {tu}, corazón'], iWon: ['Cincuenta años y sigo girando', '¡Reverencia! Gracias, gracias', 'La corona se queda en casa'], iWonFirst: ['Aún me queda cuerda, corazones'], iWonAgain: ['¡{veces} vueltas de honor!'],
     youWon: ['¡Qué final más fino, {tu}!', 'Te presto la corona, {tu}', '{tu}, corazón, ¡me emocionaste!'], youWonAgain: ['¡{veces}! Mi pista ya es tuya, {tu}'], youWonHeStuck: ['Brilla {tu}. {otro}, dame tu brazo'], stuck: ['{pts} puntos. ¡Qué sentada me di!', '{pts}. Me caí, pero con encanto'], youStuck: ['Yo te levanto, {tu}, corazón'],
     boast: ['Miren y aprendan, corazones'], boastPaid: ['¿Vieron? La reina cumple'], boastLost: ['Hoy la reina toma asiento'], nextRound: ['¡Que suene la próxima pieza!', 'Me retoco y vuelvo a la pista'], youLead: ['{tu} luce la corona. Le queda bien'], iLead: ['Todavía dejo estela, ¿ven?'], even: ['{tu} y {otro}, ¡qué pareja de baile!'],
-    last: ['La última pieza es la más linda', 'Aquí se baila con el alma'], youTake: ['Qué mano más ágil, {tu}'], iTookJoker: ['¡Un galán! Baila conmigo'], reshuffle: ['¡Cambio de pareja!'], rematch: ['¿Otra pieza? ¡Encantada, corazones!'],
+    last: ['La última pieza es la más linda', 'Aquí se baila con el alma'], youTake: ['Qué mano más ágil, {tu}'], iTookJoker: ['¡Un galán! Baila conmigo'], reshuffle: ['¡Media vuelta a la pista!'], rematch: ['¿Otra pieza? ¡Encantada, corazones!'],
     leaves: ['Te guardo este baile, {tu}'], returns: ['¡Volvió {tu}, corazón! ¡Música!'], slow: ['Tómate tu tiempo, {tu}, corazón'],
   } },
   // Douglas: campeón de ajedrez de la plaza. Sentencias secas, mirada de lado y un humor muy escondido. Las palomas son su público.
@@ -230,3 +232,4 @@ export const cast = {
     leaves: ['Te espero en este techo, {tu}'], returns: ['{tu} retoma la ruta. Bien'], slow: ['Mide bien, {tu}. No hay apuro'],
   } },
 };
+export const cast = Object.fromEntries(Object.entries(own).map(([id, voice]) => [id, { ...voice, lines: { ...voice.lines, ...TEAM_LINES[id] } }]));

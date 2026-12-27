@@ -25,10 +25,10 @@ export class Hall {
   of(id) { return this.room?.has(id) ? this.room : null; }
 
   /**
-   * Se sienta, o vuelve a su puesto. fresh: si hay una partida en pausa de otras personas, la borra y parte de nuevo.
+   * Se sienta, o vuelve a su puesto. can: lo que sabe hacer su juego (protocol.js). fresh: si hay una partida en pausa de otras personas, la borra y parte de nuevo.
    * Devuelve { room } o { no: por qué no se pudo }; paused dice que con fresh sí se podría.
    */
-  enter(id, who, fresh = false) {
+  enter(id, who, fresh = false, can = []) {
     const { room } = this, mine = room && room.seatOf(id) >= 0;
     if (room?.playing && !mine) {
       const names = room.seats.filter((x) => !x.left).map((x) => x.shown);
@@ -37,7 +37,7 @@ export class Hall {
       this.#drop();
     }
     if (!this.room) this.room = this.open({ ...Room.fresh(id, someone()), at: this.clock.now() });
-    const no = this.room.join(id, cleanWho(who));
+    const no = this.room.join(id, cleanWho(who), can);
     return no ? { no } : { room: this.room };
   }
 

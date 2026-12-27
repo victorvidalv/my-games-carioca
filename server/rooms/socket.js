@@ -74,7 +74,7 @@ export function attachSocket({ server, entry, open }) {
     const no = (text, extra) => { if (text) post(ws, { t: 'no', text, ...extra }); }, room = hall.of(id);
     if (m.t === 'ping') return post(ws, { t: 'pong' });
     if (m.t === 'hello') {
-      const res = hall.enter(id, m.who, m.fresh === true);
+      const res = hall.enter(id, m.who, m.fresh === true, Array.isArray(m.can) ? m.can : []);
       if (res.no) return no(res.no, { why: 'join', paused: !!res.paused });
       post(ws, { t: 'welcome' });
       return res.room.enter(id);

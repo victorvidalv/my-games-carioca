@@ -7,6 +7,7 @@ import { GAME_ROUNDS } from '../../js/engine/rules.js';
 import { Cpu } from '../../js/ai/cpu.js';
 import { getCharacter } from '../../js/app/characters.js';
 import { MODE, RIVALS } from '../../js/multi/cast.js';
+import { inTeams, lineUp } from '../../js/multi/teams.js';
 import { PEOPLE, cleanAction, cleanSetup, cpusFor, distinct } from '../../js/multi/protocol.js';
 
 /** Todo en ms. */
@@ -25,7 +26,10 @@ export const TIMES = {
 const PILOT = 'normal'; // el piloto juega siempre igual, sea cual sea el nivel de la CPU: ni ayuda ni castiga a quien se cortó
 
 export class Room {
-  /** data: { host, seats: [{ id, name, avatar, left }], setup, game, play, finals }. play: cuántas partidas lleva la sala. finals: { persona: cómo terminó la última }, de quienes la están mirando o les falta verla. */
+  /**
+   * data: { host, seats: [{ id, name, avatar, canTeam, left, at }], setup, mate, game, teams, play, finals }. canTeam: su juego sabe jugar por equipos. at: qué jugador es, mientras se juega (antes de la 1.65 no se guardaba: era su orden en la sala).
+   * mate: con quién juega quien abrió la sala, una persona o 'cpu'. teams: la última partida es por equipos. play: cuántas partidas lleva la sala. finals: { persona: cómo terminó la última }, de quienes la están mirando o les falta verla.
+   */
   constructor(data, { clock, send, rng = Math.random, changed = () => {}, times = TIMES, talk = null }) {
     Object.assign(this, { data, clock, send, rng, changed, times });
     this.seen = new Map(data.seats.map((x) => [x.id, { here: false, since: clock.now(), asleep: false }])); // persona → si está, desde cuándo no, y si se quedó pegada
@@ -50,6 +54,9 @@ export class Room {
   /** ¿Está mirando el final, o le falta verlo? */
   looking(id) { return Object.hasOwn(this.data.finals, id); }
   seatOf(id) { return this.seats.findIndex((x) => x.id === id); }
+  /** Qué jugador de la partida es esa persona, o -1, y al revés. */
+  playerOf(id) { const i = this.seatOf(id); return i < 0 ? -1 : this.seats[i].at ?? i; }
+  personAt(player) { return this.seats.find((x) => this.playerOf(x.id) === player); }
   has(id) { return this.seats.some((x) => x.id === id && !x.left); }
   isHere(id) { return !!this.seen.get(id)?.here; }
   /** Nadie mirando: la partida espera. */
@@ -57,13 +64,13 @@ export class Room {
   /** Ya no es de nadie. */
   get deserted() { return this.over || this.seats.every((x) => x.left); }
 
-  /** Se sienta, o vuelve a su puesto. Devuelve por qué no se pudo, o null. */
-  join(id, { name, avatar }) {
-    const mine = this.seats[this.seatOf(id)];
-    if (mine) Object.assign(mine, { name, avatar, left: false });
+  /** Se sienta, o vuelve a su puesto. can: lo que sabe hacer su juego. Devuelve por qué no se pudo, o null. */
+  join(id, { name, avatar }, can = []) {
+    const mine = this.seats[this.seatOf(id)], canTeam = can.includes('teams');
+    if (mine) Object.assign(mine, { name, avatar, canTeam, left: false });
     else if (this.playing) return 'La partida ya empezó.';
     else if (this.seats.length >= PEOPLE.most) return 'La mesa ya está completa.';
-    else this.seats.push({ id, name, avatar, left: false });
+    else this.seats.push({ id, name, avatar, canTeam, left: false });
     if (!this.playing) this.#nameAll();
     this.changed();
     return null;
@@ -74,7 +81,7 @@ export class Room {
     this.seen.set(id, { here: true, since: this.clock.now(), asleep: false });
     this.#show();
     if (this.playing) this.#deal(id, []);
-    else if (this.looking(id)) this.send(id, { t: 'play', game: this.data.play, seq: this.seq, events: [], state: this.data.finals[id] });
+    else if (this.looking(id)) this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!this.data.teams, events: [], state: this.data.finals[id] });
     this.#go();
   }
 
@@ -100,19 +107,28 @@ export class Room {
   leave(id) {
     const i = this.seatOf(id);
     if (i < 0) return;
-    if (this.playing) { this.seats[i].left = true; this.over = this.seats.every((x, k) => x.left || (!this.isHere(x.id) && this.piloted(k))); }
+    if (this.playing) { this.seats[i].left = true; this.over = this.seats.every((x) => x.left || (!this.isHere(x.id) && this.piloted(this.playerOf(x.id)))); }
     else this.seats.splice(i, 1);
     this.seen.delete(id); this.ready.delete(id); delete this.data.finals[id];
-    if (this.data.host === id) this.data.host = this.seats.find((x) => !x.left)?.id ?? id;
+    if (this.data.host === id) this.#handOver();
     this.changed();
     if (this.deserted) return this.close();
     this.#show();
     this.#go();
   }
 
-  /** ¿Juega el piloto por ese puesto? Entre ausentarse y eso hay un rato, por si vuelve. */
-  piloted(i) {
-    const seat = this.seats[i], now = this.seen.get(seat?.id);
+  /** Abre la sala quien sigue. Las parejas se arman de nuevo. */
+  #handOver() {
+    const next = this.seats.find((x) => !x.left);
+    if (!next) return;
+    this.data.host = next.id;
+    this.data.mate = null;
+    if (!next.canTeam) this.data.setup.teams = false; // desde su juego no podría cambiarlo
+  }
+
+  /** ¿Juega el piloto por ese jugador? Entre ausentarse y eso hay un rato, por si vuelve. */
+  piloted(player) {
+    const seat = this.personAt(player), now = this.seen.get(seat?.id);
     return !!seat && (seat.left || !now || now.asleep || (!now.here && this.clock.now() - now.since >= this.times.grace));
   }
 
@@ -122,6 +138,8 @@ export class Room {
     if (id !== this.data.host) return 'Eso lo elige quien abrió la sala.';
     if (this.playing) return 'La partida ya empezó.';
     this.data.setup = cleanSetup(this.data.setup, patch, RIVALS);
+    if (patch?.mate === 'cpu') this.data.mate = 'cpu';
+    else if (Number.isInteger(patch?.mate)) this.data.mate = this.seats[(this.seatOf(id) + patch.mate) % this.seats.length]?.id ?? this.data.mate;
     this.changed();
     this.#show();
     return null;
@@ -133,7 +151,15 @@ export class Room {
     if (this.playing) return 'La partida ya empezó.';
     if (here.length < PEOPLE.least) return 'Falta que entre alguien más.';
     if (here.some((x) => this.looking(x.id))) return 'Alguien todavía mira el final de la partida.';
+    const old = inTeams(this.data.setup) && here.find((x) => !x.canTeam);
+    if (old) return `Para jugar por equipos, ${old.shown} tiene que cerrar el juego y abrirlo de nuevo.`; // tiene una versión anterior a la 1.65
     return null;
+  }
+
+  /** Por equipos, la mesa en orden de turno (lineUp). Sin elegir, o si no está quien se eligió, quien abrió la sala juega con la primera persona que haya. */
+  get #line() {
+    const { seats, data: { host, mate } } = this, first = Math.max(0, this.seatOf(host)), chosen = seats.findIndex((x) => x.id === mate && x.id !== host);
+    return lineUp(Math.max(seats.length, PEOPLE.least), first, mate === 'cpu' ? null : chosen >= 0 ? chosen : first ? 0 : 1);
   }
 
   start(id) {
@@ -142,10 +168,12 @@ export class Room {
     if (no) return no;
     this.data.seats = this.seats.filter((x) => this.isHere(x.id)); // quien ya no está no entra a la partida
     this.#nameAll();
-    const { scoring, level } = this.data.setup, players = this.seats.map(({ name, avatar }) => ({ name, character: avatar, cpu: false }));
-    for (const id of cpusFor(this.data.setup, players.length)) players.push({ name: getCharacter(id, MODE).name, character: id, cpu: true, level });
+    const { setup } = this.data, { scoring, level } = setup, teams = inTeams(setup), n = this.seats.length, cpus = cpusFor(setup, n), line = teams ? this.#line : [...this.seats, ...cpus].map((_, i) => i);
+    this.seats.forEach((x, i) => { x.at = line.indexOf(i); });
+    const players = line.map((i) => (i < n ? { name: this.seats[i].shown, character: this.seats[i].avatar, cpu: false } : { name: getCharacter(cpus[i - n], MODE).name, character: cpus[i - n], cpu: true, level }));
     this.game = Game.create({ players, rounds: [...GAME_ROUNDS], scoring, starter: Math.floor(this.rng() * players.length), seed: Math.floor(this.rng() * 2 ** 32) | 0 });
     this.data.play++;
+    this.data.teams = teams;
     this.data.finals = {};
     this.ready.clear();
     this.#seatCpus();
@@ -157,7 +185,7 @@ export class Room {
   #nameAll() {
     const names = distinct(this.seats.map((x) => x.name));
     this.seats.forEach((x, i) => { x.shown = names[i]; });
-    if (this.playing) this.seats.forEach((x, i) => { this.s.players[i].name = x.shown; });
+    if (this.playing) this.seats.forEach((x) => { this.s.players[this.playerOf(x.id)].name = x.shown; });
   }
 
   // ── La partida ──────────────────────────────────────────────────────────
@@ -169,7 +197,7 @@ export class Room {
 
   /** Una jugada de una persona. Devuelve por qué no se pudo, o null. */
   act(id, action, n = null) {
-    const i = this.seatOf(id);
+    const i = this.playerOf(id);
     if (!this.playing || i < 0) return 'La partida ya no está en curso.';
     const clean = cleanAction(action);
     if (!clean) return 'Esa jugada no se entiende.';
@@ -198,14 +226,14 @@ export class Room {
     const last = events.find((e) => e.type !== 'drew')?.type ?? 'drew';
     this.restUntil = this.clock.now() + (last === 'drew' ? 0 : last === 'laidDown' ? this.times.meld : this.times.fly);
     if (this.s.phase === 'roundEnd') { this.ready.clear(); this.endedAt = this.clock.now(); }
-    for (const x of this.seats) if (this.isHere(x.id)) this.#deal(x.id, events, by && this.seats[by.i] === x ? by.n : null);
+    for (const x of this.seats) if (this.isHere(x.id)) this.#deal(x.id, events, by && this.playerOf(x.id) === by.i ? by.n : null);
     this.#go();
   }
 
   /** Terminó: la mesa queda libre, y cada uno conserva cómo terminó para verlo con calma. */
   #over() {
-    this.data.finals = Object.fromEntries(this.seats.map((x, i) => [x, i]).filter(([x]) => !x.left).map(([x, i]) => [x.id, seatState(this.s, i)]));
-    this.data.seats = this.seats.filter((x) => !x.left);
+    this.data.finals = Object.fromEntries(this.seats.filter((x) => !x.left).map((x) => [x.id, seatState(this.s, this.playerOf(x.id))]));
+    this.data.seats = this.seats.filter((x) => !x.left).map(({ at, ...x }) => x);
     this.game = this.data.game = null;
     this.endedAt = this.clock.now();
     this.changed();
@@ -221,8 +249,8 @@ export class Room {
   }
 
   #deal(id, events, ack = null) {
-    const i = this.seatOf(id), n = this.s.players.length;
-    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
+    const i = this.playerOf(id), n = this.s.players.length;
+    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!this.data.teams, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
   }
 
   nextRound(id) {
@@ -247,16 +275,16 @@ export class Room {
     if (this.empty) return;
     const { phase, turn } = this.s, now = this.clock.now(), at = (when, fn) => { this.cancel = this.clock.after(Math.max(0, when - now), () => { this.cancel = null; fn(); }); };
     if (phase === 'roundEnd') {
-      const missing = this.seats.some((x, i) => !this.ready.has(x.id) && !this.piloted(i));
+      const missing = this.seats.some((x) => !this.ready.has(x.id) && !this.piloted(this.playerOf(x.id)));
       if (!missing) return this.#next();
       // Se espera a quien falta, y a que se cumpla el plazo de quien se ausentó.
       const left = this.seats.filter((x) => !this.ready.has(x.id) && !this.isHere(x.id)).map((x) => (this.seen.get(x.id)?.since ?? 0) + this.times.grace).filter((t) => t > now);
       return at(Math.min(this.endedAt + this.times.next, ...left), () => (this.clock.now() >= this.endedAt + this.times.next ? this.#next() : this.#go()));
     }
-    const seat = this.seats[turn], ponder = () => this.times.think * (.7 + this.rng() * .8);
+    const seat = this.personAt(turn), ponder = () => this.times.think * (.7 + this.rng() * .8);
     if (this.s.players[turn].cpu || this.piloted(turn)) {
       const first = phase === 'draw', from = Math.max(now, this.restUntil ?? 0);
-      if (first && this.seats[turn]) this.#show(); // se avisa que por ese puesto juega el piloto
+      if (first && seat) this.#show(); // se avisa que por ese puesto juega el piloto
       return at(from + (first ? this.times.sign : 0) + ponder(), () => this.#auto(turn));
     }
     const { here, since } = this.seen.get(seat.id);
@@ -289,17 +317,24 @@ export class Room {
 
   // ── Lo que ve cada uno ──────────────────────────────────────────────────
 
-  /** La sala como la ve un puesto: los puestos parten por el suyo, igual que en la mesa. */
+  /** La sala como la ve un puesto: los puestos parten por el suyo, igual que en la mesa. Jugando, seats va por jugador. */
   view(id) {
-    const me = this.seatOf(id), { host, setup, play } = this.data, n = Math.max(this.seats.length, this.playing ? this.s.players.length : 0), at = seatFrom(me, n);
+    const { host, setup, play } = this.data, { playing } = this, n = playing ? this.s.players.length : this.seats.length, at = seatFrom(this.playerOf(id), n);
     const seats = [];
-    this.seats.forEach((x, i) => {
-      seats[at(i)] = {
+    this.seats.forEach((x) => {
+      const player = this.playerOf(x.id);
+      seats[at(player)] = {
         name: x.shown, avatar: x.avatar, host: x.id === host, here: this.isHere(x.id), looking: this.looking(x.id), left: x.left,
-        ready: this.ready.has(x.id), pilot: this.playing && this.piloted(i),
+        ready: this.ready.has(x.id), pilot: playing && this.piloted(player),
       };
     });
-    return { setup, play, playing: this.playing, host: host === id, seats: Array.from(seats, (x) => x ?? null), lacking: this.lacking };
+    return { setup, play, playing, host: host === id, seats: Array.from(seats, (x) => x ?? null), lacking: this.lacking, ...(!playing && inTeams(setup) && { line: this.#lineFor(id) }) };
+  }
+
+  /** La mesa por armar, partiendo por quien mira: el puesto de cada persona como lo ve en seats, null si falta que alguien entre, y las CPU como se llaman en setup. */
+  #lineFor(id) {
+    const me = this.seatOf(id), n = this.seats.length, line = this.#line, from = line.indexOf(me), people = Math.max(n, PEOPLE.least);
+    return line.map((_, k) => line[(k + from) % line.length]).map((i) => (i < n ? seatFrom(me, n)(i) : i < people ? null : ['rival', 'second'][i - people]));
   }
 
   #show() {
