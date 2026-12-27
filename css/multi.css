@@ -6,12 +6,9 @@
 @media (max-width: 1000px) { .scoring:has(label:nth-child(5)) span { gap: 6px; } .scoring:has(label:nth-child(5)) strong { font-size: 16px; } }
 @media (max-width: 560px) { .scoring:has(label:nth-child(5)) strong { font-size: 14px; } } @media (max-width: 400px) { .scoring:has(label:nth-child(5)) strong { font-size: 13px; } }
 
-/* El asfalto: misma luz en los cuatro niveles, cambia hacia dónde tira el gris */
-[data-scoring="calle"] { --star: #ff93cd; --star-glow: #ff6fbd99; --star-next: #ffc0e2; --cup-ink: #b32a78; --th: 274; --tc: .022;
-  --felt-0: oklch(.156 calc(var(--tc) * .4) var(--th)); --felt-1: oklch(.192 calc(var(--tc) * .5) var(--th)); --felt-2: oklch(.238 calc(var(--tc) * .65) var(--th)); --felt-3: oklch(.264 calc(var(--tc) * .75) var(--th));
-  --bg: oklch(.302 calc(var(--tc) * .9) var(--th)); --felt-5: oklch(.341 var(--tc) var(--th)); --bg-light: oklch(.413 calc(var(--tc) * 1.2) var(--th)); --felt-7: oklch(.443 calc(var(--tc) * 1.25) var(--th)); --felt-8: oklch(.53 calc(var(--tc) * 1.5) var(--th));
-  --accent: #54406a; --muted: oklch(.835 calc(var(--tc) * .7) var(--th)); --tint: oklch(.91 calc(var(--tc) * .5) var(--th)); }
-[data-scoring="calle"][data-level="facil"] { --th: 228; } [data-scoring="calle"][data-level="dificil"] { --th: 306; --tc: .03; } [data-scoring="calle"][data-level="experto"] { --th: 8; --tc: .026; }
+/* El asfalto de noche, con el tinte ciruela de los letreros */
+[data-scoring="calle"] { --star: #ff93cd; --star-glow: #ff6fbd99; --star-next: #ffc0e2; --cup-ink: #b32a78;
+  --felt-0: #0f0a11; --felt-1: #18111a; --felt-2: #241b27; --felt-3: #2b202f; --bg: #36293a; --felt-5: #413246; --bg-light: #534059; --felt-7: #5f4b65; --felt-8: #7b6183; --accent: #54406a; --muted: #d1c4d5; --tint: #e7ddea; }
 /* Pintura en el aire: rosado, celeste y violeta, siempre detrás de todo */
 [data-scoring="calle"] { --paint: radial-gradient(ellipse 34% 40% at 24% 36%, #ff5fb236, transparent 70%), radial-gradient(ellipse 30% 34% at 8% 92%, #35d0e52b, transparent 70%), radial-gradient(ellipse 30% 40% at 96% 8%, #9a7bff30, transparent 70%);
   --brick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='56'%3E%3Cpath d='M0 .5h104M0 28.500h104M52.500 0v28M.5 28v28' stroke='%23fff' stroke-opacity='.055' stroke-width='2'/%3E%3C/svg%3E"); }
