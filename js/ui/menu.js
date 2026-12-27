@@ -12,10 +12,11 @@ import { rewardsButton } from './rewards/button.js';
 import { musicButton } from './music-player.js';
 import { settingsButton } from './settings.js';
 import { rosterSection } from './roster.js';
+import { lettersButton } from '../letters/ui/button.js';
 import { getAvatar } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
-export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, rewards, saves, league, onChange, onStart, onResume, onTable, onRewards, cloud, extra }) {
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. letters: las cartas de Tessa (js/letters); onLetters abre la suya. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
+export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh, rewards, letters, saves, league, onChange, onStart, onResume, onTable, onRewards, onLetters, cloud, extra }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -69,7 +70,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   const install = installBar();
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); if (!extra?.open) onStart(); } } }, tabs, h('div.stage', {},
     h('div.cover', {},
-      fan,
+      fan, lettersButton(letters, onLetters),
       h('h1', {}, 'Carioca'), motto,
       go, extra?.door.go,
       h('div.foot', {}, h('p.version', {}, `Versión ${RELEASE}`, install.line), settingsButton(cloud))),

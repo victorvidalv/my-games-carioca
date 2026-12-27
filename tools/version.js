@@ -10,8 +10,8 @@ const sha = (data) => createHash('sha256').update(data).digest();
 const short = (data) => sha(data).toString('hex').slice(0, 10);
 
 /** Los archivos del juego, en el orden en que se descargan: primero lo que hace falta para abrirlo. */
-export const gameFiles = () => ['index.html', 'manifest.webmanifest', ...['css', 'js', 'icons', 'img', 'voice'].flatMap((dir) => readdirSync(dir, { recursive: true })
-  .map((f) => `${dir}/${f.replaceAll('\\', '/')}`).filter((f) => /\.(js|css|webp|png|svg|m4a|wav)$/.test(f)).sort())];
+export const gameFiles = () => ['index.html', 'manifest.webmanifest', ...['css', 'fonts', 'js', 'icons', 'img', 'voice'].flatMap((dir) => readdirSync(dir, { recursive: true })
+  .map((f) => `${dir}/${f.replaceAll('\\', '/')}`).filter((f) => /\.(js|css|woff2|webp|png|svg|m4a|wav)$/.test(f)).sort())];
 export const listed = (sw) => [...sw.slice(sw.indexOf('const FILES'), sw.indexOf('\n};')).matchAll(/^ {2}'([^']+)':/gm)].map((m) => m[1]);
 
 /** sw.js con la lista y la versión que corresponden a lo que hay en el disco. */

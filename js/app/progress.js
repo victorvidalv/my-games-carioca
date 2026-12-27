@@ -12,7 +12,8 @@ import { cleanClaims } from './claims.js';
 import { cleanDeeds } from './deeds.js';
 import { cleanPlays, readPlays } from './plays.js';
 import { cleanStars, totalStars } from './stars.js';
-import { CLAIMS, DEEDS, GAME_KEYS, KEYS, PLAYS, STAR_KEYS } from './storage.js';
+import { cleanLetters } from '../letters/engine.js';
+import { CLAIMS, DEEDS, GAME_KEYS, KEYS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
 
 export const APP = 'carioca';
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -70,6 +71,7 @@ function cleanPart(key, value) {
   if (key === 'carioca.enfrentados') return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : typeof value === 'string' ? value : undefined; // hasta la 1.50 era uno solo
   if (key === PLAYS) return isMap(value) ? cleanPlays(value) : undefined;
   if (key === DEEDS) return isMap(value) ? cleanDeeds(value) : undefined;
+  if (key === LETTERS) return isMap(value) ? cleanLetters(value) : undefined;
   if (key === CLAIMS) return isMap(value) ? cleanClaims(value) : undefined;
   return isMap(value) ? value : undefined;
 }

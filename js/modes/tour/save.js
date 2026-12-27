@@ -48,3 +48,12 @@ export function ongoing(saved) {
   const { league, step } = saved, date = Math.min(dateOf(league) + (step === 'review' ? 0 : 1), DATES), mine = standings(league).find((r) => r.id === ME);
   return { level: league.level, date, city: CITIES[date - 1].name, place: mine.place, points: mine.points };
 }
+
+/** El tour en pocos datos, para lo que Tessa recuerda en sus cartas (js/letters): { id: cuál tour es, form: el lugar en cada fecha, cities: sus ciudades, place: el lugar final o null si sigue }, o null si no hay. */
+export function tripOf(saved) {
+  if (!saved?.league) return null;
+  const { league } = saved, { form, place } = standings(league).find((r) => r.id === ME);
+  let id = 7;
+  for (const c of league.seats.join()) id = Math.imul(id ^ c.codePointAt(0), 16777619) >>> 0;
+  return { id: id.toString(36), form, cities: CITIES.map((c) => c.id), place: isOver(league) ? place : null };
+}

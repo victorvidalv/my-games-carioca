@@ -1,0 +1,58 @@
+/* Las cartas de Tessa (js/letters): el sobre del inicio y su pantalla propia, una mesa de madera donde se abre, se lee y se contesta. */
+@font-face { font-family: "Caveat"; src: url(../fonts/caveat.woff2) format("woff2"); font-weight: 600; font-display: block; }
+
+/* ── El sobre ── */
+.envelope { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 3 / 2; } .envelope svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.envelope .e-back { z-index: 0; } .envelope .e-front { z-index: 2; } .envelope .e-flap { z-index: 3; } .envelope .e-seal { z-index: 4; } .envelope .e-back { fill: #d9c7a3; } .envelope .side { fill: #f4e8cd; } .envelope .fold { fill: none; stroke: #c9b48a; stroke-width: 2.5; } .envelope .e-flap { fill: #fbf2dd; stroke: #cdb98f; stroke-width: 2.5; filter: drop-shadow(0 3px 3px #0003); transform-origin: 50% 0; }
+.envelope .e-seal { inset: auto; left: 40%; top: 42%; width: 20%; height: auto; } .e-seal .wax { fill: #7a45b5; stroke: #5b2f8d; stroke-width: 2; } .e-seal .mark { fill: #e8d5ff; stroke: #e8d5ff; stroke-width: 2.4; stroke-linecap: round; } .e-seal .mark { fill-opacity: .25; }
+
+/* En el inicio, flotando en una esquina de la portada: no ocupa lugar ni mueve nada */
+.menu:not(.room) .cover { position: relative; }
+.mail { position: absolute; z-index: 2; right: 0; top: 0; width: 62px; padding: 8px; opacity: .55; transition: transform .18s var(--spring), opacity .2s; } .mail:active { transform: scale(.92); }
+.mail.unread { width: 92px; opacity: 1; filter: drop-shadow(0 6px 12px #0008); animation: knock 5s 1.2s infinite; transform-origin: 50% 80%; }
+.mail.unread::after { content: ""; z-index: 1; position: absolute; right: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2.5px #fffaf0; }
+@keyframes knock { 0%, 14%, 100% { transform: none; } 2% { transform: translateY(-5px) rotate(-6deg); } 5% { transform: rotate(5deg); } 8% { transform: rotate(-4deg); } 11% { transform: rotate(2deg); } }
+
+/* ── La pantalla ── */
+.letters { height: 100dvh; display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 16px); padding: calc(clamp(8px, 1.8vh, 18px) + env(safe-area-inset-top)) max(clamp(12px, 2.4vw, 30px), env(safe-area-inset-right)) calc(clamp(8px, 1.8vh, 18px) + env(safe-area-inset-bottom)) max(clamp(12px, 2.4vw, 30px), env(safe-area-inset-left)); overflow: hidden; color: #fff6e4;
+  background: radial-gradient(ellipse 75% 70% at 50% 40%, #ffd99a40, transparent 70%), radial-gradient(ellipse at 50% 45%, transparent 45%, #1a0c05b3), repeating-linear-gradient(91deg, #2a140814 0 2px, transparent 2px 9px, #ffdca80a 9px 11px, transparent 11px 23px), repeating-linear-gradient(0deg, #1f0e06 0 2px, transparent 2px 25vh), #6b3f24; }
+.letters header { flex: none; display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; gap: 12px; } .letters h1 { font: 700 clamp(22px, 3.6vh, 32px)/1.1 var(--serif); text-align: center; text-wrap: balance; text-shadow: 0 2px 8px #0009; }
+.letters .round-btn { background: #1c0d0599; }
+.desk { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; container-type: size; }
+
+.sealed { position: relative; width: min(560px, 78cqw, 100cqh); transition: transform .2s var(--spring); animation: land .7s cubic-bezier(.2, .8, .25, 1) both; filter: drop-shadow(0 18px 26px #0008); } .sealed:active { transform: scale(.98); } @keyframes land { from { opacity: 0; transform: translateY(-60px) rotate(-7deg); } }
+.sealed .slip { position: absolute; z-index: 1; inset: 5% 5% 6%; overflow: hidden; border-radius: 6px; background: #fffaf0; } .slip img { height: 100%; object-fit: cover; } .slip img:not([src]) { visibility: hidden; }
+.sealed .to { position: absolute; z-index: 3; left: 0; right: 0; bottom: 9%; font: 600 clamp(24px, 6cqw, 38px)/1 "Caveat", cursive; color: #2b3a67; text-align: center; } .tip { margin-top: 22px; font-size: 19px; opacity: .85; animation: city-in .6s .6s both; }
+.arrived h1 { transition: opacity .3s; } .opening h1 { opacity: 0; } .opening .sealed { animation: make-room .6s .1s ease-in-out forwards; } @keyframes make-room { to { transform: translateY(22%); } } .opening .e-seal { transition: opacity .2s, transform .3s; opacity: 0; transform: scale(1.4); } .opening .e-flap { animation: lift-flap .5s .15s ease-in-out forwards; } .opening .slip { animation: slide-out 1s .55s cubic-bezier(.3, .7, .2, 1) forwards; } .opening .tip { animation: none; opacity: 0; } .opening .to { transition: opacity .3s; opacity: 0; }
+@keyframes lift-flap { 49% { z-index: 3; } 50% { fill: #e6d6b3; z-index: 0; } to { transform: scaleY(-1); z-index: 0; fill: #e6d6b3; } } @keyframes slide-out { 0% { z-index: 1; } 55% { transform: translateY(-88%); z-index: 1; } 56% { z-index: 5; } to { transform: translateY(-24%) scale(1.3); z-index: 5; } }
+
+/* La postal, por los dos lados */
+.postal { position: relative; min-height: 0; width: min(100cqw, 150cqh, 1080px); aspect-ratio: 3 / 2; transition: transform .26s ease-out; filter: drop-shadow(0 16px 24px #0009); } .postal.turning { transform: scaleX(0); transition-timing-function: ease-in; } .postal.from-envelope { animation: grow .45s cubic-bezier(.2, .8, .25, 1); } @keyframes grow { from { transform: scale(.82); } }
+.leaf { display: block; width: 100%; height: 100%; border-radius: 10px; background: #fffaf0; color: #23305a; text-align: left; } .shown { position: relative; padding: clamp(7px, 1.4cqw, 16px); } .shown img { height: 100%; object-fit: cover; border-radius: 4px; }
+.where { position: absolute; left: clamp(7px, 1.4cqw, 16px); bottom: clamp(7px, 1.4cqw, 16px); display: flex; align-items: baseline; gap: 10px; padding: 7px 20px 8px 14px; background: #fffaf0; border-radius: 0 14px 0 4px; } .where strong { font: 700 clamp(20px, 3cqw, 32px)/1 var(--serif); } .where small { font-size: clamp(13px, 1.6cqw, 17px); opacity: .75; }
+.written { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(130px, 25%, 270px); gap: clamp(12px, 2.4cqw, 28px); padding: clamp(12px, 2.4cqw, 28px); background: linear-gradient(105deg, #fffcf3, #f8edd6); }
+.words { --hand-max: 33; --hand-min: 21; min-height: 0; overflow-y: auto; touch-action: pan-y; padding-right: 6px; font: 600 var(--hand, 26px)/1.16 "Caveat", cursive; } .words p + p { margin-top: .42em; } .words p { text-wrap: pretty; } .words .hello { font-size: 1.16em; }
+.words .signed { text-align: right; padding-right: 8%; font-size: 1.5em; line-height: 1; } .signed small { font-size: .62em; margin-right: .5em; } .signed small + small, .signed small:last-child { margin: 0 0 0 .35em; } .words .ps { color: #7a45b5; }
+.rim { position: relative; border-left: 1.5px solid #23305a33; padding-left: clamp(10px, 2cqw, 24px); display: flex; flex-direction: column; align-items: flex-end; }
+.stamp { width: 74%; aspect-ratio: 4 / 5; padding: 7px; background: var(--art) 50% 40% / 230% content-box no-repeat, radial-gradient(circle at 5px 5px, transparent 3px, #fff 3.4px) -5px -5px / 10px 10px; filter: drop-shadow(0 1px 2px #0005); transform: rotate(2deg); }
+.postmark { position: absolute; left: 3%; top: 25%; width: 56%; background: #fcf3df99; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2.5px solid #23305abf; border-radius: 50%; color: #23305ad9; transform: rotate(-14deg); text-align: center; line-height: 1.15; } .postmark::before { content: ""; position: absolute; inset: 5px; border: 1.5px solid #23305a99; border-radius: 50%; } .postmark i { font: 700 clamp(9px, 1.35cqw, 14px)/1.1 var(--sans); text-transform: uppercase; } .postmark b { font: 700 clamp(12px, 1.9cqw, 20px)/1.2 var(--sans); }
+.address { margin-top: auto; width: 100%; font: 600 clamp(19px, 2.7cqw, 29px)/1.1 "Caveat", cursive; } .address span { display: block; padding: 10px 0 4px; border-bottom: 1.5px solid #23305a40; }
+
+.letters footer { position: relative; z-index: 1; flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; min-height: 60px; } .answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.answers .btn { min-height: 52px; padding: 0 20px; font: 600 26px/1 "Caveat", cursive; color: #23305a; background: #fffaf0; border-radius: 16px; box-shadow: 0 4px 10px #0006; } .answers [aria-pressed="true"] { color: #fff; background: #7a45b5; } .letters .soon, .letters .sent { font-size: 16px; opacity: .92; } .letters .sent { display: flex; align-items: center; gap: 6px; font-size: 18px; } .reading footer .soft { min-height: 48px; font-size: 16px; padding: 0 18px; background: #1c0d0599; }
+.letters footer .soon { flex: 1 0 100%; order: 3; text-align: center; }
+
+/* El atado */
+.scroller { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 6px; } .bundle ul { list-style: none; margin: 0 auto; padding: 0; max-width: 1160px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 44%), 1fr)); gap: clamp(16px, 2.6vw, 30px); }
+.bundle li > * { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; width: 100%; padding: 9px 9px 10px; border-radius: 7px; color: #23305a; background: #fffaf0; box-shadow: 0 8px 16px #0007; transform: rotate(var(--tilt, 0deg)); transition: transform .2s var(--spring); } .bundle button:active { transform: scale(.97); }
+.bundle li img { aspect-ratio: 3 / 2; object-fit: cover; border-radius: 3px; } .bundle strong { font: 700 20px/1.1 var(--serif); padding-left: 3px; } .bundle small { display: flex; align-items: center; gap: 3px; font-size: 14px; opacity: .8; } .bundle small .icon { width: 15px; height: 15px; }
+.bundle .coming > * { background: none; box-shadow: inset 0 0 0 2px #fff6e44d; color: #fff6e4; } .coming .envelope { width: 60%; margin: 11.5% 20%; } .coming div .envelope { opacity: .5; }
+
+/* De pie, la carta escrita crece a lo alto y la estampilla queda arriba */
+@media (max-aspect-ratio: 1/1) {
+  .postal:has(.written) { aspect-ratio: auto; height: 100cqh; max-height: 150cqw; }
+  .written { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); } .rim { grid-row: 1; flex-direction: row; align-items: center; justify-content: space-between; border-left: 0; border-bottom: 1.5px solid #23305a33; padding: 0 0 12px; height: clamp(84px, 13cqh, 150px); }
+  .address { margin: 0; width: 46%; } .stamp { order: 3; width: auto; height: 100%; } .postmark { left: auto; top: 0; right: clamp(48px, 9cqh, 104px); width: auto; height: 96%; padding: 6px; }
+}
+@media (max-width: 700px) { .words { --hand-max: 27; --hand-min: 18.5; } .answers { gap: 7px; } .answers .btn { min-height: 44px; padding: 0 13px; font-size: 22px; } .letters .soon { font-size: 14px; } .mail { width: 48px; padding: 5px; } .mail.unread { width: 62px; } .bundle strong { font-size: 17px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .postal:has(.written) { aspect-ratio: auto; width: min(100cqw, 780px); height: 100cqh; } .words { --hand-max: 22; --hand-min: 18; } .answers .btn { min-height: 38px; padding: 0 12px; font-size: 20px; } .letters footer { gap: 6px 10px; min-height: 40px; } .letters footer .soon { display: none; } .reading footer .btn { min-height: 38px; } .mail { width: 40px; padding: 4px; } .mail.unread { width: 54px; } }
