@@ -31,6 +31,8 @@ export class OnlineTable extends TableBase {
     this.sent = 0; // jugadas pedidas
     this.pending = []; // las que faltan por contestar
     this.first = first;
+    this.mate = first.mate ?? null; // las cartas del compañero, que llegan sólo en el turno propio
+    this.peek = this.sides.peek({ model: () => this.model, say: (text) => this.say(text), closed: () => { if (this.alive) this.render(); } });
   }
 
   start() {
@@ -42,6 +44,7 @@ export class OnlineTable extends TableBase {
   }
 
   destroy() {
+    this.peek?.destroy();
     this.closePanel?.();
     hush();
     hushVoice();
@@ -51,7 +54,13 @@ export class OnlineTable extends TableBase {
   // ── Lo que la mesa común pregunta ───────────────────────────────────────
 
   get myTurn() { return super.myTurn && !this.asking; }
-  save() { this.opts.save(this.ui, this.s); }
+  save() {
+    this.opts.save(this.ui, this.s);
+    if (!this.peek) return;
+    // Cómo tiene ordenadas sus cartas, para que su compañero las vea igual.
+    const { order, slots } = this.ui, now = JSON.stringify([order, slots]);
+    if (now !== this.shared && this.opts.send({ t: 'sort', order, slots })) this.shared = now;
+  }
   luisa(voice) { if (voice) hush(); }
   against(player) { return !this.sides.ours(player); }
   get standings() { return this.sides.standings(this.game); }
@@ -75,6 +84,23 @@ export class OnlineTable extends TableBase {
   get waitingFor() {
     const names = (this.room?.seats ?? []).filter((x, i) => i && x && !x.left && !x.ready && !x.pilot).map((x) => x.name);
     return names.length ? `Esperando a ${names.join(' y ')}…` : 'Ya viene la ronda siguiente…';
+  }
+
+  /** Las cartas del compañero, mientras se puedan mirar. */
+  get mateCards() { return !this.opening && this.s.turn === ME && !over(this.s) ? this.mate : null; }
+  mateSorted(mate) {
+    if (this.queue.length) { this.queue.at(-1).mate = mate; return; } // se verá junto con la jugada que falta mostrar
+    this.mate = mate;
+    if (this.mateCards) this.peek?.update(mate);
+    this.render();
+  }
+
+  /** Mientras las mira no se redibuja nada: el botón está debajo del dedo. */
+  render() {
+    if (this.peek?.open && this.mateCards) return;
+    this.peek?.close();
+    super.render();
+    this.peek?.place(this.view.root, this.mateCards);
   }
 
   // ── Jugadas propias ─────────────────────────────────────────────────────
@@ -128,7 +154,8 @@ export class OnlineTable extends TableBase {
     }
     if (m.n && this.pending.length) return; // ya se ve algo más nuevo, que todavía no confirman
     this.game = Game.restore(m.state);
-    if (!e) { this.asking = null; this.fresh = null; this.thinking = null; this.selected.clear(); this.syncHand(); this.commit(); return this.#next(); }
+    this.mate = m.mate ?? null;
+    if (!e) { this.shared = null; this.asking = null; this.fresh = null; this.thinking = null; this.selected.clear(); this.syncHand(); this.commit(); return this.#next(); }
     if (e.player === ME) this.#mine(m, before);
     else {
       this.syncHand();
@@ -141,7 +168,7 @@ export class OnlineTable extends TableBase {
 
   #reset(m) {
     this.closePanel?.();
-    Object.assign(this, { game: Game.restore(m.state), closed: false, finishing: false, fresh: null, notice: null, asking: null, thinking: null, pending: [] });
+    Object.assign(this, { game: Game.restore(m.state), mate: m.mate ?? null, closed: false, finishing: false, fresh: null, notice: null, asking: null, thinking: null, pending: [], shared: null });
     this.selected.clear();
   }
 

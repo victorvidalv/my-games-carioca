@@ -7,8 +7,9 @@ import { GAME_ROUNDS } from '../../js/engine/rules.js';
 import { Cpu } from '../../js/ai/cpu.js';
 import { getCharacter } from '../../js/app/characters.js';
 import { MODE, RIVALS } from '../../js/multi/cast.js';
-import { inTeams, lineUp } from '../../js/multi/teams.js';
-import { PEOPLE, cleanAction, cleanSetup, cpusFor, distinct } from '../../js/multi/protocol.js';
+import { inTeams, lineUp, mateOf } from '../../js/multi/teams.js';
+import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/multi/protocol.js';
+import { playWith } from './teammate.js';
 
 /** Todo en ms. */
 export const TIMES = {
@@ -36,6 +37,7 @@ export class Room {
     this.cpus = [];
     this.ready = new Set(); // quiénes ya quieren la ronda siguiente
     this.seq = 0; // cuenta los envíos de la partida
+    this.sorts = new Map(); // persona → cómo tiene ordenada su mano; no se guarda: cada juego lo dice de nuevo al volver
     data.finals ??= {};
     data.setup = cleanSetup(data.setup, null, RIVALS);
     this.game = data.game ? Game.restore(data.game) : null; // sólo mientras se juega
@@ -242,6 +244,7 @@ export class Room {
   }
 
   #opened() {
+    this.sorts.clear(); // cartas nuevas
     this.#settle([{ type: 'dealt' }]);
     this.restUntil = this.clock.now() + this.times.intro;
     this.talk?.dealt();
@@ -249,8 +252,28 @@ export class Room {
   }
 
   #deal(id, events, ack = null) {
-    const i = this.playerOf(id), n = this.s.players.length;
-    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!this.data.teams, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
+    const i = this.playerOf(id), { teams } = this.data, n = this.s.players.length;
+    const mate = this.#peeks(i) && { mate: this.#mateOf(i) };
+    this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!teams, ...mate, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
+  }
+
+  /** ¿Puede ver ahora las cartas de su compañero? Sólo por equipos y en su turno. */
+  #peeks(player) { return !!this.data.teams && this.s.turn === player && (this.s.phase === 'draw' || this.s.phase === 'play'); }
+  /** Las cartas de su compañero, y nunca las de un rival, como las tiene ordenadas. */
+  #mateOf(player) {
+    const mate = mateOf(player), hand = this.s.hands[mate], sorted = this.sorts.get(this.personAt(mate)?.id);
+    if (!sorted) return structuredClone({ hand, ...(!this.s.players[mate].cpu && { slots: null }) }); // de una persona no se inventa qué arma
+    const place = new Map(sorted.order.map((id, k) => [id, k])), held = new Set(hand.map((c) => c.id)), last = place.size;
+    return structuredClone({ hand: hand.toSorted((a, b) => (place.get(a.id) ?? last) - (place.get(b.id) ?? last)), slots: sorted.slots.map((ids) => ids.filter((id) => held.has(id))) });
+  }
+
+  /** Cómo tiene ordenada su mano esa persona. Si su compañero la puede estar mirando, se le muestra al tiro. */
+  sort(id, m) {
+    const player = this.playerOf(id), sorted = cleanSort(m);
+    if (!this.playing || !this.data.teams || player < 0 || !sorted) return;
+    this.sorts.set(id, sorted);
+    const mate = mateOf(player), who = this.personAt(mate);
+    if (who && this.isHere(who.id) && this.#peeks(mate)) this.send(who.id, { t: 'mate', mate: this.#mateOf(mate) });
   }
 
   nextRound(id) {
@@ -302,7 +325,7 @@ export class Room {
   }
 
   #auto(i) {
-    const action = this.cpus[i].next(this.game.view(i)), no = this.#move(i, action);
+    const cpu = this.cpus[i], view = this.game.view(i), action = this.data.teams ? playWith(cpu, view, this.s.hands[mateOf(i)]) : cpu.next(view), no = this.#move(i, action);
     if (!no) return;
     console.error('Jugada automática rechazada', action.type, no); // no debería pasar; que igual siga la partida
     const { phase, hands } = this.s;

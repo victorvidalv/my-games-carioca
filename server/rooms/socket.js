@@ -85,6 +85,7 @@ export function attachSocket({ server, entry, open }) {
       case 'setup': return no(room.setup(id, m));
       case 'start': return no(room.start(id));
       case 'act': return no(room.act(id, m.action, Number.isSafeInteger(m.n) ? m.n : null), { why: 'act' });
+      case 'sort': return room.sort(id, m);
       case 'ready': return room.nextRound(id);
       case 'again': return room.again(id);
       case 'here': return room.here(id);

@@ -6,13 +6,17 @@
 //   leave {}                    deja la sala
 //   setup { scoring?, level?, table?, rival?, second?, teams?, mate? }   mate: con quién juega, un puesto como los ve en room.seats o 'cpu'. Sólo quien abrió la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
+//   sort { order, slots }       por equipos: cómo tiene ordenada su mano (ids de carta: el atril, y lo que está armando por cada combinación), para que su compañero la vea igual
 //   here {} · away {}           la persona está mirando el juego, o lo dejó en segundo plano
 //   ping {}                     ¿sigue ahí el servidor? Contesta pong
 // Del servidor al juego:
 //   welcome {}                  entró
 //   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna. Un servidor anterior a la 1.64 no manda table ni second: la mesa es de 3;
 //                               uno anterior a la 1.65 no manda teams: no hay equipos. Con equipos y sin empezar trae line: la mesa en orden de turno (teams.js), partiendo por quien mira
-//   play { game, seq, events, state, n?, teams? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta. teams: es por equipos
+//   play { game, seq, events, state, n?, teams?, mate? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta. teams: es por equipos.
+//                               mate: en el turno de esa persona, las cartas de su compañero: { hand, slots? }, en el orden en que las tiene y con los ids de lo que está armando; slots es null si no se sabe, y una CPU, que no ordena, no lo trae.
+//                               En state siguen tapadas, como las de cualquiera. Un servidor anterior a la 1.66 no las manda
+//   mate { mate }               su compañero las movió, en el turno de esa persona
 //   say { seat, text, ms, acts }        un rival comenta
 //   no { text, why? }           algo no se pudo: 'join' (entrar; paused: con fresh sí se podría) o 'act' (una jugada, y viene seguida de cómo está todo)
 //   bye { why }                 el servidor corta: 'code' (no es ése), 'tries' (demasiados intentos), 'closed' (el servidor no tiene código), 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)
@@ -82,6 +86,9 @@ const SHAPES = {
   layOff: ({ card, meld, side }) => id(card) && id(meld) && { card, meld, side: side === 'start' ? 'start' : 'end' },
   discard: ({ card }) => id(card) && { card },
 };
+const ids = (x) => Array.isArray(x) && x.length <= 40 && x.every(id);
+/** El orden de una mano, o null si no lo es. */
+export const cleanSort = ({ order, slots }) => (ids(order) && Array.isArray(slots) && slots.length <= 4 && slots.every(ids) ? { order, slots } : null);
 /** La jugada, sólo con lo que lleva una de su tipo; null si no tiene forma de jugada. Si vale o no, lo dice el motor. */
 export function cleanAction(a) {
   const rest = typeof a?.type === 'string' && Object.hasOwn(SHAPES, a.type) && SHAPES[a.type](a);

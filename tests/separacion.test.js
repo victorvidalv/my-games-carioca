@@ -38,6 +38,7 @@ test('los equipos son una pieza aparte del multijugador', () => {
   assert.deepEqual(breaks((f) => f.startsWith('js/multi/') && !f.startsWith('js/multi/ui/team/') && !['js/multi/table.js', 'js/multi/ui/room.js'].includes(f), inside('js/multi/ui/team/')), [], 'sus pantallas las usan sólo la mesa y la sala');
   assert.deepEqual(breaks((f) => f === 'js/multi/teams.js', (f) => !f.startsWith('js/engine/')), []);
   assert.deepEqual(breaks((f) => f.startsWith('server/') && f !== 'server/rooms/talk/index.js' && f !== 'server/rooms/talk/voices.js', inside('server/rooms/talk/team')), []);
+  assert.deepEqual(breaks((f) => f !== 'server/rooms/room.js', inside('server/rooms/teammate.js')), [], 'las CPU que juegan de a dos son asunto de la sala');
 });
 
 test('la sala no sabe de red ni de relojes: se prueba sola', () => {

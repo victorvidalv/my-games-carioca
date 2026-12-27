@@ -3,10 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { TIMES } from '../server/rooms/room.js';
+import { arranged } from '../js/multi/arranged.js';
 import { inTeams, lineUp, mateOf, mates, ruleOf, sidesOf } from '../js/multi/teams.js';
 import { cleanSetup } from '../js/multi/protocol.js';
-import { RIVALS } from '../js/multi/cast.js';
+import { MODE, RIVALS } from '../js/multi/cast.js';
+import { Cpu } from '../js/ai/cpu.js';
+import { getCharacter } from '../js/app/characters.js';
+import { createRng } from '../js/engine/rng.js';
+import { DEFAULT_RULES } from '../js/engine/rules.js';
 import { cups } from '../js/engine/scoring.js';
+import { playWith } from '../server/rooms/teammate.js';
 import { finish, table } from './sala-sin-red.js';
 
 const NEW = { can: ['teams'] }, NAMES = ['Ana', 'Leo', 'Eva'], TWO = { table: 4, teams: true };
@@ -158,13 +164,87 @@ test('las salas que dejó guardadas la 1.64 siguen donde iban, cada uno por su l
   assert.deepEqual(teamsOf(open.room).sort(), ['Ana+Leo', 'CPU+CPU']);
 });
 
-test('por equipos tampoco se le muestran a nadie las cartas de su compañero', () => {
+test('las cartas del compañero llegan sólo en el turno propio, y las de los rivales nunca', () => {
   const { t, people, room } = seated(6, 2);
   room.start('a');
-  for (let i = 0; i < 4000 && room.s.roundIndex < 2; i++) if (!people.some((p) => p.turn())) t.clock.run(500);
-  let seen = 0;
-  for (const p of people) for (const m of t.inbox[p.id]) if (m.t === 'play' && !['roundEnd', 'gameEnd'].includes(m.state.phase)) { seen++; assert.ok(m.state.hands.slice(1).flat().every((c) => c.hidden)); }
-  assert.ok(seen > 100);
+  const byId = (cards) => cards.toSorted((a, b) => a.id - b.id), same = (a, b) => assert.deepEqual(byId(a), byId(b));
+  const check = () => { for (const p of people) { // lo último que recibió cada persona, contra lo que hay en el servidor
+    const { mate, state } = p.play, me = room.playerOf(p.id), mine = room.s.turn === me && ['draw', 'play'].includes(room.s.phase);
+    assert.equal('mate' in p.play, mine);
+    if (mine) same(mate.hand, room.s.hands[mateOf(me)]);
+    assert.equal(state.players[2].name, room.s.players[mateOf(me)].name);
+  } };
+  for (let i = 0; i < 4000 && room.s.roundIndex < 2; i++) { check(); if (!people.some((p) => p.turn())) t.clock.run(500); }
+  let seen = 0, shown = 0;
+  for (const p of people) for (const m of t.inbox[p.id]) if (m.t === 'play' && !['roundEnd', 'gameEnd'].includes(m.state.phase)) {
+    seen++;
+    assert.ok(m.state.hands.slice(1).flat().every((c) => c.hidden));
+    assert.equal('mate' in m, m.state.turn === 0);
+    if (m.mate) { shown++; assert.equal(m.mate.hand.length, m.state.hands[2].length); }
+  }
+  assert.ok(seen > 100 && shown > 20);
+  // Quien vuelve de un corte en su turno también las tiene.
+  while (people.every((p) => room.s.turn !== room.playerOf(p.id))) t.clock.run(500);
+  const back = people.find((p) => room.s.turn === room.playerOf(p.id));
+  room.away(back.id); back.enter();
+  same(back.play.mate.hand, room.s.hands[mateOf(room.playerOf(back.id))]);
+  // Cada uno por su lado no hay nada que mirar.
+  const solo = seated(6, 2, { teams: false });
+  solo.room.start('a');
+  for (let i = 0; i < 200; i++) if (!solo.people.some((p) => p.turn())) solo.t.clock.run(500);
+  assert.ok(solo.people.every((p) => solo.t.inbox[p.id].every((m) => !('mate' in m))));
+});
+
+test('la mano del compañero se ve en el orden en que la tiene, aunque la mueva mientras tanto', () => {
+  const { t, people: [ana, leo], room } = seated(9, 2);
+  room.start('a');
+  while (room.s.turn !== room.playerOf('a')) if (!leo.turn()) t.clock.run(500);
+  const hand = room.s.hands[room.playerOf('b')].map((c) => c.id), sent = (id) => t.inbox[id].filter((m) => m.t === 'mate'), last = () => sent('a').at(-1).mate;
+  assert.equal(ana.play.mate.slots, null, 'todavía no se sabe');
+  const rack = hand.slice(3).reverse(), slots = [hand.slice(0, 3), []], stranger = room.s.hands[(room.playerOf('a') + 1) % 4][0].id;
+  room.sort('b', { order: rack, slots });
+  assert.deepEqual([last().hand.slice(0, rack.length).map((c) => c.id), last().slots], [rack, slots]);
+  // Lo que diga de cartas que no tiene no llega a nadie.
+  room.sort('b', { order: [stranger, ...rack], slots: [[stranger, hand[0]], []] });
+  assert.deepEqual(last().slots, [[hand[0]], []]);
+  assert.ok(!last().hand.some((c) => c.id === stranger) && last().hand.length === hand.length);
+  // Ni algo que no es un orden, ni lo de quien no está jugando, ni fuera del turno.
+  const n = sent('a').length;
+  for (const bad of [{}, { order: 'x', slots: [] }, { order: [1.5], slots: [] }, { order: [], slots: [1] }, { order: Array(99).fill(1), slots: [] }, { order: [], slots: Array(9).fill([]) }]) room.sort('b', bad);
+  room.sort('nadie', { order: [], slots: [] });
+  room.sort('a', { order: [], slots: [[], []] });
+  assert.equal(sent('a').length, n);
+  assert.equal(sent('b').length, 0, 'no es el turno de Leo');
+  // Al repartir de nuevo se parte de cero.
+  while (room.s.roundIndex < 1) if (![ana, leo].some((p) => p.turn())) t.clock.run(500);
+  while (room.s.turn !== room.playerOf('a') || !['draw', 'play'].includes(room.s.phase)) if (!leo.turn()) t.clock.run(500);
+  assert.equal(ana.play.mate.slots, null);
+});
+
+test('de una CPU se ve lo que está más cerca de juntar; de una persona, sólo lo que ella armó', () => {
+  const C = (rank, suit, id) => ({ id, rank, suit, joker: false }), hand = [C(9, 0, 1), C(4, 1, 2), C(9, 2, 3), C(12, 3, 4), C(9, 3, 5), C(4, 0, 6)], how = { needs: ['trio', 'trio'], rules: DEFAULT_RULES, down: false };
+  const ids = ({ slots, rack }) => [slots.map((x) => x.map((c) => c.id).sort()), rack.map((c) => c.id)];
+  const cpu = ids(arranged({ hand }, how));
+  assert.deepEqual([cpu[0].toSorted((a, b) => b.length - a.length), cpu[1]], [[[1, 3, 5], [2, 6]], [4]]);
+  assert.deepEqual(ids(arranged({ hand, slots: [[], [6, 2]] }, how)), [[[], [2, 6]], [1, 3, 4, 5]]);
+  for (const slots of [null, [], [[1]]]) assert.deepEqual(ids(arranged({ hand, slots }, how)).map((x) => x.flat().length), [0, 6]);
+  assert.deepEqual(ids(arranged({ hand }, { ...how, down: true }))[0], [[], []], 'ya se bajó');
+});
+
+test('una CPU cubre a su compañero: si está por cerrar suelta lo que pesa, y nunca le regala el cierre al rival', () => {
+  const C = (rank, suit, id) => ({ id, rank, suit, joker: false }), joker = { id: 12, rank: 0, suit: -1, joker: true };
+  const meld = { id: 1, type: 'trio', owner: 2, rank: 7, cards: [C(7, 0, 90), C(7, 1, 91), C(7, 2, 92)] };
+  const hand = [C(3, 0, 1), C(3, 1, 2), C(5, 2, 3), C(6, 2, 4), C(9, 3, 5), C(13, 0, 6), C(12, 1, 7), C(1, 3, 8), C(2, 2, 9), C(4, 3, 10), C(7, 3, 11), joker];
+  const view = (cards, rival) => ({ me: 0, hand: cards, players: [{ count: 12, down: false }, rival, { count: 1, down: true }, { count: 12, down: false }], turn: 0, phase: 'play', needs: ['trio', 'trio'], rules: DEFAULT_RULES, melds: [meld], discardTop: null, stockCount: 50, history: [{ type: 'discard', player: -1, card: C(10, 0, 80) }], down: false, canLayOff: false });
+  const calm = view(hand, { count: 12, down: false }), light = { 5: C(6, 3, 5), 6: C(4, 0, 6), 7: C(5, 1, 7), 8: C(2, 3, 8) }, tight = view(hand.map((c) => light[c.id] ?? c), { count: 1, down: true });
+  for (const id of RIVALS) for (const level of ['facil', 'normal', 'dificil', 'experto']) {
+    const cpu = new Cpu(level, createRng(5), getCharacter(id, MODE).plays);
+    cpu.round(calm);
+    const { block, style } = cpu;
+    assert.deepEqual(playWith(cpu, calm, [C(7, 0, 50)]), { type: 'discard', card: 8 }, 'el as es lo que más pesa');
+    assert.ok(cpu.block === block && cpu.style === style, 'el gusto cambia sólo por ese turno');
+    assert.notEqual(playWith(cpu, tight, [C(7, 0, 50)]).card, 11, 'el siete es lo que más pesa, pero con él cierra el rival');
+  }
 });
 
 test('los equipos son asunto del multijugador: ni el motor, ni las CPU, ni las pantallas de siempre saben de ellos', () => {
