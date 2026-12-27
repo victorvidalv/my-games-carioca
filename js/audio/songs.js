@@ -1,4 +1,4 @@
-// Cincuenta temas instrumentales en siete estilos. Son grabaciones de
+// 64 temas instrumentales en siete estilos. Son grabaciones de
 // music/<id>.m4a, instrumentales y hechas para el juego con ElevenLabs y Sound, con la misma sonoridad entre sí.
 // `v` es la huella del archivo y `bytes` su peso: los escribe `npm run sellar`.
 export const STYLES = {
@@ -19,6 +19,8 @@ export const THEMES = [
   { id: 'atardecer', style: 'bossa', name: 'Atardecer', kind: 'Saxo y guitarra', seconds: 98.9, bytes: 803136, v: 'b6086dba41' },
   { id: 'patio', style: 'bossa', name: 'Patio de lluvia', kind: 'Clarinete y guitarra', seconds: 106, bytes: 1297365, v: '402180c590' },
   { id: 'velero', style: 'bossa', name: 'Velero', kind: 'Acordeón y piano', seconds: 106, bytes: 1299634, v: 'f4aeb600c5' },
+  { id: 'olaso', style: 'bossa', name: 'Olas de sol', kind: 'Guitarra y flauta', seconds: 107.8, bytes: 1327756, v: 'c086a4ad3d' },
+  { id: 'azulejo', style: 'bossa', name: 'Azulejos', kind: 'Piano y cavaquinho', seconds: 112, bytes: 1388529, v: 'a79fd55955' },
   { id: 'paseo', style: 'jazz', name: 'Paseo', kind: 'Piano y contrabajo', seconds: 98, bytes: 1204696, v: '361b11145c' },
   { id: 'vitral', style: 'jazz', name: 'Vitral', kind: 'Vibráfono y piano', seconds: 96.8, bytes: 786789, v: 'c36ca81dcd' },
   { id: 'mantel', style: 'jazz', name: 'Mantel de cuadros', kind: 'Saxo y piano', seconds: 98, bytes: 1207915, v: '6ded3ecb38' },
@@ -26,6 +28,8 @@ export const THEMES = [
   { id: 'neon', style: 'jazz', name: 'Neón', kind: 'Piano eléctrico y trompeta', seconds: 112, bytes: 1369508, v: '34174dfe34' },
   { id: 'seda', style: 'jazz', name: 'Seda', kind: 'Fliscorno y piano', seconds: 106, bytes: 1299757, v: '347159a747' },
   { id: 'tinta', style: 'jazz', name: 'Tinta azul', kind: 'Contrabajo y guitarra', seconds: 106, bytes: 1300891, v: 'ad69020ae0' },
+  { id: 'satin', style: 'jazz', name: 'Paso de satén', kind: 'Piano y vibráfono', seconds: 112, bytes: 1370954, v: '53261dd95c' },
+  { id: 'pasaje', style: 'jazz', name: 'Pasaje de jazz', kind: 'Clarinete y guitarra', seconds: 112, bytes: 1371249, v: '48a7a3eaf0' },
   { id: 'humo', style: 'blues', name: 'Humo azul', kind: 'Guitarra y órgano', seconds: 100, bytes: 812052, v: '7b26331b4e' },
   { id: 'corredor', style: 'blues', name: 'El corredor', kind: 'Guitarra sola', seconds: 99.1, bytes: 804994, v: 'fc8c870239' },
   { id: 'miel', style: 'blues', name: 'Miel', kind: 'Piano y guitarra', seconds: 98, bytes: 1209021, v: '3a145b24df' },
@@ -33,6 +37,8 @@ export const THEMES = [
   { id: 'rueda', style: 'blues', name: 'Rueda libre', kind: 'Órgano y guitarra', seconds: 98, bytes: 1223546, v: 'c30305d14c' },
   { id: 'suerte', style: 'blues', name: 'Buena suerte', kind: 'Saxo y guitarra', seconds: 98, bytes: 1219112, v: '9d644c0ef7' },
   { id: 'puente', style: 'blues', name: 'El puente', kind: 'Guitarra slide y acústica', seconds: 104.3, bytes: 1281680, v: '7b47d2b3be' },
+  { id: 'andando', style: 'blues', name: 'Andando', kind: 'Guitarra y órgano', seconds: 112, bytes: 1385442, v: 'e48b51332c' },
+  { id: 'tacon', style: 'blues', name: 'Tacón de miel', kind: 'Piano y armónica', seconds: 112, bytes: 1374959, v: '70144c763e' },
   { id: 'domingo', style: 'acustica', name: 'Domingo', kind: 'Piano y palmas', seconds: 98, bytes: 1202843, v: '5341168c01' },
   { id: 'semilla', style: 'acustica', name: 'Semilla', kind: 'Ukelele y piano', seconds: 84.5, bytes: 1046882, v: 'ce6694b94c' },
   { id: 'ronda', style: 'acustica', name: 'La ronda', kind: 'Guitarras y cajón', seconds: 98, bytes: 1222614, v: '652737b524' },
@@ -40,6 +46,8 @@ export const THEMES = [
   { id: 'parasol', style: 'acustica', name: 'Parasol', kind: 'Flauta y guitarra', seconds: 98, bytes: 1229839, v: '32ff34e082' },
   { id: 'trebol', style: 'acustica', name: 'Trébol', kind: 'Piano y marimba', seconds: 98, bytes: 1208431, v: '25665ecdab' },
   { id: 'girasol', style: 'acustica', name: 'Girasol', kind: 'Clarinete y guitarra', seconds: 98, bytes: 1208960, v: '8dcebbdbca' },
+  { id: 'romero', style: 'acustica', name: 'Romero y sal', kind: 'Guitarras y cajón', seconds: 112, bytes: 1376952, v: '864e24aaa1' },
+  { id: 'albahaca', style: 'acustica', name: 'Albahaca', kind: 'Mandolina y guitarra', seconds: 112, bytes: 1385473, v: '9ccec3fc04' },
   { id: 'cafe', style: 'salsa', name: 'Café', kind: 'Trompeta y piano', seconds: 112, bytes: 1375605, v: '4fdfef211d' },
   { id: 'terraza', style: 'salsa', name: 'La terraza', kind: 'Tres cubano y guitarra', seconds: 112, bytes: 1386684, v: 'c8356d16fb' },
   { id: 'abanico', style: 'salsa', name: 'Abanico', kind: 'Flauta y piano', seconds: 99.1, bytes: 804622, v: '2534570e47' },
@@ -47,6 +55,8 @@ export const THEMES = [
   { id: 'farol', style: 'salsa', name: 'Farol', kind: 'Piano y guitarra', seconds: 97.1, bytes: 788647, v: '4bd25041cd' },
   { id: 'guayaba', style: 'salsa', name: 'Guayaba', kind: 'Marimba y piano', seconds: 106, bytes: 1312692, v: '25102f2995' },
   { id: 'balcon', style: 'salsa', name: 'El balcón', kind: 'Trombón y guitarra', seconds: 106, bytes: 1309475, v: '801a188ee5' },
+  { id: 'pregon', style: 'salsa', name: 'Plaza de colores', kind: 'Piano y flauta', seconds: 112, bytes: 1400047, v: '3b59a14815' },
+  { id: 'tamarindo', style: 'salsa', name: 'Tamarindo', kind: 'Tres y trombón', seconds: 112, bytes: 1394159, v: 'e9166fa503' },
   { id: 'horizonte', style: 'electro', name: 'Horizonte', kind: 'Piano, guitarra y sintetizador', seconds: 136, bytes: 1690310, v: '84d0295f48' },
   { id: 'chispa', style: 'electro', name: 'Chispa', kind: 'Sintetizador y Rhodes', seconds: 98, bytes: 1237663, v: 'e541047ac5' },
   { id: 'cometa', style: 'electro', name: 'Cometa', kind: 'Arpegios y marimba', seconds: 98, bytes: 1241721, v: '4633efbf68' },
@@ -55,6 +65,8 @@ export const THEMES = [
   { id: 'pixel', style: 'electro', name: 'Punto de luz', kind: 'Sintetizador y guitarra', seconds: 98, bytes: 1206377, v: '30224803b2' },
   { id: 'circuito', style: 'electro', name: 'Circuito', kind: 'Bajo y teclas', seconds: 98, bytes: 1206398, v: 'eddf385703' },
   { id: 'parque', style: 'electro', name: 'Parque solar', kind: 'Piano y sintetizador', seconds: 98, bytes: 1215100, v: '741f4e6479' },
+  { id: 'orbita', style: 'electro', name: 'Órbita', kind: 'Sintetizador y bajo', seconds: 112, bytes: 1415258, v: 'd15b24bf9e' },
+  { id: 'burbujas', style: 'electro', name: 'Burbujas', kind: 'Rhodes y guitarra', seconds: 112, bytes: 1381355, v: '39a3bf5543' },
   { id: 'mango', style: 'lambada', name: 'Mango', kind: 'Acordeón y guitarra', seconds: 98, bytes: 1207547, v: 'b8f7cb715d' },
   { id: 'sombra', style: 'lambada', name: 'Bajo la palmera', kind: 'Flauta y cavaquinho', seconds: 98, bytes: 1209369, v: '2151692431' },
   { id: 'papaya', style: 'lambada', name: 'Papaya', kind: 'Guitarra y percusión', seconds: 98, bytes: 1207940, v: '6eff698950' },
@@ -62,5 +74,7 @@ export const THEMES = [
   { id: 'limon', style: 'lambada', name: 'Limón dulce', kind: 'Marimba y guitarra', seconds: 98, bytes: 1209875, v: '89d41c40d0' },
   { id: 'coco', style: 'lambada', name: 'Agua de coco', kind: 'Saxo y guitarra', seconds: 98, bytes: 1201574, v: '6fa2efb64c' },
   { id: 'arena', style: 'lambada', name: 'Arena dorada', kind: 'Bandoneón y cuerdas', seconds: 98, bytes: 1212429, v: 'e2c65090e0' },
+  { id: 'caju', style: 'lambada', name: 'Cajú', kind: 'Acordeón y guitarra', seconds: 112, bytes: 1387125, v: '7db3691634' },
+  { id: 'papagayo', style: 'lambada', name: 'Papagayo', kind: 'Saxo y percusión', seconds: 110.3, bytes: 1369616, v: '7b5c8a1517' },
 ];
 export const getTheme = (id) => THEMES.find((t) => t.id === id);

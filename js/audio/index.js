@@ -46,16 +46,17 @@ function change(patch) {
   listeners.forEach((fn) => fn(patch));
 }
 /** Sin internet y con un tema que todavía no se guarda: sigue con el próximo que sí esté. Si no hay ninguno, insiste. */
-async function skipMissing() {
+async function skipMissing(ended = false) {
   const from = prefs.music, saved = await savedSongs();
-  if (prefs.music !== from) return; // mientras tanto se eligió otro
+  if (prefs.music !== from || prefs.paused) return; // mientras tanto se eligió otro
   const patch = forward(prefs, { can: (id) => saved.includes(id) });
   if (patch) change(patch);
+  else if (ended && saved.includes(from)) player.play(getTheme(from), 0);
   else setTimeout(apply, RETRY_MS);
 }
 /** El que sigue se descarga mientras suena el actual, para que no haya que esperarlo. */
 function fetchNext() {
-  if (prefs.queue !== 'tema') songData(getTheme(forward(prefs).music)).catch(() => { /* se verá cuando le toque */ });
+  if (navigator.onLine !== false && prefs.queue !== 'tema') songData(getTheme(forward(prefs).music)).catch(() => { /* se verá cuando le toque */ });
 }
 
 export function play(name, options) {
@@ -156,7 +157,7 @@ function unlock() {
         load: songData,
         loop: () => prefs.queue === 'tema',
         onStart: fetchNext,
-        onEnd: () => change(forward(prefs)),
+        onEnd: () => navigator.onLine === false ? skipMissing(true) : change(forward(prefs)),
         onMissing: skipMissing,
       });
       player.cue(getTheme(prefs.music), prefs.at); // sigue donde quedó la última vez
