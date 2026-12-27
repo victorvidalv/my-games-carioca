@@ -2,7 +2,7 @@
 import { announceLine } from './luisa.js';
 import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
-import { play } from '../../../audio/index.js';
+import { hushVoice, play } from '../../../audio/index.js';
 import { dareText } from '../dares.js';
 import { Guide } from '../guide.js';
 import { LEVELS, MODES } from '../levels.js';
@@ -66,6 +66,7 @@ export class SoloTable {
   destroy() {
     this.gone = true;
     this.guide.forget();
+    hushVoice();
     this.board.destroy();
     clearInterval(this.ticking);
     clearTimeout(this.fading);

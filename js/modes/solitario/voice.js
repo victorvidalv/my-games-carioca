@@ -1,6 +1,5 @@
 // Lo que dice Luisa en el Solitario, y sólo aquí: poco, corto y nunca dos veces seguidas lo mismo. Se lee en la barra de abajo mientras suena.
-// Los audios son voice/s*.m4a: si cambia un texto se graba de nuevo, con otro número. RECORDED: si ya están grabados; mientras no, sólo se leen.
-export const RECORDED = false;
+// Los audios son voice/s*.m4a: si cambia un texto se graba de nuevo, con otro número.
 const LINES = {
   libre: { 1: 'Tú, las cartas y todo el tiempo del mundo.', 2: 'Un solitario, con calma.', 3: 'Baraja lista. Cuando quieras.' },
   medido: { 4: 'Pocos movimientos. Piensa cada uno.', 5: 'Aquí cada movimiento cuenta.' },

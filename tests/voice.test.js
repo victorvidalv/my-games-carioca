@@ -4,6 +4,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/tessa/voice.js';
 import { PARTNER } from '../js/tessa/partner.js';
 import { OCCASIONS, streetLines } from '../js/modes/online/voice.js';
+import { OCCASIONS as SOLO, linesOf as soloLines } from '../js/modes/solitario/voice.js';
 import { OCCASIONS as PAIRS, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
 import { CITIES } from '../js/talk/cities.js';
 import { DATES } from '../js/engine/league.js';
@@ -52,7 +53,7 @@ test('en el multijugador, lo que abre la partida nombra su primera ronda', () =>
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...PAIRS.flatMap(pairLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER];
+  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => `${x.file.startsWith('voice/y-')} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();

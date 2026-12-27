@@ -18,7 +18,7 @@ import { apply, copyState, deal, finish, isLegal, isRed, isWon, listMoves, readM
 import { addLeft, addWon, beaten, cleanSolo, joinSolo, nextDeal, readSolo } from '../js/modes/solitario/save.js';
 import { solve } from '../js/modes/solitario/solver.js';
 import { bestFor } from '../js/modes/solitario/tap.js';
-import { linesOf, OCCASIONS, RECORDED } from '../js/modes/solitario/voice.js';
+import { linesOf, OCCASIONS } from '../js/modes/solitario/voice.js';
 import { clock } from '../js/modes/solitario/words.js';
 import { fanOf, layoutFor } from '../js/modes/solitario/ui/layout.js';
 
@@ -291,11 +291,11 @@ test('en cualquier pantalla las cartas caben, no se enciman entre columnas y se 
   }
 });
 
-test('Luisa: frases cortas, distintas entre sí y de las demás voces; grabadas todas o ninguna', () => {
+test('Luisa: frases cortas, distintas entre sí y de las demás voces, y todas grabadas', () => {
   const lines = OCCASIONS.flatMap(linesOf);
   assert.equal(new Set(lines.map((x) => x.text)).size, lines.length);
   assert.equal(new Set(lines.map((x) => x.file)).size, lines.length);
-  for (const { text, file } of lines) { assert.ok(text.length <= 46, text); assert.equal(existsSync(file), RECORDED, file); }
+  for (const { text, file } of lines) { assert.ok(text.length <= 46, text); assert.ok(existsSync(file), file); }
   const others = ['js/audio/voice.js', 'js/modes/parejas/voice.js', 'js/modes/online/voice.js'].map((f) => readFileSync(f, 'utf8')).join();
   for (const { text } of lines) assert.ok(!others.includes(`'${text}'`), text);
   assert.deepEqual(['0:00', '1:05', '61:01'].map((_, i) => clock([0, 65000, 3661000][i])), ['0:00', '1:05', '1:01:01']);
