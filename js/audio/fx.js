@@ -85,19 +85,29 @@ export const FX = {
   draw: (c, o, t) => { slide(c, o, t, .55, .13); card(c, o, t + .12, .26, 1.18); },
   flip: (c, o, t) => { slide(c, o, t, .4, .1); card(c, o, t + .11, .37, 1.1); },
   place: (c, o, t) => { slide(c, o, t, .22, .05); card(c, o, t + .03, .33, 1.05); },
-  discard: (c, o, t) => { slide(c, o, t, .4, .1); card(c, o, t + .09, .61, .86); },
+  // El descarte termina con un golpe más grave que el robo.
+  discard: (c, o, t) => {
+    slide(c, o, t, .36, .11);
+    card(c, o, t + .095, .49, .88);
+    tap(c, o, t + .1, .12, 205);
+  },
   sort: (c, o, t) => { for (let i = 0; i < 9; i++) slide(c, o, t + i * .026, .24, .05); tap(c, o, t + .26, .3, 180); },
   shuffle: riffle,
   /** Repartir: `count` cartas, al mismo ritmo que la animación. */
   deal: (c, o, t, { count = 12, start = 0, step = .045 } = {}) => {
-    for (let i = 0; i < count; i++) { slide(c, o, t + start + i * step, .32, .06); card(c, o, t + start + .26 + i * step, .24, 1.14); }
+    // Un golpe por carta. En repartos rápidos se comparte el roce entre dos.
+    for (let i = 0; i < count; i++) {
+      const at = t + start + i * step;
+      if (step >= .06 || i % 2 === 0) slide(c, o, at, .27, Math.max(.06, Math.min(.1, step * 2)));
+      card(c, o, at + .26, i % 4 ? .19 : .24, i % 2 ? 1.08 : 1.16);
+    }
   },
   /** Bajarse: las cartas caen una tras otra y un acorde cálido cierra. */
   meld: (c, o, t, { count = 6 } = {}) => {
     const n = Math.min(count, 13);
     slide(c, o, t, .42, .16);
-    for (let i = 0; i < n; i++) card(c, o, t + .08 + i * .045, .36, .98);
-    [392, 493.88, 587.33].forEach((f, i) => bell(c, o, t + .1 + n * .045 + i * .05, f, .07, .7));
+    for (let i = 0; i < n; i++) card(c, o, t + .08 + i * .045, .31, .94 + i * .016);
+    [392, 493.88, 587.33].forEach((f, i) => bell(c, o, t + .1 + n * .045 + i * .05, f, .055, .62));
   },
   add: (c, o, t) => { slide(c, o, t, .3, .07); card(c, o, t + .07, .45, .98); bell(c, o, t + .08, 587.33, .05, .35); },
   turn: (c, o, t) => bell(c, o, t, 698.46, .06, .45),

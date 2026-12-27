@@ -12,7 +12,7 @@ const go = (s, patch) => { assert.ok(patch); return Object.assign(s, structuredC
 const listen = (s, count, random) => Array.from({ length: count }, (_, i) => (i ? go(s, forward(s, { random })) : s).music);
 const seeds = (fn) => { for (let seed = 1; seed <= 60; seed++) fn(createRng(seed), seed); };
 
-test('suenan los treinta y cinco antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
+test('suenan los cincuenta antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
   const heard = listen(open({}, random), 4 * ALL.length, random);
   for (let i = 0; i < 4 * ALL.length; i += ALL.length) assert.deepEqual(heard.slice(i, i + ALL.length).sort(), [...ALL].sort());
   heard.forEach((id, i) => assert.ok(!heard.slice(Math.max(0, i - 8), i).includes(id), `${id} volvió demasiado pronto`));
@@ -25,11 +25,14 @@ test('es al azar: cambian el primer tema y el orden', () => {
   assert.equal(orders.size, 60);
 });
 
-test('un estilo: sus siete temas al azar, sin repetir hasta que pasen todos', () => seeds((random) => {
-  const s = open({ music: 'nieve', queue: 'estilo', round: { left: {}, past: [] } }, random);
-  const heard = listen(s, 28, random);
-  for (let i = 0; i < 28; i += 7) assert.deepEqual(heard.slice(i, i + 7).sort(), ALL.filter((id) => styleOf(id) === 'balada').sort());
-  heard.forEach((id, i) => assert.notEqual(id, heard[i - 1]));
+test('cada estilo se escucha entero antes de repetir, incluso el de ocho temas', () => seeds((random) => {
+  for (const style of Object.keys(STYLES)) {
+    const ids = ALL.filter(id => styleOf(id) === style), n = ids.length;
+    const s = open({ music: ids[0], queue: 'estilo', round: { left: {}, past: [] } }, random);
+    const heard = listen(s, 4 * n, random);
+    for (let i = 0; i < heard.length; i += n) assert.deepEqual(heard.slice(i, i + n).sort(), [...ids].sort());
+    heard.forEach((id, i) => assert.notEqual(id, heard[i - 1]));
+  }
 }));
 
 test('oír un estilo un rato no reinicia la vuelta de todos', () => seeds((random) => {
@@ -67,7 +70,7 @@ test('al cerrar y abrir la app la vuelta sigue', () => seeds((random) => {
 }));
 
 test('sin internet tocan los guardados, y los demás siguen pendientes', () => seeds((random) => {
-  const s = open({}, random), saved = ['brisa', 'humo', 'farol', 'nieve'], can = (id) => saved.includes(id), first = s.music;
+  const s = open({}, random), saved = ['brisa', 'humo', 'farol', 'semilla'], can = (id) => saved.includes(id), first = s.music;
   for (let i = 0; i < 12; i++) { const before = s.music; go(s, forward(s, { can, random })); assert.ok(can(s.music)); assert.notEqual(s.music, before); }
   const rest = ALL.filter((id) => !saved.includes(id) && id !== first);
   assert.deepEqual(listen(s, rest.length + 1, random).slice(1).sort(), rest.sort());
@@ -85,7 +88,7 @@ test('los ajustes de antes pasan a todos al azar; repetir el tema se respeta', (
 }));
 
 test('los temas nuevos entran a la vuelta que ya iba, sin repetir lo que ya sonó', () => seeds((random, seed) => {
-  const added = ['patio', 'velero', 'seda', 'tinta', 'ambar', 'puente', 'orilla', 'lucero', 'guayaba', 'balcon'], old = ALL.filter((id) => !added.includes(id));
+  const added = ['patio', 'velero', 'seda', 'tinta', 'suerte', 'puente', 'trebol', 'girasol', 'guayaba', 'balcon'], old = ALL.filter((id) => !added.includes(id));
   const at = seed % old.length, past = old.slice(0, at), left = old.slice(at + 1);
   if (!left.length) return; // justo al terminar la vuelta se baraja de nuevo
   for (const known of [undefined, old]) {
@@ -100,3 +103,12 @@ test('lo que ya sonó no vuelve a la vuelta al reabrir, aunque haya salido del h
 }));
 
 test('cada estilo existe como grupo', () => assert.deepEqual([...new Set(THEMES.map((t) => t.style))], Object.keys(STYLES)));
+
+test('una balada retirada pasa a acústica sin perder la selección por estilo', () => {
+  const s = open({ music: 'nieve', at: 80, queue: 'estilo', known: ['nieve', 'cafe'],
+    round: { left: { todos: ['cafe'], balada: ['carta'] }, past: ['orilla'] } }, createRng(1));
+  assert.equal(s.at, 0);
+  assert.equal(styleOf(s.music), 'acustica');
+  assert.ok(!s.round.left.todos.includes(s.music));
+  assert.equal(styleOf(forward(s).music), 'acustica');
+});
