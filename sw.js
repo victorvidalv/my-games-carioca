@@ -3,18 +3,18 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-17e182088e97';
+const VERSION = 'carioca-0302ff643914';
 const FILES = {
   'index.html': ['0e0d266ecf', 1700],
   'manifest.webmanifest': ['0c4d2901c9', 581],
   'css/base.css': ['43b62e876e', 10723],
-  'css/decks.css': ['62b201a342', 4751],
+  'css/decks.css': ['039c8825c7', 4662],
   'css/league.css': ['80441d6aad', 14115],
   'css/menu.css': ['fc45b4ad7a', 32102],
   'css/multi.css': ['7904e9916a', 14131],
   'css/music.css': ['a65cc312ff', 7274],
   'css/pairs.css': ['8c9506d003', 8989],
-  'css/rewards.css': ['67189655c4', 24646],
+  'css/rewards.css': ['20bfbd1810', 24617],
   'css/table.css': ['18bc38f927', 40438],
   'css/tour.css': ['5c03ce4b8d', 13467],
   'css/tournament.css': ['cf2288b579', 16059],

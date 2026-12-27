@@ -43,7 +43,7 @@ dialog.rewards { width: 100vw; height: 100dvh; max-width: none; max-height: none
 .gift-art .box { fill: #c23b34; } .gift-art .top { fill: #dc5046; } .gift-art .tape { fill: #f6d070; } .gift-art .bow { fill: #f6d070; stroke: #a87a1c; stroke-width: 1.500; } .gift-art .lid { transform-origin: 50px 40px; }
 :is(.challenge, .deck-tile).waiting { background: radial-gradient(circle at 50% 35%, #ffd76659, #ffd7661f 75%); box-shadow: inset 0 0 0 2.500px var(--star), 0 0 22px #ffd76647; transition: transform .18s var(--spring); } .waiting:active { transform: scale(.96); }
 .challenge.waiting .gift-art { animation: wiggle 2.400s infinite; } .deck-tile.waiting .tile-cards .icon { width: 100%; height: 100%; color: var(--star); animation: wiggle 2.400s infinite; } @keyframes wiggle { 0%, 60%, 100% { transform: none; } 66% { transform: rotate(-7deg) scale(1.06); } 74% { transform: rotate(6deg) scale(1.06); } 82% { transform: rotate(-4deg); } 90% { transform: rotate(3deg); } }
-.deck-shelf { --tiles: 5; } .deck-shelf:has(.deck-tile:nth-child(7)) { --tiles: 9; } .rewards .deck-stage { padding-block: 24px 18px; }
+.deck-shelf { --tiles: 9; } .rewards .deck-stage { padding-block: 24px 18px; }
 /* Colección, con el color de las estrellas de cada modo */
 .people.torneo { --star: #86d6ff; } .people.calle { --star: #ff93cd; }
 .people + .people { margin-top: 20px; } .people h3 { display: flex; align-items: baseline; gap: 12px; margin-bottom: 9px; font: 700 23px/1.1 var(--serif); } .people h3 small { font: 500 16px/1 var(--sans); color: var(--muted); } .people .mine { display: flex; align-items: center; gap: 5px; margin-left: auto; } .people .icon { width: 18px; height: 18px; color: var(--star); }
@@ -89,7 +89,7 @@ body:has(dialog:is(.prizes, .new-song, .progress)[open]) .menu .fresh .icon { an
 @media (min-width: 700px) and (min-height: 700px) { .level .crest { --size: 50px; } }
 @media (min-width: 700px) and (max-width: 1240px) and (min-height: 700px) and (min-aspect-ratio: 1/1) { .duo:has(.level) { gap: 10px; } .duo:has(.level) .opener { gap: 9px; padding: 0 13px 0 9px; font-size: 18px; } }
 @media (min-width: 561px) and (max-width: 1100px) and (min-aspect-ratio: 1/1) { .duo:has(.level) .opener { padding: 0 9px; font-size: 17px; } .duo:has(.level) .opener::after { content: none; } }
-@media (min-width: 561px) and (max-aspect-ratio: 1/1) { .next-up { grid-template-columns: repeat(2, minmax(0, 1fr)); } .challenge { padding-inline: 10px; } .people ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 561px) and (max-aspect-ratio: 1/1) { .next-up { grid-template-columns: repeat(2, minmax(0, 1fr)); } .challenge { padding-inline: 10px; } .people ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } .deck-shelf { --tiles: 5; } }
 @media (max-width: 560px) {
   .duo:has(.level) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .duo:has(.level) .profile { grid-column: 1 / -1; } .duo:has(.level) .opener { padding: 0 13px 0 9px; gap: 9px; font-size: 17px; } .level .badge { right: -4px; }
   dialog.rewards { padding-inline: 14px; gap: 11px; } .rewards header { gap: 14px; align-items: flex-start; } .me { width: 60px; height: 60px; } .me .crest { --size: 38px; right: -11px; } .level-line h2 { font-size: 25px; } .level-line h2 small { font-size: 16px; margin-left: 9px; } .level-line p { flex-wrap: wrap; font-size: 15px; gap: 0 12px; }

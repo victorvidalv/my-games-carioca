@@ -24,7 +24,7 @@
 
 @media (max-width: 560px) {
   .deck-stage { padding: 14px 10px 12px; } .deck-show { --k: 12.6vw; } .deck-info { flex-direction: column; align-items: stretch; gap: 10px; } .deck-state { justify-items: start; } .deck-bar { width: 100%; }
-  .deck-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .deck-tile { grid-column: span 2; } .deck-tile:nth-child(n + 4) { grid-column: span 3; } .deck-tile strong { font-size: 16px; } .tile-cards { --k: 44px; }
+  .deck-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .deck-tile strong { font-size: 16px; } .tile-cards { --k: 44px; }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   .deck-stage { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 6px 12px; gap: 14px; } .deck-show { --k: 48px; }

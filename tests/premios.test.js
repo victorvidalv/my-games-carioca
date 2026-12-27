@@ -157,6 +157,7 @@ test('siempre hay una meta a la vista, hasta tenerlo todo', () => {
 
 test('con lo guardado en cualquier versión anterior nadie pierde nada: conserva estrellas, personajes y mazos, y no se le regalan los que ya tenía', () => {
   for (const [version, all] of Object.entries(OLD)) {
+    if (all['carioca.hazanas']) continue; // ya tenía premios: la prueba que sigue
     put(all);
     const before = new Trophies(), rewards = open(all);
     assert.deepEqual([rewards.trophies.total, rewards.trophies.kept], [before.total, before.kept], version);
@@ -165,6 +166,18 @@ test('con lo guardado en cualquier versión anterior nadie pierde nada: conserva
     assert.equal(rewards.songs.length, FIRST, 'todos parten con cinco canciones');
     assert.deepEqual(rewards.newSongs(), []);
     for (const [key, value] of Object.entries(all)) if (!/abiertos|estrellas|logros/.test(key)) assert.deepEqual(JSON.parse(data.get(key)), value, `${version}: ${key}`);
+  }
+});
+
+test('lo guardado desde que hay premios sigue igual: las canciones, las medallas y los mazos abiertos', () => {
+  const since = Object.entries(OLD).filter(([, all]) => all['carioca.hazanas']);
+  assert.ok(since.length);
+  for (const [version, all] of since) {
+    const rewards = open(all), { canciones, medallas, mazos } = all['carioca.premios'];
+    assert.deepEqual(rewards.newSongs(), [], version);
+    assert.ok(canciones.every((id) => rewards.songs.includes(id)), `${version}: a nadie se le cierra una canción`);
+    assert.ok([...mazos, ...medallas].every((id) => ![...rewards.waiting.mazos, ...rewards.waiting.medallas].includes(id)), version);
+    assert.ok(mazos.every((id) => rewards.trophies.kept.mazos.includes(id)), version);
   }
 });
 
