@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-edaeb26058c2';
+const VERSION = 'carioca-f72d83a7df78';
 const FILES = {
   'index.html': ['c2654e8177', 1604],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -12,7 +12,7 @@ const FILES = {
   'css/league.css': ['80441d6aad', 14115],
   'css/menu.css': ['e6074c6d99', 31801],
   'css/multi.css': ['765912399a', 17241],
-  'css/music.css': ['e13dabaec5', 6635],
+  'css/music.css': ['a65cc312ff', 7274],
   'css/table.css': ['34b3342f99', 40389],
   'css/tour.css': ['b340643c6b', 14300],
   'css/tournament.css': ['3a93fb1498', 15929],
@@ -42,7 +42,7 @@ const FILES = {
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/plays.js': ['5131ffbbba', 2638],
   'js/app/progress.js': ['41a81f6e2b', 7487],
-  'js/app/release.js': ['37594ae452', 124],
+  'js/app/release.js': ['0bac7ba998', 124],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['3bc4d406b9', 1943],
   'js/app/server.js': ['bc21c735ff', 343],
@@ -58,13 +58,13 @@ const FILES = {
   'js/app/unlocks.js': ['b9ad95d388', 2840],
   'js/app/updates.js': ['7b882a0df0', 3709],
   'js/audio/cartas.wav': ['715fd9d635', 23084],
-  'js/audio/fx.js': ['e5ef259368', 5723],
+  'js/audio/fx.js': ['74029c5030', 6037],
   'js/audio/index.js': ['482eed2c06', 7065],
   'js/audio/library.js': ['1996ec1e57', 3752],
   'js/audio/mixer.js': ['2f07dd18f4', 1626],
-  'js/audio/music.js': ['2128ffc6a7', 2874],
-  'js/audio/playlist.js': ['1ae80fb3f3', 4694],
-  'js/audio/songs.js': ['b812b15984', 5174],
+  'js/audio/music.js': ['c7c4ccc620', 2981],
+  'js/audio/playlist.js': ['b4d120dea6', 5208],
+  'js/audio/songs.js': ['6112523afe', 7238],
   'js/audio/tessa.js': ['29f74721c4', 4637],
   'js/audio/viaje-avion.m4a': ['f8cd0102c0', 30042],
   'js/audio/viaje-barco.m4a': ['20b27f2207', 29929],

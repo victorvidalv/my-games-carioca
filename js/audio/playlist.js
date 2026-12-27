@@ -55,7 +55,7 @@ export function back(s, random = Math.random) {
 function addNew(s, random) {
   const { left, past } = s.round, known = Array.isArray(s.known) ? s.known : [...Object.values(left).flat(), ...past, s.music];
   for (const group of Object.keys(left)) {
-    const added = songsOf(group).filter((id) => !known.includes(id));
+    const added = songsOf(group).filter((id) => id !== s.music && !known.includes(id));
     if (added.length) left[group] = shuffle([...left[group], ...added], random);
   }
   s.known = songsOf(ALL);
@@ -64,6 +64,15 @@ function addNew(s, random) {
 /** Al abrir: revisa lo guardado y, si no hay un tema, sortea el primero. */
 export function cleanMusic(s, random = Math.random) {
   // Hasta la 1.30 se partía dentro de un estilo sin haberlo elegido: ahora, si no se pide otra cosa, suenan todos.
+  // Si retiramos el tema guardado, mantener el estilo elegido y volver a 0.
+  if (s.queue === 'estilo' && s.round && !getTheme(s.music)) {
+    const replacement = { carta: 'domingo', nieve: 'semilla', abrazo: 'ronda', promesa: 'dalia', vals: 'parasol',
+      orilla: 'trebol', lucero: 'girasol', medianoche: 'paseo', penumbra: 'mantel', copa: 'miel', rio: 'rueda', ambar: 'suerte' };
+    if (Object.hasOwn(replacement, s.music)) {
+      s.music = replacement[s.music];
+      s.at = 0;
+    }
+  }
   const old = !s.round && s.queue === 'estilo';
   if (old || !QUEUES.includes(s.queue)) s.queue = ALL;
   const known = (list) => [...new Set(Array.isArray(list) ? list.filter(getTheme) : [])];

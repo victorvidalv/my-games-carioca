@@ -29,7 +29,9 @@ export class Player {
       const mine = this.turn;
       this.loading = true;
       try {
-        const buffer = await this.ctx.decodeAudioData(await this.load(theme));
+        const bytes = await this.load(theme);
+        if (mine !== this.turn) return; // saltó de tema durante la descarga
+        const buffer = await this.ctx.decodeAudioData(bytes);
         if (mine !== this.turn) return; // mientras cargaba se pidió otra cosa
         this.buffer = buffer;
       } catch {
