@@ -2,11 +2,12 @@
 //
 // Del juego al servidor, siempre { t, … }:
 //   hello { v, id, code, who, can?, fresh? }   lo primero, y pide entrar: la versión de este protocolo, el secreto de este equipo, el código de la sala y { name, avatar }
-//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65). fresh: si hay una partida en pausa de otras personas, la borra
+//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65; 'ask', desde la 1.69: contestarle a su compañera). fresh: si hay una partida en pausa de otras personas, la borra
 //   leave {}                    deja la sala
 //   setup { scoring?, level?, table?, rival?, second?, teams?, mate? }   mate: con quién juega, un puesto como los ve en room.seats o 'cpu'. Sólo quien abrió la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
 //   sort { order, slots }       por equipos: cómo tiene ordenada su mano (ids de carta: el atril, y lo que está armando por cada combinación), para que su compañero la vea igual
+//   answer { n, yes }           lo que contesta a ask
 //   here {} · away {}           la persona está mirando el juego, o lo dejó en segundo plano
 //   ping {}                     ¿sigue ahí el servidor? Contesta pong
 // Del servidor al juego:
@@ -17,6 +18,8 @@
 //                               mate: en el turno de esa persona, las cartas de su compañero: { hand, slots? }, en el orden en que las tiene y con los ids de lo que está armando; slots es null si no se sabe, y una CPU, que no ordena, no lo trae.
 //                               En state siguen tapadas, como las de cualquiera. Un servidor anterior a la 1.66 no las manda
 //   mate { mate }               su compañero las movió, en el turno de esa persona
+//   ask { n, ms, groups, left } por equipos: su compañera es una CPU, se puede bajar con esas cartas (una lista por combinación), le quedarían left después de botar, y le pregunta si lo hace.
+//                               Espera ms; después, o con la jugada siguiente, ya decidió. Sólo le llega a él. Con un no, bota otra cosa y vuelve a preguntar en su turno siguiente
 //   say { seat, text, ms, acts }        un rival comenta
 //   no { text, why? }           algo no se pudo: 'join' (entrar; paused: con fresh sí se podría) o 'act' (una jugada, y viene seguida de cómo está todo)
 //   bye { why }                 el servidor corta: 'code' (no es ése), 'tries' (demasiados intentos), 'closed' (el servidor no tiene código), 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)

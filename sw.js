@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-a1d6b481011c';
+const VERSION = 'carioca-1aafa5fae8c3';
 const FILES = {
   'index.html': ['c2654e8177', 1604],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -11,7 +11,7 @@ const FILES = {
   'css/decks.css': ['dc72de5a94', 6886],
   'css/league.css': ['80441d6aad', 14115],
   'css/menu.css': ['e6074c6d99', 31801],
-  'css/multi.css': ['765912399a', 17241],
+  'css/multi.css': ['833073e474', 19848],
   'css/music.css': ['a65cc312ff', 7274],
   'css/table.css': ['34b3342f99', 40389],
   'css/tour.css': ['b340643c6b', 14300],
@@ -42,7 +42,7 @@ const FILES = {
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/plays.js': ['5131ffbbba', 2638],
   'js/app/progress.js': ['41a81f6e2b', 7487],
-  'js/app/release.js': ['ce804f3bba', 124],
+  'js/app/release.js': ['cbee9ea01a', 124],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['3bc4d406b9', 1943],
   'js/app/server.js': ['bc21c735ff', 343],
@@ -84,19 +84,20 @@ const FILES = {
   'js/main.js': ['85c69af8ee', 2350],
   'js/multi/arranged.js': ['6b59dc86df', 1119],
   'js/multi/cast.js': ['2395a50160', 361],
-  'js/multi/index.js': ['0ac24998c2', 7563],
+  'js/multi/index.js': ['cd096c64f8', 7620],
   'js/multi/link.js': ['1e3bf9db4a', 3713],
-  'js/multi/protocol.js': ['bc99e6b85c', 7312],
-  'js/multi/table.js': ['d62022cb81', 12993],
+  'js/multi/protocol.js': ['6751b33733', 7800],
+  'js/multi/table.js': ['75d51f1146', 13609],
   'js/multi/teams.js': ['0185f8beca', 2309],
-  'js/multi/ui/alone.js': ['dbeb2b5cbd', 1110],
+  'js/multi/ui/alone.js': ['d38493d65d', 1168],
   'js/multi/ui/digits.js': ['2d7cd18021', 437],
   'js/multi/ui/door.js': ['390fabd6d8', 4796],
   'js/multi/ui/exit.js': ['1497918c60', 1369],
   'js/multi/ui/rival.js': ['19dd5a3a3e', 1407],
   'js/multi/ui/room.js': ['588dd68d31', 6933],
+  'js/multi/ui/team/ask.js': ['88464d3b87', 2424],
   'js/multi/ui/team/finale.js': ['92784dc08c', 3013],
-  'js/multi/ui/team/index.js': ['4972c10588', 933],
+  'js/multi/ui/team/index.js': ['052786af13', 993],
   'js/multi/ui/team/lobby.js': ['cd6704deab', 1340],
   'js/multi/ui/team/peek.js': ['43a0dc2861', 4326],
   'js/multi/ui/team/round.js': ['0b59ec742b', 7932],

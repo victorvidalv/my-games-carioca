@@ -10,9 +10,12 @@ import { MODE, RIVALS } from '../js/multi/cast.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { getCharacter } from '../js/app/characters.js';
 import { createRng } from '../js/engine/rng.js';
-import { DEFAULT_RULES } from '../js/engine/rules.js';
+import { DEFAULT_RULES, GAME_ROUNDS } from '../js/engine/rules.js';
+import { Game } from '../js/engine/game.js';
+import { fits } from '../js/ai/layoff.js';
 import { cups } from '../js/engine/scoring.js';
-import { playWith } from '../server/rooms/teammate.js';
+import { playWith, ready } from '../server/rooms/teammate.js';
+import { costOf, tally } from '../js/engine/cost.js';
 import { finish, table } from './sala-sin-red.js';
 
 const NEW = { can: ['teams'] }, NAMES = ['Ana', 'Leo', 'Eva'], TWO = { table: 4, teams: true };
@@ -229,6 +232,119 @@ test('de una CPU se ve lo que está más cerca de juntar; de una persona, sólo 
   assert.deepEqual(ids(arranged({ hand, slots: [[], [6, 2]] }, how)), [[[], [2, 6]], [1, 3, 4, 5]]);
   for (const slots of [null, [], [[1]]]) assert.deepEqual(ids(arranged({ hand, slots }, how)).map((x) => x.flat().length), [0, 6]);
   assert.deepEqual(ids(arranged({ hand }, { ...how, down: true }))[0], [[], []], 'ya se bajó');
+});
+
+/** Ana juega con una CPU y Leo con la otra, hasta que la de Ana pregunte. can: lo que sabe hacer el juego de Ana. */
+function asked(seed, can = ['teams', 'ask']) {
+  const t = table(seed), ana = t.person('a', 'Ana', { can }), leo = t.person('b', 'Leo', NEW), people = [ana, leo], asks = () => t.inbox.a.filter((m) => m.t === 'ask');
+  for (const p of people) p.enter();
+  const room = ana.server;
+  room.setup('a', { ...TWO, mate: 'cpu' });
+  room.start('a');
+  const until = (ok) => { for (let i = 0; room.playing && !ok() && i < 20000; i++) if (!people.some((p) => p.turn())) t.clock.run(200); return ok(); };
+  return { t, ana, leo, people, room, asks, until, mate: () => mateOf(room.playerOf('a')) };
+}
+
+test('una CPU que se puede bajar le pregunta a su compañero, y a nadie más; con un sí, se baja', () => {
+  const { t, room, asks, until, mate } = asked(3);
+  assert.ok(until(() => asks().length));
+  const q = asks()[0], me = mate(), hand = room.s.hands[me];
+  assert.deepEqual([room.s.turn, room.s.phase, room.s.downTurn[me], q.ms], [me, 'play', null, TIMES.ask]);
+  assert.equal(q.groups.flat().length + q.left + 1, hand.length);
+  for (const c of q.groups.flat()) assert.ok(hand.some((x) => x.id === c.id));
+  assert.equal(t.inbox.b.filter((m) => m.t === 'ask').length, 0);
+  // Mientras espera no juega, y sólo vale lo que contesta él a esa pregunta.
+  const { seq } = room;
+  t.clock.run(TIMES.ask - 1000);
+  room.answer('b', q.n, true); room.answer('a', q.n - 1, true); room.answer('a', q.n, 'sí');
+  assert.equal(room.seq, seq);
+  room.here('a'); // tocar la pantalla no alarga la espera ni la corta
+  assert.equal(room.seq, seq);
+  room.answer('a', q.n, true);
+  assert.notEqual(room.s.downTurn[me], null);
+  assert.deepEqual(room.s.melds.filter((m) => m.owner === me).flatMap((m) => m.cards.map((c) => c.id)).sort(), q.groups.flat().map((c) => c.id).sort());
+  const after = room.seq;
+  room.answer('a', q.n, false); // la misma, de nuevo
+  assert.equal(room.seq, after);
+});
+
+test('con un no, guarda lo que tiene listo, bota otra y vuelve a preguntar en su turno siguiente', () => {
+  let again = 0;
+  for (let seed = 1; seed < 9; seed++) {
+    const { room, asks, until, mate } = asked(seed);
+    assert.ok(until(() => asks().length));
+    const me = mate(), round = room.s.roundIndex;
+    room.answer('a', asks()[0].n, false);
+    assert.equal(room.s.downTurn[me], null);
+    assert.equal(costOf(tally(room.s.hands[me]), ...Object.values((({ needs, rules }) => ({ needs, rules }))(room.game.view(me)))), 0, 'sigue lista');
+    if (until(() => asks().length > 1 || room.s.roundIndex !== round || room.s.phase === 'roundEnd') && asks().length > 1 && room.s.roundIndex === round) again++;
+  }
+  assert.ok(again >= 5, String(again));
+});
+
+test('si no contesta a tiempo, se va o su juego es anterior, la CPU decide sola y la mesa sigue', () => {
+  const slow = asked(3);
+  assert.ok(slow.until(() => slow.asks().length));
+  const { seq } = slow.room;
+  slow.t.clock.run(TIMES.ask + 100);
+  assert.ok(slow.room.seq > seq);
+  finish(slow.t, slow.people, slow.room); // y así toda la partida, sin contestar nunca
+
+  const gone = asked(3);
+  gone.until(() => gone.asks().length);
+  const before = gone.room.seq;
+  gone.room.away('a');
+  gone.t.clock.run(TIMES.think * 2);
+  assert.ok(gone.room.seq > before, 'no espera a quien no está');
+
+  const back = asked(3);
+  back.until(() => back.asks().length);
+  back.t.clock.run(5000);
+  back.room.enter('a'); // se le recargó el juego antes de que el servidor notara el corte
+  assert.deepEqual([back.asks().length, back.asks()[1].n === back.asks()[0].n, back.asks()[1].ms <= TIMES.ask - 5000], [2, true, true]);
+
+  const old = asked(3, ['teams']);
+  finish(old.t, old.people, old.room);
+  assert.equal(old.asks().length, 0);
+});
+
+test('entre dos personas nadie pregunta, y la sala en espera sobrevive a un reinicio', () => {
+  const t = table(5), can = { can: ['teams', 'ask'] }, people = [t.person('a', 'Ana', can), t.person('b', 'Leo', can)];
+  for (const p of people) p.enter();
+  people[0].server.setup('a', { ...TWO, mate: 1 });
+  people[0].server.start('a');
+  finish(t, people, people[0].server);
+  assert.ok(![...t.inbox.a, ...t.inbox.b].some((m) => m.t === 'ask'));
+
+  const { t: one, until, asks } = asked(3);
+  until(() => asks().length);
+  one.clock.run(600);
+  const two = table(3, one.disk.room), ana = two.person('a', 'Ana', can);
+  assert.equal(ana.enter(), null);
+  two.clock.run(TIMES.think * 3);
+  assert.ok(two.inbox.a.some((m) => m.t === 'ask'), 'lo pregunta de nuevo');
+});
+
+test('esperar nunca rompe la jugada ni regala un cierre que se podía evitar, en ningún nivel', () => {
+  let holds = 0;
+  for (const level of ['facil', 'normal', 'dificil', 'experto']) for (let seed = 1; seed <= 4; seed++) {
+    const rng = createRng(seed), g = Game.create({ players: [0, 1, 2, 3].map((i) => ({ name: `${i}`, character: RIVALS[i], cpu: true, level })), rounds: [...GAME_ROUNDS], scoring: 'clasica', starter: 0, seed }), cpus = [0, 1, 2, 3].map((i) => new Cpu(level, rng, getCharacter(RIVALS[i], MODE).plays));
+    for (let k = 0; g.state.phase !== 'gameEnd'; k++) {
+      const { turn, phase, hands } = g.state;
+      if (phase === 'roundEnd') { g.dispatch(0, { type: 'nextRound' }); continue; }
+      const view = g.view(turn), can = ready(cpus[turn], view), wait = !!can && k % 4 > 0, action = playWith(cpus[turn], view, hands[mateOf(turn)], can ? !wait : null);
+      if (wait) {
+        holds++;
+        const lacks = (c) => costOf(tally(view.hand.filter((x) => x.id !== c)), view.needs, view.rules), next = view.players[(turn + 1) % 4], gives = (c) => next.down && next.count <= 2 && fits(c, view);
+        assert.equal(action.type, 'discard');
+        assert.equal(lacks(action.card), 0);
+        const card = view.hand.find((c) => c.id === action.card);
+        if (gives(card) || card.joker) assert.ok(!view.hand.some((c) => lacks(c.id) === 0 && !gives(c) && !c.joker));
+      }
+      assert.ok(g.dispatch(turn, action).ok);
+    }
+  }
+  assert.ok(holds > 100, String(holds));
 });
 
 test('una CPU cubre a su compañero: si está por cerrar suelta lo que pesa, y nunca le regala el cierre al rival', () => {

@@ -13,8 +13,9 @@ export const ALONE = {
     const won = winners.includes(0), mine = ranking.find((r) => r.player === 0);
     return { won, how: winners.length > 1 ? 'tie' : won ? 'win' : 'lose', tiebreak: mine.cup === ranking[0].cup && tied(mine, ranking) };
   },
-  /** Para mirar las cartas del compañero (team/peek.js): aquí no hay. */
+  /** Para mirar las cartas del compañero (team/peek.js) y contestarle si se baja (team/ask.js): aquí no hay. */
   peek: () => null,
+  ask: () => null,
   showScores,
   showRoundEnd,
   showFinale: (game, onReveal) => showFinale(game, [], onReveal),
