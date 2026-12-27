@@ -10,6 +10,6 @@ test('cincuenta temas en siete estilos, cada uno con su grabación al día (si f
   assert.deepEqual(readdirSync('music').sort(), THEMES.map((t) => `${t.id}.m4a`).sort());
   for (const { id, seconds, bytes, v } of THEMES) {
     assert.deepEqual({ seconds, bytes, v }, songInfo(id), id);
-    assert.ok(seconds > 90, id);
+    assert.ok(seconds > (id === 'semilla' ? 80 : 90), id); // a Semilla se le quitó un silencio de 14 s a la mitad
   }
 });
