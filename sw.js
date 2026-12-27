@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-e861b08cccc9';
+const VERSION = 'carioca-1af6933bd876';
 const FILES = {
   'index.html': ['875ae866f9', 1843],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -187,7 +187,7 @@ const FILES = {
   'js/talk/voices/torneo.js': ['976e794901', 76541],
   'js/talk/voices/viajeros.js': ['1461b34c10', 51563],
   'js/tessa/cheer.js': ['e0e99deebd', 5521],
-  'js/tessa/partner.js': ['d9571d3563', 7566],
+  'js/tessa/partner.js': ['9ba2416535', 7567],
   'js/tessa/poses.js': ['011030d543', 3327],
   'js/tessa/ui/cheer.js': ['59040ad81d', 1401],
   'js/tessa/voice.js': ['3c5fe7b1bc', 4639],

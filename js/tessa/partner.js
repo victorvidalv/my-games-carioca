@@ -66,4 +66,4 @@ export const partnerEnd = (how) => rows(END[how]);
 export const noticeLines = (what) => rows(NOTICE[what]);
 
 /** Su voz para el motor (js/talk/voices). only: no dice nada que no esté aquí. likes, most y rest: qué la entusiasma, cuántas veces habla a lo más en una partida y los ms que descansa entre una y otra. Con esto salen unas ocho por partida, cada tres minutos (tests/tessa.test.js). */
-export const voice = { only: true, react: 600, likes: { down: 14, low: 12, joker: 6 }, most: 10, rest: 20000, lines: Object.fromEntries(Object.entries(LINES).map(([scene, group]) => [scene, rows(group).map((x) => x.text)])) };
+export const voice = { only: true, react: 600, likes: { down: 14, low: 12, joker: 6 }, most: 10, rest: 120000, lines: Object.fromEntries(Object.entries(LINES).map(([scene, group]) => [scene, rows(group).map((x) => x.text)])) };
