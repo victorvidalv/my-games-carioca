@@ -2,7 +2,8 @@
 import { newSeed } from '../../engine/rng.js';
 import { cupTally } from '../../engine/scoring.js';
 import { createTournament } from '../../engine/tournament.js';
-import { rosterOf } from '../../app/characters.js';
+import { poolOf } from '../../app/guests.js';
+import { showDebut } from '../../ui/guests.js';
 import { loadMet, saveMet } from '../../app/storage.js';
 import { TournamentRun } from './run.js';
 import { MODE } from './save.js';
@@ -16,6 +17,8 @@ function open(desk, { tournament, game, ui }) {
     duel: (duel) => desk.ended(duel.state, duel.ranking),
     meet: (id) => saveMet([id, ...loadMet().filter((x) => x !== id)]),
     stake: () => desk.trophies.atStake(level, tally),
+    over: () => desk.trophies.played(MODE),
+    debut: (id) => { if (desk.trophies.debut(id, MODE)) showDebut(id, MODE); },
     reach: (n, final) => desk.trophies.duels(level, n, final),
     celebrate: desk.celebrate,
     exit: (saved) => desk.exit(saved && 'Torneo guardado'),
@@ -25,6 +28,10 @@ function open(desk, { tournament, game, ui }) {
 
 export const torneo = {
   ask: { title: 'Nuevo torneo', going: 'el torneo que tienes' },
-  begin: (desk) => open(desk, { tournament: createTournament({ ids: rosterOf(MODE), level: desk.settings.level, tally: desk.settings.tally, met: loadMet(), seed: newSeed() }) }),
+  begin(desk) {
+    // Los recién abiertos llegan de a uno por torneo, y los demás esperan su turno.
+    const { level, tally } = desk.settings, { ids, debuts: [debut, ...later] } = poolOf(MODE, desk.trophies.guests);
+    open(desk, { tournament: createTournament({ ids: ids.filter((id) => !later.includes(id)), level, tally, met: loadMet(), debut, seed: newSeed() }) });
+  },
   resume: open,
 };

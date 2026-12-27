@@ -91,7 +91,7 @@ test('un duelo es siempre de a dos', () => {
   assert.throws(() => Game.create({ players: [{}, {}, {}], rounds: [...DUEL_ROUNDS], scoring: 'eliminatoria', seed: 1 }));
 });
 
-test('16 en el cuadro: la persona y 15 de los 30, sin repetidos y en cualquier lugar', () => {
+test('16 en el cuadro: la persona y 15 de los 36, sin repetidos y en cualquier lugar', () => {
   const places = new Set(), left = new Set();
   for (let seed = 0; seed < 400; seed++) {
     const [slots] = start(seed).slots;
@@ -102,7 +102,7 @@ test('16 en el cuadro: la persona y 15 de los 30, sin repetidos y en cualquier l
     ids.filter((id) => !slots.includes(id)).forEach((id) => left.add(id));
   }
   assert.equal(places.size, 16);
-  assert.equal(left.size, 30);
+  assert.equal(left.size, 36);
   assert.deepEqual(start(5), start(5));
 });
 

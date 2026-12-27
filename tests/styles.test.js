@@ -17,7 +17,7 @@ test('en cada modo están los diez estilos, con sus rivales repartidos parejo, y
   assert.equal(ids.length, 10);
   assert.equal(new Set(ids.map((id) => STYLES[id].name)).size, 10);
   for (const mode of Object.keys(SCORING)) {
-    const plays = rosterOf(mode).map((id) => getCharacter(id, mode).plays), many = { eliminatoria: [3], invertido: [3, 4] }[mode] ?? [1, 2];
+    const plays = rosterOf(mode).map((id) => getCharacter(id, mode).plays), many = { eliminatoria: [3, 4], invertido: [3, 4] }[mode] ?? [1, 2];
     for (const id of ids) assert.ok(many.includes(plays.filter((x) => x === id).length), `${id} en ${mode}`);
     assert.ok(plays.every((x) => ids.includes(x)), mode);
   }

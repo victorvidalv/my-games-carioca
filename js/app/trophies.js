@@ -3,9 +3,10 @@ import { ME, isOver, standings } from '../engine/league.js';
 import { byDuel, SCORING } from '../engine/scoring.js';
 import { getCharacter, portrait } from './characters.js';
 import { addDate, addOnline, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains, onlineGains } from './feats.js';
+import { addPlayed, addSeen, hasPlayed, listGuests, NEEDS, openedBetween, openGuests } from './guests.js';
 import { cleanKept, keepOpen } from './kept.js';
 import { addStars, cleanStars, newStars, totalStars } from './stars.js';
-import { loadFeats, loadKept, loadStars, saveFeats, saveKept, saveStars, STAR_KEYS } from './storage.js';
+import { loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadStars, saveFeats, saveGuests, saveKept, saveStars, STAR_KEYS } from './storage.js';
 import { openedBy } from './unlocks.js';
 import { h } from '../ui/dom.js';
 
@@ -21,6 +22,35 @@ export class Trophies {
     this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
     this.kept = cleanKept(loadKept(), this.stars, this.feats); // lo que ya se abrió no se vuelve a cerrar
     saveKept(this.kept);
+    // Quien ya venía jugando encuentra abiertos los que le corresponden.
+    const counted = loadGuests();
+    this.guests = this.#readGuests();
+    if (!counted && hasPlayed(this.guests)) {
+      saveGuests(this.guests);
+      for (const mode of Object.keys(NEEDS)) this.#welcome(listGuests(this.guests, mode).filter((x) => x.open).map((x) => x.id), mode);
+    }
+  }
+
+  #readGuests() { return openGuests(loadGuests(), { feats: this.feats, reach: this.reach, league: loadGame(LEAGUE)?.league }); }
+
+  /** Se terminó un torneo o una fecha, ganando o no: cuenta para los rivales que se abren jugando. */
+  played(mode) {
+    const before = this.#readGuests(); // lo guardado: el juego puede estar abierto en dos pestañas
+    this.guests = addPlayed(before, mode, loadDevice());
+    saveGuests(this.guests);
+    this.#welcome(openedBetween(before, this.guests, mode), mode);
+  }
+  /** ¿Es la primera vez que toca este rival, de los que se abren jugando? Desde ahí ya se le conoce. */
+  debut(id, mode) {
+    if (!listGuests(this.guests, mode).some((x) => x.id === id && x.fresh)) return false;
+    this.guests = addSeen(this.guests, id);
+    saveGuests(this.guests);
+    this.prizes = this.prizes.filter((p) => p.id !== id); // se presenta ahí mismo: no hace falta avisar que llegó
+    return true;
+  }
+  #welcome(ids, mode) {
+    const next = mode === LEAGUE ? 'tour' : 'torneo';
+    this.prizes.push(...ids.map((id) => ({ tag: 'Nuevo personaje', many: 'Nuevos personajes', why: `Lo ganaste jugando. Te espera en tu próximo ${next}`, ...getCharacter(id, mode), get art() { return h('img', { src: portrait(id, mode), alt: '' }); } })));
   }
 
   /** Estrellas de todos los modos. */

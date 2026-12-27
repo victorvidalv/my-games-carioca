@@ -17,7 +17,7 @@ import { beat, isClassic } from './words.js';
 export class TournamentRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data o null), meet(id) al conocer al rival que toca, duel(game) al terminar uno, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again() }
+   * on: { save(data o null), meet(id) al conocer al rival que toca, debut(id) para presentarlo si es la primera vez, duel(game) al terminar uno, over() al terminar el torneo, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again() }
    */
   constructor(root, tournament, me, on) { Object.assign(this, { root, t: tournament, me, on, table: null }); }
 
@@ -50,7 +50,7 @@ export class TournamentRun {
         this.t = game.byWins ? settle(this.t, ...wins, { goal: game.goal }) : settle(this.t, ...game.totals, { won: game.winners.includes(0) });
         this.gained = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, wins) : null);
         this.on.duel(game);
-        if (isOver(this.t)) this.on.save(null); else this.#save();
+        if (isOver(this.t)) { this.on.over(); this.on.save(null); } else this.#save();
       },
       onDone: () => { this.table.destroy(); this.table = null; this.#board(true); },
       onExit: () => this.on.exit(true),
@@ -88,6 +88,7 @@ export class TournamentRun {
       actions: [{ label: `Jugar contra ${rival}`, main: true, go: async () => { await this.on.celebrate(); this.#duel(); } }, home],
     });
     if (after) play('settle');
+    this.on.debut(id);
     announce(`torneo-fase-${f}`, duelLines(`fase-${f}`, cupTally(t)));
   }
 }
