@@ -2,7 +2,7 @@
 import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
-import { describe as describeLeague, MODE as LEAGUE } from '../modes/tour/save.js';
+import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
 import { peekLeague } from '../modes/tour/ui/league.js';
 import { cleanCast, getAvatar } from './characters.js';
 import { dress } from './dress.js';
@@ -13,7 +13,10 @@ import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, keepSetup, openSetups, seated, setupOf } from './setups.js';
-import { loadGame, saveGame, clearGame, sortSavedGame, loadSettings, saveSettings } from './storage.js';
+import { loadGame, saveGame, clearGame, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings } from './storage.js';
+import { Letters } from '../letters/index.js';
+import { LettersScreen } from '../letters/ui/screen.js';
+import { CITIES } from '../talk/cities.js';
 import { renderMenu } from '../ui/menu.js';
 import { askLevel } from '../ui/ask-level.js';
 import { toast } from '../ui/toast.js';
@@ -67,6 +70,8 @@ export class App {
     this.record = new Record();
     this.trophies = new Trophies();
     this.rewards = new Rewards(this.trophies);
+    const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
+    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started: () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '' });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (st.music === 'off') st.paused = true;
@@ -118,6 +123,8 @@ export class App {
       guests: trophies.guests,
       fresh: trophies.fresh,
       rewards: this.rewards,
+      letters: this.letters,
+      onLetters: () => this.#showLetters(),
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),
       onResume: () => MODES[st.scoring].resume(this.#desk(st.scoring), saves[st.scoring]),
@@ -150,6 +157,14 @@ export class App {
   #music(patch) { Object.assign(this.settings, patch); saveSettings(this.settings); setAudio(this.settings); }
 
   #wonIn(id) { const { stars, kept, feats, fresh } = this.trophies; return { stars: stars[id], kept, feats, fresh: fresh.filter((x) => x.scoring === id) }; }
+
+  /** Las cartas de Tessa, en su propia pantalla. */
+  #showLetters() {
+    this.table = new LettersScreen(this.root, this.letters, { name: this.#calledAs(), onExit: () => this.showMenu() });
+    this.table.start();
+  }
+  /** El nombre que puso quien juega, o ''. */
+  #calledAs() { const name = this.settings.name.trim(); return name === DEFAULTS.name ? '' : name; }
 
   /** Nombre y avatar de la persona, según los ajustes. */
   #me() { return { name: this.settings.name.trim() || 'Tú', character: getAvatar(this.settings.avatar).id }; }

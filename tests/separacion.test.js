@@ -57,3 +57,12 @@ test('la sala no sabe de red ni de relojes: se prueba sola', () => {
   assert.deepEqual(breaks(inside('server/rooms/room.js', 'server/rooms/hall.js', 'server/rooms/talk/'), inside('server/rooms/socket.js', 'server/rooms/index.js', 'server/entry.js')), []);
   for (const f of ['server/rooms/room.js', 'server/rooms/hall.js', 'server/rooms/talk/index.js']) assert.ok(!/setTimeout|Date\.now|performance/.test(readFileSync(f, 'utf8')), f);
 });
+
+test('las cartas de Tessa son una pieza aparte: el motor no sabe de textos ni de pantallas, y de afuera sólo la usan la app, el inicio y lo que se guarda', () => {
+  const LETTERS = 'js/letters/';
+  assert.deepEqual(breaks((f) => f === `${LETTERS}engine.js` || f === `${LETTERS}story.js`, () => true), []);
+  assert.deepEqual(breaks((f) => f.startsWith(LETTERS) && !f.startsWith(`${LETTERS}ui/`), (f) => !f.startsWith(LETTERS) || f.startsWith(`${LETTERS}ui/`)), []);
+  assert.deepEqual(breaks(inside(`${LETTERS}ui/`), inside('js/modes/', 'js/app/')), []);
+  assert.deepEqual([...new Set(uses.filter((x) => !x.file.startsWith(LETTERS) && x.to.startsWith(LETTERS)).map((x) => x.file))].sort(), ['js/app/app.js', 'js/app/merge.js', 'js/app/progress.js', 'js/ui/menu.js']);
+  assert.ok(!/Date\.now|localStorage/.test(readFileSync(`${LETTERS}engine.js`, 'utf8')));
+});
