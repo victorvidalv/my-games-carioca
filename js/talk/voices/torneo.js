@@ -1,13 +1,16 @@
-// Voces de la Copa: a bordo de un transatlántico de los años veinte. Los personajes, con sus nombres, en app/skins.js.
-// common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
+// Voces de a bordo de un transatlántico de los años veinte: la gente de Parejas (parejas.js), que hasta la 1.71 jugaba la Copa, cada uno por su cuenta. Los personajes, con sus nombres, en app/skins.js.
+// common: lo que dice cualquiera en este modo · cup: lo mismo, sólo si se juega por copas · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
 
 export default {
   common: {
-    hello: ['Bienvenidos a bordo', 'Zarpamos, {tu}. Buena suerte', 'Esta copa viaja conmigo'], nextRound: ['Otro punto en juego', 'Seguimos navegando', 'Mar en calma, buenas cartas'],
-    last: ['Último punto y a puerto', 'Ya se ve el puerto, {tu}'], youWonLast: ['Punto para ti, {tu}. Ya verás'], iWonLast: ['Ese punto fue mío'], youLead: ['La copa te sonríe, {tu}'],
-    iLead: ['Ya le hice espacio a la copa'], think: ['Que no se mueva el barco…'], iDown: ['Anclo aquí mis cartas'], youDown: ['Buen rumbo, {tu}'],
+    hello: ['Bienvenidos a bordo', 'Zarpamos, {tu}. Buena suerte'], nextRound: ['Seguimos navegando', 'Mar en calma, buenas cartas'],
+    last: ['Ya se ve el puerto, {tu}'], think: ['Que no se mueva el barco…'], iDown: ['Anclo aquí mis cartas'], youDown: ['Buen rumbo, {tu}'],
     reshuffle: ['Este viaje va para largo'], slow: ['El barco no se va, {tu}'],
+  },
+  cup: {
+    hello: ['Esta copa viaja conmigo'], nextRound: ['Otro punto en juego'], last: ['Último punto y a puerto'], youWonLast: ['Punto para ti, {tu}. Ya verás'], iWonLast: ['Ese punto fue mío'],
+    youLead: ['La copa te sonríe, {tu}'], iLead: ['Ya le hice espacio a la copa'],
   },
 
   // Las únicas frases que nombran a alguien de este modo: por eso van atadas a quienes participan.

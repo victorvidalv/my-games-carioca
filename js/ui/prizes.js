@@ -4,7 +4,7 @@ import { confetti } from './finale.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** prizes: [{ tag: 'Nuevo rival', many: 'Nuevos rivales', name, color, art }], con art ya armado; many es el título cuando hay varios del mismo tipo. Se resuelve al cerrar. */
+/** prizes: [{ tag: 'Nuevo personaje', many: 'Nuevos personajes', name, color, art }], con art ya armado; many es el título cuando hay varios del mismo tipo. Se resuelve al cerrar. */
 export function showPrizes(prizes) {
   const one = prizes.length === 1, mixed = new Set(prizes.map((p) => p.tag)).size > 1, title = `¡${one ? prizes[0].tag : (!mixed && prizes[0].many) || 'Premios nuevos'}!`;
   return new Promise((resolve) => {

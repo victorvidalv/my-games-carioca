@@ -11,22 +11,25 @@ export const totals = (scores, players) =>
   Array.from({ length: players }, (_, p) => scores.reduce((s, r) => s + r[p], 0));
 
 const CUP_RULE = '+1 por ronda ganada y −1 por cada 100 puntos. Si empatan, gana quien tenga menos puntos.';
-/** Cómo se decide la partida. cups: por puntos de copa. duel: de a dos y por rondas ganadas. about: lo que se dice al elegirlo, si no basta la regla. */
+/** Los modos con guardado y estrellas. Sus claves son las de siempre, porque con ellas se guarda el avance: `torneo` fue la Copa hasta la 1.71 y ahora es Parejas.
+    tally: el puntaje de una partida que no lo diga (TALLIES). duel: de a dos y por rondas ganadas. about: de qué se trata, al empezar. */
 export const SCORING = {
-  clasica: { name: 'Clásica', rule: 'Gana quien termina con menos puntos.' },
-  torneo: { name: 'Copa', cups: true, rule: CUP_RULE },
+  clasica: { name: 'Individual', tally: 'clasico', about: 'Juegas por tu cuenta contra uno, dos o tres rivales.' },
+  torneo: { name: 'Parejas', tally: 'copa', about: 'Tú y tu pareja contra otros dos. En tu turno puedes mirar sus cartas, y te pregunta antes de bajarse.' },
   eliminatoria: { name: 'Torneo', duel: true, rule: 'Gana el duelo quien se lleva más rondas. Los puntos de cartas no cuentan.', about: 'Duelos de a dos, al mejor de 3 rondas; la final, de 5. Quien pierde queda fuera.' },
-  invertido: { name: 'Tour mundial', short: 'Tour', cups: true, league: true, rule: CUP_RULE, about: '15 ciudades y dos rivales distintos en cada una. Primero suma 3 puntos y segundo, 1.' },
+  invertido: { name: 'Tour mundial', short: 'Tour', tally: 'copa', league: true, about: '15 ciudades y dos rivales distintos en cada una. Primero suma 3 puntos y segundo, 1.' },
 };
-/** Los dos puntajes de un tour: se elige al empezarlo y vale para sus quince partidas. La tabla del tour es la misma con cualquiera. */
+/** Los dos puntajes. Se elige al empezar; el de un tour vale para sus quince partidas, y su tabla es la misma con cualquiera. */
 export const TALLIES = {
   copa: { name: 'Copa', about: '+1 por ronda ganada, −1 por cada 100 puntos', rule: CUP_RULE },
-  clasico: { name: 'Clásico', about: 'Gana quien termina con menos puntos', rule: 'Gana quien termina con menos puntos. Si empatan, quien ganó más rondas.' },
+  clasico: { name: 'Clásico', about: 'Gana quien termina con menos puntos', rule: 'Gana quien termina con menos puntos.' },
 };
-/** El puntaje de un tour o de una de sus partidas. Hasta la 1.58 no se elegía ni se guardaba: era siempre de copa. */
-export const tallyOf = ({ tally }) => (Object.hasOwn(TALLIES, tally ?? '') ? tally : 'copa');
+/** El puntaje de una partida, o de un tour. Las guardadas antes de poder elegirlo no lo dicen (el tour, hasta la 1.58; las demás, hasta la 1.71), ni las que se juegan en línea: es el de su modo. */
+export const tallyOf = ({ tally, scoring }) => (Object.hasOwn(TALLIES, tally ?? '') ? tally : SCORING[scoringOf(scoring)].tally);
+/** El de un tour, que guarda el puntaje pero no el modo. */
+export const tourTally = ({ tally }) => tallyOf({ tally, scoring: 'invertido' });
 /** ¿Se juega por puntos de copa? */
-const byCups = (id) => !!SCORING[scoringOf(id)].cups;
+export const byCups = (s) => tallyOf(s) === 'copa' && !byDuel(s.scoring);
 /** ¿Se juega por fechas, con tabla? Por dentro se llama «invertido» porque reemplazó a la Copa invertida, y conserva a sus rivales, colores y estrellas. */
 export const byLeague = (id) => !!SCORING[scoringOf(id)].league;
 /** ¿Es un duelo del torneo? */
@@ -51,13 +54,13 @@ export function rank(rows) {
   return rows.map((r) => ({ ...r, place: 1 + rows.filter((x) => order(x, r) < 0).length })).sort(order);
 }
 
-/** Tabla de posiciones: [{ player, total, cup, place }], y en los duelos wins, del primero al último. tally: el puntaje, si es una partida del tour. */
+/** Tabla de posiciones: [{ player, total, cup, place }], y en los duelos wins, del primero al último. tally: el puntaje, si la partida lo dice. */
 export function ranking(scores, players, scoring, tally) {
-  const classic = byLeague(scoring) && tallyOf({ tally }) === 'clasico';
-  const cup = byCups(scoring) && !classic ? cups(scores, players) : null, wins = byDuel(scoring) ? duelWins(scores) : null, won = classic ? roundsWon(scores, players) : null;
+  const isCup = byCups({ scoring, tally }), classic = byLeague(scoring) && !isCup;
+  const cup = isCup ? cups(scores, players) : null, wins = byDuel(scoring) ? duelWins(scores) : null, won = classic ? roundsWon(scores, players) : null;
   return rank(totals(scores, players).map((total, player) => ({ player, total, cup: cup && cup[player], ...(wins && { wins: wins[player] }), ...(won && { won: won[player] }) })));
 }
 /** La tabla de una partida, por su estado. scores: hasta otra ronda. */
 export const tableOf = (s, scores = s.scores) => ranking(scores, s.players.length, s.scoring, s.tally);
 /** Cómo se gana esa partida, en una línea. */
-export const ruleOf = (s) => (byLeague(s.scoring) ? TALLIES[tallyOf(s)] : SCORING[scoringOf(s.scoring)]).rule;
+export const ruleOf = (s) => (byDuel(s.scoring) ? SCORING.eliminatoria : TALLIES[tallyOf(s)]).rule + (byLeague(s.scoring) && !byCups(s) ? ' Si empatan, quien ganó más rondas.' : '');

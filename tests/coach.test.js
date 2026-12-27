@@ -5,14 +5,14 @@ import { existsSync } from 'node:fs';
 import { DATES, ME, dateOf, isOver, rivalsOf, settle, standings, tablesOf } from '../js/engine/league.js';
 import { createRng } from '../js/engine/rng.js';
 import { STYLES } from '../js/ai/styles.js';
-import { known, newLeague } from '../js/app/league-save.js';
+import { known, newLeague } from '../js/modes/tour/save.js';
 import { CITIES } from '../js/talk/cities.js';
 import * as LINES from '../js/talk/coach-lines.js';
 import { brief, goodbye, onTheWay, review } from '../js/talk/coach.js';
 import { Memory, keyOf } from '../js/talk/memory.js';
 import { TESSA } from '../js/audio/tessa.js';
-import { LAND } from '../js/ui/world.js';
-import { LOOKS, MOODS, looks } from '../js/ui/tessa.js';
+import { LAND } from '../js/modes/tour/ui/world.js';
+import { LOOKS, MOODS, looks } from '../js/modes/tour/ui/tessa.js';
 
 const who = known('Ana');
 /** Un tour entero con esta suerte: [antes de cada fecha], [después], [viajes] y el final. */

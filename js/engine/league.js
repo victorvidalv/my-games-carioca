@@ -6,7 +6,7 @@
 //   tiers   { id: 'favorito' | 'debil' }: el resto son medianos. Se sortean al empezar el tour y no cambian: nadie se ajusta a cómo le va a la persona.
 //   dates   por cada fecha jugada, sus once mesas en el orden de tableSeats: [[lugar, marca] de cada puesto]. La marca son los puntos de copa o, en un tour clásico, los de cartas
 import { createRng, shuffle } from './rng.js';
-import { TALLIES, tallyOf } from './scoring.js';
+import { TALLIES, tourTally } from './scoring.js';
 
 const VERSION = 1;
 export const ME = 'yo'; // la persona, entre los ids de los rivales
@@ -48,7 +48,7 @@ export function createLeague({ ids, level, seed, champion = null, tally }) {
   const seats = Array(SEATS).fill(null), others = shuffle(rest, rng);
   seats[MY_SEAT] = ME;
   favorites.forEach((id, i) => { const [a, b] = tableSeats(int(...MEET[i]))[0]; seats[rng() < .5 ? a : b] = id; });
-  return { version: VERSION, level, tally: tallyOf({ tally }), rng: rng.getState(), seats: seats.map((id) => id ?? others.pop()), tiers, order: favorites, dates: [] };
+  return { version: VERSION, level, tally: tourTally({ tally }), rng: rng.getState(), seats: seats.map((id) => id ?? others.pop()), tiers, order: favorites, dates: [] };
 }
 
 /** Fecha por jugar, desde 0. DATES: el tour terminó. */
@@ -66,7 +66,7 @@ const MARKS = {
 
 function play(l, table, rng) {
   const { favorites, debil } = FORCE[l.level], left = table.map((seat, i) => ({ i, force: l.tiers[l.seats[seat]] === 'favorito' ? favorites[l.order.indexOf(l.seats[seat])] : l.tiers[l.seats[seat]] ? debil : 1 }));
-  const all = MARKS[tallyOf(l)], marks = all[Math.floor(rng() ** 1.4 * all.length)], row = [];
+  const all = MARKS[tourTally(l)], marks = all[Math.floor(rng() ** 1.4 * all.length)], row = [];
   for (let place = 1; place <= 3; place++) {
     let at = rng() * left.reduce((n, x) => n + x.force, 0), k = 0;
     while (k < left.length - 1 && (at -= left[k].force) > 0) k++;
@@ -92,7 +92,7 @@ export const tablesOf = (l, date) => tableSeats(date).map((t, m) => t.map((seat,
 
 /** La tabla después de tantas fechas: [{ id, place, points, wins, seconds, mark, form }]. form: el lugar que sacó en cada fecha. Manda el puntaje; si empatan, las fechas ganadas y después los puntos de copa o, en un tour clásico, quien haya juntado menos en las cartas. */
 export function standings(l, dates = dateOf(l)) {
-  const sign = tallyOf(l) === 'copa' ? 1 : -1, rows = new Map(l.seats.map((id) => [id, { id, points: 0, wins: 0, seconds: 0, mark: 0, form: [] }]));
+  const sign = tourTally(l) === 'copa' ? 1 : -1, rows = new Map(l.seats.map((id) => [id, { id, points: 0, wins: 0, seconds: 0, mark: 0, form: [] }]));
   for (let d = 0; d < dates; d++) for (const x of tablesOf(l, d).flat()) {
     const r = rows.get(x.id);
     r.points += x.points; r.mark += x.mark; r.wins += x.place === 1; r.seconds += x.place === 2; r.form.push(x.place);

@@ -104,7 +104,8 @@ test('cada modo guarda sus propios recuerdos', () => {
 
 test('las frases de un modo son cortas, propias, y sólo salen en él', () => {
   const lines = Object.fromEntries(SCENES.map((x) => [x.id, x.lines])), all = Object.values(VOICES).flatMap((m) => Object.values(m.common).flat());
-  for (const [mode, { common }] of Object.entries(VOICES)) {
+  for (const [mode, { common, over }] of Object.entries(VOICES)) {
+    if (over) continue; // Parejas, encima de otras: parejas.test.js
     assert.ok(MODES.includes(mode), mode);
     for (const [id, own] of Object.entries(common)) {
       assert.ok(lines[id], id);
@@ -117,12 +118,12 @@ test('las frases de un modo son cortas, propias, y sólo salen en él', () => {
   for (const mode of MODES) {
     const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], downTurn: [null, null], hands: [[], []], rules: {} };
     const heard = new Set(Array.from({ length: 3000 }, () => hear(s, { rng, today: () => null }, { type: 'start' })?.line));
-    for (const [m, { common }] of Object.entries(VOICES)) assert.equal(common.nextRound.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
+    for (const [m, { common, over }] of Object.entries(VOICES)) if (!over) assert.equal(common.nextRound.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
   }
 });
 
 test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', () => {
-  assert.deepEqual(Object.keys(VOICES).sort(), [...MODES].sort());
+  assert.deepEqual(Object.keys(VOICES).filter((m) => !VOICES[m].over).sort(), [...MODES].sort());
   assert.deepEqual(Object.keys(BASE).sort(), [...ids].sort());
   for (const mode of MODES) {
     assert.deepEqual(Object.keys(VOICES[mode].cast).sort(), rosterOf(mode).sort(), mode);
@@ -137,7 +138,7 @@ test('cada rival tiene frases de quien es en su modo, y sólo las dice ahí', ()
   for (const mode of MODES) {
     const s = { players: [{ name: 'Ana' }, { name: getCharacter('ruby', mode).name, character: 'ruby' }], rounds: Array(8).fill('2t'), scoring: mode, roundIndex: 1, scores: [[20, 30]], downTurn: [null, 1], hands: [[1], [1, 2]], turnCount: 4, rules: {} };
     const heard = new Set(Array.from({ length: 2000 }, () => hear(s, { rng }, { type: 'laidDown', player: 1, cards: [] })?.line));
-    for (const m of Object.keys(VOICES)) assert.equal(VOICES[m].cast.ruby.lines.iDownFirst.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
+    for (const m of MODES) assert.equal(VOICES[m].cast.ruby.lines.iDownFirst.some((t) => heard.has(t)), m === mode, `${m} en ${mode}`);
   }
 });
 

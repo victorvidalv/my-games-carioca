@@ -8,7 +8,7 @@ import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { rosterOf } from '../js/app/characters.js';
-import { MODE, describe, newLeague, readSaved } from '../js/app/league-save.js';
+import { MODE, describe, newLeague, readSaved } from '../js/modes/tour/save.js';
 import { addDate, cleanFeats, countLeague, featStars, leagueGains, listLeague } from '../js/app/feats.js';
 import { CITIES } from '../js/talk/cities.js';
 import { PREVIEWS, facts, remarks } from '../js/talk/preview.js';

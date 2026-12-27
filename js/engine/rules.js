@@ -34,7 +34,7 @@ export const ROUNDS = [
 
 /** Las rondas de siempre, en orden. Hasta la 1.51 se podía elegir jugar 8, 9 o las 10. */
 export const FULL_GAME = ROUNDS.filter((r) => !r.optional).map((r) => r.id);
-/** Las ocho de una partida, igual en la Clásica, la Copa y cada fecha del Tour: quedan fuera las dos que más demoran. Las guardadas de 9 o 10 se terminan con las que tenían. */
+/** Las ocho de una partida, igual en Individual, Parejas y cada fecha del Tour: quedan fuera las dos que más demoran. Las guardadas de 9 o 10 se terminan con las que tenían. */
 export const GAME_ROUNDS = FULL_GAME.filter((id) => id !== '3e' && id !== 'real');
 /** Copa invertida, el modo que había antes del Tour (hasta la 1.51): cinco rondas, de la más difícil a la más fácil. Puede quedar alguna guardada. */
 export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];

@@ -6,10 +6,10 @@ import { seatEvent, seatFrom, seatState } from '../../js/engine/seat.js';
 import { GAME_ROUNDS } from '../../js/engine/rules.js';
 import { Cpu } from '../../js/ai/cpu.js';
 import { getCharacter } from '../../js/app/characters.js';
-import { MODE, RIVALS } from '../../js/multi/cast.js';
-import { inTeams, lineUp, mateOf } from '../../js/multi/teams.js';
-import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/multi/protocol.js';
-import { playWith, ready } from './teammate.js';
+import { MODE, RIVALS } from '../../js/modes/online/cast.js';
+import { inTeams, lineUp, mateOf } from '../../js/pairs/teams.js';
+import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/modes/online/protocol.js';
+import { playWith, ready } from '../../js/pairs/teammate.js';
 
 /** Todo en ms. */
 export const TIMES = {

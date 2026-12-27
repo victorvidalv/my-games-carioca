@@ -7,7 +7,7 @@ import { byDuel, SCORING } from '../engine/scoring.js';
 import { getAvatar, getCharacter } from './characters.js';
 import { cleanFeats, cleanReach, countFeats, TOTAL_FEATS } from './feats.js';
 import { openSave } from './saves.js';
-import { ongoing } from './league-save.js';
+import { ongoing } from '../modes/tour/save.js';
 import { cleanPlays, readPlays } from './plays.js';
 import { cleanStars, totalStars } from './stars.js';
 import { GAME_KEYS, KEYS, PLAYS, STAR_KEYS } from './storage.js';

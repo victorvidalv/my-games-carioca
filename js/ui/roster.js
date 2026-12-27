@@ -1,0 +1,84 @@
+// En el inicio, la sección de quién juega en el modo elegido: los rivales y sus puestos; en Parejas, los dos equipos; en el torneo y el tour, donde nadie se elige, sus logros.
+import { h } from './dom.js';
+import { icon } from './icons.js';
+import { count } from './points.js';
+import { featRow } from './feats.js';
+import { crown, rivalPicker, starRow } from './rival-picker.js';
+import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
+import { STAGES } from '../engine/rules.js';
+import { getAvatar, getCharacter, portrait } from '../app/characters.js';
+import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';
+import { inPairs, MATE_AT } from '../app/setups.js';
+import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
+import { nextIn } from '../app/unlocks.js';
+
+/**
+ * s: los ajustes, que aquí sólo se leen. won: { stars, reach, feats, kept }, lo ganado (app/trophies.js); fresh: lo recién ganado. league: en qué va el tour, y onTable abre su tabla.
+ * onCast(cast): se cambió a alguien. onMe(): tocaron a la persona. Devuelve { element, picker: la pantalla para elegir, paint() al cambiar de modo, me() si cambió la persona }.
+ */
+export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onTable, onCast, onMe }) {
+  const picker = rivalPicker(), title = h('h2'), tally = h('p.star-count'), chairs = h('div.chairs');
+  const won = () => stars[s.scoring], here = (w) => w.scoring === s.scoring;
+
+  // ── Puestos: tocar uno abre la pantalla con todos; nadie se repite ──────
+
+  const isFresh = (star) => fresh.some((w) => here(w) && Object.entries(star).every(([k, v]) => w[k] === v));
+  /** just: puesto recién cambiado, que entra con una animación. what: cómo se nombra lo que ocupa. */
+  const chair = (i, just, what = 'rival') => {
+    const id = s.cast[i], c = id && getCharacter(id), open = { type: 'button', 'data-at': i, 'aria-label': c ? `${c.name}. Cambiar ${what}` : `Nadie. Elegir ${what}`, on: { click: () => change(i, what) } };
+    if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
+    return h('button.chair', { ...open, style: `--c:${c.color}`, class: i === just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name),
+      isMastered(won(), id) && crown(), starRow(won()[id], (level) => `${level === s.level ? 'now' : ''} ${isFresh({ id, level }) ? 'fresh' : ''}`));
+  };
+  const you = () => {
+    const c = getAvatar(s.avatar);
+    return h('button.chair.you', { type: 'button', style: `--c:${c.color}`, 'aria-label': 'Tú. Cambiar nombre o avatar', on: { click: onMe } }, h('img', { src: portrait(c.id), alt: '' }), h('strong', {}, s.name.trim() || 'Tú'));
+  };
+  const change = async (i, what) => {
+    const id = await picker.ask(s.cast, i, { what, free: !inPairs(s.scoring), swap: inPairs(s.scoring) ? (at) => (at === MATE_AT ? 'Tu pareja' : 'Tu rival') : null });
+    if (id === undefined) return;
+    fresh = [];
+    onCast(s.cast.map((x, at, all) => (at === i ? id : id && x === id ? all[i] : x))); // si ya estaba en la mesa, cambian de puesto
+    paintSeats(i);
+    chairs.querySelector(`[data-at="${i}"]`).focus({ preventScroll: true, focusVisible: false });
+  };
+  function paintSeats(just = null) {
+    const n = countStars(won()), next = nextIn(s.scoring, won(), kept), pairs = inPairs(s.scoring), who = pairs ? 'personaje' : 'rival';
+    title.textContent = pairs ? 'Dos contra dos' : 'Tus rivales';
+    tally.setAttribute('aria-label', `${n} de ${TOTAL_STARS} estrellas ganadas${next ? `. Con ${next} más se abre otro ${who}` : ''}`);
+    tally.replaceChildren(next ? h('small', {}, `${next > 1 ? `Faltan ${next}` : 'Falta 1'} para otro ${who}`) : '', icon('star'), h('b', {}, String(n)), ` de ${TOTAL_STARS}`);
+    chairs.classList.toggle('halves', pairs);
+    if (!pairs) return chairs.replaceChildren(...s.cast.map((_, i) => chair(i, just)));
+    const side = (name, ...two) => h('div.pair-up', {}, h('h3', {}, name), h('div.chairs.two', {}, two));
+    chairs.replaceChildren(side('Tu pareja', you(), chair(MATE_AT, just, 'pareja')), side('Rivales', ...s.cast.flatMap((_, i) => (i === MATE_AT ? [] : [chair(i, just)]))));
+  }
+
+  // ── Logros ──────────────────────────────────────────────────────────────
+
+  const tableButton = () => h('button.opener.to-table', { type: 'button', disabled: !league, on: { click: onTable } }, icon('league'),
+    h('span', {}, h('strong', {}, 'Ver clasificación'), h('small', {}, !league ? 'Empieza un tour para entrar a la tabla' : league.over ? `Terminaste ${league.place}º, nivel ${league.level}` : league.played ? `Vas ${league.place}º con ${count(league.points)}` : `${league.where}: aún sin puntos`)));
+  /** Arriba, cuántos hay y, en el torneo, hasta dónde se ha llegado en el nivel elegido. En el tour, abajo, su tabla. */
+  function paintFeats() {
+    const inLeague = byLeague(s.scoring), n = inLeague ? 0 : reach[s.level], done = inLeague ? countLeague(feats) : countFeats(feats);
+    title.textContent = 'Logros';
+    chairs.classList.remove('halves');
+    chairs.replaceChildren(h('ul', {}, (inLeague ? listLeague(feats) : listFeats(feats)).map((x) => featRow(x, fresh.flatMap((w) => (w.feat === x.id ? w.lit : []))))), inLeague ? tableButton() : '');
+    tally.setAttribute('aria-label', `${done} de ${TOTAL_FEATS} logros, cada uno da una estrella`);
+    tally.replaceChildren(n && n !== WON ? h('small', {}, `Mejor: ${STAGES[n - 1].name.toLowerCase()}`) : '', icon('star'), h('b', {}, String(done)), ` de ${TOTAL_FEATS}`);
+  }
+
+  const byFeats = () => byDuel(s.scoring) || byLeague(s.scoring);
+  const paint = () => {
+    chairs.classList.toggle('feats', byFeats());
+    if (byFeats()) return paintFeats();
+    picker.paint(s.scoring, won(), kept, fresh.filter((w) => here(w) && w.opened).map((w) => w.opened));
+    paintSeats();
+  };
+  paint();
+
+  return {
+    element: h('section', {}, h('div.roster-head', {}, title, tally), chairs), picker: picker.element,
+    paint: () => { fresh = []; paint(); },
+    me: () => { if (inPairs(s.scoring)) paintSeats(); },
+  };
+}

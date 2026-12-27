@@ -9,7 +9,7 @@ const write = (key, value) => {
   if (closed) return;
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado o sin espacio */ }
 };
-/** Cada modo tiene lo suyo aparte. Lo de la clásica conserva el nombre que tenía cuando era la única. */
+/** Cada modo tiene lo suyo aparte. Lo de Individual conserva el nombre que tenía cuando era la única. */
 const keyOf = (name, scoring) => (scoring === 'clasica' ? name : `${name}.${scoring}`);
 const gameKey = (scoring) => keyOf('carioca.partida', scoring);
 export const loadGame = (scoring) => read(gameKey(scoring), null);
@@ -76,10 +76,10 @@ export function loadDevice() {
 /** El código del avance de este equipo y qué fue lo último que se igualó (cloud.js), o null. Los de la 1.60 eran de otra forma (con url) y no alcanzaron a usarse. */
 export const loadLink = () => { const link = read(LINK, null); return link?.url ? null : link; };
 export const saveLink = (link) => (link ? write(LINK, link) : erase(LINK));
-/** El código de sala, que se escribe una vez por equipo: sirve para ver cómo van los demás y para el multijugador. '' si no está. */
+/** El código de sala, que se escribe una vez por equipo: sirve para ver cómo van los demás y para jugar en línea. '' si no está. */
 export const loadCode = () => read(ROOM, '');
 export const saveCode = (code) => (code ? write(ROOM, code) : erase(ROOM));
-/** Quién es este equipo en la mesa del multijugador y en qué partida quedó (multi/index.js), o null. */
+/** Quién es este equipo en la mesa en línea y en qué partida quedó (modes/online/index.js), o null. */
 export const loadSeat = () => read(SEAT, null);
 export const saveSeat = (seat) => write(SEAT, seat);
 

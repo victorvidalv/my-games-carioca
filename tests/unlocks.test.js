@@ -91,7 +91,7 @@ test('los menús recordados antes de esto se corrigen en su modo, y el torneo co
   const s = { scoring: 'torneo', cast: ['naomi', 'morgan', null], level: 'normal', modes: { eliminatoria: { cast: ['naomi', null, null] }, clasica: { cast: [null, 'damian', 'ruby'] } } };
   cleanSetups(s);
   openSetups(s, { clasica: cleanStars({ damian: ['facil'] }), torneo: none, invertido: none });
-  assert.deepEqual(s.cast, ['scarlett', 'charlie', null]);
+  assert.deepEqual(s.cast, ['scarlett', 'charlie', 'winston'], 'en Parejas no queda un puesto vacío');
   assert.deepEqual(s.modes.torneo.cast, s.cast);
   assert.deepEqual(s.modes.clasica.cast, [null, 'damian', 'ruby']);
   assert.deepEqual(s.modes.eliminatoria.cast, ['naomi', null, null]);

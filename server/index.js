@@ -3,7 +3,7 @@ import { createApp } from './app.js';
 import { openDatabase } from './database.js';
 import { progress } from './progress/index.js';
 import { openRooms } from './rooms/index.js';
-import { isCode } from '../js/multi/protocol.js';
+import { isCode } from '../js/modes/online/protocol.js';
 
 const { DATA_DIR = './data', PORT = 8080, ORIGINS = 'https://victorvidalv.github.io' } = process.env, code = (process.env.ROOM_CODE ?? '').trim();
 const db = openDatabase(DATA_DIR);

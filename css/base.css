@@ -15,7 +15,7 @@
 [data-level="dificil"] { --felt-0: #140d17; --felt-1: #1b131e; --felt-2: #2a1d2d; --felt-3: #322336; --bg: #3b2940; --felt-5: #47324d; --bg-light: #5a4162; --felt-7: #65496e; --felt-8: #7e5c88; --accent: #573e5f; --muted: #cec2d2; --tint: #e4dde7; }
 [data-level="experto"] { --felt-0: #1a0a0b; --felt-1: #221010; --felt-2: #33191a; --felt-3: #3c1e1f; --bg: #482425; --felt-5: #562c2e; --bg-light: #6d3a3c; --felt-7: #7a4144; --felt-8: #975356; --accent: #6a3639; --muted: #d9bfbf; --tint: #ebdada; }
 /* Cada modo tiene sus paños y su color de estrella. Copa: petróleo, oliva, índigo y bronce. Copa invertida: tonos de piedra: pizarra, moca, malva y frambuesa. Torneo: azul noche, del más claro al casi violeta. */
-:root { --star: #ffd766; --star-glow: #ffcf4a99; --star-next: #ffe08f; }
+:root { --star: #ffd766; --star-glow: #ffcf4a99; --star-next: #ffe08f; --cup-ink: #8a5a00; }
 [data-scoring="torneo"] { --star: #86d6ff; --star-glow: #5cc4ff99; --star-next: #b5e6ff; --cup-ink: #1c74a8; }
 [data-scoring="invertido"] { --star: #84e291; --star-glow: #55d86c99; --star-next: #b4f0bc; --cup-ink: #1d7a3c; }
 [data-scoring="eliminatoria"] { --star: #c9a2ff; --star-glow: #a566ff99; --star-next: #dfc9ff; --cup-ink: #6a3fb0; }

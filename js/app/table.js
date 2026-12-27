@@ -1,22 +1,16 @@
 // La mesa contra la CPU: aplica las jugadas de la persona en el motor, mueve a los rivales y sigue de una ronda a otra.
-// La mano, el arrastre y el pintado están en table-base.js.
+// La mano, el arrastre y el pintado están en table-base.js. Así se juega en Individual; los demás modos la extienden en su carpeta
+// (js/modes/<modo>/table.js) y dicen lo suyo: cómo decide una CPU, qué anuncia Luisa, qué pantallas cierran la ronda y la partida.
 import { Cpu } from '../ai/cpu.js';
 import { getCharacter } from './characters.js';
 import { showScores } from '../ui/dialogs.js';
-import { tied, versus } from '../ui/points.js';
+import { tied } from '../ui/points.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
-import { showDuelRound, showDuelScores } from '../ui/duel-end.js';
-import { play, hushVoice, voiceBusy } from '../audio/index.js';
-import { roundLines, endLines, cupEndLines, leagueEndLines, leagueRoundLines, pointLines, duelRoundLines } from '../audio/voice.js';
-import { announce, canExclaim, exclaim } from './announcer.js';
-import { FULL_GAME, INVERTED, STAGES } from '../engine/rules.js';
-import { POINTS } from '../engine/league.js';
-import { duelWinner, duelWins } from '../engine/scoring.js';
-import { cheerFor, faceFor } from '../talk/cheer.js';
-import { showCheer, hideCheer } from '../ui/cheer.js';
-import { bubbled, canSpeak } from '../ui/speech.js';
-import { pose } from '../ui/tessa.js';
+import { play, hushVoice } from '../audio/index.js';
+import { roundLines, endLines, cupEndLines, pointLines } from '../audio/voice.js';
+import { announce } from './announcer.js';
+import { FULL_GAME, INVERTED } from '../engine/rules.js';
 import { showTurn } from '../ui/turn-sign.js';
 import { Talker } from './talker.js';
 import { dragging, ME, PACE, TableBase, VOICE_MS, wait } from './table-base.js';
@@ -25,30 +19,47 @@ const SIGN_MS = 1800; // letrero de cambio de turno
 const SIGN_LEAD_MS = 1100; // el rival empieza a pensar con su letrero aún a la vista
 /** Nadie piensa siempre lo mismo: entre 70 % y 150 % de la pausa. */
 const ponder = (ms) => wait(ms * (.7 + Math.random() * .8));
-const CHEER_MS = 2300; // lo que se ve Tessa cuando se asoma: cabe en el turno de un rival
 const SLOW_MS = 30000; // turno de la persona sin jugar: alguien comenta, una vez por ronda
 
-/** opts.stage: fase del torneo, si es un duelo. opts.league: fecha del tour, desde 1, si es una de ellas, con opts.season, cómo llegan los tres, y opts.city, la ciudad (talk/cities.js). */
 export class TableController extends TableBase {
-  constructor(root, game, opts) {
+  /**
+   * opts: ui (el orden del atril) y a quién avisar: onSave(datos o null), onFinish() al terminar → estrellas ganadas, onExit(guardado), onRematch().
+   * scores(): abre los puntajes. talk: lo que la conversación tiene que saber de este modo (talker.js).
+   */
+  constructor(root, game, opts, { scores = () => showScores(game), talk = {} } = {}) {
     super(root, game, opts.ui, {
-      scores: () => (game.duel ? showDuelScores(game, opts.stage, opts.board) : showScores(game)),
+      scores,
       exit: () => { if (this.s.phase === 'gameEnd') return; this.save(); this.opts.onExit(true); }, // terminada, falta sólo mostrar el final
     });
     this.opts = opts;
     this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level, Math.random, getCharacter(p.character, game.state.scoring)?.plays) : null));
-    this.talker = new Talker({ busy: dragging, final: opts.stage === STAGES.length - 1, season: opts.season });
+    this.talker = new Talker({ busy: dragging, ...talk });
   }
 
-  /** En qué va: la ronda de la partida o, en un duelo, la fase y la ronda, que se repite si empataron. */
-  get label() {
-    const { roundIndex: i, rounds, scores } = this.s;
-    if (!this.game.duel) return `${this.opts.league ? `${this.opts.city.name} · ` : ''}Ronda ${i + 1} de ${rounds.length}`;
-    // Con la ronda recién terminada, scores ya trae su resultado: sólo cuentan las anteriores.
-    const before = scores.slice(0, i), wins = duelWins(before);
-    const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins.every((n) => n === this.game.goal - 1) ? `Van ${versus(...wins)}` : `Ronda ${wins[0] + wins[1] + 1}`;
-    return `${STAGES[this.opts.stage].name} · ${which}`;
+  // ── Lo que cada modo hace a su manera ───────────────────────────────────
+
+  /** La próxima jugada de la CPU p, o una promesa si tiene que consultarla. */
+  decide(p) { return this.cpus[p].next(this.game.view(p)); }
+  /** Las frases con que Luisa abre la ronda. Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían. */
+  roundLines() {
+    const { rounds, roundIndex: i, scoring, tally } = this.s, usual = scoring === 'invertido' ? INVERTED : FULL_GAME.filter((x) => rounds.includes(x));
+    return rounds.join() !== usual.join() ? [] : roundLines(rounds[i], i + 1, rounds.length, scoring, tally);
   }
+  pointLines(mine) { return pointLines(mine); }
+  /** Las del final. how: 'win' | 'lose' | 'tie'. */
+  endLines(how, { stars, tiebreak }) { return this.isCup ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how); }
+  /** Cómo le fue a la persona: { won, how, tiebreak: la copa se decidió por los puntos de cartas }. */
+  get outcome() {
+    const { winners, ranking } = this.game, won = winners.includes(ME), mine = ranking.find((r) => r.player === ME);
+    return { won, how: winners.length > 1 ? 'tie' : won ? 'win' : 'lose', tiebreak: mine.cup === ranking[0].cup && tied(mine, ranking) };
+  }
+  showRound() { return showRoundEnd(this.game, play); }
+  /** El final de la partida → 'rematch' o lo que sea para salir. */
+  showFinale(stars, onReveal) { return showFinale(this.game, stars, onReveal); }
+  /** Empieza a jugar la CPU de turno. */
+  cheer() {}
+  /** Ya jugaron todas las que tocaban. */
+  cpusDone() {}
 
   start() {
     const over = this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd';
@@ -63,40 +74,19 @@ export class TableController extends TableBase {
     clearTimeout(this.slowTimer);
     this.talker.stop();
     hushVoice();
-    hideCheer();
     super.destroy();
   }
 
-  get city() { return this.opts.city?.name; }
   save() { this.opts.onSave({ state: this.s, ui: this.ui }); }
   luisa(voice, guess) { this.talker.luisa(voice, guess); }
   carryOn() { this.runCpus(); }
   apply(action) { return this.game.dispatch(ME, action); }
   turnOver() { clearTimeout(this.slowTimer); }
 
-  /** Devuelve lo que tarda en decirlo (announcer.js), o null si no hay nada que decir. */
-  announceRound() {
-    const { rounds, roundIndex: i, scores } = this.s, id = rounds[i];
-    if (this.game.duel) {
-      // Lo que se dice del marcador va una vez: si la ronda se repite por empate, sólo se dice lo que toca.
-      const wins = duelWins(scores), again = scores.length > 0 && duelWinner(scores.at(-1)) === null;
-      return (!again && announce(`duelo-${wins.join('-')}`, duelRoundLines(id, wins, this.game.goal))) || announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
-    }
-    if (this.opts.league) return announce(`ronda-${id}`, leagueRoundLines(id, i + 1, rounds.length, this.opts.league));
-    // Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían.
-    const usual = this.s.scoring === 'invertido' ? INVERTED : FULL_GAME.filter((x) => rounds.includes(x));
-    return rounds.join() !== usual.join() ? null : announce(`ronda-${id}`, roundLines(id, i + 1, rounds.length, this.s.scoring));
-  }
+  get isCup() { return this.game.ranking[0].cup !== null; }
 
-  /** En el tour, Tessa se asoma mientras juega un rival, si pasó algo que lo merezca y nadie más está hablando. */
-  cheer() {
-    if (!this.opts.league || voiceBusy() || !canSpeak() || bubbled()) return;
-    const memo = this.ui.tessa ??= { said: [], tried: [] }, now = cheerFor(this.s, memo, Math.random, canExclaim), line = now && exclaim(now.id), face = line && faceFor(line.id, memo);
-    this.save();
-    if (!line) return;
-    showCheer({ text: line.text, face: pose(face, this.opts.city.wear), ms: CHEER_MS });
-    this.talker.luisa(line.voice.then((ms) => Math.max(ms, CHEER_MS)), CHEER_MS); // los globos esperan a que termine
-  }
+  /** Devuelve lo que tarda en decirlo (announcer.js), o null si no hay nada que decir. */
+  announceRound() { return announce(`ronda-${this.s.rounds[this.s.roundIndex]}`, this.roundLines()); }
 
   /** Les cuenta a los rivales lo que acaba de pasar; ellos ven si lo comentan. */
   talk(event) { this.talker.tell({ ...event, over: this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd' }, this.s); }
@@ -119,7 +109,7 @@ export class TableController extends TableBase {
     this.cpusRunning = true;
     try { await this.playCpus(); } finally { this.cpusRunning = false; }
     if (!this.alive) return;
-    hideCheer();
+    this.cpusDone();
     if (this.s.phase === 'roundEnd' || this.s.phase === 'gameEnd') this.finishRound();
     else {
       play('turn');
@@ -151,7 +141,8 @@ export class TableController extends TableBase {
       if (this.thinking !== p) { this.thinking = p; this.render(); }
       await ponder(PACE.think);
       if (!this.alive) return;
-      const action = this.cpus[p].next(this.game.view(p));
+      const action = await this.decide(p);
+      if (!this.alive) return;
       const giver = this.lastGiver;
       const res = this.game.dispatch(p, action);
       if (!res.ok) { console.error('Jugada de CPU rechazada', action, res.error); return; }
@@ -165,30 +156,19 @@ export class TableController extends TableBase {
     if (this.finishing) return;
     this.finishing = true;
     clearTimeout(this.slowTimer);
-    const over = this.s.phase === 'gameEnd';
+    const over = this.s.phase === 'gameEnd', { winner } = this.s.result, mine = this.ours(winner);
     this.commit();
-    const duel = this.game.duel;
-    if (!over || duel) play(this.s.result.winner === ME ? 'win' : 'lose');
+    if (!over || this.closesWithRound) play(mine ? 'win' : 'lose');
     await wait(500);
     if (!this.alive) return;
-    if (over && !duel) {
-      this.talker.stop();
-      const { league } = this.opts, stars = this.opts.onFinish();
-      if (!league) this.opts.onSave(null);
-      const choice = await showFinale(this.game, stars, () => this.celebrate(stars.length), league && { city: this.opts.city, points: POINTS[this.game.places[ME] - 1] });
-      hushVoice();
-      if (!this.alive) return;
-      if (choice === 'next') return this.opts.onDone();
-      return choice === 'rematch' ? this.opts.onRematch() : this.opts.onExit();
-    }
-    const { winner } = this.s.result;
-    if (this.game.ranking[0].cup !== null && winner !== null) this.talker.luisa(announce(winner === ME ? 'punto' : 'punto-rival', pointLines(winner === ME)), VOICE_MS.point);
-    if (over) this.opts.onFinish(); // el resultado del duelo queda guardado antes de mostrarlo
-    const summary = duel ? showDuelRound(this.game, this.opts.stage) : showRoundEnd(this.game, play);
+    if (over && !this.closesWithRound) return this.finale();
+    if (this.isCup && winner !== null) this.talker.luisa(announce(mine ? 'punto' : 'punto-rival', this.pointLines(mine)), VOICE_MS.point);
+    if (over) this.opts.onFinish(); // el resultado queda guardado antes de mostrarlo
+    const summary = this.showRound();
     this.talk({ type: 'roundEnd' }); // con el resumen ya abierto, que es donde se comenta
     await summary;
     if (!this.alive) return;
-    if (over) return this.opts.onDuelEnd();
+    if (over) return this.opts.onDone();
     this.game.dispatch(ME, { type: 'nextRound' });
     this.finishing = false;
     this.fresh = null;
@@ -196,16 +176,22 @@ export class TableController extends TableBase {
     this.selected.clear();
     this.openRound();
   }
+  /** ¿Basta el resumen de la última ronda para contar cómo terminó? Entonces no hay podio. */
+  get closesWithRound() { return false; }
 
-  celebrate(stars) {
-    const { winners, ranking } = this.game, won = winners.includes(ME);
-    const how = winners.length > 1 ? 'tie' : won ? 'win' : 'lose';
-    play(won ? 'finale' : 'lose');
-    const mine = ranking.find((r) => r.player === ME);
-    const tiebreak = mine.cup === ranking[0].cup && tied(mine, ranking);
-    announce(`final-${how}`, this.opts.league ? leagueEndLines(mine.place, won && how === 'tie') : mine.cup !== null ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how));
+  /** Terminó la partida: el podio y qué hacer después. */
+  async finale() {
+    this.talker.stop();
+    const stars = this.opts.onFinish();
+    this.opts.onSave(null);
+    const choice = await this.showFinale(stars, () => this.celebrate(stars.length));
+    hushVoice();
+    if (this.alive) (choice === 'rematch' ? this.opts.onRematch : this.opts.onExit)();
   }
 
-  save() { this.opts.onSave({ state: this.s, ui: this.ui }); }
-
+  celebrate(stars) {
+    const { won, how, tiebreak } = this.outcome;
+    play(won ? 'finale' : 'lose');
+    announce(`final-${how}`, this.endLines(how, { stars, tiebreak }));
+  }
 }

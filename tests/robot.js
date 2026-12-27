@@ -1,6 +1,9 @@
 // Juega tocando los botones de la pantalla, como una persona. En la consola:
 //   (await import('/tests/robot.js')).run(segundos, modo)
-// El modo es el elegido en el inicio: clasica, torneo (Copa), invertido (Tour mundial) o eliminatoria (Torneo).
+// El modo es el elegido en el inicio: clasica (Individual), torneo (Parejas), invertido (Tour mundial) o eliminatoria (Torneo).
+// Bota lo que botaría una CPU experta; así las partidas terminan. En Parejas, a veces mira las cartas de su pareja y le contesta cualquier cosa.
+import { Cpu } from '/js/ai/cpu.js';
+import { Game } from '/js/engine/game.js';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -13,7 +16,7 @@ function check(key) {
   if ($('.table') && s.phase !== 'roundEnd') {
     const shown = $$('[data-card]').length;
     if (shown !== s.hands[0].length) throw new Error(`Se ven ${shown} cartas y tienes ${s.hands[0].length}`);
-    $$('.count b').forEach((n, i) => { if (Number(n.textContent) !== s.hands[i + 1].length) throw new Error('Cuenta de un rival incorrecta'); });
+    $$('.count > b').forEach((n, i) => { if (Number(n.textContent) !== s.hands[i + 1].length) throw new Error('Cuenta de un rival incorrecta'); });
     if ($$('.laid').length !== s.melds.flatMap((m) => m.cards).length) throw new Error('Mesa incompleta');
   }
   return s;
@@ -21,7 +24,7 @@ function check(key) {
 
 export async function run(seconds = 20, mode = 'clasica') {
   const key = mode === 'clasica' ? 'carioca.partida' : `carioca.partida.${mode}`;
-  const end = Date.now() + seconds * 1000, log = { turns: 0, down: 0, laidOff: 0, rounds: 0, games: 0, scores: null };
+  const end = Date.now() + seconds * 1000, cpu = new Cpu('experto', Math.random), log = { yes: 0, no: 0, peeks: 0, turns: 0, down: 0, laidOff: 0, rounds: 0, games: 0, scores: null };
   while (Date.now() < end) {
     await wait(25);
     // En una pestaña oculta el navegador posterga el evento 'close': se avisa a mano.
@@ -30,8 +33,11 @@ export async function run(seconds = 20, mode = 'clasica') {
     const dlg = $('dialog .btn.solid');
     if (dlg) { log.rounds++; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('tfoot td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
     if ($('.menu')) { [...$$('.go:not([hidden]) .btn')].at(-1).click(); await wait(200); $('.levels button:nth-child(2)')?.click(); $('.ask-level .danger')?.click(); await wait(200); continue; }
+    if (!$('.table')) { $('.btn.solid')?.click(); await wait(100); continue; } // entre dos partidas del torneo o del tour
+    if ($('.ask')) { const yes = Math.random() < .5; await wait(400); $(`.ask .${yes ? 'solid' : 'soft'}`)?.click(); if (!$('.ask')) log[yes ? 'yes' : 'no']++; continue; }
     const s = check(key);
     if (!s || s.turn !== 0) continue;
+    if (s.phase === 'draw' && $('.peek') && Math.random() < .5) { peek(s); log.peeks++; }
     if (s.phase === 'draw') { $('.pile-stock').click(); continue; }
     if (s.phase !== 'play') continue;
     if (s.downTurn[0] === null) {
@@ -49,10 +55,19 @@ export async function run(seconds = 20, mode = 'clasica') {
       if (moved) continue;
     }
     const cards = $$('.rack .card');
-    cards[Math.floor(Math.random() * cards.length)].click();
+    const best = cpu.next(Game.restore(check(key)).view(0));
+    ($(`.rack [data-card="${best.card}"]`) ?? cards[Math.floor(Math.random() * cards.length)]).click();
     if ($('.bar .solid').hidden) throw new Error('No aparece Botar');
     $('.bar .solid').click();
     log.turns++;
   }
   return log;
+}
+
+/** Aprieta el ojo de su pareja y lo suelta: se tienen que ver sus cartas, y sólo mientras tanto. */
+function peek(s) {
+  $('.peek').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+  const seen = $$('.twin .card').length;
+  dispatchEvent(new PointerEvent('pointerup'));
+  if (seen !== s.hands[2].length || $('.twin')) throw new Error(`Con el ojo se ven ${seen} cartas y tiene ${s.hands[2].length}`);
 }

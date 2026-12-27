@@ -1,4 +1,4 @@
-// Voces de la Clásica: la mesa de siempre, entre conocidos y con algo para picar. Los personajes, con sus nombres, en app/characters.js.
+// Voces de Individual: la mesa de siempre, entre conocidos y con algo para picar. Los personajes, con sus nombres, en app/characters.js.
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
 

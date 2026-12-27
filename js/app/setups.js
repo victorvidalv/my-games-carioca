@@ -1,29 +1,41 @@
-// Lo elegido en cada modo: rivales y nivel. Los ajustes llevan a la vista lo del modo en que se está; el resto espera en `modes`.
-import { SCORING } from '../engine/scoring.js';
+// Lo elegido en cada modo: quiénes se sientan, nivel y puntaje. Los ajustes llevan a la vista lo del modo en que se está; el resto espera en `modes`.
+import { SCORING, TALLIES, tallyOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { cleanCast } from './characters.js';
-import { openCast } from './unlocks.js';
+import { fillCast, openCast } from './unlocks.js';
 
-const setup = ({ cast, level }) => ({ cast, level });
+/** ¿Se juega de a dos contra dos? Entonces los tres puestos van siempre ocupados, en orden de turno: un rival, la pareja y el otro rival. */
+export const inPairs = (mode) => mode === 'torneo';
+/** El puesto de la pareja, entre los tres. */
+export const MATE_AT = 1;
 
-/** Al abrir: cada modo con lo suyo. Lo que falte o no sirva parte de lo que está a la vista, que hasta la 1.26 valía para todos. */
+const setup = ({ cast, level, tally }) => ({ cast, level, tally });
+
+/** Al abrir: cada modo con lo suyo. Lo que falte o no sirva parte de lo que está a la vista, que hasta la 1.26 valía para todos; el puntaje, hasta la 1.71 no se elegía. */
 export function cleanSetups(s) {
   s.modes = Object.fromEntries(Object.keys(SCORING).map((id) => {
     const saved = s.modes?.[id];
     return [id, {
       cast: Array.isArray(saved?.cast) ? cleanCast(saved.cast) : s.cast,
       level: Object.hasOwn(LEVELS, saved?.level) ? saved.level : s.level,
+      tally: Object.hasOwn(TALLIES, saved?.tally ?? '') ? saved.tally : tallyOf({ scoring: id }),
     }];
   }));
+  s.tally = s.modes[s.scoring].tally;
   keepSetup(s);
 }
 
 /** Anota lo que está a la vista como lo del modo elegido. */
 export function keepSetup(s) { s.modes[s.scoring] = setup(s); }
 
-/** En ningún modo queda sentado un rival que todavía no se abre. stars: estrellas por rival de cada modo; donde no hay, están todos. */
+/** Nadie que todavía no se abra queda sentado, y donde se juega de a dos no sobran puestos. */
+export function seated(cast, id, won, kept) {
+  const seats = openCast(cast, id, won, kept);
+  return inPairs(id) ? fillCast(seats, id, won, kept) : seats;
+}
+/** Lo mismo en todos los modos. stars: estrellas por personaje de cada modo; donde no hay, están todos. */
 export function openSetups(s, stars, kept) {
-  for (const [id, won] of Object.entries(stars)) s.modes[id].cast = openCast(s.modes[id].cast, id, won, kept);
+  for (const [id, won] of Object.entries(stars)) s.modes[id].cast = seated(s.modes[id].cast, id, won, kept);
   s.cast = s.modes[s.scoring].cast;
 }
 

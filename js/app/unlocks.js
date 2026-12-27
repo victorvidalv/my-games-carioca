@@ -1,4 +1,4 @@
-// Rivales por descubrir: en la Clásica y la Copa se parte con seis y los demás se abren con las estrellas de ese mismo modo.
+// Rivales por descubrir: en Individual y Parejas se parte con seis y los demás se abren con las estrellas de ese mismo modo.
 // Se calcula de las estrellas guardadas. Lo que ya se abrió queda anotado (kept.js) y no se cierra aunque después se pidan más.
 // El torneo y el tour quedan fuera: ahí los rivales no se eligen y se necesitan casi todos desde el primer día.
 import { countStars } from './stars.js';
@@ -38,4 +38,10 @@ export function openCast(cast, scoring, won, kept) {
     if (id || !cast[i]) return id;
     return (seats[i] = ROAD[scoring].find((x) => isOpen(x, scoring, won, kept) && !seats.includes(x)));
   });
+}
+/** Los puestos vacíos, con los primeros que haya abiertos. Siempre alcanzan: con seis se parte. */
+export function fillCast(cast, scoring, won, kept) {
+  const seats = [...cast];
+  seats.forEach((id, i) => { if (!id) seats[i] = ROAD[scoring].find((x) => isOpen(x, scoring, won, kept) && !seats.includes(x)); });
+  return seats;
 }

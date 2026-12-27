@@ -1,13 +1,13 @@
-// ¿Les sirve a dos CPU jugar en equipo? Una pareja ve las cartas de su compañero (server/rooms/teammate.js) y la otra juega cada una por su lado. Cada reparto se juega dos veces, cambiando de lado.
+// ¿Les sirve a dos CPU jugar en equipo? Una pareja ve las cartas de su compañero (js/pairs/teammate.js) y la otra juega cada una por su lado. Cada reparto se juega dos veces, cambiando de lado.
 //   node tests/equipos-cpu.js [segundos] [nivel] [puntaje] [semilla]
 import { Game } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { getCharacter } from '../js/app/characters.js';
-import { MODE, RIVALS } from '../js/multi/cast.js';
-import { mateOf, sidesOf } from '../js/multi/teams.js';
-import { playWith } from '../server/rooms/teammate.js';
+import { MODE, RIVALS } from '../js/modes/online/cast.js';
+import { mateOf, sidesOf } from '../js/pairs/teams.js';
+import { playWith } from '../js/pairs/teammate.js';
 
 const [seconds = 20, level = 'normal', scoring = 'clasica', first = 1] = process.argv.slice(2), end = Date.now() + seconds * 1000;
 let games = 0, won = 0, ties = 0, gap = 0, squares = 0;

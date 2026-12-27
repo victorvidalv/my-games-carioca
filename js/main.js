@@ -4,7 +4,7 @@ import { Cloud } from './app/cloud.js';
 import { SERVER } from './app/server.js';
 import { followInstall, gameSaved } from './app/offline.js';
 import { tryReplaced } from './app/storage.js';
-import { Multi } from './multi/index.js';
+import { Multi } from './modes/online/index.js';
 import { keepSongs } from './audio/library.js';
 import { toast } from './ui/toast.js';
 

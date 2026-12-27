@@ -38,7 +38,7 @@
 /* Copa: puntos de torneo */
 .cup { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; } .cup .icon { width: 1.05em; height: 1.05em; color: var(--star); } .cup b { font-weight: 700; }
 .who .cup { font-size: 17px; color: #fff; align-self: center; } .my-points { display: flex; align-items: center; gap: 8px; } .my-points .cup { font-size: 19px; }
-[data-scoring="torneo"] .seats, [data-scoring="invertido"] .seats { gap: 4px; } :is([data-scoring="torneo"], [data-scoring="invertido"]) .seat { gap: 7px; } :is([data-scoring="torneo"], [data-scoring="invertido"]) .who small { font-size: 14px; }
+html:not([data-scoring="calle"]) .seats:has(.cup) { gap: 4px; } html:not([data-scoring="calle"]) .seats:has(.cup) .seat { gap: 7px; } html:not([data-scoring="calle"]) .seats:has(.cup) .who small { font-size: 14px; }
 /* Puestos angostos: queda lo esencial. Van después de las medidas normales, porque con la misma fuerza gana la última. */
 @container (max-width: 168px) { .who { gap: 5px; } .who strong { font-size: 18px; } .who small { font-size: 13px !important; } .took, .is-down .threw { display: none; } .threw { display: inline-block; margin-right: 4px; } .threw::first-letter { text-transform: uppercase; } }
 @container (max-width: 188px) { .who .cup ~ small { display: none; } }
@@ -296,7 +296,7 @@ dialog.round-end { flex-direction: row; justify-content: center; padding-inline:
 .tally .total { font-size: 32px; font-weight: 700; } .total .cup { gap: 5px; } .total .cup .icon { width: .75em; height: .75em; } .tally .total small { display: block; font-size: 14px; font-weight: 600; color: var(--tint); } .plinth .cup { font-size: 23px; } .plinth .cup b { font: inherit; font-weight: 700; color: #fff; } .plinth .cup ~ span { font-size: 15px; }
 .tally .growing { color: #f7dd8f; }
 /* Tu fila, en claro; quien va primero lleva la corona */
-.tally .you { background: #fffdf6; color: var(--ink); } .you .bar-line { background: #0000001f; } .tally .you :is(.place, .name small, .total small) { color: #6b4a08; } .tally .you .sum { color: #a33a25; } .tally .you.closed .sum { color: #17714a; } .tally .you .growing { color: #8a5a00; }
+.tally .you { background: #fffdf6; color: var(--ink); } .you .bar-line { background: #0000001f; } .tally .you :is(.place, .name small, .total small) { color: #6b4a08; } .tally .you .sum { color: #a33a25; } .tally .you.closed .sum { color: #17714a; } .tally .you .growing, .tally .you.first .total { color: #8a5a00; } .tally .you .cup .icon { color: var(--cup-ink); }
 @keyframes closer-in { from { opacity: 0; transform: translateY(40px) scale(.8); } }
 @keyframes crown-in { from { opacity: 0; transform: translateY(-46px) rotate(-24deg); } }
 @keyframes pop { 40% { transform: scale(1.3); } }
