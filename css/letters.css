@@ -7,7 +7,7 @@
 .envelope .e-seal { inset: auto; left: 40%; top: 42%; width: 20%; height: auto; } .e-seal .wax { fill: #7a45b5; stroke: #5b2f8d; stroke-width: 2; } .e-seal .mark { fill: #e8d5ff; stroke: #e8d5ff; stroke-width: 2.4; stroke-linecap: round; } .e-seal .mark { fill-opacity: .25; }
 
 /* En el inicio, flotando en una esquina de la portada: no ocupa lugar ni mueve nada */
-.menu:not(.room) .cover { position: relative; }
+.menu:not(.room) .cover { position: relative; } @media (max-width: 700px) and (max-aspect-ratio: 1/1) { .menu:not(.room) .cover h1 { justify-self: start; } } /* así el título no llega hasta el sobre */
 .mail { position: absolute; z-index: 2; right: 0; top: 0; width: 62px; padding: 8px; opacity: .55; transition: transform .18s var(--spring), opacity .2s; } .mail:active { transform: scale(.92); }
 .mail.unread { width: 92px; opacity: 1; filter: drop-shadow(0 6px 12px #0008); animation: knock 5s 1.2s infinite; transform-origin: 50% 80%; }
 .mail.unread::after { content: ""; z-index: 1; position: absolute; right: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2.5px #fffaf0; }

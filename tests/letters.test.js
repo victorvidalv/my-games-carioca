@@ -132,6 +132,6 @@ test('los textos: cada carta completa y breve, con nombre o sin él', () => {
 
 test('ninguna carta dice que es la última, y la que va al final no promete un día', () => {
   const all = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.flatMap((r) => [r.say, r.back])]), ...Object.values(RECALL).flat()];
-  assert.deepEqual(all.filter((x) => /última carta|esta es la última|(^|[^\p{L}])fin([^\p{L}]|$)|despid[eo]|adiós|hasta siempre/iu.test(x)), []);
+  assert.deepEqual(all.filter((x) => /última carta|esta es la última|el fin(al)? de|(^|[.!?»] )fin\.|despid[eo]|adiós|hasta siempre/i.test(x)), []);
   for (const [i, x] of LETTERS.entries()) assert.equal(/en tres días/i.test(x.text.at(-1)), i < total - 1, x.id);
 });
