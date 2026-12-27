@@ -6,7 +6,7 @@ import { byDuel, byLeague } from '../engine/scoring.js';
 import { avatar, picture } from './card-view.js';
 import { keyToCard } from '../engine/cards.js';
 import { setupOf } from '../app/setups.js';
-import { modeTabs } from './game-mode.js';
+import { modeTabs, MOTTO } from './game-mode.js';
 import { profileButton } from './profile.js';
 import { rewardsButton } from './rewards/button.js';
 import { musicButton } from './music-player.js';
@@ -40,11 +40,13 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, guest
     if (extra) {
       extra.onToggle(extra.open = scoring === extra.tab.id);
       paintExtra();
+      paintMotto();
       if (extra.open) return;
     }
     update(setupOf(s, scoring));
     roster.paint();
     paintGo();
+    paintMotto();
   }, extra?.tab);
 
   // El abanico de la portada muestra el mazo elegido.
@@ -52,6 +54,10 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, guest
   const paintFan = () => fan.replaceChildren(...[9, 10, 11, 12, 52].map((k) => picture(keyToCard(k < 52 ? k + 13 : k))));
   paintFan();
   const level = rewardsButton(rewards, (button, paint) => onRewards(button, () => { paint(); paintFan(); }));
+
+  const motto = h('p.motto');
+  const paintMotto = () => { motto.textContent = extra?.open ? extra.tab.motto : MOTTO[s.scoring]; };
+  paintMotto();
 
   /** Con la pestaña de ese otro modo abierta, su puerta ocupa el lugar de los botones y de los rivales. */
   const paintExtra = () => {
@@ -64,7 +70,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, guest
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); if (!extra?.open) onStart(); } } }, tabs, h('div.stage', {},
     h('div.cover', {},
       fan,
-      h('h1', {}, 'Carioca'),
+      h('h1', {}, 'Carioca'), motto,
       go, extra?.door.go,
       h('div.foot', {}, h('p.version', {}, `Versión ${RELEASE}`, install.line), settingsButton(cloud))),
     h('div.setup', {},

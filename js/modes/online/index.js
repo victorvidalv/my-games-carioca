@@ -35,7 +35,7 @@ export class Multi {
     this.replay = false; // se viene de terminar una partida: toca proponer otros rivales
   }
 
-  get tab() { return { id: MODE, icon: 'signal', name: 'Online', going: !!this.saved.seat }; }
+  get tab() { return { id: MODE, icon: 'signal', name: 'Online', motto: 'Hasta tres personas conectadas', going: !!this.saved.seat }; }
   get look() { return { scoring: MODE }; }
 
   /** app: { root, me(), won() → { stars, kept, feats, fresh } de este modo, take(pantalla, look), menu(), playing(partida) cada vez que cambia, finished(ganó) al terminar una, award(partida, lugares, cómo) → lo que dio estrella }. */

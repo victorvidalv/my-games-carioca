@@ -63,8 +63,8 @@ export function showWon(won) {
 
 /** El botón que lo abre, en el inicio: cuánto se lleva y a quiénes falta ganarles. */
 export function wonButton(won) {
-  const { stars, kept, feats, fresh } = won, left = ROAD[MODE].filter((id) => isOpen(id, MODE, stars, kept) && !isMastered(stars, id)), done = countOnline(feats), all = listOnline(feats).length;
+  const { stars, kept, feats, fresh } = won, next = nextIn(MODE, stars, kept), left = ROAD[MODE].filter((id) => isOpen(id, MODE, stars, kept) && !isMastered(stars, id)), done = countOnline(feats), all = listOnline(feats).length;
   return h('button.opener.to-table.to-won', { type: 'button', class: fresh.length ? 'news' : '', on: { click: () => showWon(won) } },
     h('span.faces', { 'aria-hidden': 'true' }, left.slice(0, 3).map((id) => h('span.avatar', { style: `--c:${getCharacter(id, MODE).color}` }, h('img', { src: headshot(id, MODE), alt: '' })))),
-    h('span', {}, h('strong', {}, 'Rivales y logros'), h('small', {}, `${done} de ${all} logros`)), starCount(won));
+    h('span', {}, h('strong', {}, 'Rivales y logros'), h('small', {}, `${done} de ${all} logros${next ? ` · ${plural(next)} para otro rival` : ''}`)));
 }

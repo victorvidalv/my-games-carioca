@@ -7,7 +7,6 @@
 .disc { flex: none; display: grid; place-items: center; width: var(--size, 44px); height: var(--size, 44px); border-radius: 50%; box-shadow: 0 2px 6px #0007;
   background: radial-gradient(circle, #f7f3e8 0 2px, var(--c) 2.500px 21%, transparent 22%), conic-gradient(from 25deg, #ffffff00 0 8%, #ffffff3d 13%, #ffffff00 18% 58%, #ffffff3d 63%, #ffffff00 68%), repeating-radial-gradient(circle, #1b1b1e 0 1.500px, #2c2c31 1.500px 3px); }
 .song .disc, .music .disc { animation: spin 3.6s linear infinite; } .paused .disc { animation-play-state: paused; } @keyframes spin { to { transform: rotate(1turn); } }
-.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .song { gap: 12px; padding-left: 9px; } .song strong { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .dlg-options.music { width: min(848px, 95vw); padding: 20px; max-height: 94dvh; }
@@ -45,7 +44,6 @@
 .music .queue { grid-column: 1 / -1; }
 .music .queue span { min-height: 40px; }
 .music .queue strong { font-size: 15px; }
-@media (max-width:560px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width:680px), (max-height:560px) {
   .dlg-options.music { padding: 12px; gap: 9px; }
   .music h2 { font-size: 22px; min-height: 34px; }

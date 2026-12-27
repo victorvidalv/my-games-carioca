@@ -86,6 +86,9 @@ for (const [name, avatar, viewport] of WHO) {
 }
 const go = async ({ page }) => {
   await page.goto(`http://localhost:${sitePort}/`);
+  await page.waitForSelector('.menu');
+  await wait(200);
+  for (let i = 0; i < 8 && await page.locator('dialog[open]').count(); i++) { await page.locator('dialog[open] .btn').last().click(); await wait(150); } // los premios que esperaban
   await page.click('.scoring label:nth-child(5)');
   await page.waitForFunction(() => document.querySelector('.join p'));
   if (await page.locator('.digits .dot').count()) return page.click('.go:not([hidden]) .btn.solid');
