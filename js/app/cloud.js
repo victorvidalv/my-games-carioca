@@ -122,7 +122,7 @@ export class Cloud {
     saveLink({ ...link, at: Date.now() });
   }
 
-  /** Cómo van los que mostraron el código de sala: { players: [{ me, code, at, name, avatar, stars, lines, games, since, played }] }. { closed } si falta mostrarlo aquí, y { error } si no se pudo. code: el que acaban de escribir. */
+  /** Cómo van los que mostraron el código de sala: { players: [{ me, code, at, name, avatar, stars, lines, games, since, time, timed, played }] }. { closed } si falta mostrarlo aquí, y { error } si no se pudo. code: el que acaban de escribir. */
   async players(code) {
     const { key, at } = loadLink() ?? {}, show = (text) => this.#ask(key, 'jugadores', { method: 'POST', body: { code: text } });
     if (!at) return { error: 'Primero juega algo con conexión, para que tu avance quede en línea.' };

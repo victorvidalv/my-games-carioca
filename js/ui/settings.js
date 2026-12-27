@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { optionDialog } from './option-dialog.js';
 import { avatar } from './card-view.js';
+import { playStats } from './play-stats.js';
 import { getAvatar } from '../app/characters.js';
 import { showCode } from '../app/save-code.js';
 
@@ -15,24 +16,6 @@ export function ago(at, now = Date.now()) {
   if (minutes < 60) return `hace ${minutes} minutos`;
   if (days < 1 || hours < 6) return `hace ${plural(hours, 'hora', 'horas')}`;
   return days < 2 ? 'ayer' : `hace ${days} días`;
-}
-/** El día: «hoy», «ayer», «26 de dic», «3 de ene de 2026» si fue otro año. */
-export function dayOf(at, now = Date.now()) {
-  const day = (t) => new Date(t).setHours(0, 0, 0, 0), days = Math.round((day(now) - day(at)) / 86400000), date = new Date(at);
-  if (days < 1) return 'hoy';
-  if (days < 2) return 'ayer';
-  const year = date.getFullYear();
-  return `${date.getDate()} de ${MONTHS[date.getMonth()]}${year === new Date(now).getFullYear() ? '' : ` de ${year}`}`;
-}
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const hour = (at) => { const date = new Date(at); return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`; };
-/** Cuánto juega alguien, en dos líneas. games no está si su equipo sigue en una versión que no las contaba (app/plays.js). */
-export function playLines({ games, since, played }) {
-  if (!Number.isInteger(games)) return ['Partidas: sin datos hasta que abra la versión nueva'];
-  return [
-    `${games ? plural(games, 'partida terminada', 'partidas terminadas') : 'Ninguna partida terminada'}${since ? ` desde ${dayOf(since) === 'hoy' || dayOf(since) === 'ayer' ? dayOf(since) : `el ${dayOf(since)}`}` : ''}`,
-    `Última partida: ${played ? `${dayOf(played)}, ${hour(played)}` : 'sin fecha todavía'}`,
-  ];
 }
 
 const button = (kind, text, click) => h(`button.${kind}`, { type: 'button', on: { click } }, text);
@@ -67,7 +50,7 @@ export function settingsButton(cloud) {
     const saved = ({ key, at, trouble, plays }) => show(false,
       h('div.cloud-state', { class: trouble || !at ? 'waiting' : '' }, icon(trouble || !at ? 'cloud' : 'check'),
         h('div', {}, h('strong', {}, trouble || !at ? 'Guardado en este equipo' : 'Avance guardado en línea'), h('small', {}, trouble ?? (at ? `Se guarda solo · ${ago(at)}` : 'Se guarda en línea apenas haya conexión')))),
-      h('div.cloud-plays', {}, playLines(plays).map((x) => h('small', {}, x))),
+      playStats(plays),
       at && h('div.cloud-key', {}, h('small', {}, 'Tu código'), h('b', {}, showCode(key)), h('p.cloud-note', {}, 'Anótalo. Con él sigues donde ibas en otro equipo, o en éste si se borra el juego.')),
       h('button.opener.to-players', { type: 'button', on: { click: (e) => showPlayers(cloud, e.currentTarget) } }, icon('league'), h('strong', {}, 'Cómo van los jugadores')),
       h('div.cloud-more', {}, button('cloud-link', 'Usar otro código', other), button('cloud-link', 'No guardar en línea', leaving)),
@@ -128,8 +111,8 @@ async function showPlayers(cloud, opener) {
     if (error) return body.replaceChildren(h('p.cloud-note', {}, error));
     const unnamed = players.some((p) => p.me && !p.name) && h('p.cloud-note', {}, 'Ponte un nombre en el inicio, tocando tu avatar, para que te reconozcan.');
     body.replaceChildren(...[unnamed].filter(Boolean), h('ol.players', {}, players.toSorted((a, b) => b.stars - a.stars).map((p) => h('li', { class: p.me ? 'mine' : '' },
-      avatar({ character: getAvatar(p.avatar).id }), h('div', {}, h('strong', {}, p.name || (p.me ? 'Tú' : 'Sin nombre')), h('span.key', { 'aria-label': 'Código' }, p.code ? showCode(p.code) : 'Su código sale cuando abra el juego'), playLines(p).map((x) => h('small.plays', {}, x)), h('small', {}, p.lines.join(' · '))),
-      h('b', { 'aria-label': plural(p.stars, 'estrella', 'estrellas') }, icon('star'), String(p.stars))))));
+      avatar({ character: getAvatar(p.avatar).id }), h('div', {}, h('strong', {}, p.name || (p.me ? 'Tú' : 'Sin nombre')), h('span.key', { 'aria-label': 'Código' }, p.code ? showCode(p.code) : 'Su código sale cuando abra el juego'), h('small', {}, p.lines.join(' · '))),
+      h('b', { 'aria-label': plural(p.stars, 'estrella', 'estrellas') }, icon('star'), String(p.stars)), playStats(p)))));
   };
   paint(await cloud.players());
 }

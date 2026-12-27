@@ -14,7 +14,8 @@ const db = openDatabase(process.env.DATA_DIR ?? './data'), owners = new Owners(d
 const when = (at) => new Date(at).toLocaleString('es-CL', { timeZone: process.env.TZ || 'America/Santiago' });
 const stop = (text) => { console.error(text); process.exit(1); };
 const who = () => owners.get(Number(id)) ?? stop('No está ese número. Míralos con: node server/jugador.js lista');
-const plays = ({ games, since, played }) => (Number.isInteger(games) ? `${games} partidas${since ? ` desde ${when(since)}` : ''} · última: ${played ? when(played) : 'sin fecha'}` : 'partidas: sin datos');
+const spent = ({ time, timed }) => (Number.isInteger(time) ? `${Math.floor(time / 3600000)} h ${Math.floor(time / 60000) % 60} min jugados${timed ? ` desde ${when(timed)}` : ''}` : 'tiempo: sin datos');
+const plays = ({ games, since, played, ...x }) => (Number.isInteger(games) ? `${games} partidas${since ? ` desde ${when(since)}` : ''} · ${spent(x)} · última: ${played ? when(played) : 'sin fecha'}` : 'partidas: sin datos');
 const says = (x) => (x ? `${x.name || 'Sin nombre'}: ${x.stars} estrellas · ${x.lines.join(' · ')} · ${plays(x)} · guardado ${when(x.at)}` : 'vacío');
 
 const tasks = {

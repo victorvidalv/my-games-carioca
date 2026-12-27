@@ -1,7 +1,7 @@
 // Jugar de a dos contra dos. Lo usan el modo Parejas, el juego en línea y su servidor, así que aquí no hay pantalla ni red.
 // Para el motor y para las CPU es una partida de cuatro como cualquiera: cada uno juega su mano y sus puntos quedan a su nombre.
 // Los equipos son cómo se sientan (uno de cada uno, para que los turnos se intercalen), cómo se cuenta al final (los puntos de los dos, juntos)
-// y que en su turno cada uno puede ver las cartas de su compañero: las personas con ui/peek.js, y las CPU con teammate.js.
+// y que en su turno cada uno puede ver las cartas de su compañero: las personas con ui/peek.js, y las CPU con ai/.
 import { byCups, rank, tallyOf, totals } from '../engine/scoring.js';
 
 const TABLE = 4; // la única mesa en que se puede
