@@ -33,14 +33,14 @@ function step(row, players, table) {
 
 /** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
 export function showFinale(game, stars, onReveal, league = null) {
-  const { players, rounds, scores, scoring } = game.state;
+  const { players, rounds, scores } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = league ? (won ? `¡${tie ? 'Empataste' : 'Ganaste'} en ${league.city.name}!` : `${mine.place === 2 ? 'Segundo' : 'Tercer'} lugar en ${league.city.name}`) : tie ? '¡Empate!' : won ? table[0].cup === null ? '¡Ganaste la partida!' : scoring === 'invertido' ? '¡Ganaste la copa invertida!' : '¡Ganaste la copa!' : `Gana ${players[winners[0]].name}`;
+  const title = league ? (won ? `¡${tie ? 'Empataste' : 'Ganaste'} en ${league.city.name}!` : `${mine.place === 2 ? 'Segundo' : 'Tercer'} lugar en ${league.city.name}`) : tie ? '¡Empate!' : won ? '¡Ganaste la partida!' : `Gana ${players[winners[0]].name}`;
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
-  // En la copa la distancia se mide en puntos de copa; si ahí van iguales, decidieron los de cartas.
-  const gap = (x) => (table[0].cup > x.cup ? count(table[0].cup - x.cup, ' de copa') : count(x.total - table[0].total));
+  // En Moderna la distancia se mide en sus puntos; si ahí van iguales, decidieron los de cartas.
+  const gap = (x) => (table[0].cup > x.cup ? count(table[0].cup - x.cup) : count(x.total - table[0].total));
   const byCards = (rival, verb, x) => `Empate a ${signed(x.cup)} con ${players[rival].name}. ${verb} por las cartas: ${table[0].total} contra ${count(x.total)}`;
   const level = (x) => x.cup !== null && x.cup === table[0].cup;
   // En un tour clásico, con los mismos puntos decide quien ganó más rondas.

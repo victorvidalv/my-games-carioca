@@ -1,6 +1,5 @@
 // Pantalla de inicio: los modos en pestañas y, en el elegido, seguir o empezar, los rivales o logros, quien juega y la música.
 import { h } from './dom.js';
-import { icon } from './icons.js';
 import { RELEASE } from '../app/release.js';
 import { installBar } from './install-bar.js';
 import { byDuel, byLeague } from '../engine/scoring.js';
@@ -37,7 +36,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, fresh
   const profile = profileButton(s, (patch) => { update(patch); roster.me(); });
   const roster = rosterSection(s, { stars, reach, feats, kept, fresh, league, onTable, onCast: (cast) => update({ cast }), onMe: () => profile.click() });
 
-  // Cada modo tiene sus estrellas y recuerda a quiénes se eligió, su nivel y su puntaje.
+  // Cada modo tiene sus estrellas y recuerda a quiénes se eligió, su nivel y su formato.
   const tabs = modeTabs(extra?.open ? extra.tab.id : s.scoring, (id) => !!saves[id], (scoring) => {
     if (extra) {
       extra.onToggle(extra.open = scoring === extra.tab.id);

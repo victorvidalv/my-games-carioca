@@ -1,8 +1,8 @@
 // El torneo: las reglas del duelo, el cuadro y sus sorteos, lo guardado y torneos completos jugados por CPU.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_RULES, STAGES, getRound, goalOf, meldSize } from '../js/engine/rules.js';
-import { duelWinner, duelWins, duelOver, ranking } from '../js/engine/scoring.js';
+import { DEFAULT_RULES, STAGES, getRound, goalOf, meldSize, roundsIn } from '../js/engine/rules.js';
+import { cupTally, duelWinner, duelWins, duelOver, outcomeOf, ranking } from '../js/engine/scoring.js';
 import { createTournament, settle, stageOf, isOver, championOf, reachOf, myDuel, restoreTournament, ME, SIZE } from '../js/engine/tournament.js';
 import { Game } from '../js/engine/game.js';
 import { Cpu } from '../js/ai/cpu.js';
@@ -191,7 +191,7 @@ test('torneos completos: cada duelo se juega entero y con cartas de verdad', () 
       const [mine, theirs] = duelWins(g.state.scores);
       assert.equal(Math.max(mine, theirs), goals[stageOf(t)]);
       if (g.state.scores.length === g.state.rounds.length) assert.equal(mine + theirs, STAGES[stageOf(t)].rounds.length);
-      t = settle(t, mine, theirs, g.goal);
+      t = settle(t, mine, theirs, { goal: g.goal });
     }
     assert.ok(reachOf(t) >= 1 && championOf(t));
   }
@@ -264,7 +264,78 @@ test('un duelo guardado con las rondas de antes se termina con ellas', () => {
   runOut(back, [2], [13]);
   assert.deepEqual([back.state.phase, duelWins(back.state.scores)], ['gameEnd', [2, 1]]);
   // Y si era la final, el torneo se cierra con ese 2–1 aunque ahora sea a 5.
-  const final = [0, 1, 2].reduce((t) => settle(t, 2, 0), start()), t = settle(final, ...duelWins(back.state.scores), back.goal);
+  const final = [0, 1, 2].reduce((t) => settle(t, 2, 0), start()), t = settle(final, ...duelWins(back.state.scores), { goal: back.goal });
   assert.deepEqual([championOf(t), t.scores[3]], [ME, t.slots[3][0] === ME ? [[2, 1]] : [[1, 2]]]);
   assert.deepEqual(restoreTournament(JSON.parse(JSON.stringify(t)), ids, levels), t);
+});
+
+// ── En Clásica: se juegan todas las rondas y gana quien suma menos puntos ──
+
+const restore = (t) => restoreTournament(t, ids, levels);
+const classic = (seed = 1, rounds = DUEL_ROUNDS) => Game.create({ players: [{ name: 'Yo' }, { name: 'Ana', cpu: true }], rounds: [...rounds], scoring: 'eliminatoria', tally: 'clasico', seed });
+/** Juega las rondas con esas cartas en mano y devuelve la partida, pidiendo la siguiente entre una y otra. */
+const playOut = (g, ...rounds) => { rounds.forEach((hands, i) => { if (i) assert.ok(g.dispatch(0, { type: 'nextRound' }).ok); assert.ok(runOut(g, ...hands).ok); }); return g; };
+
+test('en Clásica se juegan todas las rondas aunque alguien gane las primeras, y gana quien suma menos', () => {
+  const g = playOut(classic(), [[2], [3]], [[2], [3]]);
+  assert.deepEqual([g.state.phase, g.byWins, g.ranking[0].wins], ['roundEnd', false, undefined]);
+  g.dispatch(0, { type: 'nextRound' });
+  runOut(g, [13, 12], [2]);
+  assert.deepEqual([g.state.phase, g.totals, g.winners, g.places], ['gameEnd', [24, 8], [1], [2, 1]]);
+  assert.deepEqual(outcomeOf(g.ranking), { won: false, how: 'lose', tiebreak: false });
+});
+
+test('en Clásica, con los mismos puntos pasa quien ganó más rondas, y si también son iguales se juega otra', () => {
+  // Iguales a 20, pero la persona cerró dos veces.
+  assert.deepEqual(ranking([[0, 5], [20, 5], [0, 10]], 2, 'eliminatoria', 'clasico').map((x) => [x.player, x.total, x.won, x.place]), [[0, 20, 2, 1], [1, 20, 0, 2]]);
+  assert.deepEqual(outcomeOf(ranking([[0, 5], [20, 5], [0, 10]], 2, 'eliminatoria', 'clasico')), { won: true, how: 'win', tiebreak: true });
+  const g = playOut(classic(), [[2], [3]], [[3], [2]], [[4], [4]]);
+  assert.deepEqual([g.state.phase, g.totals, g.state.rounds.length], ['roundEnd', [9, 9], 4]);
+  g.dispatch(0, { type: 'nextRound' });
+  assert.equal(g.round.id, DUEL_ROUNDS[2]);
+  runOut(g, [2], [9]);
+  assert.deepEqual([g.state.phase, g.winners], ['gameEnd', [0]]);
+});
+
+test('la final de Clásica no lleva la escala sucia, que sola la decidía casi siempre; la de Moderna, sí', () => {
+  assert.deepEqual([roundsIn(STAGES[3], 'copa').at(-1), roundsIn(STAGES[3], 'clasico').includes('sucia'), roundsIn(STAGES[3], 'clasico').length], ['sucia', false, 5]);
+  for (const s of STAGES.slice(0, 3)) assert.deepEqual(roundsIn(s, 'clasico'), roundsIn(s, 'copa'));
+});
+
+test('torneos completos en Clásica: pasa siempre quien suma menos, y lo guardado entre duelo y duelo se puede seguir', () => {
+  const rng = createRng(31), reached = new Set();
+  for (let seed = 0; seed < 12; seed++) {
+    let t = createTournament({ ids, level: levels[seed % 4], tally: 'clasico', seed });
+    while (!isOver(t)) {
+      const { rival } = myDuel(t), f = stageOf(t), g = classic(seed * 10 + f, roundsIn(STAGES[f], 'clasico')), cpus = [new Cpu('experto', rng), new Cpu(t.level, rng, rival)];
+      while (g.state.phase !== 'gameEnd') { const p = g.state.turn, res = g.dispatch(p, g.state.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[p].next(g.view(p))); assert.ok(res.ok, res.error); }
+      assert.ok(g.state.scores.length >= STAGES[f].rounds.length);
+      const [mine, theirs] = g.totals, won = g.winners.includes(0);
+      if (mine !== theirs) assert.equal(won, mine < theirs);
+      t = settle(t, mine, theirs, { won });
+      assert.equal(reachOf(t) > f + 1, won);
+      assert.deepEqual(myDuel(t, f).score, [mine, theirs]);
+      assert.deepEqual(restore(JSON.parse(JSON.stringify(t))), t);
+    }
+    reached.add(reachOf(t));
+    // En todo el cuadro, el que sigue es el de menos puntos.
+    t.scores.forEach((list, f) => list.forEach(([a, b], m) => { if (a !== b) assert.equal(t.slots[f + 1][m], t.slots[f][m * 2 + (a < b ? 0 : 1)]); }));
+  }
+  assert.ok(reached.size > 1);
+});
+
+test('un torneo de antes de elegir formato es Moderna, y un cuadro de Clásica que no cuadra no se abre', () => {
+  const old = settle(start(5), 2, 1);
+  delete old.tally;
+  assert.equal(cupTally(restore(JSON.parse(JSON.stringify(old)))), 'copa');
+  assert.equal(settle(old, 2, 0).scores.length, 2);
+  const now = settle(createTournament({ ids, level: 'normal', tally: 'clasico', seed: 5 }), 12, 40);
+  assert.ok(restore(now));
+  const at = now.slots[0].indexOf(ME) >> 1, bad = structuredClone(now);
+  bad.scores[0][at].reverse();
+  assert.equal(restore(bad), null);
+  // Con los mismos puntos manda quién pasó.
+  const even = settle(createTournament({ ids, level: 'normal', tally: 'clasico', seed: 5 }), 30, 30, { won: true });
+  assert.ok(restore(even) && even.slots[1].includes(ME));
+  for (const args of [[12, 40, { won: false }], [-1, 4], [NaN, 3]]) assert.throws(() => settle(createTournament({ ids, level: 'normal', tally: 'clasico', seed: 5 }), ...args));
 });

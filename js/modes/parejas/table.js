@@ -72,8 +72,8 @@ export class PairsTable extends TableController {
 
   // ── Lo que anuncia Luisa ────────────────────────────────────────────────
 
-  roundLines() { const { rounds, roundIndex: i, tally } = this.s; return pairRoundLines(rounds[i], i + 1, rounds.length, tally); }
+  roundLines() { const { rounds, roundIndex: i } = this.s; return pairRoundLines(rounds[i], i + 1, rounds.length); }
   downLines(player) { return pairDownLines(this.ours(player)); }
   pointLines(mine) { return pairPointLines(mine); }
-  endLines(how, { stars, tiebreak }) { return pairEndLines(how, { stars, tiebreak, cup: this.isCup }); }
+  endLines(how, { stars, tiebreak }) { return pairEndLines(how, { stars, tiebreak }); }
 }

@@ -14,9 +14,9 @@ export function outcome(sides) {
 /** Lo que se lee al terminar la partida: { title, line }. */
 export function verdict(players, sides) {
   const { how, tiebreak } = outcome(sides), [first, second] = sides, others = teamName(players, sides.find((x) => !isOurs(x)).players), cup = first.cup !== null;
-  const gap = first.cup > second.cup ? count(first.cup - second.cup, ' de copa') : count(second.total - first.total);
-  const title = how === 'tie' ? '¡Empate!' : how === 'win' ? (cup ? '¡Tu equipo ganó la copa!' : '¡Ganó tu equipo!') : `Ganan ${others}`;
-  const line = how === 'tie' ? `Los dos equipos terminan con ${cup ? `${count(first.cup, ' de copa')} y ` : ''}${count(first.total)}`
+  const gap = first.cup > second.cup ? count(first.cup - second.cup) : count(second.total - first.total);
+  const title = how === 'tie' ? '¡Empate!' : how === 'win' ? '¡Ganó tu equipo!' : `Ganan ${others}`;
+  const line = how === 'tie' ? `Los dos equipos terminan con ${cup ? `${count(first.cup)} y ${first.total} en cartas` : count(first.total)}`
     : tiebreak ? `Empate a ${signed(first.cup)}. ${how === 'win' ? 'Ganan ustedes' : 'Se la llevan'} por las cartas: ${first.total} contra ${count(second.total)}`
       : how === 'win' ? `Le sacaron ${gap} de ventaja a ${others}` : `Tu equipo quedó a ${gap}`;
   return { title, line };

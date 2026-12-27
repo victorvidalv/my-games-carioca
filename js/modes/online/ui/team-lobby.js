@@ -1,9 +1,6 @@
 // Los equipos en la sala, antes de empezar: quién queda con quién. El resto de la sala (../room.js) no cambia.
 import { h } from '../../../ui/dom.js';
 
-/** Lo que se dice de cada puntaje al elegirlo. */
-export const TEAM_ABOUT = { clasica: 'Gana el equipo que termina con menos puntos', torneo: '+1 por ronda ganada, −1 por cada 100 puntos del equipo' };
-
 /** line: la mesa en orden de turno, partiendo por quien mira (protocol.js). chair(quién) → su silla. */
 export const pairs = (line, chair) => [['Tu equipo', 0, 2], ['El otro equipo', 1, 3]].map(([name, a, b]) => h('div.pair-up', {}, h('h3', {}, name), h('div.chairs.two', {}, chair(line[a]), chair(line[b]))));
 

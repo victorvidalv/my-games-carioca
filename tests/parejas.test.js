@@ -136,23 +136,23 @@ test('se acuerda de quién fue la pareja y quiénes los rivales', () => {
 
 test('lo que dice Luisa nombra la ronda que toca, y no llama ganador a quien no fue', () => {
   const text = (l) => l.map((x) => x.text).join(' ');
-  assert.equal(OCCASIONS.length, 10);
-  for (const tally of ['copa', 'clasico']) GAME_ROUNDS.forEach((id, i) => {
-    const all = pairRoundLines(id, i + 1, GAME_ROUNDS.length, tally);
+  assert.equal(OCCASIONS.length, 9);
+  GAME_ROUNDS.forEach((id, i) => {
+    const all = pairRoundLines(id, i + 1, GAME_ROUNDS.length);
     assert.ok(all.length >= 2, id);
     for (const { text: t } of all) {
       if (getRound(id).needs.includes('sucia')) assert.match(t, /escala sucia/i);
       if (id === '2t') assert.match(t, /dos tríos/i);
-      if (tally === 'clasico') assert.doesNotMatch(t, /copa|punto en juego/i);
+      assert.doesNotMatch(t, /copa|punto en juego/i, 'sirve en los dos formatos');
     }
     assert.equal(all.some((x) => pairLines('open').some((y) => y.file === x.file)), i === 0);
     assert.equal(all.some((x) => pairLines('last').some((y) => y.file === x.file)), i === GAME_ROUNDS.length - 1);
   });
   assert.match(text(pairDownLines(true)), /tu equipo/); assert.doesNotMatch(text(pairDownLines(false)), /tu equipo/);
   assert.match(text(pairPointLines(true)), /tu equipo/); assert.doesNotMatch(text(pairPointLines(false)), /tu equipo|para ti/);
-  assert.doesNotMatch(text(pairEndLines('win')), /copa|estrella/); assert.match(text(pairEndLines('win', { cup: true })), /copa/); assert.match(text(pairEndLines('win', { stars: 2 })), /estrellas azules/);
+  assert.doesNotMatch(text(pairEndLines('win')), /copa|estrella/); assert.match(text(pairEndLines('win', { stars: 2 })), /estrellas azules/);
   assert.doesNotMatch(text(pairEndLines('lose')), /estrella|copa/); assert.match(text(pairEndLines('tie')), /empate/i);
-  assert.match(text(pairEndLines('lose', { tiebreak: true, cup: true })), /desempate/);
+  assert.match(text(pairEndLines('lose', { tiebreak: true })), /desempate/);
 });
 
 // ── Lo ganado y lo guardado ──
@@ -174,11 +174,11 @@ test('una Copa a medias de antes se sigue como se empezó, y una de a dos vuelve
   const before = openSave(MODE, { state: JSON.parse(JSON.stringify(old)), ui: {} });
   assert.equal(before.pairs, undefined);
   assert.deepEqual(setupIn(before), { level: 'dificil', tally: 'copa' });
-  assert.match(JSON.stringify(summary(before)), /Copa de antes/);
+  assert.match(JSON.stringify(summary(before)), /Moderna de antes/);
   const now = openSave(MODE, { state: { ...JSON.parse(JSON.stringify(old)), tally: 'clasico' }, ui: {}, pairs: true });
   assert.equal(now.pairs, true);
   assert.deepEqual(setupIn(now), { level: 'dificil', tally: 'clasico' });
-  assert.match(JSON.stringify(summary(now)), /Clásico/);
+  assert.match(JSON.stringify(summary(now)), /Clásica/);
   // Con menos gente no es de a dos, aunque lo diga.
   assert.equal(openSave(MODE, { state: { ...old, players: old.players.slice(0, 3) }, ui: {}, pairs: true }).pairs, undefined);
   assert.equal(openSave(MODE, { state: {}, pairs: true }), null);

@@ -3,10 +3,11 @@
 import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
 import { avatar } from '../../../ui/card-view.js';
-import { versus } from '../../../ui/points.js';
+import { count, versus } from '../../../ui/points.js';
 import { confetti } from '../../../ui/finale.js';
 import { STAGES } from '../../../engine/rules.js';
-import { ME, SIZE, championOf, isOver, myDuel, stageOf } from '../../../engine/tournament.js';
+import { ME, SIZE, championOf, isOver, myDuel, stageOf, winnerOf } from '../../../engine/tournament.js';
+import { isClassic } from '../words.js';
 import { getCharacter } from '../../../app/characters.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -21,12 +22,12 @@ export function bracketBoard(t, me, fresh = null) {
     const at = i - side * ((SIZE >> f) / 2), span = 1 << f;
     const place = `--main:${side ? 2 * HALF + 1 - f : f + 1};--cross:${at * span + 1};--span:${span}`;
     if (!id) return h('div.entrant.empty', { style: place, 'data-stage': f, class: side ? 'far' : '', 'aria-hidden': 'true' }, h('span.avatar'));
-    const p = person(id), mine = score?.[i % 2], won = score && mine === Math.max(...score);
-    const said = !score ? 'por jugar' : `${won ? 'ganó' : 'perdió'} ${versus(mine, score[1 - i % 2])}`;
+    const p = person(id), mine = score?.[i % 2], won = winnerOf(t, f, i >> 1) === id;
+    const said = !score ? 'por jugar' : `${won ? 'ganó' : 'perdió'} ${isClassic(t) ? `con ${count(mine)} contra ${score[1 - i % 2]}` : versus(mine, score[1 - i % 2])}`;
     return h('div.entrant', {
       style: place, 'data-stage': f, role: 'listitem', 'aria-label': `${stage.name}: ${p.name}, ${said}`,
       class: `${side ? 'far' : ''} ${id === ME ? 'me' : ''} ${score ? (won ? 'won' : 'lost') : ''} ${duel && f === now && (id === ME || id === duel.rival) ? 'next' : ''} ${fresh !== null && f > fresh ? 'fresh' : ''}`,
-    }, h('div.face', {}, avatar(p), score && h('b', {}, String(mine))), h('strong', {}, p.name));
+    }, h('div.face', {}, avatar(p), score && h('b', { class: mine > 99 ? 'long' : '' }, String(mine))), h('strong', {}, p.name));
   }));
   const champion = championOf(t), winner = champion && person(champion);
   const top = h('div.entrant.champion', { style: `--main:${HALF + 1};--cross:1;--span:${SIZE / 2}`, role: 'listitem', class: `${champion ? 'won' : 'empty'} ${champion === ME ? 'me' : ''} ${fresh !== null && champion ? 'fresh' : ''}`, 'aria-label': winner ? `Ganó el torneo: ${winner.name}` : 'Falta saber quién gana el torneo' },
@@ -68,7 +69,7 @@ export function showBracket(root, { tournament, me, fresh, title, line, gained =
     h('header', {}, h('h1', { role: 'status' }, title), h('p', {}, line),
       stake && h('p.stake', {}, icon('star'), stake),
       gainList('', done.length > 1 ? 'Logros completos' : 'Logro completo', done, ({ name }) => h('span', {}, icon('star'), name)),
-      gainList('.advances', 'Avanzas en', going, ({ name, have, goal }) => h('span.going', {}, name, h('b', {}, `${have}/${goal}`)))),
+      gainList('.advances', 'Avanzas en', going, ({ name, have, goal }) => h('span.so-far', {}, name, h('b', {}, `${have}/${goal}`)))),
     bracketBoard(tournament, me, fresh),
     h('div.tournament-actions', {}, actions.map((a) => h(`button.btn.big.${a.main ? 'solid' : 'soft'}`, { type: 'button', on: { click: a.go } }, a.icon && icon(a.icon), a.label))));
   if (celebrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) screen.prepend(confetti(70));

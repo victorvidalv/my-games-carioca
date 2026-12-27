@@ -4,13 +4,12 @@
 import { Cpu } from '../ai/cpu.js';
 import { getCharacter } from './characters.js';
 import { showScores } from '../ui/dialogs.js';
-import { tied } from '../ui/points.js';
 import { showRoundEnd } from '../ui/round-end.js';
 import { showFinale } from '../ui/finale.js';
 import { play, hushVoice } from '../audio/index.js';
-import { roundLines, endLines, cupEndLines, pointLines } from '../audio/voice.js';
+import { roundLines, endLines, pointLines } from '../audio/voice.js';
 import { announce } from './announcer.js';
-import { FULL_GAME, INVERTED } from '../engine/rules.js';
+import { outcomeOf } from '../engine/scoring.js';
 import { showTurn } from '../ui/turn-sign.js';
 import { Talker } from './talker.js';
 import { dragging, ME, PACE, TableBase, VOICE_MS, wait } from './table-base.js';
@@ -40,19 +39,16 @@ export class TableController extends TableBase {
 
   /** La próxima jugada de la CPU p, o una promesa si tiene que consultarla. */
   decide(p) { return this.cpus[p].next(this.game.view(p)); }
-  /** Las frases con que Luisa abre la ronda. Una partida antigua podía tener otras rondas: ahí los anuncios no calzarían. */
+  /** Las frases con que Luisa abre la ronda. */
   roundLines() {
-    const { rounds, roundIndex: i, scoring, tally } = this.s, usual = scoring === 'invertido' ? INVERTED : FULL_GAME.filter((x) => rounds.includes(x));
-    return rounds.join() !== usual.join() ? [] : roundLines(rounds[i], i + 1, rounds.length, scoring, tally);
+    const { rounds, roundIndex: i, scoring } = this.s;
+    return roundLines(rounds[i], i + 1, rounds.length, scoring);
   }
   pointLines(mine) { return pointLines(mine); }
   /** Las del final. how: 'win' | 'lose' | 'tie'. */
-  endLines(how, { stars, tiebreak }) { return this.isCup ? cupEndLines(how, this.s.scoring, { stars, tiebreak }) : endLines(how); }
-  /** Cómo le fue a la persona: { won, how, tiebreak: la copa se decidió por los puntos de cartas }. */
-  get outcome() {
-    const { winners, ranking } = this.game, won = winners.includes(ME), mine = ranking.find((r) => r.player === ME);
-    return { won, how: winners.length > 1 ? 'tie' : won ? 'win' : 'lose', tiebreak: mine.cup === ranking[0].cup && tied(mine, ranking) };
-  }
+  endLines(how, { tiebreak }) { return endLines(how, { tiebreak }); }
+  /** Cómo le fue a la persona (scoring.js, outcomeOf). */
+  get outcome() { return outcomeOf(this.game.ranking, ME); }
   showRound() { return showRoundEnd(this.game, play); }
   /** El final de la partida → 'rematch' o lo que sea para salir. */
   showFinale(stars, onReveal) { return showFinale(this.game, stars, onReveal); }
@@ -156,7 +152,7 @@ export class TableController extends TableBase {
     if (this.finishing) return;
     this.finishing = true;
     clearTimeout(this.slowTimer);
-    const over = this.s.phase === 'gameEnd', { winner } = this.s.result, mine = this.ours(winner);
+    const over = this.s.phase === 'gameEnd', { winner } = this.s.result, mine = over && this.closesWithRound ? this.outcome.won : this.ours(winner);
     this.commit();
     if (!over || this.closesWithRound) play(mine ? 'win' : 'lose');
     await wait(500);

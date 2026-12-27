@@ -25,9 +25,9 @@ const DEFAULTS = {
   avatar: 'risa',
   cast: null,  // un personaje o null (nadie) por puesto
   level: null, // el mismo para todos los rivales
-  tally: null, // con qué puntaje se juega, donde se elige
+  tally: null, // con qué formato se juega
   scoring: null, // el modo: clasica (Individual), torneo (Parejas), invertido (el tour) o eliminatoria (el torneo)
-  modes: null, // rivales, nivel y puntaje de cada modo (setups.js); los de arriba son los del modo elegido
+  modes: null, // rivales, nivel y formato de cada modo (setups.js); los de arriba son los del modo elegido
   deck: 'clasico', // el mazo, el mismo en todos los modos (decks.js)
   music: null, // el tema; el primero sale al azar
   at: 0,       // en qué segundo quedó al salir
@@ -92,7 +92,7 @@ export class App {
     this.record.close();
     stayAwake(false);
     const { settings: st, trophies } = this, saves = Object.fromEntries(Object.keys(MODES).map((id) => [id, openSave(id, loadGame(id))]));
-    // Lo que está a medias tiene su nivel y su puntaje, y esos son los del modo hasta que se empiece otro.
+    // Lo que está a medias tiene su nivel y su formato, y esos son los del modo hasta que se empiece otro.
     for (const [id, save] of Object.entries(saves)) if (save) Object.assign(st.modes[id], setupIn(save));
     Object.assign(st, setupOf(st, st.scoring));
     const wear = () => dress(this.inExtra ? { ...st, ...this.extra.look } : st);
@@ -129,13 +129,13 @@ export class App {
   /** Nombre y avatar de la persona, según los ajustes. */
   #me() { return { name: this.settings.name.trim() || 'Tú', character: getAvatar(this.settings.avatar).id }; }
 
-  /** Empezar pregunta la dificultad y, donde se elige, el puntaje. Si hay algo a medias en ese modo se pierde, y ahí mismo se confirma. */
+  /** Empezar pregunta el formato y la dificultad, con lo último que se eligió en ese modo ya marcado. Si hay algo a medias en ese modo se pierde, y ahí mismo se confirma. */
   async #askStart(saved) {
-    const { scoring, tally } = this.settings, { ask, begin } = MODES[scoring], desk = this.#desk(scoring);
+    const { scoring, level, tally } = this.settings, { ask, begin } = MODES[scoring], desk = this.#desk(scoring);
     const going = saved && saved.game?.state.phase !== 'gameEnd' ? summary(saved) : null;
-    const picked = await askLevel({ title: ask.title, rule: SCORING[scoring].about, going: going && { what: ask.going, where: going.label }, tally: ask.tally && tally });
+    const picked = await askLevel({ title: ask.title, rule: SCORING[scoring].about, about: ask.about, scoring, going: going && { what: ask.going, where: going.label }, level, tally });
     if (!picked) return;
-    desk.wear({ level: picked.level, ...(ask.tally && { tally: picked.tally }) });
+    desk.wear(picked);
     begin(desk, saved);
   }
 

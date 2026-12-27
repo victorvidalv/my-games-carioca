@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { count } from './points.js';
 import { featRow } from './feats.js';
 import { crown, rivalPicker, starRow } from './rival-picker.js';
-import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
+import { byDuel, byLeague } from '../engine/scoring.js';
 import { STAGES } from '../engine/rules.js';
 import { getAvatar, getCharacter, portrait } from '../app/characters.js';
 import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';

@@ -1,10 +1,10 @@
 // Tour mundial: 33 jugadores, 15 fechas en mesas de a tres y una tabla. No conoce la pantalla ni las cartas: recibe cómo terminó cada partida de la persona
 // y juega las de los demás según la fuerza de cada uno.
 //   { version, level, tally, rng, seats, tiers, order, dates }
-//   tally   con qué puntaje se juega cada partida (scoring.js): 'copa' o 'clasico'. Los tours empezados antes de la 1.59 no lo traen y son de copa
+//   tally   con qué puntaje se juega cada partida (scoring.js): 'copa' o 'clasico'. Los tours empezados antes de la 1.59 no lo traen y son de Moderna
 //   seats   los 32 rivales, en su puesto del calendario (la persona va siempre en MY_SEAT)
 //   tiers   { id: 'favorito' | 'debil' }: el resto son medianos. Se sortean al empezar el tour y no cambian: nadie se ajusta a cómo le va a la persona.
-//   dates   por cada fecha jugada, sus once mesas en el orden de tableSeats: [[lugar, marca] de cada puesto]. La marca son los puntos de copa o, en un tour clásico, los de cartas
+//   dates   por cada fecha jugada, sus once mesas en el orden de tableSeats: [[lugar, marca] de cada puesto]. La marca son los puntos de Moderna o, en un tour clásico, los de cartas
 import { createRng, shuffle } from './rng.js';
 import { TALLIES, tourTally } from './scoring.js';
 
@@ -90,7 +90,7 @@ export const tablesOf = (l, date) => tableSeats(date).map((t, m) => t.map((seat,
   return { id: l.seats[seat], place, mark, points: POINTS[place - 1] };
 }).sort((a, b) => a.place - b.place));
 
-/** La tabla después de tantas fechas: [{ id, place, points, wins, seconds, mark, form }]. form: el lugar que sacó en cada fecha. Manda el puntaje; si empatan, las fechas ganadas y después los puntos de copa o, en un tour clásico, quien haya juntado menos en las cartas. */
+/** La tabla después de tantas fechas: [{ id, place, points, wins, seconds, mark, form }]. form: el lugar que sacó en cada fecha. Manda el puntaje; si empatan, las fechas ganadas y después los puntos de Moderna o, en un tour clásico, quien haya juntado menos en las cartas. */
 export function standings(l, dates = dateOf(l)) {
   const sign = tourTally(l) === 'copa' ? 1 : -1, rows = new Map(l.seats.map((id) => [id, { id, points: 0, wins: 0, seconds: 0, mark: 0, form: [] }]));
   for (let d = 0; d < dates; d++) for (const x of tablesOf(l, d).flat()) {

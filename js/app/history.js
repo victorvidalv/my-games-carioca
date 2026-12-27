@@ -1,7 +1,7 @@
 // Últimas partidas terminadas, para que los rivales se acuerden: [{ you, rounds, scoring, rivals: [{ id, total }], cups, mate }], la más reciente al final.
 // rounds: cuántas rondas tuvo; los puntajes sólo se comparan entre partidas del mismo largo.
 // scoring: el modo, porque en cada uno el mismo id es otra persona. Hasta la 1.26 no se guardaba y todos eran los de Individual.
-// cups: puntos de copa de todos, la persona primero, o rondas ganadas si fue un duelo del torneo; no está si se jugó por puntos.
+// cups: los puntos de Moderna de todos, la persona primero, o las rondas ganadas si fue un duelo; no está si se jugó en Clásica.
 // mate: con quién jugó la persona, si fue de a dos. Ahí los rivales son los otros dos, y los puntos de cada uno son los de su equipo.
 import { rosterOf } from './characters.js';
 import { rank, scoringOf } from '../engine/scoring.js';

@@ -1,8 +1,8 @@
 // El torneo de punta a punta: cuadro, duelo, cuadro… hasta ganarlo o quedar fuera. Usa la misma mesa de los otros modos, de a dos.
 import { Game } from '../../engine/game.js';
 import { newSeed } from '../../engine/rng.js';
-import { STAGES } from '../../engine/rules.js';
-import { duelWins } from '../../engine/scoring.js';
+import { roundsIn, STAGES } from '../../engine/rules.js';
+import { cupTally, duelWins } from '../../engine/scoring.js';
 import { ME, championOf, isOver, myDuel, reachOf, settle, stageOf } from '../../engine/tournament.js';
 import { MODE } from './save.js';
 import { getCharacter } from '../../app/characters.js';
@@ -10,9 +10,9 @@ import { DuelTable } from './table.js';
 import { announce } from '../../app/announcer.js';
 import { duelLines } from '../../audio/voice.js';
 import { hushVoice, play } from '../../audio/index.js';
-import { versus } from '../../ui/points.js';
 import { peekBracket, showBracket } from './ui/bracket.js';
 import { WON, readFinal } from '../../app/feats.js';
+import { beat, isClassic } from './words.js';
 
 export class TournamentRun {
   /**
@@ -29,10 +29,10 @@ export class TournamentRun {
   #save(duel = {}) { this.on.save({ tournament: this.t, ...duel }); }
 
   #duel() {
-    const { rival } = myDuel(this.t);
+    const { rival } = myDuel(this.t), tally = cupTally(this.t);
     this.#play(Game.create({
       players: [{ ...this.me, cpu: false }, { name: getCharacter(rival).name, cpu: true, level: this.t.level, character: rival }],
-      rounds: [...STAGES[stageOf(this.t)].rounds], scoring: MODE, seed: newSeed(),
+      rounds: [...roundsIn(STAGES[stageOf(this.t)], tally)], scoring: MODE, tally, seed: newSeed(),
     }));
   }
 
@@ -46,9 +46,9 @@ export class TournamentRun {
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
-        const score = duelWins(game.state.scores);
-        this.t = settle(this.t, ...score, game.goal);
-        this.gained = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, score) : null);
+        const wins = duelWins(game.state.scores);
+        this.t = game.byWins ? settle(this.t, ...wins, { goal: game.goal }) : settle(this.t, ...game.totals, { won: game.winners.includes(0) });
+        this.gained = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, wins) : null);
         this.on.duel(game);
         if (isOver(this.t)) this.on.save(null); else this.#save();
       },
@@ -68,7 +68,7 @@ export class TournamentRun {
       showBracket(this.root, {
         ...common, celebrate: won, gained: this.gained,
         title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[last].at}`,
-        line: won ? `Le ganaste la final a ${name} por ${versus(...score)}` : `${name} te ganó ${versus(...score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
+        line: won ? `Le ganaste la final a ${name}${beat(t, score)}` : `${name} te ganó${beat(t, score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
         actions: [{ label: 'Otro torneo', main: true, go: () => this.on.again() }, home],
       });
       play(won ? 'finale' : 'settle');
@@ -84,10 +84,10 @@ export class TournamentRun {
       ...common,
       stake: stake.length ? `Logros en juego: ${stake.join(' y ')}` : null,
       title: after ? `¡Pasaste a ${STAGES[f].at}!` : STAGES[f].name,
-      line: `Te toca con ${rival}, al mejor de ${STAGES[f].rounds.length} rondas`,
+      line: `Te toca con ${rival}${isClassic(t) ? `. Son ${STAGES[f].rounds.length} rondas y gana quien suma menos puntos` : `, al mejor de ${STAGES[f].rounds.length} rondas`}`,
       actions: [{ label: `Jugar contra ${rival}`, main: true, go: () => this.#duel() }, home],
     });
     if (after) play('settle');
-    announce(`torneo-fase-${f}`, duelLines(`fase-${f}`));
+    announce(`torneo-fase-${f}`, duelLines(`fase-${f}`, cupTally(t)));
   }
 }

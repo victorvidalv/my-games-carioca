@@ -1,5 +1,5 @@
 // Voces de a bordo de un transatlántico de los años veinte: la gente de Parejas (parejas.js), que hasta la 1.71 jugaba la Copa, cada uno por su cuenta. Los personajes, con sus nombres, en app/skins.js.
-// common: lo que dice cualquiera en este modo · cup: lo mismo, sólo si se juega por copas · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
+// common: lo que dice cualquiera en este modo · cup: lo mismo, sólo en formato Moderna · cast: lo de cada uno, sumado a lo de su oficio (base.js) · chats: charlas de relleno
 import { IDLE } from './idle.js';
 
 export default {
@@ -9,8 +9,8 @@ export default {
     reshuffle: ['Este viaje va para largo'], slow: ['El barco no se va, {tu}'],
   },
   cup: {
-    hello: ['Esta copa viaja conmigo'], nextRound: ['Otro punto en juego'], last: ['Último punto y a puerto'], youWonLast: ['Punto para ti, {tu}. Ya verás'], iWonLast: ['Ese punto fue mío'],
-    youLead: ['La copa te sonríe, {tu}'], iLead: ['Ya le hice espacio a la copa'],
+    nextRound: ['Otro punto en juego'], last: ['Último punto y a puerto'], youWonLast: ['Punto para ti, {tu}. Ya verás'], iWonLast: ['Ese punto fue mío'],
+    youLead: ['El mar te sonríe, {tu}'], iLead: ['Tengo viento a favor'],
   },
 
   // Las únicas frases que nombran a alguien de este modo: por eso van atadas a quienes participan.

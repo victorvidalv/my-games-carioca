@@ -11,7 +11,7 @@ export class TeamChronicle extends Chronicle {
     const f = super.on(e, s);
     if (f?.on !== 'start' || !s.scores.length) return f;
     const [first, second] = sidesOf(s);
-    // Lo que está en juego en la última ronda es la copa de los equipos, no la que tendría cada uno por su cuenta.
+    // Lo que está en juego en la última ronda es lo que llevan los equipos, no la que tendría cada uno por su cuenta.
     return { ...f, ahead: second.place > 1 ? first.players[0] : undefined, tight: f.lastRound && first.cup !== null && second.cup >= first.cup - 1 };
   }
   seenBy(seat, f, you = this.people[0]) {

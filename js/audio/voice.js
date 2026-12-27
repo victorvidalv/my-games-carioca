@@ -1,6 +1,5 @@
-// Voz que anuncia cada ronda, la primera bajada y el final; el puntaje de copa, el torneo y el tour tienen frases propias; las de Parejas están en js/modes/parejas/voice.js y las del juego en línea, en js/modes/online/voice.js. Los audios están en voice/, uno por frase.
-import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../engine/rules.js';
-import { tallyOf } from '../engine/scoring.js';
+// Voz que anuncia cada ronda, la primera bajada y el final, con frases que sirven en los dos formatos. El torneo y el tour tienen además las suyas; las de Parejas están en js/modes/parejas/voice.js y las del juego en línea, en js/modes/online/voice.js. Los audios están en voice/, uno por frase.
+import { FULL_GAME, GAME_ROUNDS } from '../engine/rules.js';
 import { CITIES } from '../talk/cities.js';
 
 const ROUND_LINES = [
@@ -15,28 +14,12 @@ const ROUND_LINES = [
   ['Penúltima ronda: escala sucia.', 'Ya casi terminamos: escala sucia.', 'Del as al rey: ¡escala sucia!'],
   ['¡Ronda final! Escala real.', 'La última y nos vamos: ¡escala real!', 'Se juega todo: ¡escala real!'],
 ];
-// Las que se dicen cuando el puntaje es de copa. last: sólo si la ronda es la última (true) o si no lo es (false).
-const CUP_ROUND_LINES = [
-  ['Damas y caballeros, ¡comienza la copa! Dos tríos.', '¡Vamos por la copa! Primer punto en juego: dos tríos.'],
-  ['La copa sigue en juego: un trío y una escala.', '¡Otro punto en juego! Un trío y una escala.'],
-  ['Seguimos por la copa: dos escalas.', 'Dos escalas. ¡Aquí cada punto vale!'],
-  ['Se disputa otro punto: tres tríos.', 'Tres tríos. ¡Esto se calienta!'],
-  ['¡Atención, jugadores! Dos tríos y una escala.', 'Un paso más hacia la copa: dos tríos y una escala.'],
-  ['Un trío y dos escalas. ¡A pelear el punto!', 'Esto se pone serio: un trío y dos escalas.'],
-  ['Se pone dura la copa: ¡tres escalas!', 'Tres escalas. Este punto hay que ganárselo.'],
-  ['Cuatro tríos. ¡Ya se ve la copa!', 'Queda poco para la copa: cuatro tríos.'],
-  [{ text: '¡Gran final de la copa! Escala sucia.', last: true }, { text: 'Última ronda de la copa: ¡escala sucia!', last: true },
-    { text: 'Penúltima ronda de la copa: escala sucia.', last: false }, { text: 'A un paso de la gran final: ¡escala sucia!', last: false }],
-  ['¡Gran final de la copa! Escala real.', 'Última ronda de la copa: ¡escala real!'],
-];
-// Las de la copa invertida, que se jugó hasta la 1.51: sólo suenan al seguir una guardada. Siempre las mismas cinco rondas, así que pueden decir en qué va.
-const INVERTED_LINES = [
-  ['¡Comienza la copa invertida! Partimos con lo más difícil: escala sucia.', '¡Copa invertida! De entrada, la más dura: ¡escala sucia!'],
-  ['¡Esto no afloja! Cuatro tríos.', 'Segunda ronda de la copa invertida: cuatro tríos.'],
-  ['Mitad de la copa: ¡tres escalas!', 'Tres escalas. ¡Aquí se define quién aguanta!'],
-  ['Penúltima ronda: un trío y dos escalas.', '¡Ya se asoma la copa! Un trío y dos escalas.'],
-  ['¡Gran final de la copa invertida! Dos tríos y una escala.', 'Última ronda, ¡todo por la copa! Dos tríos y una escala.'],
-];
+// Más de lo mismo, grabado después: también sirven en los dos formatos.
+const MORE_LINES = {
+  '2e': { 't3-b': 'Dos escalas. ¡Aquí cada punto vale!' }, '3t': { 't4-b': 'Tres tríos. ¡Esto se calienta!' },
+  '2t1e': { 't5-a': '¡Atención, jugadores! Dos tríos y una escala.' }, '1t2e': { 't6-b': 'Esto se pone serio: un trío y dos escalas.' },
+  sucia: { 'r9-d': '¡Última ronda! Del as al rey: escala sucia.' },
+};
 // rival: true → sólo cuando se bajó un rival; no tiene sentido decírselo a quien se acaba de bajar.
 const FIRST_DOWN = [
   { text: '¡Se bajó el primero!' }, { text: '¡Atentos, jugadores!' }, { text: '¡Primera bajada de la ronda!' }, { text: '¡Ojo, que ya se bajaron!', rival: true },
@@ -50,36 +33,10 @@ const END = {
 };
 const END_ID = { win: 'g', lose: 'p', tie: 'e' };
 
-// Quién se llevó el punto de la ronda, en la copa.
-const POINT = { mine: ['¡Punto de copa para ti!', '¡Ronda ganada! Sumas un punto.'], rival: ['Este punto se lo lleva un rival.', 'Punto para tu rival. ¡A recuperarse!'] };
-// Final de la copa. Las que llevan when cuentan algo que pasó de verdad, y entonces van antes que las generales.
-const tied = ({ tiebreak }) => tiebreak, one = ({ stars }) => stars === 1, many = ({ stars }) => stars > 1;
-const TIE_WIN = { id: 'tg5', text: '¡Qué final! Ganaste la copa en el desempate.', when: tied };
-const TIE_LOSE = { id: 'tp3', text: '¡Por poquito! La copa se decidió en el desempate.', when: tied };
-const TIE = [{ id: 'te1', text: '¡Empate total en la copa!' }];
-const CUP_END = {
-  clasica: {
-    win: [{ id: 'tg1', text: '¡Ganaste! ¡La copa es tuya!' }, { id: 'tg2', text: '¡Qué partida! ¡Levanta esa copa, que es tuya!' }, TIE_WIN],
-    lose: [{ id: 'tp1', text: 'Terminó la partida. La copa se la lleva un rival.' }, { id: 'tp2', text: 'Esta copa se escapó. ¿Vamos por otra?' }, TIE_LOSE],
-    tie: TIE,
-  },
-  torneo: {
-    win: [
-      { id: 'tg1', text: '¡Ganaste! ¡La copa es tuya!' }, { id: 'tg2', text: '¡Qué partida! ¡Levanta esa copa, que es tuya!' },
-      { id: 'tg3', text: '¡Ganaste la copa! Y de premio, estrella azul.', when: one }, { id: 'tg4', text: '¡Copa y premio! Te llevas nuevas estrellas azules.', when: many }, TIE_WIN,
-    ],
-    lose: [{ id: 'tp1', text: 'Terminó la partida. La copa se la lleva un rival.' }, { id: 'tp2', text: 'Esta copa se escapó. ¿Vamos por otra?' }, TIE_LOSE],
-    tie: TIE,
-  },
-  invertido: {
-    win: [
-      { id: 'vg1', text: '¡Ganaste la copa invertida! ¡Es toda tuya!' }, { id: 'vg2', text: '¡Empezaste por lo más difícil y te llevas la copa!' },
-      { id: 'vg3', text: '¡Ganaste la copa invertida! Y de premio, estrella verde.', when: one }, { id: 'vg4', text: '¡Copa y premio! Te llevas nuevas estrellas verdes.', when: many }, TIE_WIN,
-    ],
-    lose: [{ id: 'vp1', text: 'Terminó la copa invertida. Se la lleva un rival.' }, { id: 'vp2', text: 'La copa invertida no perdona. ¿Vamos por la revancha?' }, TIE_LOSE],
-    tie: TIE,
-  },
-};
+// Cuando iban iguales y decidió otra cosa: los puntos de cartas en Moderna, o las rondas ganadas en Clásica. Van en lugar de las de arriba.
+const TIEBREAK = { win: { g4: '¡Qué final! ¡Ganaste en el desempate!' }, lose: { p4: '¡Por poquito! Se decidió en el desempate.' } };
+// Quién se llevó el punto de la ronda, en Moderna.
+const POINT = { mine: { k5: '¡Punto para ti!', k2: '¡Ronda ganada! Sumas un punto.' }, rival: { k3: 'Este punto se lo lleva un rival.', k4: 'Punto para tu rival. ¡A recuperarse!' } };
 
 // El torneo. Cada fase se anuncia sobre el cuadro, antes del duelo. Ninguna nombra a los rivales.
 // Van con su id porque algunas se retiraron: «Segunda ronda» dejó de llamarse así en la 1.48.
@@ -120,6 +77,9 @@ const DUEL_ROUND = [
   ['sucia', '1–1', { di1: '¡Uno a uno! Todo se define con la escala sucia.', di2: 'Van iguales. ¡La escala sucia decide!', di3: '¡Duelo empatado! A la definición: escala sucia.', di4: '¡No hay mañana! Escala sucia para seguir.' }, 2],
 ];
 
+// Lo mismo en un duelo de Clásica, donde se suman puntos: [ronda, cuántas van jugadas, si la persona va adelante (1), igual (0) o atrás (-1), frases]. En las demás se dice sólo lo que toca.
+const DUEL_POINTS = [['2t', 0, 0, DUEL_ROUND[0][2]], ['1t1e', 1, 1, { da3: DUEL_ROUND[2][2].da3 }], ['1t1e', 1, -1, { db3: DUEL_ROUND[4][2].db3 }]];
+
 // El tour mundial. Las de las ciudades salen de su nombre (travelLines).
 const TOUR = {
   first: { 'm1-a': '¡Comienza el tour mundial! Quince ciudades por delante. ¡Dos tríos!' },
@@ -134,31 +94,27 @@ const TOUR = {
 
 const file = (id) => `voice/${id}.m4a`;
 const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
-const cupRoundLines = (n, isLast) => (CUP_ROUND_LINES[n] ?? [])
-  .map((x, i) => ({ file: file(`t${n + 1}-${'abcd'[i]}`), text: x.text ?? x, last: x.last }))
-  .filter((x) => x.last === undefined || x.last === isLast);
-/** Frases de una ronda. number y total: su lugar en esta partida, para no decir "octava" o "penúltima" cuando no lo es. scoring y tally: el modo y el puntaje. */
-export function roundLines(id, number, total, scoring, tally) {
-  const n = FULL_GAME.indexOf(id);
-  // En un duelo sirven las de la clásica que sólo dicen lo que toca, sin contar en qué ronda va; las de partir, sólo al abrirlo. «Primera ronda» no: ahí es el nombre de una fase.
-  if (scoring === 'eliminatoria') return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => !(number === 1 ? /ronda|mitad|terminamos|la última|se juega todo/i : /ronda|partimos|comenzamos|empezar|mitad|terminamos|la última|se juega todo/i).test(x.text));
-  if (scoring === 'invertido') return (INVERTED_LINES[INVERTED.indexOf(id)] ?? []).map((text, i) => ({ file: file(`v${number}-${'ab'[i]}`), text }));
-  if (tallyOf({ scoring, tally }) === 'copa') return cupRoundLines(n, number === total);
-  const fits = (text) => {
-    const said = ORDINALS.findIndex((o) => text.includes(`${o} ronda`) || text.includes(`${o.toLowerCase()} ronda`));
-    return (said < 0 || said === number - 1) && (!/penúltima/i.test(text) || number === total - 1);
-  };
-  return (ROUND_LINES[n] ?? []).map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter((x) => fits(x.text));
-}
-/** Las que abren una ronda de una fecha del tour (date: desde 1). La primera y la última ronda tienen las suyas; en las demás, las de la clásica que en ese lugar sean ciertas. Una fecha guardada en la 1.53 puede llevar las rondas en el orden contrario: tampoco ahí dice algo falso, y si no hay frase calla. */
-export function leagueRoundLines(id, number, total, date) {
-  if (number === 1 && id === GAME_ROUNDS[0]) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : TOUR.open);
-  if (number === total && id === GAME_ROUNDS.at(-1)) return lineUp(TOUR.close);
-  const n = FULL_GAME.indexOf(id), only = [[/comenzamos|partimos|empezar/i, false], [/mitad/i, number === total / 2 || number === total / 2 + 1], [/penúltima|casi terminamos/i, number === total - 1], [/no decaiga/i, number > 2]];
-  return ROUND_LINES[n].map((text, i) => ({ file: file(`r${n + 1}-${'abc'[i]}`), text })).filter(({ text }) => {
+/** Lo que Luisa puede decir de una ronda, sin mirar cuándo. */
+const linesOf = (id) => [...lineUp(Object.fromEntries((ROUND_LINES[FULL_GAME.indexOf(id)] ?? []).map((text, i) => [`r${FULL_GAME.indexOf(id) + 1}-${'abc'[i]}`, text]))), ...lineUp(MORE_LINES[id] ?? {})];
+/** Las que son ciertas en ese lugar de la partida: ninguna dice «octava», «mitad» o «penúltima» cuando no lo es. */
+const trueAt = (lines, number, total) => {
+  const only = [[/comenzamos|partimos|empezar/i, number === 1], [/mitad/i, number === total / 2 || number === total / 2 + 1], [/penúltima/i, number === total - 1], [/casi terminamos/i, number >= total - 1], [/final|la última|^¡última|se juega todo/i, number === total], [/no decaiga/i, number > 2]];
+  return lines.filter(({ text }) => {
     const said = ORDINALS.findIndex((o) => new RegExp(`${o} ronda`, 'i').test(text));
     return (said < 0 || said === number - 1) && only.every(([about, ok]) => ok || !about.test(text));
   });
+};
+/** Frases de una ronda. number y total: su lugar en esta partida. scoring: el modo. */
+export function roundLines(id, number, total, scoring) {
+  if (scoring !== 'eliminatoria') return trueAt(linesOf(id), number, total);
+  // En un duelo sirven las que sólo dicen lo que toca, sin contar en qué ronda va ni hablar de puntos; las de partir, sólo al abrirlo. «Primera ronda» no: ahí es el nombre de una fase.
+  return linesOf(id).filter((x) => !/ronda|mitad|terminamos|la última|se juega todo|punto/i.test(x.text) && (number === 1 || !/partimos|comenzamos|empezar/i.test(x.text)));
+}
+/** Las que abren una ronda de una fecha del tour (date: desde 1). La primera y la última ronda tienen las suyas; en las demás, las de siempre que en ese lugar sean ciertas: una fecha guardada en la 1.53 puede llevar las rondas en el orden contrario. */
+export function leagueRoundLines(id, number, total, date) {
+  if (number === 1 && id === GAME_ROUNDS[0]) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : TOUR.open);
+  if (number === total && id === GAME_ROUNDS.at(-1)) return lineUp(TOUR.close);
+  return roundLines(id, number, total, 'invertido');
 }
 /** Al partir hacia una ciudad del tour. */
 export const travelLines = (cityId) => lineUp({ [`m-${cityId}`]: `${cityId === CITIES.at(-1).id ? 'Última' : 'Próxima'} parada: ${CITIES.find((c) => c.id === cityId).name}.` });
@@ -167,22 +123,20 @@ export const leagueEndLines = (place, tie = false) => (tie ? endLines('tie') : l
 /** Final del tour, según el lugar en la tabla. */
 export const tourEndLines = (place) => lineUp(place === 1 ? TOUR.champion : place <= 3 ? TOUR.podium : TOUR.over);
 export const firstDownLines = (byRival) => FIRST_DOWN.map((x, i) => ({ ...x, file: file(`b${i + 1}`) })).filter((x) => byRival || !x.rival);
-/** how: 'win' | 'lose' | 'tie' */
-export const endLines = (how) => END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) }));
-/** Final de la copa. stars: estrellas nuevas; tiebreak: a la persona se la decidieron los puntos de cartas. */
-export function cupEndLines(how, scoring, { stars = 0, tiebreak = false } = {}) {
-  const lines = CUP_END[scoring][how].map(({ id, text, when }) => ({ text, when, file: file(id) }));
-  const special = lines.filter((x) => x.when?.({ stars, tiebreak }));
-  return special.length ? special : lines.filter((x) => !x.when);
-}
-export const pointLines = (mine) => POINT[mine ? 'mine' : 'rival'].map((text, i) => ({ text, file: file(`k${(mine ? 1 : 3) + i}`) }));
+/** El final de una partida. how: 'win' | 'lose' | 'tie'. tiebreak: a la persona se la decidió un desempate. */
+export const endLines = (how, { tiebreak = false } = {}) => (tiebreak ? lineUp(TIEBREAK[how]) : END[how].map((text, i) => ({ text, file: file(`${END_ID[how]}${i + 1}`) })));
+export const pointLines = (mine) => lineUp(POINT[mine ? 'mine' : 'rival']);
 
 const lineUp = (texts) => Object.entries(texts).map(([id, text]) => ({ text, file: file(id) }));
 /** Todas las del torneo sobre el cuadro, por ocasión: 'fase-0' a 'fase-3', 'fuera', 'finalista', 'campeon' y 'estrella'. */
 export const DUEL_LINES = Object.fromEntries(Object.entries(DUEL).map(([occasion, texts]) => [occasion, lineUp(texts)]));
-export const duelLines = (occasion) => DUEL_LINES[occasion];
+/** tally: el formato. «Gana quien se lleve tres» sólo es cierto en Moderna. */
+export const duelLines = (occasion, tally) => DUEL_LINES[occasion].filter((x) => tally !== 'clasico' || !/se lleve tres/.test(x.text));
 /** Las que abren una ronda de duelo. wins: rondas ganadas, la persona primero. goal: las que hacen falta. Vacía si para ese marcador no hay. */
 export const duelRoundLines = (id, wins, goal) => DUEL_ROUND.filter(([round, score, , only]) => round === id && score === wins.join('–') && (only ?? goal) === goal).flatMap(([, , texts]) => lineUp(texts));
+
+/** Lo mismo en un duelo de Clásica. played: rondas jugadas; lead: 1 si la persona va adelante, 0 si van iguales, -1 si va atrás. */
+export const duelPointLines = (id, played, lead) => DUEL_POINTS.filter((x) => x[0] === id && x[1] === played && x[2] === lead).flatMap((x) => lineUp(x[3]));
 
 /** Una al azar que no sea la última que se usó. */
 export function pickLine(lines, last, rng = Math.random) {

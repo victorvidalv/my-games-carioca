@@ -28,7 +28,7 @@ function teamRow(state, now, before, part) {
     h('div.name', {}, h('strong', {}, teamName(players, now.players)), tag),
     h('div.meter', { 'aria-hidden': 'true' }, h('div.sum-cards', {}, cards.map((hand, k) => h('div.hand', {}, avatar(players[now.players[k]]), hand.length ? hand : h('b', {}, 'Cerró')))),
       h('div.bar-line', { class: isCup ? 'hundreds' : '', style: isCup ? `--hundred:${part(100)}` : '' }, h('i.old', { style: `width:${part(before.total)}` }), added)), sum, total);
-  /** Muestra el total t; en la copa mueve también sus puntos. */
+  /** Muestra el total t; en Moderna mueve también lo que lleva. */
   const show = (t) => {
     added.style.width = part(t - before.total);
     if (!isCup) { total.textContent = String(t); return; }
@@ -73,7 +73,7 @@ export function showRoundEnd(game, sound) {
     const wait = (ms) => (skipped || !open ? null : new Promise((r) => { wake = r; setTimeout(r, ms); }));
     const next = h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Siguiente ronda');
     const dlg = h('dialog.round-end.team-round', { 'aria-label': 'Fin de la ronda' }, panel(game),
-      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana el equipo con más copas' : 'Gana el equipo con menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Copa' : 'Total')), list, next));
+      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana el equipo que suma más por rondas' : 'Gana el equipo con menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Moderna' : 'Total')), list, next));
     dlg.addEventListener('click', (e) => { if (e.target !== next) { skipped = true; wake?.(); } }); // un toque adelanta todo
     dlg.addEventListener('close', () => { open = false; wake?.(); dlg.remove(); resolve(); });
     if (winner !== null && !skipped) dlg.prepend(confetti(mates(winner, 0) ? 40 : 14));

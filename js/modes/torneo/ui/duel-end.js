@@ -1,6 +1,5 @@
-// Duelo del torneo: cierre de cada ronda y marcador. Sólo importan las rondas ganadas; los puntos se ven cuando deciden, que es si nadie cierra.
+// Duelo del torneo en Moderna: cierre de cada ronda y marcador. Sólo importan las rondas ganadas; los puntos se ven cuando deciden, que es si nadie cierra.
 import { h } from '../../../ui/dom.js';
-import { icon } from '../../../ui/icons.js';
 import { picture, avatar } from '../../../ui/card-view.js';
 import { confetti } from '../../../ui/finale.js';
 import { winnerPanel } from '../../../ui/round-end.js';
@@ -8,6 +7,7 @@ import { pips, versus } from '../../../ui/points.js';
 import { sortCards } from '../../../engine/cards.js';
 import { getRound, STAGES } from '../../../engine/rules.js';
 import { duelWinner, duelWins } from '../../../engine/scoring.js';
+import { duelScores } from './duel-scores.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -57,15 +57,4 @@ export function showDuelRound(game, stage) {
 }
 
 /** Cómo va el duelo, desde la mesa. onBoard abre el cuadro. */
-export function showDuelScores(game, stage, onBoard) {
-  const title = STAGES[stage].name;
-  const dlg = h('dialog.dlg-scores.duel-scores', { 'aria-label': `${title}: marcador` }, h('h2', {}, title),
-    h('div.dlg-body', {}, scoreboard(game), roundList(game, true)),
-    h('p.note', {}, 'Gana la ronda quien cierra. Si nadie cierra, quien tenga menos puntos en la mano.'),
-    h('div.ask-actions', {},
-      h('button.btn.solid', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Volver a la mesa'),
-      h('button.btn.other', { type: 'button', on: { click: () => { dlg.close(); onBoard(); } } }, icon('bracket'), 'Ver el cuadro')));
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-}
+export const showDuelScores = (game, stage, onBoard) => duelScores(STAGES[stage].name, [scoreboard(game), roundList(game, true)], 'Gana la ronda quien cierra. Si nadie cierra, quien tenga menos puntos en la mano.', onBoard);

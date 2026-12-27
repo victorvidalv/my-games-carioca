@@ -21,6 +21,15 @@ test('cada modo recuerda sus rivales y su nivel', () => {
   assert.equal(s.level, 'facil');
 });
 
+test('cada modo recuerda su último formato y su última dificultad, y elegir en uno no cambia los de otro', () => {
+  const s = settings(), choices = Object.fromEntries(Object.keys(SCORING).map((id, i) => [id, { level: ['facil', 'normal', 'dificil', 'experto'][i], tally: i % 2 ? 'copa' : 'clasico' }]));
+  cleanSetups(s);
+  for (const [id, choice] of Object.entries(choices)) { go(s, id); Object.assign(s, choice); keepSetup(s); }
+  const back = JSON.parse(JSON.stringify(s)); // se cierra el juego y se vuelve a abrir
+  cleanSetups(back);
+  for (const [id, { level, tally }] of Object.entries(choices)) { go(back, id); assert.deepEqual([back.level, back.tally], [level, tally], id); }
+});
+
 test('los ajustes de antes valen para todos los modos, y lo guardado que no sirve se corrige', () => {
   const old = settings({ level: 'dificil' });
   cleanSetups(old);

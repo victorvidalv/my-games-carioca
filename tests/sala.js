@@ -92,7 +92,7 @@ const go = async ({ page }) => {
 };
 for (const p of people) { await go(p); await p.page.waitForSelector('.menu.room'); }
 const [host] = people;
-if (PUNTAJE !== 'clasica') await host.page.click('.room-tally label:nth-child(2)');
+if (PUNTAJE !== 'clasica') await host.page.click('.opts .tallies button:nth-child(2)');
 if (+MESA === 4) await host.page.click(`.room-size label:nth-child(${EQUIPOS ? 3 : 2})`);
 if (EQUIPOS) await host.page.click(`.room-mate label${EQUIPOS === 'cpu' ? ':last-child' : `:nth-child(${EQUIPOS})`}`);
 await host.page.waitForFunction((n) => document.querySelectorAll('div.chair:not(.free) .role').length >= n && !document.querySelector('.go .solid').disabled, people.length);

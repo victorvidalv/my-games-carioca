@@ -32,7 +32,7 @@ export function cleanFeats(saved, reach) {
   return { ...feats, sweeps: byLevel((l) => (known.includes(l) ? 1 : 0)), before };
 }
 
-/** Lo que cuenta de una final ganada. jokers: comodines que puso cada uno en la mesa; no está si la partida viene de antes de la 1.50. */
+/** Lo que cuenta de una final ganada, con las rondas de cada uno. El 3–0 sólo existe en Moderna: en Clásica no hay goal. jokers: comodines que puso cada uno en la mesa; no está si la partida viene de antes de la 1.50. */
 export const readFinal = ({ goal, jokers }, [mine, theirs]) => ({ pure: jokers?.[0] === 0, sweep: mine === goalOf(STAGES.at(-1).rounds) && goal === mine && theirs === 0 });
 
 /** Suma un torneo ganado. */
@@ -50,7 +50,7 @@ const FEATS = [
   { id: 'niveles', name: 'Gana en cada nivel', about: 'Un torneo en cada uno', levels: (f) => some(f.wins) },
   { id: 'experto', name: 'Gana 3 torneos en Experto', about: 'Los rivales más difíciles', goal: 3, have: (f) => f.wins.experto },
   { id: 'comodines', name: 'Final sin comodines', about: 'Una en cada nivel, sin bajarlos', levels: (f) => some(f.pure) },
-  { id: 'invicto', name: 'Gana la final 3–0', about: 'Una en cada nivel, sin perder rondas', levels: (f) => some(f.sweeps) },
+  { id: 'invicto', name: 'Gana la final 3–0', about: 'Una en cada nivel, en Moderna', levels: (f) => some(f.sweeps) },
 ];
 export const TOTAL_FEATS = FEATS.length;
 
@@ -72,9 +72,9 @@ export const countFeats = (feats) => listFeats(feats).filter((x) => x.done).leng
 export const featStars = (feats) => Math.max(countFeats(feats), feats.before) + countLeague(feats);
 export const gains = (before, after) => moved(listFeats(before), listFeats(after));
 /** Lo que se puede avanzar en la final que viene, además de ganarla. */
-export function atStake(feats, level) {
+export function atStake(feats, level, tally) {
   const [, , , pure, sweep] = listFeats(feats);
-  return [!pure.levels.includes(level) && 'sin comodines', !sweep.levels.includes(level) && '3–0'].filter(Boolean);
+  return [!pure.levels.includes(level) && 'sin comodines', tally !== 'clasico' && !sweep.levels.includes(level) && '3–0'].filter(Boolean);
 }
 
 // ── El tour ─────────────────────────────────────────────────────────────
