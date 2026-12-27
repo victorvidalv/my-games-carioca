@@ -9,6 +9,7 @@
 //  waits       {cartas que le sobrarían: turnos} que se guarda la jugada mientras nadie se baja
 //  outs        calcula cuántas cartas vivas mejoran su mano y cuántos turnos le faltan
 //              (y con eso, sus descuidos nunca son botar algo que necesita)
+//  careful     qué parte de sus descuidos nunca son botar algo que necesita, si no calcula (1 = todos). Ningún nivel lo trae: se ajusta desde afuera
 //  memory      cuántas cartas tapadas del pozo recuerda
 //  recalls     cuántas cartas recuerda de las que el siguiente tomó, botó y dejó pasar, para deducir qué junta
 //  chooses     compara todas las formas de bajarse y elige la que deja la mano más liviana
