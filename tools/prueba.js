@@ -1,4 +1,4 @@
-// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige qué día es, parte con un avance inventado y no habla con el servicio.
+// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige qué día es, o ir directo al Solitario, parte con un avance inventado y no habla con el servicio.
 //   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
 // Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
 import { execFileSync } from 'node:child_process';

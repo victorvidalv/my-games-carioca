@@ -75,13 +75,18 @@ export const VISIT = 'carioca.visita';
 export const loadVisit = () => read(VISIT, null);
 export const saveVisit = (visit) => write(VISIT, visit);
 
+/** El Solitario: ganados, récords y por qué reparto va (js/modes/solitario/save.js), y la partida a medias. */
+export const SOLO = 'carioca.solitario', SOLO_GAME = gameKey('solitario');
+export const loadSolo = () => read(SOLO, null);
+export const saveSolo = (solo) => write(SOLO, solo);
+
 // ── Todo junto, para el avance en línea (progress.js, merge.js) ─────────
 const MODES = Object.keys(SCORING);
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id]));
 /** Online guarda estrellas, pero no partidas: ésas están en el servidor. */
 export const STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
-export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, LETTERS, VISIT, DEEDS, CLAIMS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
+export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, LETTERS, VISIT, DEEDS, CLAIMS, SOLO, SOLO_GAME, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
 const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
 export const HERE = [LINK, ROOM, SEAT, DEVICE, BEFORE, DONE];

@@ -11,8 +11,8 @@ export const MOTTO = { clasica: 'Tú contra uno, dos o tres rivales', torneo: 'T
 
 const body = (mark, name, going) => [icon(mark), h('strong', {}, name), going && h('i.going', { role: 'img', 'aria-label': 'En curso' })];
 
-/** going(modo): si ahí hay algo a medias; un punto lo recuerda desde las otras pestañas. extra: la pestaña de un modo que vive aparte, { id, icon, name, going }, siempre al final. */
-export const modeTabs = (scoring, going, onPick, extra) => segmented('scoring', 'Modo de juego', scoring, [
+/** going(modo): si ahí hay algo a medias; un punto lo recuerda desde las otras pestañas. extras: las pestañas de los modos que viven aparte, { id, icon, name, going }, siempre al final. */
+export const modeTabs = (scoring, going, onPick, extras = []) => segmented('scoring', 'Modo de juego', scoring, [
   ...Object.entries(SCORING).map(([id, s]) => ({ id, body: body(MARK[id], s.short ?? s.name, going(id)) })),
-  ...(extra ? [{ id: extra.id, body: body(extra.icon, extra.name, extra.going) }] : []),
+  ...extras.map((x) => ({ id: x.id, body: body(x.icon, x.name, x.going) })),
 ], onPick);

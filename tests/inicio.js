@@ -1,4 +1,4 @@
-// Los cinco inicios en un navegador, con lo que dejaron guardado las versiones anteriores:  node tests/inicio.js [carpeta para las imágenes]
+// Los seis inicios en un navegador, con lo que dejaron guardado las versiones anteriores:  node tests/inicio.js [carpeta para las imágenes]
 // Revisa que en cada tamaño todo quepa, que nada cambie de lugar al pasar de un modo a otro, que nada quede encima de otra cosa ni sea muy chico para el dedo, que lo que estaba a medias se pueda seguir, y que cada ventana se cierre con su botón, también las que se abren desde la mesa.
 // Necesita Playwright (NODE_PATH=$(npm root -g)). No es parte de `npm test`.
 import { createRequire } from 'node:module';
@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { extname, normalize } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const folder = process.argv[2], TABS = ['clasica', 'torneo', 'eliminatoria', 'invertido', 'calle'];
+const folder = process.argv[2], TABS = ['clasica', 'torneo', 'eliminatoria', 'invertido', 'solitario', 'calle'];
 // fits: si tiene que caber sin deslizar
 const SIZES = { ipad: [1180, 820], 'ipad-safari': [1180, 746], 'ipad-chico': [1024, 768], 'ipad-pro': [1366, 1024], 'ipad-de-pie': [820, 1180], 'ipad-chico-de-pie': [768, 1024], 'ipad-mini-de-pie': [744, 1133], telefono: [390, 844], 'telefono-chico': [375, 667, false], 'telefono-acostado': [844, 390], computador: [1440, 900] };
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.m4a': 'audio/mp4' };

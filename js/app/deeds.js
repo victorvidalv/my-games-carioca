@@ -10,9 +10,9 @@ export const cleanDeeds = (saved) => ({
     .map(([id, x]) => [id, { n: x.n, wins: cleanWins(x.wins), run: whole(x.run), best: Math.max(whole(x.best), whole(x.run)) }])),
 });
 
-/** Terminó una partida del modo en este equipo. */
+/** Terminó una partida del modo en este equipo. won: null si ahí no se gana ni se pierde contra nadie, y entonces la racha sigue como estaba. */
 export function addDeed(deeds, id, mode, won) {
-  const { by } = cleanDeeds(deeds), { n, wins, run, best } = by[id] ?? { n: 0, wins: {}, run: 0, best: 0 }, now = won ? run + 1 : 0;
+  const { by } = cleanDeeds(deeds), { n, wins, run, best } = by[id] ?? { n: 0, wins: {}, run: 0, best: 0 }, now = won === null ? run : won ? run + 1 : 0;
   return { by: { ...by, [id]: { n: n + 1, wins: won ? { ...wins, [mode]: (wins[mode] ?? 0) + 1 } : wins, run: now, best: Math.max(best, now) } } };
 }
 

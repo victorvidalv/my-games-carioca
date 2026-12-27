@@ -1,5 +1,5 @@
 // Junta el avance de este equipo con el que está en línea, sin que nadie pierda.
-//   Estrellas, logros y lo que ya se abrió: se suman; nunca bajan. Las partidas jugadas y ganadas, por equipo (plays.js y deeds.js), y lo que abre rivales (guests.js), igual.
+//   Estrellas, logros y lo que ya se abrió: se suman; nunca bajan. Las partidas jugadas y ganadas, por equipo (plays.js, deeds.js y, las del Solitario, modes/solitario/save.js), y lo que abre rivales (guests.js), igual.
 //   Lo demás: si cambió en un solo lado, queda ese. Si cambió en los dos, de una partida queda la que va más adelante, y del resto, lo de este equipo.
 // Para saber qué cambió se guarda una huella de cada parte de la última vez que quedaron iguales (sumsOf).
 import { byDuel, byLeague } from '../engine/scoring.js';
@@ -9,7 +9,8 @@ import { joinDeeds, readDeeds } from './deeds.js';
 import { joinGuests, openGuests } from './guests.js';
 import { joinPlays } from './plays.js';
 import { cleanStars } from './stars.js';
-import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS, VISIT } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, SOLO, SOLO_GAME, STAR_KEYS, VISIT } from './storage.js';
+import { joinSolo } from '../modes/solitario/save.js';
 import { joinLetters } from '../letters/engine.js';
 import { joinVisits } from '../tessa/visit.js';
 
@@ -73,7 +74,7 @@ export function mergeProgress(mine, theirs, sums) {
   for (const part of new Set([...a.keys(), ...b.keys()])) {
     const [x, y] = [a.get(part), b.get(part)];
     let value;
-    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS, VISIT].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
+    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS, VISIT, SOLO].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
     if (now(part, a) === now(part, b)) value = x;
     else if (part === CLAIMS) value = joinClaims(claimsOf(a), claimsOf(b), readDeeds(joinDeeds(a.get(DEEDS), b.get(DEEDS))).games);
     else if (part === GUESTS) value = joinGuests(guestsOf(a), guestsOf(b));
@@ -83,12 +84,14 @@ export function mergeProgress(mine, theirs, sums) {
     else if (part === DEEDS) value = joinDeeds(x, y);
     else if (part === LETTERS) value = joinLetters(x, y);
     else if (part === VISIT) value = joinVisits(x, y);
+    else if (part === SOLO) value = joinSolo(x, y);
     else if (part === REACH) value = most(cleanReach(x), cleanReach(y));
     else if (part === FEATS) value = joinFeats(cleanFeats(x, cleanReach(a.get(REACH))), cleanFeats(y, cleanReach(b.get(REACH))));
     else if (adds) value = each(x, y, union);
     else if (sums && now(part, a) === old(part)) value = y; // aquí no cambió: manda lo de allá, también si ya no está
     else if (sums && now(part, b) === old(part)) value = x;
     else if (Object.hasOwn(GAME_KEYS, part)) value = further(GAME_KEYS[part], x, y);
+    else if (part === SOLO_GAME) value = (y?.made ?? 0) > (x?.made ?? 0) ? y : x;
     else value = sums ? x ?? y : y ?? x; // la primera vez, un equipo recién conectado toma lo que la persona ya tenía
     if (value === undefined) continue;
     if (part.startsWith(`${SETTINGS}/`)) settings[part.slice(SETTINGS.length + 1)] = value; else out[part] = value;

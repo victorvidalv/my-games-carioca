@@ -2,7 +2,7 @@
 import { showMode } from './characters.js';
 import { setBack, setDeck } from '../ui/deck.js';
 
-const FELT = { clasica: '#0e3b2a', torneo: '#043943', eliminatoria: '#182748', invertido: '#432c1e', calle: '#36293a' };
+const FELT = { clasica: '#0e3b2a', torneo: '#043943', eliminatoria: '#182748', invertido: '#432c1e', calle: '#36293a', solitario: '#4b1f2a' };
 
 export function dress({ scoring, deck }) {
   showMode(scoring);
