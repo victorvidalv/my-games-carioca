@@ -3,14 +3,16 @@
 // Apenas hay algo jugado el equipo inventa un código para su avance (save-code.js). Con ese código se sigue en otro equipo, o en éste si se borró el juego.
 import { RELEASE } from './release.js';
 import { isChanged, mergeProgress, sumsOf } from './merge.js';
+import { pending, sent } from './journal.js';
 import { cleanProgress, describeProgress, hasPlayed, pack, unpack } from './progress.js';
 import { readPlays } from './plays.js';
 import { newCode, readCode } from './save-code.js';
-import { loadCode, loadLink, loadPlays, readAll, replaceAll, saveCode, saveLink } from './storage.js';
+import { loadCode, loadDevice, loadJournal, loadLink, loadPlays, readAll, replaceAll, saveCode, saveJournal, saveLink } from './storage.js';
 
 const PATIENCE = 12000; // ms que se espera al servicio
 const EVERY = 2 * 60 * 1000;
 const TRIES = 3;
+const REST = 60 * 60 * 1000, BATCHES = 10; // el diario: cuánto se espera si no lo quieren recibir, y cuántos envíos se hacen de una vez
 
 class Refused extends Error { constructor(status) { super(`El servicio contestó ${status}`); this.status = status; } }
 
@@ -21,6 +23,7 @@ const WAIT = 'Demasiados intentos. Espera unos minutos.', FAR = 'No se pudo lleg
 export class Cloud {
   trouble = null;
   busy = null;
+  #rest = 0; // hasta cuándo no se ofrece el diario
 
   /** server: dónde está el servicio. canChange(): ¿se puede cambiar el avance ahora? Sólo en el inicio, sin nada abierto. onChange(): el avance es otro, hay que volver a cargar. */
   constructor({ server, canChange, onChange }) { Object.assign(this, { server, canChange, onChange }); }
@@ -115,11 +118,21 @@ export class Cloud {
     if (link.left) await this.#ask(link.left, 'salir', { method: 'POST' }).then(() => { delete link.left; }, (error) => { if (error.status) delete link.left; });
     // Con el código de sala, puesto aquí o en Online, se entra a la lista de la familia. Una vez por avance.
     const room = loadCode(), mark = `${key} ${room}`;
-    if (room && link.joined !== mark) await this.#ask(key, 'jugadores', { method: 'POST', body: { code: room } }).then(() => { link.joined = mark; }, (error) => { if (error.status === 403) link.joined = mark; });
+    if (room && link.joined !== mark) await this.#ask(key, 'jugadores', { method: 'POST', body: { code: room } }).then(() => { link.joined = mark; this.#rest = 0; }, (error) => { if (error.status === 403) link.joined = mark; });
     if (!same()) return;
     this.trouble = null;
     delete link.fresh;
     saveLink({ ...link, at: Date.now() });
+    await this.#tell(key).catch(({ status }) => { if (status) this.#rest = Date.now() + REST; });
+  }
+
+  /** Envía el diario de lo que se juega (journal.js). El servicio lo recibe sólo de la familia: mientras tanto, o si es de una versión anterior, espera aquí. Si algo falla, el avance ya quedó guardado. */
+  async #tell(key) {
+    if (Date.now() < this.#rest) return;
+    for (let i = 0, batch; i < BATCHES && loadLink()?.key === key && (batch = pending(loadJournal())); i++) {
+      await this.#ask(key, 'diario', { method: 'POST', body: { device: loadDevice(), ...batch } });
+      saveJournal(sent(loadJournal(), batch));
+    }
   }
 
   /** Cómo van los que mostraron el código de sala: { players: [{ me, code, at, name, avatar, stars, lines, games, since, time, timed, played }] }. { closed } si falta mostrarlo aquí, y { error } si no se pudo. code: el que acaban de escribir. */
@@ -127,7 +140,7 @@ export class Cloud {
     const { key, at } = loadLink() ?? {}, show = (text) => this.#ask(key, 'jugadores', { method: 'POST', body: { code: text } });
     if (!at) return { error: 'Primero juega algo con conexión, para que tu avance quede en línea.' };
     try {
-      if (code) { const out = await show(code); saveCode(code); return out; }
+      if (code) { const out = await show(code); saveCode(code); this.#rest = 0; return out; }
       try { return await this.#ask(key, 'jugadores'); } catch (error) { if (error.status !== 403) throw error; }
       return loadCode() ? await show(loadCode()) : { closed: true };
     } catch ({ status }) {

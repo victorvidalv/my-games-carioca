@@ -12,6 +12,7 @@ import { Progress } from '../server/progress/store.js';
 import { Cloud } from '../js/app/cloud.js';
 import { RELEASE } from '../js/app/release.js';
 import { readCode, showCode } from '../js/app/save-code.js';
+import { logGame, pending } from '../js/app/journal.js';
 import { addPlay, addTime, readPlays } from '../js/app/plays.js';
 import { PLAYS, tryReplaced } from '../js/app/storage.js';
 
@@ -315,4 +316,36 @@ test('una base de la 1.63 se abre igual: nada se pierde, y el código aparece cu
   assert.deepEqual(owners.all().map((x) => ({ ...x })), [{ id: 1, family: 1, moved: 0, shown: null }, { id: 2, family: 0, moved: 0, shown: null }]);
   assert.deepEqual([owners.find(ANA).id, owners.find(EVA).id], [1, 2]);
   assert.deepEqual(owners.all().map((x) => x.shown), [ANA, null]);
+});
+
+test('el diario de lo jugado se envía al igualar, sólo de la familia, y sin conexión espera', async (t) => {
+  const { db, url } = await serve(t), ipad = new Device(url, NOW), rows = () => db.prepare('SELECT device, id, result FROM games ORDER BY n').all().map((x) => [x.id, x.result]), left = () => pending(ipad.all['carioca.diario']);
+  const play = (id, end) => ipad.set('carioca.diario', logGame(ipad.all['carioca.diario'], { id, mode: 'clasica', v: '1.91', kit: 'iPad', tz: -180 }, { level: 'normal', tally: 'copa', round: 2, rounds: 8, ...(end && { end }) }, Date.now(), 60000));
+  play('A', 'won');
+  await ipad.sync();
+  assert.deepEqual([rows(), left().games.length, await ipad.use((c) => c.status().trouble)], [[], 1, null], 'de quien no mostró el código de sala no se recibe');
+  await ipad.use((c) => c.players(ROOM));
+  play('B');
+  await ipad.sync();
+  assert.deepEqual([rows(), left(), ipad.all['carioca.diario'].games.map((x) => x.id)], [[['A', 'won'], ['B', null]], null, ['B']]);
+  const { onLine } = navigator;
+  navigator.onLine = false; play('B', 'lost'); play('C');
+  await ipad.sync();
+  assert.equal(left().games.length, 2);
+  navigator.onLine = onLine;
+  // La respuesta se pierde: se envía de nuevo, y no queda dos veces.
+  const ask = globalThis.fetch;
+  globalThis.fetch = async (...x) => { const r = await ask(...x); if (x[0].endsWith('/diario')) throw new TypeError('se cortó'); return r; };
+  await ipad.sync().finally(() => { globalThis.fetch = ask; });
+  assert.deepEqual([rows().length, left().games.length, await ipad.use((c) => c.status().trouble)], [3, 2, null]);
+  await ipad.sync();
+  assert.deepEqual([rows(), left()], [[['A', 'won'], ['B', 'lost'], ['C', null]], null]);
+});
+
+test('con un servicio de antes, que no recibe el diario, el avance se guarda igual', async (t) => {
+  const { url } = await serve(t), ipad = new Device(url, { ...NOW, 'carioca.diario': logGame(null, { id: 'A', mode: 'clasica' }, { end: 'won' }, Date.now(), 1000) }), ask = globalThis.fetch;
+  let tries = 0;
+  globalThis.fetch = (...x) => (x[0].endsWith('/diario') ? (tries++, Promise.resolve(new Response('{"error":404}', { status: 404 }))) : ask(...x));
+  try { await ipad.sync(); await ipad.sync(); } finally { globalThis.fetch = ask; }
+  assert.deepEqual([tries, await ipad.use((c) => c.status().trouble), ipad.all['carioca.diario'].games.length], [1, null, 1], 'no se insiste cada dos minutos');
 });

@@ -8,9 +8,10 @@ Guarda en línea el avance de cada persona, con copias anteriores, dice cómo va
 | `app.js` | HTTP: tamaño, origen y a qué módulo va. No conoce los módulos: se le entregan en `index.js`. |
 | `entry.js`, `limits.js` | El código de sala, con límite de intentos por dirección y entre todas. Sirve para todos los módulos. |
 | `database.js` | Abre la base. Cada módulo crea sus tablas. |
-| `progress/` | Módulo del avance. `index.js`, qué se puede pedir y los topes; `owners.js`, de quién es cada avance (de su código se guarda sólo la huella, y a la vista sólo el de quien mostró el código de sala); `store.js`, cómo se guarda: leer, guardar sin pisar y copias anteriores (las 12 últimas y una por día, 45 días). |
+| `progress/` | Módulo del avance. `index.js`, qué se puede pedir y los topes; `owners.js`, de quién es cada avance (de su código se guarda sólo la huella, y a la vista sólo el de quien mostró el código de sala); `store.js`, cómo se guarda: leer, guardar sin pisar y copias anteriores (las 12 últimas y una por día, 45 días); `journal.js`, el diario de lo que juega la familia, en tablas; `study.js`, qué se saca de él. |
 | `rooms/` | Módulo del juego en línea, por WebSocket en `/rooms`. `socket.js`, la red y sus topes; `hall.js`, la única sala: quién se sienta y cuándo se cierra; `room.js`, la partida, también dos contra dos (las reglas de los equipos están en `js/pairs/teams.js` y cómo juega una CPU con compañero, en `js/pairs/ai`); `talk/`, lo que comentan las CPU; `store.js`, los archivos `sala.json` y `frases.json` de la carpeta de datos, para que un reinicio no corte una partida. |
 | `jugador.js` | Consola: ver los avances, volver a una copia, dar un código nuevo a quien perdió el suyo. |
+| `estudio.js` | Consola: cómo juega cada persona. Sólo mira. |
 
 Un módulo es una función que recibe `{ db, clock, entry }` y devuelve sus rutas; el de la sala, que habla en vivo, se cuelga de `server` y usa `entry`. No usa nada de los otros, así que se agrega, se cambia o se saca en `index.js` sin tocar el resto.
 
@@ -52,9 +53,33 @@ En **Console → Sh**. Cada avance tiene su número, que sale en la lista:
     node server/jugador.js copias 3      las copias anteriores del 3
     node server/jugador.js volver 3 12   el 3 vuelve a su copia 12
     node server/jugador.js codigo 3      un código nuevo para el 3, si perdió el suyo
-    node server/jugador.js quitar 3      borra el 3, con todas sus copias
+    node server/jugador.js quitar 3      borra el 3, con todas sus copias y su diario
 
 Al volver a una copia, las estrellas y los logros que ya estén en el equipo se conservan: juntar sólo suma.
+
+## Estudiar cómo se juega
+
+También en **Console → Sh**. Abre la base sin poder cambiarla y no muestra códigos:
+
+    node server/estudio.js                  cada persona de la familia, y todas juntas
+    node server/estudio.js 3 30             sólo la 3, en los últimos 30 días
+    node server/estudio.js todos 30         todas, en los últimos 30 días
+    node server/estudio.js sql "SELECT …"   cualquier otra pregunta
+
+| Qué dice | Para saber |
+|---|---|
+| Tiempo, días con juego y ratos | si se juega más o menos que antes, y cuánto dura una sentada |
+| Cuándo: parte del día y día de la semana | a qué hora conviene que lleguen las novedades |
+| Por modo y por nivel: empezadas, terminadas, ganadas, dejadas y cuánto dura una | qué gusta, qué se abandona, qué nivel quedó fácil o difícil |
+| Ronda en que se dejó, y hasta qué fecha del Tour o fase del Torneo se ha llegado | dónde se cansa |
+| Rondas que cierra | cuáles cuestan más |
+| Con quién juega más, y cuánto le gana | qué personajes gustan |
+| Solitario: pistas, deshacer y límites que no alcanzaron | si los límites están justos |
+| Premios abiertos, cartas leídas y contestadas, visita de Tessa | si lo de fuera de la mesa interesa |
+
+Las tablas son `games`, `spells` y `notes` (qué es cada columna: `progress/journal.js`). `mode`: `clasica` Individual, `torneo` Parejas, `eliminatoria` Torneo, `invertido` Tour, `calle` Online y `solitario`. `tally`: `clasico` Clásica y `copa` Moderna; en el Solitario, `libre`, `medido` o `reloj`. `rivals` va en orden de turno: en Parejas, el segundo es la pareja. `result`: `won`, `lost`, `left` si se dejó por otra, o vacío si todavía se puede seguir. Las horas están en ms, y `zone` son los minutos que hay que sumar para tener la hora de quien jugaba. Lo de antes de la 1.91 no está: no se anotaba.
+
+Por ejemplo, las partidas de más de 40 minutos: `node server/estudio.js sql "SELECT mode, level, count(*) FROM games WHERE time > 2400000 GROUP BY 1, 2"`.
 
 ## Respaldar
 

@@ -9,3 +9,5 @@ export function openDatabase(dir) {
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 4000;');
   return db;
 }
+/** La misma, sólo para mirar: no se puede cambiar nada. */
+export const readDatabase = (dir) => new DatabaseSync(join(dir, 'carioca.db'), { readOnly: true });

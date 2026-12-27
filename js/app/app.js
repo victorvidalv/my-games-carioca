@@ -6,9 +6,10 @@ import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tou
 import { peekLeague } from '../modes/tour/ui/league.js';
 import { cleanCast, getAvatar } from './characters.js';
 import { dress } from './dress.js';
-import { openSave, setupIn, summary } from './saves.js';
+import { legOf, openSave, setupIn, summary } from './saves.js';
 import { stayAwake } from './awake.js';
 import { openDeck } from './decks.js';
+import { tableFacts } from './journal.js';
 import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
@@ -73,12 +74,12 @@ export class App {
     cleanSetups(st);
     this.record = new Record();
     this.trophies = new Trophies(() => extras.reduce((n, x) => n + (x.stars ?? 0), 0));
-    this.rewards = new Rewards(this.trophies);
+    this.rewards = new Rewards(this.trophies, (kind, what) => this.record.note(kind, what));
     const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
     /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
-    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '' });
+    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (st.music === 'off') st.paused = true;
@@ -101,7 +102,7 @@ export class App {
 
   /** Lo que se le presta a un modo que vive aparte. */
   #lend(extra) {
-    const { id } = extra.tab;
+    const { id } = extra.tab, { record } = this;
     return {
       root: this.root,
       me: () => this.#me(),
@@ -109,11 +110,16 @@ export class App {
       take: (screen, look) => { if (this.table !== screen) { this.record.close(); this.table?.destroy(); } this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
       shows: (screen) => this.table === screen,
       menu: () => { this.#turnTo(extra); this.showMenu(); },
-      playing: (state) => this.record.playing(state),
-      /** Terminó una partida contra otros. */
-      finished: (won = false) => { this.record.count(); this.rewards.finished(id, won); },
-      /** Terminó algo que no es una partida contra otros. whole: si con eso se junta una, para las canciones y las medallas. */
-      counted: (whole) => { if (whole) this.rewards.finished(id, null); else this.trophies.counted(); },
+      /** Cómo va lo que se juega. known() y facts(): para el diario (record.js). */
+      playing: (state, about) => this.record.playing(id, state, about),
+      /** Con qué id se guarda la partida abierta, para que siga siendo la misma al volver. */
+      get play() { return record.play; },
+      /** Terminó una partida contra otros. how: { place, end, known } para el diario, si no basta con saber quién ganó. */
+      finished: (won = false, { known, ...how } = {}) => { this.record.count(); this.record.over({ end: won ? 'won' : 'lost', ...how }, id, known); this.rewards.finished(id, won); },
+      /** Se ganó algo que no es una partida contra otros. whole: si con eso se junta una, para las canciones y las medallas. */
+      counted: (whole) => { this.record.over({ end: 'won' }); if (whole) this.rewards.finished(id, null); else this.trophies.counted(); },
+      /** Se dejó lo que había a medias. */
+      left: (slot) => this.record.left(id, slot),
       celebrate: () => this.#celebrate(),
       /** Lo ganado en ese modo, y lo que suma una partida suya. */
       won: () => this.#wonIn(id),
@@ -178,6 +184,7 @@ export class App {
     this.visit.told();
     const go = await showNotice(what);
     this.celebrating = false;
+    if (what === 'today') this.record.note('visit', go ? 'play' : 'later');
     noticeVoice(go ? 'go' : what);
     if (go) this.#playWithTessa();
   }
@@ -253,13 +260,17 @@ export class App {
       clear: async () => { await this.#celebrate(); this.table?.destroy(); },
       save: (data) => {
         if (!data) return clearGame(mode);
-        saveGame(mode, data);
-        if (data.state) record.playing(data.state);
+        const { state } = data;
+        if (!state) return saveGame(mode, data);
+        record.playing(mode, state, { known: () => loadGame(mode)?.play, facts: () => ({ tally: s.tally, level: s.level, ...legOf(data), ...tableFacts(state) }) });
+        saveGame(mode, { ...data, play: record.play });
       },
       /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. */
       ended: (state, table, mate = null) => {
+        const won = table.every(({ player, place }) => (player === 0 || player === mate ? place === 1 : place > 1));
         record.ended(state, table, mate);
-        rewards.finished(mode, table.every(({ player, place }) => (player === 0 || player === mate ? place === 1 : place > 1)));
+        record.over({ end: won ? 'won' : 'lost', place: table.find((x) => x.player === 0).place });
+        rewards.finished(mode, won);
       },
       exit: (said) => { this.showMenu(); if (said) toast(said, 2200); },
     };
