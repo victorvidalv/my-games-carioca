@@ -7,7 +7,7 @@
   const SAT = number(at(0));
   // visita: lo que el juego tendría guardado ese día (js/tessa/visit.js)
   const DAYS = [
-    { name: 'Solitario', note: 'El modo nuevo, hoy mismo', solo: true, visita: {}, main: true },
+    { name: 'Solitario', note: 'El modo nuevo, hoy mismo', solo: true, visita: { told: number(now.getTime()) }, main: true },
     { name: 'Sábado', note: 'Tessa está en la ciudad', days: 0, visita: { sat: SAT }, seat: true },
     { name: 'Domingo, después de jugar con ella', note: 'Te da las gracias', days: 1, visita: { played: SAT } },
     { name: 'Domingo, sin haber jugado', note: 'Te dice que será la próxima', days: 1, visita: {} },
