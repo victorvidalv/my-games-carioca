@@ -1,13 +1,13 @@
 // Lo que queda anotado de cada partida: cuántas se han jugado, cuánto rato y cuándo (plays.js), cómo terminaron las últimas, que los rivales recuerdan (history.js), y el diario para estudiar cómo se juega (journal.js).
 // Siempre sobre lo guardado: el juego puede estar abierto en dos pestañas.
-import { addGame, cleanHistory } from './history.js';
-import { addNote, isOpen, kitOf, leaveGames, logGame } from './journal.js';
-import { addPlay, addTime, openPlays, touchPlay } from './plays.js';
-import { hasPlayed } from './progress.js';
+import { addGame, cleanHistory } from '../save/history.js';
+import { addNote, isOpen, kitOf, leaveGames, logGame } from '../save/journal.js';
+import { addPlay, addTime, openPlays, touchPlay } from '../rewards/plays.js';
+import { hasPlayed } from '../save/progress.js';
 import { RELEASE } from './release.js';
-import { newCode } from './save-code.js';
+import { newCode } from '../save/save-code.js';
 import { Stopwatch } from './stopwatch.js';
-import { loadDevice, loadHistory, loadJournal, loadPlays, readAll, saveHistory, saveJournal, savePlays } from './storage.js';
+import { loadDevice, loadHistory, loadJournal, loadPlays, readAll, saveHistory, saveJournal, savePlays } from '../save/storage.js';
 
 const TICK = 20000; // cada cuánto se anota el tiempo: es lo más que se pierde si el juego se corta
 const zone = () => -new Date().getTimezoneOffset();

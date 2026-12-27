@@ -1,5 +1,5 @@
 // Las imágenes de Tessa, en img/league. En las conversaciones sale de medio cuerpo: tessa-<expresión>.webp con su ropa de siempre y tessa-<traje>-<expresión>.webp con la de
-// cada clima (wear en talk/cities.js). En la mesa sale en un retrato chico, con poses que sólo se ven ahí: mesa-<pose>.webp y mesa-<traje>-<pose>.webp.
+// cada clima (wear en tessa/cities.js). En la mesa sale en un retrato chico, con poses que sólo se ven ahí: mesa-<pose>.webp y mesa-<traje>-<pose>.webp.
 // En una misma conversación nunca cambia de traje: si a uno le falta la expresión, usa la más parecida que sí tenga.
 export const LOOKS = {
   normal: ['hola', 'abrazo', 'consejo', 'piensa', 'libreta', 'muestra', 'alerta', 'reves', 'decidida', 'gana', 'punta', 'pulgar', 'animo', 'nervios', 'campeon', 'megafono', 'aplauso', 'sorpresa', 'despedida'],

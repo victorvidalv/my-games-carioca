@@ -1,4 +1,5 @@
 /** Puntos que suma una carta que te queda en la mano. Gana quien junta menos. */
+import { CLASSIC, INDIVIDUAL, MODERN, PAIRS, TOUR, TOURNAMENT } from './names.js';
 export function cardPoints(c) {
   if (c.joker) return 30;
   if (c.rank === 1) return 20;
@@ -14,39 +15,39 @@ const MODERN_RULE = '+1 por ronda ganada y −1 por cada 100 puntos. Si empatan,
 /** Los modos con guardado y estrellas. Sus claves son las de siempre, porque con ellas se guarda el avance: `torneo` fue la Copa hasta la 1.71 y ahora es Parejas.
     tally: el formato de una partida que no lo diga (TALLIES). duel: de a dos. about: de qué se trata, al empezar. tallies: lo que un formato tiene de propio en ese modo. */
 export const SCORING = {
-  clasica: { name: 'Individual', tally: 'clasico', about: 'Juegas por tu cuenta contra uno, dos o tres rivales.' },
-  torneo: { name: 'Parejas', tally: 'copa', about: 'Tú y tu pareja contra otros dos. En tu turno puedes mirar sus cartas, y te pregunta antes de bajarse.' },
-  eliminatoria: {
-    name: 'Torneo', tally: 'copa', duel: true, about: 'Duelos de a dos, de 3 rondas; la final, de 5. Quien pierde queda fuera.',
+  [INDIVIDUAL]: { name: 'Individual', tally: CLASSIC, about: 'Juegas por tu cuenta contra uno, dos o tres rivales.' },
+  [PAIRS]: { name: 'Parejas', tally: MODERN, about: 'Tú y tu pareja contra otros dos. En tu turno puedes mirar sus cartas, y te pregunta antes de bajarse.' },
+  [TOURNAMENT]: {
+    name: 'Torneo', tally: MODERN, duel: true, about: 'Duelos de a dos, de 3 rondas; la final, de 5. Quien pierde queda fuera.',
     tallies: {
-      clasico: { about: 'Se juegan todas las rondas y gana quien suma menos puntos', rule: 'Gana el duelo quien suma menos puntos en todas sus rondas. Si empatan, quien ganó más.' },
-      copa: { about: 'Gana quien se lleva más rondas', rule: 'Gana el duelo quien se lleva más rondas. Los puntos de cartas no cuentan.' },
+      [CLASSIC]: { about: 'Se juegan todas las rondas y gana quien suma menos puntos', rule: 'Gana el duelo quien suma menos puntos en todas sus rondas. Si empatan, quien ganó más.' },
+      [MODERN]: { about: 'Gana quien se lleva más rondas', rule: 'Gana el duelo quien se lleva más rondas. Los puntos de cartas no cuentan.' },
     },
   },
-  invertido: { name: 'Tour mundial', short: 'Tour', tally: 'copa', league: true, about: '15 ciudades y dos rivales distintos en cada una. Primero suma 3 puntos y segundo, 1.' },
+  [TOUR]: { name: 'Tour mundial', short: 'Tour', tally: MODERN, league: true, about: '15 ciudades y dos rivales distintos en cada una. Primero suma 3 puntos y segundo, 1.' },
 };
 /** Los dos formatos, que se eligen al empezar en todos los modos; el de un tour vale para sus quince partidas, y su tabla es la misma con cualquiera.
     `copa` es Moderna: se llamó Copa hasta la 1.72, y conserva su clave porque con ella se guarda. */
 export const TALLIES = {
-  clasico: { name: 'Clásica', about: 'Gana quien termina con menos puntos', rule: 'Gana quien termina con menos puntos.' },
-  copa: { name: 'Moderna', about: '+1 por ronda ganada, −1 por cada 100 puntos', rule: MODERN_RULE },
+  [CLASSIC]: { name: 'Clásica', about: 'Gana quien termina con menos puntos', rule: 'Gana quien termina con menos puntos.' },
+  [MODERN]: { name: 'Moderna', about: '+1 por ronda ganada, −1 por cada 100 puntos', rule: MODERN_RULE },
 };
 /** Un formato como se juega en ese modo: { name, about, rule }. */
 export const formatOf = (scoring, tally) => ({ ...TALLIES[tally], ...SCORING[scoringOf(scoring)].tallies?.[tally] });
 /** El formato de una partida, de un tour o de un torneo. Las guardadas antes de poder elegirlo no lo dicen (el tour, hasta la 1.58; el torneo, hasta la 1.72; las demás, hasta la 1.71), ni las que se juegan en línea: es el de su modo. */
 export const tallyOf = ({ tally, scoring }) => (Object.hasOwn(TALLIES, tally ?? '') ? tally : SCORING[scoringOf(scoring)].tally);
 /** El de un tour o un torneo, que guardan el formato pero no el modo. */
-export const tourTally = ({ tally }) => tallyOf({ tally, scoring: 'invertido' });
-export const cupTally = ({ tally }) => tallyOf({ tally, scoring: 'eliminatoria' });
+export const tourTally = ({ tally }) => tallyOf({ tally, scoring: TOUR });
+export const tournamentTally = ({ tally }) => tallyOf({ tally, scoring: TOURNAMENT });
 /** ¿Se suman puntos por ronda ganada? Es Moderna, menos en el torneo. */
-export const byCups = (s) => tallyOf(s) === 'copa' && !byDuel(s.scoring);
+export const byCups = (s) => tallyOf(s) === MODERN && !byDuel(s.scoring);
 /** ¿Se juega por fechas, con tabla? Por dentro se llama «invertido» porque reemplazó a la Copa invertida, y conserva a sus rivales, colores y estrellas. */
 export const byLeague = (id) => !!SCORING[scoringOf(id)].league;
 /** ¿Es un duelo del torneo? */
 export const byDuel = (id) => !!SCORING[scoringOf(id)].duel;
 /** ¿Es un duelo que se gana por rondas? En uno de formato Clásica cuentan los puntos de cartas, como en cualquier partida. */
-export const byWins = (s) => byDuel(s.scoring) && tallyOf(s) === 'copa';
-export const scoringOf = (id) => (Object.hasOwn(SCORING, id) ? id : 'clasica');
+export const byWins = (s) => byDuel(s.scoring) && tallyOf(s) === MODERN;
+export const scoringOf = (id) => (Object.hasOwn(SCORING, id) ? id : INDIVIDUAL);
 
 /** Rondas que ganó cada uno. Sólo quien cierra la ronda queda en 0: cualquier carta en la mano vale algo. */
 const roundsWon = (scores, players) => Array.from({ length: players }, (_, p) => scores.filter((r) => r[p] === 0).length);

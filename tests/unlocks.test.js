@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, cleanCast, getCharacter, MAX_RIVALS, starredIn } from '../js/app/characters.js';
-import { FREE, isOpen, needOf, NEEDS, needsIn, nextIn, openCast, openedBy, ROAD } from '../js/app/unlocks.js';
-import { cleanFeats, featStars } from '../js/app/feats.js';
-import { addStars, cleanStars, countStars, newStars, totalStars } from '../js/app/stars.js';
-import { cleanSetups, keepSetup, openSetups, setupOf } from '../js/app/setups.js';
+import { CHARACTERS, cleanCast, getCharacter, MAX_RIVALS, starredIn } from '../js/people/characters.js';
+import { FREE, isOpen, needOf, NEEDS, needsIn, nextIn, openCast, openedBy, ROAD } from '../js/rewards/unlocks.js';
+import { cleanFeats, featStars } from '../js/rewards/feats.js';
+import { addStars, cleanStars, countStars, newStars, totalStars } from '../js/rewards/stars.js';
+import { cleanSetups, keepSetup, openSetups, setupOf } from '../js/save/setups.js';
 import { byDuel, byLeague, SCORING } from '../js/engine/scoring.js';
-import { cleanKept, keepOpen } from '../js/app/kept.js';
+import { cleanKept, keepOpen } from '../js/rewards/kept.js';
 import { nextRivals } from '../js/modes/online/rivals.js';
 import { FIRST, MODE as ONLINE, RIVALS } from '../js/modes/online/cast.js';
-import { DECKS, isOpen as deckOpen, openDeck } from '../js/app/decks.js';
+import { DECKS, isOpen as deckOpen, openDeck } from '../js/rewards/decks.js';
 import { LEVELS } from '../js/ai/levels.js';
 
 // Los modos con puestos que elegir en el inicio, y Online, donde los elige quien organiza la sala.

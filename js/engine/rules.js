@@ -1,5 +1,6 @@
 // Reglas configurables y catálogo de rondas. Para agregar una ronda basta
 // con sumar una entrada a ROUNDS.
+import { CLASSIC } from './names.js';
 export const DEFAULT_RULES = {
   handSize: 12,
   minTrio: 3,              // cartas justas al bajarse; en la mesa después pueden crecer
@@ -47,7 +48,7 @@ export const STAGES = [
   { name: 'Final', at: 'la final', rounds: [...DUEL, '2e', 'sucia'], classic: [...DUEL, '2e', '2t1e'] },
 ];
 /** Las rondas de una fase en ese formato (TALLIES, en scoring.js). */
-export const roundsIn = (stage, tally) => (tally === 'clasico' && stage.classic) || stage.rounds;
+export const roundsIn = (stage, tally) => (tally === CLASSIC && stage.classic) || stage.rounds;
 /** Rondas ganadas que bastan para llevarse un duelo: 2 de 3, 3 de 5. */
 export const goalOf = (rounds) => (rounds.length >> 1) + 1;
 

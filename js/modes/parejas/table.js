@@ -1,7 +1,7 @@
-// La mesa de Parejas: la de siempre (js/app/table.js), contada de a dos (js/pairs/ui). La CPU de enfrente juega para la persona: le muestra sus cartas cuando ella mira
+// La mesa de Parejas: la de siempre (js/table/table.js), contada de a dos (js/pairs/ui). La CPU de enfrente juega para la persona: le muestra sus cartas cuando ella mira
 // con el ojo y, si ya se puede bajar, le pregunta antes. Las otras dos también se ven entre ellas, pero eso no se cuenta.
-import { TableController } from '../../app/table.js';
-import { ME } from '../../app/table-base.js';
+import { TableController } from '../../table/table.js';
+import { ME } from '../../table/table-base.js';
 import { play } from '../../audio/index.js';
 import { playWith, ready } from '../../pairs/ai/index.js';
 import { mateOf } from '../../pairs/teams.js';

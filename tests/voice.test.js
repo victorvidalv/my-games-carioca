@@ -6,7 +6,7 @@ import { PARTNER } from '../js/tessa/partner.js';
 import { OCCASIONS, streetLines } from '../js/modes/online/voice.js';
 import { OCCASIONS as SOLO, linesOf as soloLines } from '../js/modes/solitario/voice.js';
 import { OCCASIONS as PAIRS, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
-import { CITIES } from '../js/talk/cities.js';
+import { CITIES } from '../js/tessa/cities.js';
 import { DATES } from '../js/engine/league.js';
 import { roundLines, firstDownLines, endLines, pointLines, pickLine, duelLines, duelRoundLines, duelPointLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
 import { FULL_GAME, GAME_ROUNDS, STAGES, goalOf, getRound, roundsIn } from '../js/engine/rules.js';

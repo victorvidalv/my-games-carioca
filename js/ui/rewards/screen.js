@@ -2,11 +2,11 @@
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { segmented } from '../segmented.js';
-import { headshot } from '../../app/characters.js';
-import { NEEDS } from '../../app/guests.js';
-import { DECKS } from '../../app/decks.js';
-import { TOTAL_MEDALS } from '../../app/medals.js';
-import { nextUp } from '../../app/next-up.js';
+import { headshot } from '../../people/characters.js';
+import { NEEDS } from '../../rewards/guests.js';
+import { DECKS } from '../../rewards/decks.js';
+import { TOTAL_MEDALS } from '../../rewards/medals.js';
+import { nextUp } from '../../rewards/next-up.js';
 import { deckShelf } from '../deck-shelf.js';
 import { guestCollection } from '../guests.js';
 import { deckArt, medalArt, nextMedal } from './art.js';

@@ -29,7 +29,7 @@ mkdirSync(join(out, 'paquetes'), { recursive: true });
 const work = mkdtempSync(join(tmpdir(), 'prueba-'));
 cpSync('js', join(work, 'js'), { recursive: true });
 const swap = (path, text) => writeFileSync(join(work, 'js', path), text);
-swap('app/server.js', "export const SERVER = 'https://prueba.invalid';\n");
+swap('save/server.js', "export const SERVER = 'https://prueba.invalid';\n");
 swap('app/updates.js', 'export const watchUpdates = () => ({ apply() {}, retry() {} });\n');
 swap('app/offline.js', 'export const currentInstall = () => null, onInstall = () => {}, retryInstall = () => {}, gameSaved = () => false, followInstall = () => {}, installStatus = () => null;\n');
 swap('audio/songs.js', read('js/audio/songs.js').replace(/^ {2}\{ id: '(\w+)'.*\n/gm, (line, id) => (SONGS.includes(id) ? line : '')));

@@ -1,5 +1,5 @@
 // Lo que la pareja de la persona le dice a ella: la acompaña, celebra, consuela y avisa. Nunca le habla como a un rival, ni le da pistas de qué cartas tiene nadie.
-// Es el formato de js/talk/scenes.js, con lo que sabe chronicle.js. Lo que diría cualquiera va aquí o en common (js/talk/voices/parejas.js); lo de cada personaje, allá.
+// Es el formato de js/talk/scenes.js, con lo que sabe chronicle.js. Lo que diría cualquiera va aquí o en common (js/people/voices/parejas.js); lo de cada personaje, allá.
 const MINE = { withYou: true }, FIRST = { on: 'start', round: 1 }, LATER = { on: 'start', round: [2, 99], lastRound: false };
 
 export const PARTNER = [

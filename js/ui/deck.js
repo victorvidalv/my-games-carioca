@@ -1,4 +1,5 @@
 // Naipe inglés dibujado en SVG. Cada carta se genera una vez y se guarda como data URI. Los mazos especiales son este mismo naipe con otras figuras (deck-styles.js).
+import { INDIVIDUAL, ONLINE, PAIRS, SOLITAIRE, TOUR, TOURNAMENT } from '../engine/names.js';
 import { rankLabel, cardKey, colorOf, keyToCard } from '../engine/cards.js';
 import { INK, courtHalf, jokerArt } from './figures.js';
 import { SPECIAL, styledBack } from './deck-styles.js';
@@ -60,7 +61,7 @@ function joker(figure) {
 }
 
 /** Tinta del reverso: la del paño de cada modo, más viva para que el mazo se distinga de la mesa. */
-export const BACKS = { clasica: '#0f6b45', torneo: '#037287', eliminatoria: '#21459d', invertido: '#924f26', calle: '#8c3b78', solitario: '#a3283c' };
+export const BACKS = { [INDIVIDUAL]: '#0f6b45', [PAIRS]: '#037287', [TOURNAMENT]: '#21459d', [TOUR]: '#924f26', [ONLINE]: '#8c3b78', [SOLITAIRE]: '#a3283c' };
 let inkOfBack = BACKS.clasica;
 export const setBack = (scoring) => { inkOfBack = BACKS[scoring] ?? BACKS.clasica; };
 

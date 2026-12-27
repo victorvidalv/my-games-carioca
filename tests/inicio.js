@@ -1,22 +1,13 @@
 // Los seis inicios en un navegador, con lo que dejaron guardado las versiones anteriores:  node tests/inicio.js [carpeta para las imágenes]
 // Revisa que en cada tamaño todo quepa, que nada cambie de lugar al pasar de un modo a otro, que nada quede encima de otra cosa ni sea muy chico para el dedo, que lo que estaba a medias se pueda seguir, y que cada ventana se cierre con su botón, también las que se abren desde la mesa.
 // Necesita Playwright (NODE_PATH=$(npm root -g)). No es parte de `npm test`.
-import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
 import { readFileSync, readdirSync } from 'node:fs';
-import { extname, normalize } from 'node:path';
+import { chromium, openSite } from './sitio.js';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const folder = process.argv[2], TABS = ['clasica', 'torneo', 'eliminatoria', 'invertido', 'solitario', 'calle'];
 // fits: si tiene que caber sin deslizar
 const SIZES = { ipad: [1180, 820], 'ipad-safari': [1180, 746], 'ipad-chico': [1024, 768], 'ipad-pro': [1366, 1024], 'ipad-de-pie': [820, 1180], 'ipad-chico-de-pie': [768, 1024], 'ipad-mini-de-pie': [744, 1133], telefono: [390, 844], 'telefono-chico': [375, 667, false], 'telefono-acostado': [844, 390], computador: [1440, 900] };
-const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.m4a': 'audio/mp4' };
-const site = createServer((req, res) => {
-  const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
-  try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); }
-});
-await new Promise((ok) => site.listen(0, '127.0.0.1', ok));
-const url = `http://localhost:${site.address().port}`, browser = await chromium.launch(), saves = { nada: {}, ...Object.fromEntries(readdirSync('tests/avances').map((f) => [f.replace('.json', ''), JSON.parse(readFileSync(`tests/avances/${f}`))])) };
+const site = await openSite(), { url } = site, browser = await chromium.launch(), saves = { nada: {}, ...Object.fromEntries(readdirSync('tests/avances').map((f) => [f.replace('.json', ''), JSON.parse(readFileSync(`tests/avances/${f}`))])) };
 let bad = 0, seen = 0;
 const fail = (...what) => { bad++; console.log('✗', ...what); };
 

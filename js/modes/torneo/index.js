@@ -1,15 +1,15 @@
 // Torneo: duelos de a dos hasta la final (run.js). Aquí se le da lo que necesita de la app.
 import { newSeed } from '../../engine/rng.js';
-import { cupTally } from '../../engine/scoring.js';
+import { tournamentTally } from '../../engine/scoring.js';
 import { createTournament } from '../../engine/tournament.js';
-import { poolOf } from '../../app/guests.js';
+import { poolOf } from '../../rewards/guests.js';
 import { showDebut } from '../../ui/guests.js';
-import { loadMet, saveMet } from '../../app/storage.js';
+import { loadMet, saveMet } from '../../save/storage.js';
 import { TournamentRun } from './run.js';
 import { MODE } from './save.js';
 
 function open(desk, { tournament, game, ui }) {
-  const { level } = tournament, tally = cupTally(tournament), me = desk.me();
+  const { level } = tournament, tally = tournamentTally(tournament), me = desk.me();
   desk.wear({ level, tally });
   if (game) Object.assign(game.state.players[0], me); // pudo cambiarlos desde el inicio
   desk.show(new TournamentRun(desk.root, tournament, me, {

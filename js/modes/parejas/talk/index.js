@@ -3,7 +3,7 @@
 //   foes.js      los dos rivales, entre ellos
 //   replies.js   quién contesta y con qué ánimo: de un lado de la mesa al otro, o a su propia pareja
 //   chronicle.js lo que hay que saber para que todo eso sea cierto
-// Lo propio de cada personaje está en js/talk/voices/parejas.js.
+// Lo propio de cada personaje está en js/people/voices/parejas.js.
 import { CADENCE } from '../../../talk/director.js';
 import { SCENES } from '../../../talk/scenes.js';
 import { teamScenes } from '../../../pairs/talk.js';

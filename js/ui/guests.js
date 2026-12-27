@@ -1,13 +1,14 @@
-// Los rivales que se abren jugando (app/guests.js): la colección de cada modo, con siluetas en los que faltan, y la presentación de uno la primera vez que toca.
+// Los rivales que se abren jugando (rewards/guests.js): la colección de cada modo, con siluetas en los que faltan, y la presentación de uno la primera vez que toca.
+import { TOUR, TOURNAMENT } from '../engine/names.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { confetti } from './finale.js';
 import { STYLES } from '../ai/styles.js';
-import { getCharacter, portrait } from '../app/characters.js';
-import { amount, listGuests, NEEDS } from '../app/guests.js';
+import { getCharacter, portrait } from '../people/characters.js';
+import { amount, listGuests, NEEDS } from '../rewards/guests.js';
 import { play } from '../audio/index.js';
 
-const NAMES = { eliminatoria: 'Rivales del Torneo', invertido: 'Rivales del Tour' };
+const NAMES = { [TOURNAMENT]: 'Rivales del Torneo', [TOUR]: 'Rivales del Tour' };
 const picture = (id, mode) => h('img', { src: portrait(id, mode), alt: '' });
 
 /** Una tarjeta por rival. La sección trae data-scoring, así toma los colores de su modo en cualquier pantalla. */
@@ -19,7 +20,7 @@ export function guestCollection(mode, guests) {
     return h('li', { style: `--c:${c.color}` }, picture(id, mode), fresh && h('span.new', {}, 'Nuevo'), h('div', {}, h('strong', {}, c.name), h('small', {}, c.about), h('small', {}, STYLES[c.plays].name)));
   };
   return h('section.guests', { 'data-scoring': mode }, h('header', {}, h('h3', {}, NAMES[mode]), h('p', { 'aria-label': `${n} de ${list.length} abiertos` }, h('b', {}, String(n)), ` de ${Object.keys(NEEDS[mode]).length}`)),
-    h('p.how', {}, mode === 'invertido' ? 'Se abren completando fechas, ganes o pierdas' : 'Se abren jugando torneos, ganes o pierdas'), h('ul', {}, list.map(card)));
+    h('p.how', {}, mode === TOUR ? 'Se abren completando fechas, ganes o pierdas' : 'Se abren jugando torneos, ganes o pierdas'), h('ul', {}, list.map(card)));
 }
 
 /** La primera vez que toca uno: quién es y a qué juega. Se resuelve al cerrar. */

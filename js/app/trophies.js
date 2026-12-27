@@ -1,14 +1,15 @@
 // Lo que se gana jugando: estrellas, logros y lo que se abre con ellos, rivales y mazos. Lo guarda y recuerda lo que falta mostrar o celebrar. El nivel, las medallas y las canciones están en rewards.js.
 import { ME, isOver, standings } from '../engine/league.js';
 import { byDuel, SCORING } from '../engine/scoring.js';
-import { addDate, addOnline, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains, onlineGains } from './feats.js';
-import { cleanClaims, fillClaims, openPeople } from './claims.js';
-import { addPlayed, addSeen, hasPlayed, listGuests, openGuests } from './guests.js';
-import { cleanKept, keepOpen } from './kept.js';
-import { listChallenges, medalStars, readFacts, wonMedals } from './medals.js';
-import { addStars, cleanStars, newStars, totalStars } from './stars.js';
-import { loadClaims, loadDeeds, loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadPlays, loadStars, saveClaims, saveFeats, saveGuests, saveKept, saveStars, STAR_KEYS } from './storage.js';
-import { openedBy } from './unlocks.js';
+import { addDate, addOnline, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains, onlineGains } from '../rewards/feats.js';
+import { cleanClaims, fillClaims, openPeople } from '../rewards/claims.js';
+import { addPlayed, addSeen, hasPlayed, listGuests, openGuests } from '../rewards/guests.js';
+import { cleanKept, keepOpen } from '../rewards/kept.js';
+import { listChallenges, medalStars, readFacts, wonMedals } from '../rewards/medals.js';
+import { addStars, cleanStars, newStars, totalStars } from '../rewards/stars.js';
+import { STAR_KEYS } from '../save/parts.js';
+import { loadClaims, loadDeeds, loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadPlays, loadStars, saveClaims, saveFeats, saveGuests, saveKept, saveStars } from '../save/storage.js';
+import { openedBy } from '../rewards/unlocks.js';
 
 const DUEL = Object.keys(SCORING).find(byDuel), LEAGUE = Object.keys(SCORING).find((id) => SCORING[id].league);
 

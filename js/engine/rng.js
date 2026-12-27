@@ -1,6 +1,6 @@
 // Generador pseudoaleatorio con semilla (mulberry32). El estado es un entero,
 // así una partida guardada se reanuda exactamente igual.
-export function nextRandom(state) {
+function nextRandom(state) {
   const s = (state + 0x6d2b79f5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;

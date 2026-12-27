@@ -22,7 +22,7 @@ function pick(s, rng) {
 }
 
 /** Juega un reparto así. Devuelve las jugadas con que ganó, o null. */
-export function playCasually(start, take, rng) {
+function playCasually(start, take, rng) {
   const s = copyState(start), log = [];
   let idle = 0;
   while (log.length < 600) {

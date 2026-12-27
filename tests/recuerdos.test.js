@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { follow, mixed } from './partida.js';
 import { CLOCK } from './reloj.js';
 import { Dialogue } from '../js/talk/dialogue.js';
-import { addGame, cleanHistory } from '../js/app/history.js';
-import { CHARACTERS, getCharacter } from '../js/app/characters.js';
+import { addGame, cleanHistory } from '../js/save/history.js';
+import { CHARACTERS, getCharacter } from '../js/people/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { Game } from '../js/engine/game.js';
 

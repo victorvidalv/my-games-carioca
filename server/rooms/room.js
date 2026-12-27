@@ -5,7 +5,7 @@ import { Game } from '../../js/engine/game.js';
 import { seatEvent, seatFrom, seatState } from '../../js/engine/seat.js';
 import { GAME_ROUNDS } from '../../js/engine/rules.js';
 import { Cpu } from '../../js/ai/cpu.js';
-import { getCharacter } from '../../js/app/characters.js';
+import { getCharacter } from '../../js/people/characters.js';
 import { LATER, MODE, RIVALS } from '../../js/modes/online/cast.js';
 import { inTeams, lineUp, mateOf } from '../../js/pairs/teams.js';
 import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/modes/online/protocol.js';
@@ -13,7 +13,7 @@ import { playWith, ready } from '../../js/pairs/ai/index.js';
 
 /** Todo en ms. */
 export const TIMES = {
-  intro: 7800,   // letrero, barajar y repartir (js/app/table-base.js): antes no juega ninguna CPU
+  intro: 7800,   // letrero, barajar y repartir (js/table/table-base.js): antes no juega ninguna CPU
   sign: 1100,    // letrero de turno
   think: 1000,   // cada jugada de una CPU, entre 70 % y 150 % de esto
   fly: 520,      // que se alcance a ver una carta…

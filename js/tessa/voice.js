@@ -1,5 +1,5 @@
 // La voz de Tessa, la coach del Tour: exclamaciones cortas, por ocasión. Los audios están en voice/y-*.m4a, uno por frase.
-// En las conversaciones acompañan a la línea que se lee (talk/coach.js dice cuál); en la mesa salen con su retrato (tessa/cheer.js dice cuándo).
+// En las conversaciones acompañan a la línea que se lee (tessa/coach.js dice cuál); en la mesa salen con su retrato (tessa/cheer.js dice cuándo).
 export const TESSA = {
   // Conversaciones
   soy: { 'soy-tessa': '¡Hola! Soy Tessa.', 'soy-yo': '¡Soy yo, Tessa!' },

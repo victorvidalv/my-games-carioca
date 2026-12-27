@@ -1,6 +1,7 @@
 // Los logros del Solitario: diez, y cada uno da una estrella para el nivel de quien juega y los mazos. Se calculan de lo guardado (save.js), así que no se anotan aparte.
 import { LEVELS, MODES } from './levels.js';
-import { keyOf, readSolo } from './save.js';
+import { bestRun, countDays } from './daily.js';
+import { cleanSolo, keyOf, readSolo } from './save.js';
 
 const levels = Object.keys(LEVELS), modes = Object.keys(MODES), FAST = 4 * 60 * 1000;
 const inLevel = (s, level) => modes.reduce((n, mode) => n + (s.wins[keyOf({ mode, level })] ?? 0), 0);
@@ -29,6 +30,11 @@ export function listSolo(saved) {
   });
 }
 export const countSolo = (saved) => listSolo(saved).filter((x) => x.done).length;
+/** Lo que cuenta fuera de aquí: las estrellas de sus logros, la mejor racha de días y cuántos se ganaron, sin los del día, que son de cada persona. */
+export function soloSummary(saved) {
+  const { days } = cleanSolo(saved);
+  return { stars: countSolo(saved), streak: bestRun(days), won: readSolo(saved).won - countDays(days) };
+}
 /** Los que avanzaron de lo uno a lo otro: [{ id, name, done, lit: puntos recién prendidos }]. */
 export function soloGains(before, after) {
   const old = listSolo(before);

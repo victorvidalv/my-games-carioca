@@ -7,12 +7,12 @@ import { crown, rivalPicker, starRow } from './rival-picker.js';
 import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { STAGES } from '../engine/rules.js';
-import { getAvatar, getCharacter, portrait } from '../app/characters.js';
-import { guestHint } from '../app/guests.js';
-import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../app/feats.js';
-import { inPairs, MATE_AT } from '../app/setups.js';
-import { countStars, isMastered, TOTAL_STARS } from '../app/stars.js';
-import { nextIn } from '../app/unlocks.js';
+import { getAvatar, getCharacter, portrait } from '../people/characters.js';
+import { guestHint } from '../rewards/guests.js';
+import { countFeats, countLeague, listFeats, listLeague, TOTAL_FEATS, WON } from '../rewards/feats.js';
+import { inPairs, MATE_AT } from '../save/setups.js';
+import { countStars, isMastered, TOTAL_STARS } from '../rewards/stars.js';
+import { nextIn } from '../rewards/unlocks.js';
 import { TESSA_ID } from '../tessa/index.js';
 
 /**

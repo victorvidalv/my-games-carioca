@@ -1,10 +1,11 @@
-// Individual: cada uno por su cuenta, contra uno, dos o tres rivales, en Clásica o en Moderna. Es la mesa de siempre (js/app/table.js), sin nada propio.
-import { TableController } from '../../app/table.js';
-import { seatCast } from '../../app/characters.js';
+// Individual: cada uno por su cuenta, contra uno, dos o tres rivales, en Clásica o en Moderna. Es la mesa de siempre (js/table/table.js), sin nada propio.
+import { INDIVIDUAL } from '../../engine/names.js';
+import { TableController } from '../../table/table.js';
+import { seatCast } from '../../people/characters.js';
 import { tallyOf } from '../../engine/scoring.js';
 import { newGame, playGame, resumeGame, sameAgain } from '../game.js';
 
-const ID = 'clasica';
+const ID = INDIVIDUAL;
 
 function open(desk, game, ui) {
   const rivals = game.state.players.slice(1);

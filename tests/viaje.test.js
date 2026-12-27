@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { CITIES } from '../js/talk/cities.js';
+import { CITIES } from '../js/tessa/cities.js';
 
 test('cada nave tiene su sonido, y pesan poco', () => {
   const run = readFileSync('js/modes/tour/run.js', 'utf8');

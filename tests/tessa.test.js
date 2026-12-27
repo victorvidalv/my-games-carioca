@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { getCharacter, isVisitor, portrait, rosterOf } from '../js/app/characters.js';
-import { mergeProgress } from '../js/app/merge.js';
-import { cleanProgress, isSound } from '../js/app/progress.js';
-import { KEYS, VISIT } from '../js/app/storage.js';
+import { getCharacter, isVisitor, portrait, rosterOf } from '../js/people/characters.js';
+import { mergeProgress } from '../js/save/merge.js';
+import { isSound } from '../js/save/sound.js';
+import { cleanProgress } from '../js/save/progress.js';
+import { KEYS, VISIT } from '../js/save/parts.js';
 import { createRng } from '../js/engine/rng.js';
 import { visitLine } from '../js/letters/compose.js';
 import { pairTalk } from '../js/modes/parejas/talk/index.js';

@@ -2,7 +2,7 @@
 //   PAL   el rival que juega con quien habló: lo apoya, lo consuela o le sigue la broma
 //   MATE  la pareja de la persona, a un rival: la defiende o presume de ella
 //   FOE   un rival, a la pareja de la persona: le devuelve la pelota
-// Cada ánimo (cheer, proud…) es una clave de las voces (js/talk/voices/parejas.js): ahí está cómo lo diría cada personaje. Lo de aquí lo diría cualquiera, y {otro} es a quien se le contesta.
+// Cada ánimo (cheer, proud…) es una clave de las voces (js/people/voices/parejas.js): ahí está cómo lo diría cada personaje. Lo de aquí lo diría cualquiera, y {otro} es a quien se le contesta.
 const PAL = { toPal: true }, MATE = { withYou: true }, FOE = { toPal: false, withYou: false };
 const CROSS = { toPal: false }; // desde el otro lado, sea quien sea
 

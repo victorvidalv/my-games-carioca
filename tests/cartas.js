@@ -1,23 +1,14 @@
 // Las cartas de Tessa en un navegador, de la primera a la última y en cada tamaño:  node tests/cartas.js [carpeta para las imágenes]
 // Revisa que cada postal aparezca, que el mensaje se lea sin deslizar en el iPad, que nada se salga ni quede chico para el dedo, y que contestar, volver y releer funcione.
 // Necesita Playwright (NODE_PATH=$(npm root -g)). No es parte de `npm test`.
-import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { extname, normalize } from 'node:path';
 import { LETTERS } from '../js/letters/story.js';
+import { chromium, openSite } from './sitio.js';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const folder = process.argv[2], DAY = 864e5;
 // fits: si el mensaje más largo tiene que caber sin deslizar
 const SIZES = { ipad: [1180, 820, true], 'ipad-safari': [1180, 746, true], 'ipad-chico': [1024, 768, true], 'ipad-de-pie': [820, 1180, true], 'ipad-mini-de-pie': [744, 1133, true], telefono: [390, 844], 'telefono-chico': [375, 667], 'telefono-acostado': [844, 390] };
-const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
-const site = createServer((req, res) => {
-  const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
-  try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain', 'Cache-Control': 'max-age=600' }); res.end(body); } catch { res.writeHead(404); res.end(); }
-});
-await new Promise((ok) => site.listen(0, '127.0.0.1', ok));
-const url = `http://localhost:${site.address().port}`, browser = await chromium.launch(), saved = JSON.parse(readFileSync('tests/avances/1.77.json'));
+const site = await openSite({ 'Cache-Control': 'max-age=600' }), { url } = site, browser = await chromium.launch(), saved = JSON.parse(readFileSync('tests/avances/1.77.json'));
 let bad = 0, seen = 0;
 const fail = (...what) => { bad++; console.log('✗', ...what); };
 /** Lo que se sale de la pantalla o es muy chico para el dedo, y si el mensaje cabe. */

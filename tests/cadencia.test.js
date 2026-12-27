@@ -6,7 +6,7 @@ import { measure } from '../tools/dialogos.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { Director, CADENCE } from '../js/talk/director.js';
 import { SCENES } from '../js/talk/scenes.js';
-import { addGame } from '../js/app/history.js';
+import { addGame } from '../js/save/history.js';
 import { createRng } from '../js/engine/rng.js';
 
 const COPA = (g) => ({ cast: ['scarlett', 'charlie', 'ruby'], scoring: 'torneo', seed: 9000 + g });

@@ -2,13 +2,13 @@
 import { h } from '../../../ui/dom.js';
 import { CRAFT, WORLD, distance, evenly, legOf, line, spot, thousands } from './atlas.js';
 import { ME, standings } from '../../../engine/league.js';
-import { CITIES } from '../../../talk/cities.js';
+import { CITIES } from '../../../tessa/cities.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TOUR_MS = 9000, WIDE_MS = 1400; // el recorrido, y lo que tarda la cámara en alejarse
 const CLOSE = 520; // unidades del mapa que se ven a lo ancho mientras se recorre: unos cien grados
 const soft = (v) => v * v * (3 - 2 * v);
-export const tourLength = () => CITIES.slice(1).reduce((sum, c, i) => sum + distance(CITIES[i].at, c.at), 0);
+const tourLength = () => CITIES.slice(1).reduce((sum, c, i) => sum + distance(CITIES[i].at, c.at), 0);
 
 /** Los nombres que caben sin pisarse ni salirse de la vista (edge: izquierda y derecha): primero los de los extremos y los más separados del resto. */
 function labels(unit, edge) {

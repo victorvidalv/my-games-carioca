@@ -1,4 +1,4 @@
-// Voces de los dieciocho personajes que sólo existen en el multijugador (INVITED.calle, en app/skins.js): la gente de una cuadra que saca una mesa a la vereda.
+// Voces de los dieciocho personajes que sólo existen en el multijugador (INVITED.calle, en people/skins.js): la gente de una cuadra que saca una mesa a la vereda.
 // Hay una o dos CPU y dos o tres personas de verdad, que ven el mismo globo. Por eso nadie contesta (no hay ':re') y toda frase en segunda persona
 // lleva {tu}: la persona que hizo la jugada. {otro} es quien aparece con ella en la escena (el que botó la carta, el que quedó pegado), que puede ser
 // la otra CPU; si la escena no trae a nadie más, es la otra persona, y entre tres la frase no sale. Sin {tu} ni {otro}, tiene que servirle a cualquiera.

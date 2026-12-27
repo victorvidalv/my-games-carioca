@@ -1,4 +1,4 @@
-// Cada avance, con sus copias anteriores. Al servidor no le importa qué trae adentro: el juego lo arma, lo revisa y lo junta (js/app/merge.js).
+// Cada avance, con sus copias anteriores. Al servidor no le importa qué trae adentro: el juego lo arma, lo revisa y lo junta (js/save/merge.js).
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 const DAY = 24 * 60 * 60 * 1000;

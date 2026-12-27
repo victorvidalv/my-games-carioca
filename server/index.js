@@ -3,11 +3,12 @@ import { createApp } from './app.js';
 import { openDatabase } from './database.js';
 import { progress } from './progress/index.js';
 import { openRooms } from './rooms/index.js';
+import { about } from './version.js';
 import { isCode } from '../js/modes/online/protocol.js';
 
 const { DATA_DIR = './data', PORT = 8080, ORIGINS = 'https://victorvidalv.github.io' } = process.env, code = (process.env.ROOM_CODE ?? '').trim();
 const db = openDatabase(DATA_DIR);
-const { server, entry } = createApp({ db, code, modules: [progress], origins: ORIGINS.split(',').map((x) => x.trim()), log: console.error });
+const { server, entry } = createApp({ db, code, modules: [progress], about: about(), origins: ORIGINS.split(',').map((x) => x.trim()), log: console.error });
 const rooms = openRooms({ server, entry, dir: DATA_DIR });
 if (!code) console.error('Falta ROOM_CODE: el avance se guarda igual, pero nadie ve a los demás ni entra a la sala');
 else if (!isCode(code)) console.error('ROOM_CODE no tiene seis cifras: con ese código no se puede entrar a la sala');

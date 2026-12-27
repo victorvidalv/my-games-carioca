@@ -1,4 +1,4 @@
-// Lo que dice Tessa cuando juega de pareja: se asoma con su retrato y se oye. La mesa sólo sabe que uno de los que juega tiene voz (js/app/talker.js).
+// Lo que dice Tessa cuando juega de pareja: se asoma con su retrato y se oye. La mesa sólo sabe que uno de los que juega tiene voz (js/table/talker.js).
 import { playVoice } from '../../audio/index.js';
 import { $ } from '../../ui/dom.js';
 import { partnerLine } from '../partner.js';

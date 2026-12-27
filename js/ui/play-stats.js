@@ -1,4 +1,4 @@
-// Cuánto juega alguien, en tres cifras: el tiempo, las partidas terminadas y la última vez. Las cuenta app/plays.js.
+// Cuánto juega alguien, en tres cifras: el tiempo, las partidas terminadas y la última vez. Las cuenta rewards/plays.js.
 import { h } from './dom.js';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];

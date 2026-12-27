@@ -1,6 +1,6 @@
 // Elige qué frase se dice en una escena, sin repetir lo que ya se oyó, tampoco en partidas anteriores.
 import { SCENES } from './scenes.js';
-import { VOICES, BASE } from './voices/index.js';
+import { VOICES, BASE } from '../people/voices/index.js';
 
 export const MAX_LENGTH = 36;
 const REST = 120; // frases distintas que tienen que pasar antes de volver a oír una: unas cuatro partidas

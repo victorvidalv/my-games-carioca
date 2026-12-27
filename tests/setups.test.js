@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanSetups, keepSetup, setupOf } from '../js/app/setups.js';
+import { cleanSetups, keepSetup, setupOf } from '../js/save/setups.js';
 import { SCORING, tallyOf } from '../js/engine/scoring.js';
 
 const settings = (more) => ({ scoring: 'clasica', cast: ['ruby', null, null], level: 'normal', ...more });

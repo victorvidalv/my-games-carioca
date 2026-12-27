@@ -1,5 +1,7 @@
 // Lo que comentan las CPU de la mesa, sean una o dos. Corre aquí para que todas las personas vean el mismo globo al mismo tiempo, y nunca dos a la vez.
 // El motor es el del juego (js/talk). La sala le avisa lo que pasa y él contesta con mensajes 'say'; si no existiera, la partida sería igual.
+import { MODERN, ONLINE } from '../../../js/engine/names.js';
+import { tallyIn } from '../../../js/modes/online/protocol.js';
 import { seatFrom } from '../../../js/engine/seat.js';
 import { Dialogue } from '../../../js/talk/dialogue.js';
 import { SCENES, TEAM_SCENES } from './scenes.js';
@@ -27,7 +29,7 @@ export class Talk {
     this.game = room.data.play;
     this.gone.clear();
     this.dialogue = people.length < room.s.players.length
-      ? new Dialogue({ rng: room.rng, used: this.store.load() ?? [], onUse: (used) => this.store.save(used), ...(room.data.teams ? { scenes: TEAM_SCENES, memory: new TeamChronicle(people) } : { scenes: SCENES }), base: {}, voices: { calle: { cast } }, people, cast: 'calle' }) : null;
+      ? new Dialogue({ rng: room.rng, used: this.store.load() ?? [], onUse: (used) => this.store.save(used), ...(room.data.teams ? { scenes: TEAM_SCENES, memory: new TeamChronicle(people) } : { scenes: SCENES }), base: {}, voices: { [ONLINE]: { cast } }, people, cast: ONLINE }) : null;
     return this.dialogue;
   }
 
@@ -51,7 +53,7 @@ export class Talk {
     if (e.type === 'laidDown' && !over && s.downTurn.filter((x) => x !== null).length === 1) this.#luisa(LUISA.down);
     this.#tell({ ...e, player: i, giver, owner: s.melds.find((m) => m.id === e.meld)?.owner, reshuffled: events.some((x) => x.type === 'reshuffled'), over });
     if (s.phase === 'gameEnd') return this.stop();
-    if (over) this.#after(CLOSE, () => { if (s.scoring === 'torneo' && s.result?.winner != null) this.#luisa(LUISA.point); this.#tell({ type: 'roundEnd' }); });
+    if (over) this.#after(CLOSE, () => { if (tallyIn(s) === MODERN && s.result?.winner != null) this.#luisa(LUISA.point); this.#tell({ type: 'roundEnd' }); });
     else if (e.type === 'discarded') this.#turn();
     else this.#wonder();
   }

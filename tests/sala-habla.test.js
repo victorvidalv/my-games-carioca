@@ -10,7 +10,7 @@ import { cast } from '../server/rooms/talk/voices.js';
 import { mateOf, mates, sidesOf } from '../js/pairs/teams.js';
 import { allPhrases, MAX_LENGTH } from '../js/talk/phrases.js';
 import { MODE, RIVALS } from '../js/modes/online/cast.js';
-import { getCharacter } from '../js/app/characters.js';
+import { getCharacter } from '../js/people/characters.js';
 import { tableOf } from '../js/engine/scoring.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';

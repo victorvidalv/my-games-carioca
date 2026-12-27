@@ -2,12 +2,12 @@
 // agotarse se vuelve a barajar. El grupo son todos los temas o, si se elige, un estilo.
 // Todo va en los ajustes: `music`, el tema actual; `queue`, qué sigue al terminar ('todos', 'estilo' o
 // 'tema', el mismo), y `round`: { left: lo que falta por oír en cada grupo, past: lo ya oído }.
-// `open` son los temas que ya se abrieron (app/songbook.js): sólo esos se barajan. Sin él, todos.
+// `open` son los temas que ya se abrieron (rewards/songbook.js): sólo esos se barajan. Sin él, todos.
 // Aquí nada se modifica: cada función devuelve lo que cambia en los ajustes, o null si no hay a qué pasar.
 import { shuffle } from '../engine/rng.js';
 import { STYLES, THEMES, getTheme } from './songs.js';
 
-export const QUEUES = ['todos', 'estilo', 'tema'];
+const QUEUES = ['todos', 'estilo', 'tema'];
 const ALL = 'todos', PAST = THEMES.length;
 const isOpen = ({ open }, id) => !!getTheme(id) && (!open || open.includes(id));
 const songsOf = (s, group) => THEMES.filter((t) => (group === ALL || t.style === group) && isOpen(s, t.id)).map((t) => t.id);

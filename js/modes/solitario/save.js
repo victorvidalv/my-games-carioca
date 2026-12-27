@@ -1,6 +1,6 @@
 // Lo que se lleva jugado de Solitario, tal como se guarda: { by: { equipo: cuenta }, best: { 'modo.nivel': { time, moves } }, at: { nivel: reparto en que va }, choice, dare: el último reto, days: qué solitarios del día se resolvieron (daily.js) }.
 //   cuenta: { n: partidas terminadas o dejadas, won: { 'modo.nivel': ganadas }, clean: sin pistas ni deshacer, dares: retos cumplidos, run: seguidas sin dejar ninguna, best: la mejor de ésas, fast: ms de la más corta }
-// Cada equipo cuenta sólo las suyas, como en js/app/plays.js: así al juntar dos no se suma dos veces la misma.
+// Cada equipo cuenta sólo las suyas, como en js/rewards/plays.js: así al juntar dos no se suma dos veces la misma.
 import { addDay, cleanDays, joinDays } from './daily.js';
 import { DEALS } from './deals.js';
 import { cleanChoice, LEVELS, MODES } from './levels.js';

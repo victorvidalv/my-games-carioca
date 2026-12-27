@@ -12,7 +12,7 @@ import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { Cpu } from '../js/ai/cpu.js';
-import { getCharacter } from '../js/app/characters.js';
+import { getCharacter } from '../js/people/characters.js';
 import { MODE, RIVALS } from '../js/modes/online/cast.js';
 import { mateOf, sidesOf } from '../js/pairs/teams.js';
 import { playWith } from '../js/pairs/ai/index.js';

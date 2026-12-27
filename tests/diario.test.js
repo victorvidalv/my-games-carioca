@@ -1,9 +1,10 @@
-// El diario de lo que se juega: cómo se anota en el equipo (js/app/journal.js y record.js), cómo llega al servicio y qué se puede leer después (server/progress/journal.js y study.js).
+// El diario de lo que se juega: cómo se anota en el equipo (js/save/journal.js y record.js), cómo llega al servicio y qué se puede leer después (server/progress/journal.js y study.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addNote, cleanJournal, kitOf, leaveGames, logGame, MOST, pending, sent, tableFacts } from '../js/app/journal.js';
-import { legOf, openSave } from '../js/app/saves.js';
-import { GAME_KEYS, HERE, KEYS, loadJournal, saveJournal, saveSettings } from '../js/app/storage.js';
+import { addNote, cleanJournal, kitOf, leaveGames, logGame, MOST, pending, sent, tableFacts } from '../js/save/journal.js';
+import { legOf, openSave } from '../js/save/saves.js';
+import { GAME_KEYS, KEYS } from '../js/save/parts.js';
+import { HERE, loadJournal, saveJournal, saveSettings } from '../js/save/storage.js';
 import { openDatabase } from '../server/database.js';
 import { Owners } from '../server/progress/owners.js';
 import { Journal } from '../server/progress/journal.js';

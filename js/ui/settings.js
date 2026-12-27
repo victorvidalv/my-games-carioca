@@ -1,11 +1,11 @@
-// Ajustes: un botón discreto en una esquina de abajo del inicio. Aquí se ve el avance en línea (app/cloud.js), que se guarda solo: el código, cómo seguir con otro y cómo van los demás.
+// Ajustes: un botón discreto en una esquina de abajo del inicio. Aquí se ve el avance en línea (save/cloud.js), que se guarda solo: el código, cómo seguir con otro y cómo van los demás.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { optionDialog } from './option-dialog.js';
 import { avatar } from './card-view.js';
 import { playStats } from './play-stats.js';
-import { getAvatar } from '../app/characters.js';
-import { showCode } from '../app/save-code.js';
+import { getAvatar } from '../people/characters.js';
+import { showCode } from '../save/save-code.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** Hace cuánto: «recién», «hace 5 minutos», «ayer». */

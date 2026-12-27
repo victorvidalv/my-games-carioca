@@ -7,8 +7,8 @@ import { confetti } from '../../../ui/finale.js';
 import { LEVELS } from '../../../ai/levels.js';
 import { TALLIES, tourTally } from '../../../engine/scoring.js';
 import { DATES, ME, dateOf, isOver, rivalsOf, standings, tablesOf } from '../../../engine/league.js';
-import { CITIES } from '../../../talk/cities.js';
-import { getCharacter, portrait } from '../../../app/characters.js';
+import { CITIES } from '../../../tessa/cities.js';
+import { getCharacter, portrait } from '../../../people/characters.js';
 import { look } from '../../../tessa/poses.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +24,7 @@ const medal = (place) => h('i.medal-place', { class: `m${place}`, 'aria-hidden':
 const joined = (names) => new Intl.ListFormat('es').format(names);
 
 /** La tabla con los 33. moves: también cuántos lugares subió o bajó cada uno en la última fecha. La fila de la persona queda siempre a la vista. */
-export function leagueTable(l, me, { moves = false } = {}) {
+function leagueTable(l, me, { moves = false } = {}) {
   const n = dateOf(l), table = standings(l), was = moves && n > 1 ? new Map(standings(l, n - 1).map((r) => [r.id, r.place])) : null;
   const next = isOver(l) ? [] : rivalsOf(l);
   return h('div.league-table', {},

@@ -24,18 +24,20 @@
 //   say { seat, text, ms, acts }        un rival comenta
 //   no { text, why? }           algo no se pudo: 'join' (entrar; paused: con fresh sí se podría) o 'act' (una jugada, y viene seguida de cómo está todo)
 //   bye { why }                 el servidor corta: 'code' (no es ése), 'tries' (demasiados intentos), 'closed' (el servidor no tiene código), 'old' (hay que actualizar el juego), 'stale' (hay que actualizar el servidor) o 'moved' (entró desde otro equipo)
+import { CLASSIC, INDIVIDUAL, MODERN, PAIRS } from '../../engine/names.js';
 import { SCORING, tallyOf } from '../../engine/scoring.js';
 import { LEVELS } from '../../ai/levels.js';
-import { AVATARS } from '../../app/characters.js';
+import { AVATARS } from '../../people/characters.js';
 
 export const VERSION = 1;
 export const TABLES = [3, 4]; // de cuántos puestos puede ser la mesa: los que no ocupa una persona los juega una CPU
 export const PEOPLE = { least: 2, most: 3 }; // personas que hacen falta para empezar, y las que caben en cualquier mesa
 /** Los formatos con que se juega. Aquí viajan con estos nombres, de antes de que se pudieran elegir en todos los modos: Clásica y Moderna (scoring.js, TALLIES). */
-export const SCORINGS = ['clasica', 'torneo'];
+const SENT = { [CLASSIC]: INDIVIDUAL, [MODERN]: PAIRS };
+const SCORINGS = Object.values(SENT);
 export const tallyIn = ({ scoring }) => tallyOf({ scoring });
-export const scoringWith = (tally) => SCORINGS.find((scoring) => tallyIn({ scoring }) === tally);
-export const NAME_MAX = 14;
+export const scoringWith = (tally) => SENT[tally];
+const NAME_MAX = 14;
 /** El código de la sala. Hay uno solo, y lo conoce el servidor (variable ROOM_CODE). */
 export const CODE_LENGTH = 6;
 export const isCode = (x) => typeof x === 'string' && new RegExp(`^\\d{${CODE_LENGTH}}$`).test(x);

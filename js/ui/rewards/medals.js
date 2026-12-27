@@ -5,7 +5,7 @@ import { giftArt, lastMedal } from './art.js';
 /** Las tres medallas del desafío, en chico. */
 const pips = (medals, waiting) => h('span.metals', { 'aria-hidden': 'true' }, medals.map((m) => h('i', { class: m.won && !waiting.includes(m.id) ? m.metal.id : '' })));
 
-/** challenges: app/medals.js. waiting: las medallas por abrir. onOpen(id): se tocó una. */
+/** challenges: rewards/medals.js. waiting: las medallas por abrir. onOpen(id): se tocó una. */
 export const medalGrid = (challenges, waiting, onOpen) => h('ul.challenges', {}, challenges.map((c) => {
   const next = c.medals.find((m) => waiting.includes(m.id)), text = `${c.name}. ${c.about}. ${c.have} de ${c.goal}`;
   if (next) return h('li', {}, h('button.challenge.waiting', { type: 'button', 'aria-label': `${c.name}: medalla de ${next.metal.name.toLowerCase()} por abrir`, on: { click: () => onOpen(next.id) } },

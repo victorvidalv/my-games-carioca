@@ -1,20 +1,24 @@
-// El servicio (server/) funcionando de verdad, y el juego (js/app/cloud.js) guardando en él desde varios equipos.
+// El servicio (server/) funcionando de verdad, y el juego (js/save/cloud.js) guardando en él desde varios equipos.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { createApp, MAX_BYTES, Stop } from '../server/app.js';
 import { openDatabase } from '../server/database.js';
 import { Limit } from '../server/limits.js';
+import { about as aboutService, serviceFiles } from '../server/version.js';
 import { progress as progressModule } from '../server/progress/index.js';
 import { Owners } from '../server/progress/owners.js';
 import { Progress } from '../server/progress/store.js';
-import { Cloud } from '../js/app/cloud.js';
+import { Cloud } from '../js/save/cloud.js';
 import { RELEASE } from '../js/app/release.js';
-import { readCode, showCode } from '../js/app/save-code.js';
-import { logGame, pending } from '../js/app/journal.js';
-import { addPlay, addTime, readPlays } from '../js/app/plays.js';
-import { PLAYS, tryReplaced } from '../js/app/storage.js';
+import { readCode, showCode } from '../js/save/save-code.js';
+import { logGame, pending } from '../js/save/journal.js';
+import { addPlay, addTime, readPlays } from '../js/rewards/plays.js';
+import { PLAYS } from '../js/save/parts.js';
+import { tryReplaced } from '../js/save/storage.js';
 
 const NOW = JSON.parse(readFileSync('tests/avances/1.59.json', 'utf8')), ORIGIN = 'https://juego.cl', ROOM = '123456';
 const ANA = 'AAAA1111', EVA = 'EEEE2222', LEO = '00001111';
@@ -85,6 +89,24 @@ test('cada módulo va aparte: el servicio anda con cualquiera o con ninguno', as
     const ask = (method, path, key) => fetch(`http://localhost:${server.address().port}${path}`, { method, headers: { Authorization: `Bearer ${key}` }, ...(method === 'POST' && { body: '{}' }) }).then((r) => r.status);
     assert.deepEqual([await ask('GET', '/salud'), await ask('GET', '/v1/avance', ANA), await ask('POST', '/v1/otro', ROOM), await ask('POST', '/v1/otro', 'x')], [200, 404, ...(modules.length ? [201, 401] : [404, 404])]);
   }
+});
+
+test('el servicio dice qué versión corre, y su huella cambia sólo si cambia algo que usa', async (t) => {
+  const { server } = createApp({ db: openDatabase(':memory:'), code: ROOM, origins: [], modules: [], about: aboutService() });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  assert.deepEqual(await fetch(`http://localhost:${server.address().port}/salud`).then((r) => r.json()), { ok: true, version: RELEASE, huella: aboutService().huella });
+  const used = serviceFiles(), copy = mkdtempSync(join(tmpdir(), 'servicio-'));
+  t.after(() => rmSync(copy, { recursive: true }));
+  for (const f of ['server/index.js', 'server/rooms/room.js', 'server/package-lock.json', 'js/engine/game.js', 'js/ai/cpu.js']) assert.ok(used.includes(f), f);
+  assert.deepEqual(used.filter((f) => f.includes('/ui/') || f === 'js/app/release.js' || f.includes('node_modules')), []);
+  for (const f of [...used, 'js/ui/menu.js']) { mkdirSync(dirname(join(copy, f)), { recursive: true }); cpSync(f, join(copy, f)); }
+  const print = () => aboutService(copy).huella, first = print();
+  assert.equal(first, aboutService().huella);
+  appendFileSync(join(copy, 'js/ui/menu.js'), '// otra cosa');
+  assert.equal(print(), first);
+  appendFileSync(join(copy, 'js/engine/rules.js'), '// otra cosa');
+  assert.notEqual(print(), first);
 });
 
 test('nadie pisa lo que no ha visto', async (t) => {

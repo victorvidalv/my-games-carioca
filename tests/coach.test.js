@@ -6,9 +6,9 @@ import { DATES, ME, dateOf, isOver, rivalsOf, settle, standings, tablesOf } from
 import { createRng } from '../js/engine/rng.js';
 import { STYLES } from '../js/ai/styles.js';
 import { known, newLeague } from '../js/modes/tour/save.js';
-import { CITIES } from '../js/talk/cities.js';
-import * as LINES from '../js/talk/coach-lines.js';
-import { brief, goodbye, onTheWay, review } from '../js/talk/coach.js';
+import { CITIES } from '../js/tessa/cities.js';
+import * as LINES from '../js/tessa/coach-lines.js';
+import { brief, goodbye, onTheWay, review } from '../js/tessa/coach.js';
 import { Memory, keyOf } from '../js/talk/memory.js';
 import { TESSA } from '../js/tessa/voice.js';
 import { LAND } from '../js/modes/tour/ui/world.js';

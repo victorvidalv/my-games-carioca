@@ -7,10 +7,10 @@ import { Game } from '../js/engine/game.js';
 import { FULL_GAME, GAME_ROUNDS } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
 import { LEVELS } from '../js/ai/levels.js';
-import { rosterOf } from '../js/app/characters.js';
+import { rosterOf } from '../js/people/characters.js';
 import { MODE, describe, newLeague, readSaved } from '../js/modes/tour/save.js';
-import { addDate, cleanFeats, countLeague, featStars, leagueGains, listLeague } from '../js/app/feats.js';
-import { CITIES } from '../js/talk/cities.js';
+import { addDate, cleanFeats, countLeague, featStars, leagueGains, listLeague } from '../js/rewards/feats.js';
+import { CITIES } from '../js/tessa/cities.js';
 import { PREVIEWS, facts, remarks } from '../js/talk/preview.js';
 import { leagueEndLines, leagueRoundLines, tourEndLines, travelLines } from '../js/audio/voice.js';
 

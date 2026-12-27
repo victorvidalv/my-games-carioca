@@ -1,21 +1,22 @@
 // El tour entre una visita y otra: empezar uno, leer el guardado y decir en qué va. No conoce la pantalla.
+import { TOUR } from '../../engine/names.js';
 import { Game } from '../../engine/game.js';
 import { byLeague } from '../../engine/scoring.js';
 import { DATES, ME, createLeague, dateOf, isOver, restoreLeague, rivalsOf, standings } from '../../engine/league.js';
 import { LEVELS } from '../../ai/levels.js';
-import { CITIES } from '../../talk/cities.js';
-import { heard, meetings } from '../../talk/coach.js';
-import { getCharacter, nameRivals, rosterOf } from '../../app/characters.js';
-import { poolOf } from '../../app/guests.js';
+import { CITIES } from '../../tessa/cities.js';
+import { heard, meetings } from '../../tessa/coach.js';
+import { getCharacter, nameRivals, rosterOf } from '../../people/characters.js';
+import { poolOf } from '../../rewards/guests.js';
 
-export const MODE = 'invertido';
+export const MODE = TOUR;
 
-/** Con quién habla Tessa y de quiénes (talk/coach.js). */
+/** Con quién habla Tessa y de quiénes (tessa/coach.js). */
 export const known = (name) => ({ name, nameOf: (id) => getCharacter(id, MODE).name, playsOf: (id) => getCharacter(id, MODE).plays });
 
 /**
  * Un tour nuevo, con su nivel y su puntaje. last: el anterior, si lo hubo: quien lo ganó parte de favorito, y se recuerda cómo le fue a la persona con cada rival (before),
- * cuántos ha terminado (tours) y qué frases ya oyó (heard), para no repetírselas. pool: quiénes pueden tocar (app/guests.js).
+ * cuántos ha terminado (tours) y qué frases ya oyó (heard), para no repetírselas. pool: quiénes pueden tocar (rewards/guests.js).
  */
 export function newLeague({ level, tally }, last, seed, name = '', pool = poolOf(MODE)) {
   const over = last && isOver(last), league = createLeague({ ...pool, level, tally, seed, champion: over ? standings(last)[0].id : null });

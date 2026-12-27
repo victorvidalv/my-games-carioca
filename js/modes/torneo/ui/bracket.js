@@ -8,13 +8,13 @@ import { confetti } from '../../../ui/finale.js';
 import { STAGES } from '../../../engine/rules.js';
 import { ME, SIZE, championOf, isOver, myDuel, stageOf, winnerOf } from '../../../engine/tournament.js';
 import { isClassic } from '../words.js';
-import { getCharacter } from '../../../app/characters.js';
+import { getCharacter } from '../../../people/characters.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const HALF = STAGES.length; // columnas a cada lado de quien gana
 
 /** El cuadro solo. me: { name, character } de la persona. fresh: fase cuyos resultados se acaban de saber, que entran con una animación. */
-export function bracketBoard(t, me, fresh = null) {
+function bracketBoard(t, me, fresh = null) {
   const person = (id) => (id === ME ? me : { character: id, name: getCharacter(id).name });
   const duel = isOver(t) ? null : myDuel(t), now = stageOf(t);
   const nodes = STAGES.map((stage, f) => Array.from({ length: SIZE >> f }, (_, i) => {

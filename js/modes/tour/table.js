@@ -1,8 +1,8 @@
 // La mesa de una fecha del tour: lleva la ciudad, los rivales saben cómo va la tabla y Tessa se asoma mientras ellos juegan.
 import { POINTS } from '../../engine/league.js';
-import { announce, canExclaim, exclaim } from '../../app/announcer.js';
-import { ME } from '../../app/table-base.js';
-import { TableController } from '../../app/table.js';
+import { announce, canExclaim, exclaim } from '../../table/announcer.js';
+import { ME } from '../../table/table-base.js';
+import { TableController } from '../../table/table.js';
 import { hushVoice, voiceBusy } from '../../audio/index.js';
 import { leagueEndLines, leagueRoundLines } from '../../audio/voice.js';
 import { cheerFor, faceFor } from '../../tessa/cheer.js';
@@ -14,7 +14,7 @@ import { pose } from '../../tessa/poses.js';
 const CHEER_MS = 2300; // lo que se ve Tessa cuando se asoma: cabe en el turno de un rival
 
 export class TourTable extends TableController {
-  /** opts: lo de siempre y date, la fecha, desde 1; season, cómo llegan los tres (talk/season.js); city, la ciudad (talk/cities.js); onDone(), después del podio. */
+  /** opts: lo de siempre y date, la fecha, desde 1; season, cómo llegan los tres (talk/season.js); city, la ciudad (tessa/cities.js); onDone(), después del podio. */
   constructor(root, game, opts) { super(root, game, opts, { talk: { facts: { season: opts.season } } }); }
 
   destroy() { hideCheer(); super.destroy(); }

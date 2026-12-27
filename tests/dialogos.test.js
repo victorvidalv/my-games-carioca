@@ -5,12 +5,12 @@ import { follow, mixed } from './partida.js';
 import { CLOCK } from './reloj.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { SCENES } from '../js/talk/scenes.js';
-import { BASE, VOICES } from '../js/talk/voices/index.js';
+import { BASE, VOICES } from '../js/people/voices/index.js';
 import { allPhrases, cleanMemory, MAX_LENGTH, pick } from '../js/talk/phrases.js';
 import { MATES } from '../js/pairs/talk.js';
 import { MOODS } from '../js/modes/parejas/talk/replies.js';
 import { PAIR_SCENES, scenes as PAIR_TALK } from '../js/modes/parejas/talk/index.js';
-import { CHARACTERS, rosterOf } from '../js/app/characters.js';
+import { CHARACTERS, rosterOf } from '../js/people/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 

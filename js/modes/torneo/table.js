@@ -1,8 +1,9 @@
 // La mesa de un duelo del torneo. En Moderna se cuentan las rondas ganadas; en Clásica, los puntos, con el cierre de siempre. El resumen de la última ronda basta para saber quién pasó.
+import { CLASSIC } from '../../engine/names.js';
 import { roundsIn, STAGES } from '../../engine/rules.js';
 import { duelWinner, duelWins } from '../../engine/scoring.js';
-import { announce } from '../../app/announcer.js';
-import { TableController } from '../../app/table.js';
+import { announce } from '../../table/announcer.js';
+import { TableController } from '../../table/table.js';
 import { duelPointLines, duelRoundLines, roundLines } from '../../audio/voice.js';
 import { versus } from '../../ui/points.js';
 import { play } from '../../audio/index.js';
@@ -18,7 +19,7 @@ export class DuelTable extends TableController {
   /** La fase y la ronda, que en Moderna se repite si empataron. */
   get label() {
     const { roundIndex: i, scores } = this.s, stage = STAGES[this.opts.stage];
-    if (!this.game.byWins) { const n = roundsIn(stage, 'clasico').length; return `${stage.name} · ${i < n ? `Ronda ${i + 1} de ${n}` : 'Desempate'}`; }
+    if (!this.game.byWins) { const n = roundsIn(stage, CLASSIC).length; return `${stage.name} · ${i < n ? `Ronda ${i + 1} de ${n}` : 'Desempate'}`; }
     // Con la ronda recién terminada, scores ya trae su resultado: sólo cuentan las anteriores.
     const before = scores.slice(0, i), wins = duelWins(before);
     const which = before.length && duelWinner(before.at(-1)) === null ? 'Se repite la ronda' : wins.every((n) => n === this.game.goal - 1) ? `Van ${versus(...wins)}` : `Ronda ${wins[0] + wins[1] + 1}`;

@@ -6,7 +6,7 @@
 //   silence  con qué parte la siguiente si no se le contestó: con cariño y sin reproche
 // Ninguna dice que es la última, porque se van a sumar más (Victor): la que va al final deja algo por contar y no promete un día. Contesta al tiro, en una posdata, y sus respuestas sirven también para partir la que venga cuando se escriba otra.
 // Van dirigidas a una mujer. Los id no se cambian: están en lo guardado. Para sumar una carta se agrega al final, con su postal, y `npm test` avisa si le falta algo: a quien ya leyó todas le llega sola.
-// La historia: en las primeras quince, Tessa encuentra una carta que su abuela nunca le mandó a su mejor amiga, W., la que conoció jugando en Londres (talk/cities.js), y la busca por el mundo para entregársela.
+// La historia: en las primeras quince, Tessa encuentra una carta que su abuela nunca le mandó a su mejor amiga, W., la que conoció jugando en Londres (tessa/cities.js), y la busca por el mundo para entregársela.
 // W. deja un paragüitas violeta donde pasa: hay un paraguas violeta en cada postal. Lo que Tessa no sabe, hasta Samarcanda, es que W. también la busca a ella; en Hoi An y en Katmandú va por el fondo del dibujo.
 // Desde Lucerna, la llave que apareció en la caja de Willa abre un baúl con una baraja que pintó la abuela: en cada carta, una amiga. Tessa y Willa las invitan a jugar juntas, como la abuela les prometió. La carta en blanco es para quien juega, y desde Capadocia Tessa pinta su propia baraja.
 // Cómo están escritas (lo pidió Victor: naturales, que se entiendan a la primera): una escena por carta, contada en orden, con frases completas, alguien que habla y un final que deja con ganas de la próxima.
