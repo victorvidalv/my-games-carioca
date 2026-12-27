@@ -51,8 +51,6 @@ export function listGuests(guests, mode) {
   // A quien ya se conoció no se le cierra la puerta, aunque después se pida más.
   return Object.entries(NEEDS[mode] ?? {}).map(([id, need]) => { const seen = guests.seen.includes(id), open = seen || n >= need; return { id, need, left: open ? 0 : need - n, open, fresh: open && !seen }; });
 }
-/** Los que se abren al pasar de un momento a otro. */
-export const openedBetween = (before, after, mode) => { const had = listGuests(before, mode); return listGuests(after, mode).filter((x, i) => x.open && !had[i].open).map((x) => x.id); };
 /** Cuántos torneos o fechas faltan para el próximo; null si ya están todos o si en ese modo no hay. */
 export const nextGuest = (guests, mode) => listGuests(guests, mode).find((x) => !x.open)?.left ?? null;
 
