@@ -32,7 +32,7 @@ export async function run(seconds = 20, mode = 'clasica', tally = null) {
     const shut = $('body > dialog:not([open])');
     if (shut) { shut.dispatchEvent(new Event('close')); await wait(50); continue; }
     const dlg = $('dialog .btn.solid');
-    if (dlg) { log.rounds++; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('tfoot td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
+    if (dlg) { log.rounds++; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('.main td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
     if ($('.menu')) { [...$$('.go:not([hidden]) .btn')].at(-1).click(); await wait(200); if (tally) $(`.ask-level .tallies button:nth-child(${tally === 'copa' ? 2 : 1})`)?.click(); $('.ask-level .ask-actions .btn:last-child')?.click(); await wait(200); continue; }
     if (!$('.table')) { $('.btn.solid')?.click(); await wait(100); continue; } // entre dos partidas del torneo o del tour
     if ($('.ask')) { const yes = Math.random() < .5; await wait(400); $(`.ask .${yes ? 'solid' : 'soft'}`)?.click(); if (!$('.ask')) log[yes ? 'yes' : 'no']++; continue; }

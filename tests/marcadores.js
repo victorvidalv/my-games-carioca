@@ -70,14 +70,23 @@ export async function run(times = 40, seed = 1) {
       const list = (dlg, li, value) => $$(li, dlg).map((el) => [text(el.querySelector('strong')), num(el.querySelector('.place, .plinth > b')), num(value(el))]);
       await look(() => showRoundEnd(game, () => {}), (dlg) => {
         same(`${where}, cierre de ronda`, game, list(dlg, '.tally li', (el) => el.querySelector(modern ? '.total .cup' : '.total')), sorted.map((x) => [name(x), x.place, main(x)]));
-        same(`${where}, lo sumado`, game, $$('.tally li', dlg).map((el) => num(el.querySelector('.sum'))), sorted.map((x) => game.state.scores.at(-1)[x.who[0]]));
-        if (modern) same(`${where}, cartas`, game, $$('.tally .total small', dlg).map(num), sorted.map((x) => x.total));
+        const added = (x) => game.state.scores.at(-1)[x.who[0]];
+        if (!modern) same(`${where}, lo sumado`, game, $$('.tally li', dlg).map((el) => num(el.querySelector('.sum'))), sorted.map(added));
+        else { // qué pasó, cuánto valió y, sólo si va igualado, lo que suman sus cartas
+          const was = tally(game.state.scores.slice(0, -1), sides, { modern }), crossed = (x) => Math.floor(x.total / 100) > Math.floor((x.total - added(x)) / 100);
+          same(`${where}, lo que pasó`, game, $$('.tally li', dlg).map((el) => { const says = text(el.querySelector('.name small')), past = says.match(/los (\d+)/); return [/la ronda$/.test(says) ? 0 : num(el.querySelector('.name small')), past && Number(past[1])]; }), sorted.map((x) => [added(x), crossed(x) ? Math.floor(x.total / 100) * 100 : null]));
+          same(`${where}, lo que valió`, game, $$('.tally li', dlg).map((el) => (text(el.querySelector('.sum')) === 'igual' ? 0 : num(el.querySelector('.sum')))), sorted.map((x) => x.cup - was[x.who[0]].cup));
+          same(`${where}, cartas`, game, $$('.tally li', dlg).map((el) => (el.querySelector('.total small') ? num(el.querySelector('.total small')) : null)), sorted.map((x) => (rows.some((y) => y !== x && y.cup === x.cup) ? x.total : null)));
+        }
         same(`${where}, coronas`, game, $$('.tally li.first', dlg).length, rows.filter((x) => x.place === 1).length);
       });
       for (const open of [showScores, showFinalScores]) await look(() => open(game), (dlg) => {
-        same(`${where}, puntajes`, game, list(dlg, '.standings li', (el) => el.querySelector(modern ? '.total .cup' : '.total')), sorted.map((x) => [name(x), x.place, main(x)]));
-        same(`${where}, pie de la tabla`, game, $$('tfoot tr:last-child td', dlg).map(num), rows.map(main));
-        same(`${where}, corona de la tabla`, game, $$('tfoot tr:last-child td', dlg).map((td) => td.classList.contains('best')), rows.map((x) => x.place === 1));
+        const heads = $$('thead tr:first-child th', dlg), says = text(dlg.querySelector('.leads')), first = sorted.filter((x) => x.place === 1);
+        same(`${where}, puntajes`, game, $$('.main td', dlg).map((td, i) => [text(heads[i].querySelector('strong')), num(heads[i].querySelector('.place')), num(td)]), sorted.map((x) => [name(x), x.place, main(x)]));
+        same(`${where}, corona de la tabla`, game, $$('.main td', dlg).map((td) => !!td.querySelector('.icon path[d*="M4 18h16"]')), sorted.map((x) => x.place === 1));
+        same(`${where}, cada ronda`, game, $$('tbody tr:not(.pending)', dlg).map((tr) => $$('td', tr).map(num)), game.state.scores.map((r) => sorted.map((x) => r[x.who[0]])));
+        if (modern) same(`${where}, cartas de la tabla`, game, $$('.also td', dlg).map(num), sorted.map((x) => x.total));
+        same(`${where}, quién va primero: ${says}`, game, [/mpat(e|ados)\b/.test(says), first.length > 1 || (first[0].who[0] === 0 ? /^(Vas ganando|Ganaste)/ : new RegExp(`^${name(first[0])} (va ganando|ganó)`)).test(says), /menos puntos|más rondas/.test(says)], [first.length > 1, true, first.length === 1 && main(sorted[0]) === main(sorted[1])]);
       });
       if (all === 8) await look(() => showFinale(game, [], () => {}, scoring === 'invertido' ? { city: CITIES[0], points: [3, 1, 0][rows[0].place - 1] } : null), (dlg) => {
         const won = rows[0].place === 1, first = rows.filter((x) => x.place === 1), title = text(dlg.querySelector('h2')), line = text(dlg.querySelector('.finale-head p'));
@@ -102,8 +111,10 @@ export async function run(times = 40, seed = 1) {
         same(`${where}, lo sumado`, game, $$('.tally li', dlg).map((el) => num(el.querySelector('.sum'))).sort(), sorted.map((x) => sum(x.who.map((p) => scores.at(-1)[p]))).sort());
       });
       await look(() => TEAM.showScores(game), (dlg) => {
-        same(`${where}, puntajes`, game, read(dlg, '.standings li').sort(), sorted.map((x) => [first(x), x.place, main(x)]).sort());
-        same(`${where}, pie`, game, $$('tfoot tr:last-child td', dlg).map(num), rows.map(main));
+        const heads = $$('thead tr:first-child th', dlg), says = text(dlg.querySelector('.leads')), tie = sorted[1].place === 1;
+        same(`${where}, puntajes`, game, $$('.main td', dlg).map((td, i) => [text(heads[i].querySelector('strong')), num(heads[i].querySelector('.place')), num(td)]).sort(), sorted.map((x) => [first(x), x.place, main(x)]).sort());
+        same(`${where}, cada ronda`, game, $$('tbody tr:not(.pending)', dlg).map((tr) => sum($$('td', tr).map(num))), scores.map(sum));
+        same(`${where}, qué equipo va primero: ${says}`, game, [/^(Van empatados|Empate)/.test(says), /^(Va ganando|Ganó) tu equipo/.test(says)], [tie, !tie && sorted[0].who[0] === 0]);
       });
       if (all === 8) await look(() => TEAM.showFinale(game, () => {}), (dlg) => {
         const title = text(dlg.querySelector('h2')), tie = rows[1].place === rows[0].place;
@@ -132,7 +143,7 @@ export async function run(times = 40, seed = 1) {
     });
     await look(() => (modern ? showDuelScores : showPointsScores)(game, stage, () => {}), (dlg) => {
       if (modern) same(`${where}, puntajes`, game, text(dlg.querySelector('.tally-score')), `${rows[0].won}–${rows[1].won}`);
-      else same(`${where}, puntajes`, game, $$('tfoot tr:last-child td', dlg).map(num), rows.map((x) => x.total));
+      else same(`${where}, puntajes`, game, $$('.main td', dlg).map(num), sorted.map((x) => x.total));
     });
     each(where);
   }

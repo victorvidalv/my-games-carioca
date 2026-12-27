@@ -63,8 +63,8 @@ export class LettersScreen {
       await wait(TURN_MS);
       card.replaceChildren(to ? back : front);
       written = to;
+      paintFoot(); // primero los botones: la letra se mide con el lugar que dejan
       if (to) fit(words);
-      paintFoot();
       card.classList.remove('turning');
     };
     const paintFoot = () => {
@@ -83,8 +83,8 @@ export class LettersScreen {
       const { after } = this.letters.read(i), ps = words.querySelector('.after');
       ps.hidden = !after;
       ps.textContent = after;
-      fit(words);
       paintFoot();
+      fit(words);
     };
     paintFoot();
     document.fonts?.load('600 20px Caveat').then(() => fit(words)); // la primera vez la letra puede llegar después
