@@ -1,14 +1,14 @@
 // Lo que ya se abrió con estrellas, rivales y mazos: se anota para que siga abierto aunque después se pidan más.
 // { <modo>: [rivales], mazos: [mazos] }
 import { DECKS, isOpen as deckOpen } from './decks.js';
-import { isOpen, NEEDS, ROAD } from './unlocks.js';
+import { isOpen, ROAD } from './unlocks.js';
 import { totalStars } from './stars.js';
 
 // Lo que se pedía hasta la 1.34, cuando todavía no se anotaba.
 const OLD_NEEDS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 15], OLD_DECKS = { faraones: 70 };
 
 /** Agrega a lo anotado lo que está abierto con estas estrellas. */
-export function keepOpen(kept, stars, feats, needs = NEEDS, deckStars = {}) {
+export function keepOpen(kept, stars, feats, needs, deckStars = {}) {
   const total = totalStars(stars, feats);
   return {
     ...Object.fromEntries(Object.entries(ROAD).map(([mode, road]) => [mode, road.filter((id) => isOpen(id, mode, stars[mode], kept, needs))])),

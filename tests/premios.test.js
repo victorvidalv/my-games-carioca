@@ -139,6 +139,15 @@ test('la medalla de una racha queda por abrir, y el aviso cuenta sólo lo de la 
   assert.equal(open().waiting.count, 0);
 });
 
+test('Online suma como los demás: partidas, estrellas, canciones y nivel; pero no se propone a quien no lo juega', () => {
+  const rewards = open(), rival = () => nextUp(open()).find((x) => x.kind === 'rival');
+  assert.notEqual(rival().mode, 'calle');
+  rewards.finished('calle', true);
+  assert.deepEqual([rewards.deeds.won, rewards.newSongs().length], [1, 1]);
+  put({ 'carioca.estrellas.calle': { howard: ['facil', 'normal'] } });
+  assert.deepEqual([open().trophies.total, open().level.level, rival().mode, rival().note], [2, 2, 'calle', 'Falta 1 estrella en Online']);
+});
+
 test('siempre hay una meta a la vista, hasta tenerlo todo', () => {
   assert.deepEqual(nextUp(open()).map((x) => x.kind), ['song', 'rival', 'deck', 'medal']);
   for (const all of Object.values(OLD)) for (const x of nextUp(open(all))) assert.ok(x.title && x.note && !/NaN|undefined|-\d/.test(`${x.note} ${x.part ?? 0}`), x.note);
@@ -165,8 +174,9 @@ test('un premio abierto en un equipo no vuelve a aparecer por abrir en el otro, 
   for (let i = 0; i < 3; i++) a.finished('clasica', true);
   a.newSongs();
   const { mazos, medallas } = a.waiting;
-  assert.deepEqual([mazos, medallas], [['griegos'], ['racha-bronce']]);
-  a.claim('mazos', 'griegos'); a.claim('medallas', 'racha-bronce');
+  assert.deepEqual([mazos, medallas.includes('racha-bronce')], [['griegos'], true]);
+  a.claim('mazos', 'griegos');
+  for (const id of medallas) a.claim('medallas', id);
   const mine = cleanProgress(readAll()), songs = a.songs;
   const b = open({ [DEVICE]: 'BBBB' }); // un equipo nuevo, que además jugó algo sin conexión
   b.finished('torneo', false);

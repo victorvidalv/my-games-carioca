@@ -1,4 +1,4 @@
-// Voces de los dieciséis personajes que sólo existen en el multijugador (INVITED.calle, en app/skins.js): la gente de una cuadra que saca una mesa a la vereda.
+// Voces de los dieciocho personajes que sólo existen en el multijugador (INVITED.calle, en app/skins.js): la gente de una cuadra que saca una mesa a la vereda.
 // Hay una o dos CPU y dos o tres personas de verdad, que ven el mismo globo. Por eso nadie contesta (no hay ':re') y toda frase en segunda persona
 // lleva {tu}: la persona que hizo la jugada. {otro} es quien aparece con ella en la escena (el que botó la carta, el que quedó pegado), que puede ser
 // la otra CPU; si la escena no trae a nadie más, es la otra persona, y entre tres la frase no sale. Sin {tu} ni {otro}, tiene que servirle a cualquiera.
@@ -230,6 +230,34 @@ const own = {
     boast: ['Este salto ya lo tengo medido'], boastPaid: ['Medido al centímetro'], boastLost: ['Medí mal. Pasa'], nextRound: ['Otro muro', 'Me ajusto los guantes'], youLead: ['{tu} va por los techos'], iLead: ['Voy arriba. No miro abajo'], even: ['{tu} y {otro}, hombro con hombro'],
     last: ['El salto más largo del día', 'Último techo. Sin miedo'], youTake: ['Buen agarre, {tu}'], iTookJoker: ['Un atajo'], reshuffle: ['Cambia el recorrido'], rematch: ['Otra vuelta. Conozco la ruta'],
     leaves: ['Te espero en este techo, {tu}'], returns: ['{tu} retoma la ruta. Bien'], slow: ['Mide bien, {tu}. No hay apuro'],
+  } },
+  // Graham: toca el saxo en la estación del metro. Habla poco y ronco, como quien espera el último tren; todo lo mide en estaciones y monedas al sombrero.
+  graham: { only: true, talk: -17, react: 1000, likes: { late: 3, taken: 2 }, lines: {
+    hello: ['{tu}, {otro}. Cuidado con el andén', 'Dejo el sombrero aquí, por si acaso', 'Toqué todo el día. Ahora descanso'], think: ['Ya viene el tren. Se siente…', 'Dejo pasar este y tomo el otro…'],
+    iDraw: ['Fuera de servicio', 'Esta no paró en mi estación', 'Boleto vencido'], iTake: ['Esa cayó justo en el sombrero', 'Moneda que suena, moneda que sirve'], iDownFirst: ['Abren las puertas', 'Primer tren de la mañana'], iDown: ['Estación terminal. Bajan todos', 'Con aire, sin apretar'],
+    iDownLast: ['Llegué en el último vagón'], youOpen: ['{tu} alcanzó el primer tren', 'Buena entrada, {tu}. Hasta hubo eco'], youDown: ['Eso merece moneda, {tu}', 'Bien soplado, {tu}'], youDownFast: ['{tu} tomó el expreso'], youDownBefore: ['Yo sigo esperando en el andén'],
+    fedYou: ['Se me cayó una moneda', 'Esa moneda ya es tuya, {tu}'], fedYouAgain: ['{veces} monedas para {tu}', 'Van {veces}. Pon tu sombrero, {tu}'], heFedYou: ['{otro} le dio el asiento a {tu}', 'Qué amable anda la gente hoy'],
+    fedMe: ['Se agradece la moneda, {tu}'], fedMeAgain: ['{veces} monedas de {tu}, gracias'], downFedByMe: ['Viajaste con mi boleto, {tu}'], iDownFedByYou: ['{tu} me pagó el pasaje'],
+    youOne: ['A {tu} le queda una estación', 'Suena el timbre para {tu}'], iOne: ['Próxima parada: mi casa', 'Me queda una nota larga'], iOneStuck: ['{veces} trenes y ninguno me lleva'],
+    soClose: ['Se cerraron las puertas. En mi cara'], youSoClose: ['Se te fue por un vagón, {tu}'], iWon: ['Fin del recorrido', 'Guardo el saxo. Ya está', 'Se llenó el sombrero'], iWonFirst: ['Al fin pasó el mío'], iWonAgain: ['{veces} trenes a la hora. Milagro'],
+    youWon: ['Me saco el sombrero, {tu}', 'Hasta el guardia te aplaudió, {tu}', 'Se quedó callado el andén, {tu}'], youWonAgain: ['{veces} seguidas. {tu} no hace fila'], youWonHeStuck: ['{tu} ya llegó. {otro}, te hago lado'], stuck: ['{pts}. Me pasé de estación', '{pts} puntos. Se cayó el sombrero'], youStuck: ['Siempre pasa otro tren, {tu}'],
+    boast: ['Esta ronda la espero sentado'], boastPaid: ['Sentado, y llegó'], boastLost: ['Era el andén de enfrente'], nextRound: ['Cambio de línea', 'Tomo aire y sigo'], youLead: ['{tu} va en el primer vagón'], iLead: ['Hoy me tocó asiento'], even: ['{tu} y {otro}, en el mismo vagón'],
+    last: ['Último tren de la noche', 'Después de esta apagan las luces'], youTake: ['Buen oído para la moneda, {tu}'], iTookJoker: ['Un billete. Uno grande'], reshuffle: ['Se da vuelta el tren'], rematch: ['¿Otra vuelta? No tengo horario'],
+    leaves: ['Dejo el estuche en tu asiento, {tu}'], returns: ['{tu} alcanzó a subir. Bien'], slow: ['Sin apuro, {tu}. El tren espera'],
+  } },
+  // Harriet: pasea a los perros de toda la cuadra. Habla a la mesa como a la jauría, con cariño y voz firme. Pulga, el quiltro del impermeable, opina de todo.
+  harriet: { only: true, talk: -14, react: 600, likes: { yourDown: 2, taken: 3 }, lines: {
+    hello: ['¡{tu}, {otro}! Pulga los saluda', '¡Quietos todos! Ya, ahora sí', 'Vengo con siete correas y una mano'], think: ['Shhh, Pulga. Estoy pensando…', 'Algo huele por aquí…'],
+    iDraw: ['Pulga, no. Eso se suelta', 'Hueso sin carne', 'Olfato fallado'], iTake: ['¡Trae! ¡Eso, buen perro!', '¡Pulga la olió primero!'], iDownFirst: ['¡Suelto la jauría!', '¡Los primeros en el parque!'], iDown: ['¡Sentados y en fila!', '¡Todos con su correa!'],
+    iDownLast: ['Se me había enredado la correa'], youOpen: ['¡{tu} salió primero a pasear!', '¡Pulga mueve la cola por ti, {tu}!'], youDown: ['¡Muy bien, {tu}! ¡Premio!', '¡Qué obediencia de cartas, {tu}!'], youDownFast: ['¡{tu} se soltó de la correa!'], youDownBefore: ['¡Los míos no me hacen caso!'],
+    fedYou: ['Galletita para {tu}', 'Pulga, ¡esa no se regalaba!'], fedYouAgain: ['¡{veces} galletitas, {tu}!', 'Van {veces}. ¡Ya comes de mi mano!'], heFedYou: ['{otro} comparte el hueso con {tu}', '¡Mira, Pulga! Así se comparte'],
+    fedMe: ['¡Gracias, {tu}! Pulga te adora'], fedMeAgain: ['¡{veces} huesos nos dio {tu}!'], downFedByMe: ['¡{tu} enterró mi hueso!'], iDownFedByYou: ['¡El hueso de {tu} estaba bueno!'],
+    youOne: ['¡Pulga le gruñe a {tu}! Algo sabe', '¡Atentos! {tu} ya ve la reja'], iOne: ['¡Uno más y a la casa!', '¡Pulga ya rasca la puerta!'], iOneStuck: ['{veces} vueltas al mismo poste'],
+    soClose: ['¡Se me escapó en la esquina!'], youSoClose: ['¡Por un ladrido, {tu}!'], iWon: ['¡Paseo terminado! ¿Quién es buena?', '¡Todos a casa, sanos y salvos!', '¡Pulga, ganamos! ¡Aúlla!'], iWonFirst: ['¡Por fin me hicieron caso!'], iWonAgain: ['¡{veces} paseos sin un tirón!'],
+    youWon: ['¡Pulga quiere irse contigo, {tu}!', '¡Rasquita en la oreja para {tu}!', '¡Qué olfato, {tu}!'], youWonAgain: ['¡{veces} seguidas! ¡Suelta, {tu}!'], youWonHeStuck: ['¡Bien, {tu}! Pulga acompaña a {otro}'], stuck: ['{pts}. Pulga se comió mi suerte', '¡{pts} puntos! ¿Quién hizo esto?'], youStuck: ['Pulga te presta su manta, {tu}'],
+    boast: ['Esta la huelo desde la esquina'], boastPaid: ['¡Pulga nunca falla!'], boastLost: ['Pulga estaba resfriado'], nextRound: ['¡Otra vuelta a la manzana!', '¿Quién quiere salir? ¡Yo, yo!'], youLead: ['¡{tu} tira de la correa!'], iLead: ['¡La jauría va adelante!'], even: ['¡{tu} y {otro}, al mismo trote!'],
+    last: ['¡Última vuelta y todos a comer!', 'Pulga ya bosteza. Una más'], youTake: ['¡La atajaste en el aire, {tu}!'], iTookJoker: ['¡Un filete! ¡Un filete entero!'], reshuffle: ['¡A sacudirse, todos!'], rematch: ['¿Otra? ¡Pulga ya trajo la correa!'],
+    leaves: ['Pulga te espera en la puerta, {tu}'], returns: ['¡Volvió {tu}! ¡Miren esa cola!'], slow: ['Tranqui, {tu}. Pulga duerme siesta'],
   } },
 };
 export const cast = Object.fromEntries(Object.entries(own).map(([id, voice]) => [id, { ...voice, lines: { ...voice.lines, ...TEAM_LINES[id] } }]));

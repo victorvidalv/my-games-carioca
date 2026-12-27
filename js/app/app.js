@@ -46,7 +46,7 @@ const DEFAULTS = {
 export class App {
   /**
    * cloud: el avance en línea (cloud.js), para los ajustes.
-   * extra: un modo que vive aparte (el juego en línea), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla, y se cuentan sus partidas.
+   * extra: un modo que vive aparte (el juego en línea), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla, y se guarda lo que se gana ahí.
    */
   constructor(root, cloud, extra = null) {
     this.root = root;
@@ -90,6 +90,9 @@ export class App {
       menu: () => { this.inExtra = true; this.showMenu(); },
       playing: (state) => this.record.playing(state),
       finished: (won = false) => { this.record.count(); this.rewards.finished(extra.tab.id, won); },
+      /** Lo ganado en ese modo, y lo que suma una partida suya. */
+      won: () => this.#wonIn(extra.tab.id),
+      award: (state, places, how) => this.trophies.online(extra.tab.id, state, places, how),
     });
   }
 
@@ -144,6 +147,8 @@ export class App {
   }
   #sing(id) { this.#music({ ...choose(this.settings, id), paused: false }); }
   #music(patch) { Object.assign(this.settings, patch); saveSettings(this.settings); setAudio(this.settings); }
+
+  #wonIn(id) { const { stars, kept, feats, fresh } = this.trophies; return { stars: stars[id], kept, feats, fresh: fresh.filter((x) => x.scoring === id) }; }
 
   /** Nombre y avatar de la persona, según los ajustes. */
   #me() { return { name: this.settings.name.trim() || 'Tú', character: getAvatar(this.settings.avatar).id }; }

@@ -1,23 +1,31 @@
-// Rivales por descubrir: en Individual y Parejas se parte con seis y los demás se abren con las estrellas de ese mismo modo.
+// Rivales por descubrir: en Individual, Parejas y Online se parte con seis y los demás se abren con las estrellas de ese mismo modo.
 // Se calcula de las estrellas guardadas. Lo que ya se abrió queda anotado (kept.js) y no se cierra aunque después se pidan más.
 // El torneo y el tour quedan fuera: ahí los rivales no se eligen y se necesitan casi todos desde el primer día.
+import { SCORING } from '../engine/scoring.js';
 import { countStars } from './stars.js';
 
 /** Los que están desde el comienzo: cada uno con otra forma de jugar (js/ai/styles.js). */
 export const FREE = 6;
 /** Estrellas que pide cada uno de los demás, en orden. Siempre se alcanzan con los que ya están abiertos ganando sólo en dos de los cuatro niveles. */
 export const NEEDS = [2, 4, 6, 8, 11, 14, 17, 20, 23, 26, 29, 32];
+/** Los modos que piden otra cosa. En Online hay que juntarse a jugar y cada victoria da una estrella, o dos: se pide la mitad. */
+const OWN_NEEDS = { calle: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16] };
+export const needsIn = (mode) => OWN_NEEDS[mode] ?? NEEDS;
 /** En qué orden se conocen: primero los seis de partida. En cada modo son otras personas, y también otro orden. */
 export const ROAD = {
   clasica: ['scarlett', 'charlie', 'winston', 'ruby', 'vincent', 'vivian', 'arthur', 'grace', 'oliver', 'daisy', 'audrey', 'rusty', 'johnny', 'marcus', 'ginger', 'morgan', 'naomi', 'damian'],
   torneo: ['scarlett', 'charlie', 'winston', 'vivian', 'grace', 'arthur', 'oliver', 'daisy', 'rusty', 'marcus', 'vincent', 'ginger', 'damian', 'johnny', 'audrey', 'ruby', 'morgan', 'naomi'],
+  calle: ['howard', 'roxanne', 'kenneth', 'lorraine', 'warren', 'meredith', 'trevor', 'harriet', 'gloria', 'douglas', 'tabitha', 'chester', 'wendy', 'philip', 'imogen', 'spencer', 'amelia', 'graham'],
 };
 
+/** Cómo se llama el modo; Online va aparte de los del juego (APART, en skins.js). */
+export const modeName = (mode) => SCORING[mode]?.name ?? 'Online';
+
 /** Estrellas del modo que pide un rival; 0 si está desde el comienzo. */
-export const needOf = (id, scoring, needs = NEEDS) => needs[(ROAD[scoring]?.indexOf(id) ?? -1) - FREE] ?? 0;
+export const needOf = (id, scoring, needs = needsIn(scoring)) => needs[(ROAD[scoring]?.indexOf(id) ?? -1) - FREE] ?? 0;
 
 /** won: estrellas por rival en ese modo. kept: lo que ya se abrió, por modo. A quien ya se le ganó alguna vez tampoco se le cierra la puerta. */
-export function isOpen(id, scoring, won, kept = {}, needs = NEEDS) {
+export function isOpen(id, scoring, won, kept = {}, needs = needsIn(scoring)) {
   const need = needOf(id, scoring, needs);
   return !need || countStars(won) >= need || won[id].length > 0 || !!kept[scoring]?.includes(id);
 }
