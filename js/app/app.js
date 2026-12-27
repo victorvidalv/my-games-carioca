@@ -12,11 +12,13 @@ import { openDeck } from './decks.js';
 import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
-import { cleanSetups, keepSetup, openSetups, seated, setupOf } from './setups.js';
-import { loadGame, saveGame, clearGame, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings } from './storage.js';
+import { cleanSetups, inPairs, keepSetup, openSetups, seated, setupOf } from './setups.js';
+import { loadGame, saveGame, clearGame, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit } from './storage.js';
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { CITIES } from '../talk/cities.js';
+import { Visit } from '../tessa/index.js';
+import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
 import { renderMenu } from '../ui/menu.js';
 import { askLevel } from '../ui/ask-level.js';
 import { toast } from '../ui/toast.js';
@@ -46,6 +48,8 @@ const DEFAULTS = {
   volume: .5,
 };
 
+const PAIRS = Object.keys(SCORING).find(inPairs);
+
 export class App {
   /**
    * cloud: el avance en línea (cloud.js), para los ajustes.
@@ -71,13 +75,17 @@ export class App {
     this.trophies = new Trophies();
     this.rewards = new Rewards(this.trophies);
     const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
-    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started: () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '' });
+    /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */
+    const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
+    this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
+    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '' });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (st.music === 'off') st.paused = true;
     cleanMusic(st);
     onSong((patch) => saveSettings(Object.assign(st, patch)));
     // El iPad puede cerrar la app en segundo plano: al abrirla, la música sigue donde iba.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.table && !this.inExtra && !this.celebrating && !document.querySelector('dialog[open]') && this.visit.notice) this.showMenu(); }); // se quedó abierta de un día para otro
     const leave = () => { st.at = songTime().at; saveSettings(st); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
@@ -85,6 +93,7 @@ export class App {
     openSetups(st, this.trophies.stars, this.trophies.kept);
     st.deck = openDeck(st.deck, this.trophies.total, this.trophies.kept.mazos).id;
     this.celebrating = false;
+    this.opening = true; // hasta que se muestra el primer inicio
     setAudio(this.settings);
     dress(this.settings);
     extra?.attach({
@@ -101,7 +110,8 @@ export class App {
     });
   }
 
-  showMenu() {
+  /** calm: sin avisos ni celebraciones, porque enseguida se abre otra cosa. */
+  showMenu(calm = false) {
     this.table?.destroy();
     this.table = null;
     this.record.close();
@@ -124,6 +134,7 @@ export class App {
       fresh: trophies.fresh,
       rewards: this.rewards,
       letters: this.letters,
+      visit: this.visit,
       onLetters: () => this.#showLetters(),
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),
@@ -134,18 +145,46 @@ export class App {
       extra: this.extra && { tab: this.extra.tab, open: this.inExtra, door: this.extra.door(), onToggle: (open) => { this.inExtra = open; wear(); } },
     });
     trophies.fresh = [];
-    this.#celebrate(true).then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
+    if (!calm) this.#greet().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
   }
 
-  /** Muestra, una sola vez, lo que se ganó jugando: los personajes, después la canción y, al volver al inicio (home), cuánto se avanzó. */
+  /** Lo que se muestra encima del inicio. Al abrir el juego, una sola cosa: si Tessa tiene algo que decir, lo suyo, y lo ganado espera a la próxima. Después de una partida, lo ganado va primero. */
+  async #greet() {
+    const { opening } = this;
+    this.opening = false;
+    if (!(opening && this.visit.notice) && await this.#celebrate(true)) return;
+    if (!this.table && this.visit.notice) await this.#tessa(this.visit.notice);
+  }
+  /** Tessa avisa que está en la ciudad o, el domingo, da las gracias. */
+  async #tessa(what) {
+    this.celebrating = true;
+    this.visit.told();
+    const go = await showNotice(what);
+    this.celebrating = false;
+    noticeVoice(go ? 'go' : what);
+    if (go) this.#playWithTessa();
+  }
+  /** Directo a Parejas, con ella sentada. */
+  #playWithTessa() {
+    const st = this.settings;
+    this.visit.seat(true);
+    this.inExtra = false;
+    Object.assign(st, setupOf(st, PAIRS));
+    saveSettings(st);
+    this.showMenu(true);
+    this.#askStart(openSave(PAIRS, loadGame(PAIRS)));
+  }
+
+  /** Muestra, una sola vez, lo que se ganó jugando: los personajes, después la canción y, al volver al inicio (home), cuánto se avanzó. Devuelve si había algo. */
   async #celebrate(home = false) {
     const { rewards } = this, people = rewards.newPeople, songs = this.#openSongs(), progress = home && rewards.takeProgress();
-    if (!people.length && !songs.length && !progress) return;
+    if (!people.length && !songs.length && !progress) return false;
     this.celebrating = true;
     if (people.length) { play('win'); await showPeople(people); rewards.toldPeople(people); }
     for (const id of songs) { play('win'); await showSong(id, { settings: this.settings, listen: () => this.#sing(id), left: rewards.nextSong }); rewards.toldSongs([id]); }
     if (progress) await showProgress(progress);
     this.celebrating = false;
+    return true;
   }
   /** Las canciones recién abiertas entran a las que suenan. Devuelve cuáles son. */
   #openSongs() {
@@ -181,9 +220,9 @@ export class App {
 
   /** Lo que la app le presta a un modo mientras se juega. */
   #desk(mode) {
-    const { root, settings: s, trophies, rewards, record } = this;
+    const { root, settings: s, trophies, rewards, record, visit } = this;
     return {
-      root, settings: s, trophies,
+      root, settings: s, trophies, visit,
       me: () => this.#me(),
       /** El inicio recuerda lo último que se jugó en cada modo, también si era algo guardado. patch: { cast, level, tally }, lo que corresponda. */
       wear: (patch) => {

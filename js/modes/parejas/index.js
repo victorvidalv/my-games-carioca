@@ -2,15 +2,37 @@
 // Hasta la 1.71 este lugar era el de la Copa, cada uno por su cuenta: de ahí vienen sus personajes, sus estrellas y su clave, `torneo`. La que haya quedado a medias se puede terminar.
 import { TableController } from '../../app/table.js';
 import { tallyOf } from '../../engine/scoring.js';
+import { isVisitor } from '../../app/characters.js';
+import { MATE_AT } from '../../app/setups.js';
 import { TEAM_ABOUT, mateOf, sidesOf } from '../../pairs/teams.js';
+import { TESSA_ID } from '../../tessa/index.js';
 import { newGame, playGame, resumeGame, sameAgain } from '../game.js';
 import { PairsTable } from './table.js';
 
 const ID = 'torneo', MATE = mateOf(0);
+const withTessa = (state) => state.players[MATE].character === TESSA_ID;
+
+/** Una partida nueva. Si hoy se eligió a Tessa, juega ella en vez de la pareja de siempre. */
+function start(desk) {
+  if (!desk.visit.seated) return newGame(desk);
+  desk.visit.played();
+  return newGame(desk, desk.settings.cast.with(MATE_AT, TESSA_ID));
+}
+/** La revancha, con los mismos. Si Tessa ya se fue, con la pareja de siempre. */
+function again(desk, game) {
+  if (withTessa(game.state) && !desk.visit.here) return start(desk);
+  if (withTessa(game.state)) desk.visit.played();
+  return sameAgain(game);
+}
+/** Quiénes quedan elegidos para la próxima: los de esta partida. Tessa no, que está de visita: sigue la pareja que había, si no está ahora al frente. */
+function castOf(desk, others) {
+  const cast = others.map((p) => p.character), usual = desk.settings.modes[ID].cast[MATE_AT];
+  return isVisitor(cast[MATE_AT], ID) ? cast.with(MATE_AT, cast.includes(usual) ? null : usual) : cast;
+}
 
 function open(desk, game, ui) {
   const { state } = game, others = state.players.slice(1);
-  desk.wear({ cast: others.map((p) => p.character), level: others[0].level, tally: tallyOf(state) });
+  desk.wear({ cast: castOf(desk, others), level: others[0].level, tally: tallyOf(state) });
   playGame(desk, PairsTable, game, {
     ui, mark: { pairs: true },
     award: () => {
@@ -18,7 +40,7 @@ function open(desk, game, ui) {
       desk.ended(state, seats, MATE);
       return desk.trophies.win(ID, state, seats.map((x) => x.place)); // la pareja queda en el mismo lugar que la persona, así que las estrellas son de los rivales
     },
-    again: () => open(desk, sameAgain(game)),
+    again: () => open(desk, again(desk, game)),
   });
 }
 
@@ -34,6 +56,6 @@ function openOld(desk, game, ui) {
 
 export const parejas = {
   ask: { title: 'Nueva partida de a dos', going: 'la partida que tienes', about: TEAM_ABOUT },
-  begin: (desk) => open(desk, newGame(desk)),
+  begin: (desk) => open(desk, start(desk)),
   resume: (desk, saved) => resumeGame(desk, saved, () => (saved.pairs ? open : openOld)(desk, saved.game, saved.ui)),
 };

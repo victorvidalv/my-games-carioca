@@ -8,8 +8,9 @@ import { cleanFeats, cleanReach } from './feats.js';
 import { joinDeeds } from './deeds.js';
 import { joinGuests, openGuests } from './guests.js';
 import { joinPlays } from './plays.js';
-import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS, VISIT } from './storage.js';
 import { joinLetters } from '../letters/engine.js';
+import { joinVisits } from '../tessa/visit.js';
 
 const SETTINGS = 'carioca.ajustes', FEATS = 'carioca.logros', KEPT = 'carioca.abiertos';
 const REACH = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), TOUR = Object.keys(GAME_KEYS).find((key) => byLeague(GAME_KEYS[key]));
@@ -68,7 +69,7 @@ export function mergeProgress(mine, theirs, sums) {
   for (const part of new Set([...a.keys(), ...b.keys()])) {
     const [x, y] = [a.get(part), b.get(part)];
     let value;
-    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
+    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS, VISIT].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
     if (now(part, a) === now(part, b)) value = x;
     else if (part === CLAIMS) value = each(claimsOf(a), claimsOf(b), union);
     else if (part === GUESTS) value = joinGuests(guestsOf(a), guestsOf(b));
@@ -77,6 +78,7 @@ export function mergeProgress(mine, theirs, sums) {
     else if (part === PLAYS) value = joinPlays(x, y);
     else if (part === DEEDS) value = joinDeeds(x, y);
     else if (part === LETTERS) value = joinLetters(x, y);
+    else if (part === VISIT) value = joinVisits(x, y);
     else if (part === REACH) value = most(cleanReach(x), cleanReach(y));
     else if (part === FEATS) value = joinFeats(cleanFeats(x, cleanReach(a.get(REACH))), cleanFeats(y, cleanReach(b.get(REACH))));
     else if (adds) value = each(x, y, union);
