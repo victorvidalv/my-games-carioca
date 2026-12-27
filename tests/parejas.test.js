@@ -11,7 +11,7 @@ import { PAIR_SCENES, pairTalk } from '../js/modes/parejas/talk.js';
 import { OCCASIONS, pairDownLines, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
 import { MATES } from '../js/pairs/talk.js';
 import { mateOf, mates, sidesOf } from '../js/pairs/teams.js';
-import { playWith, ready } from '../js/pairs/teammate.js';
+import { playWith, ready } from '../js/pairs/ai/index.js';
 import { getCharacter, rosterOf } from '../js/app/characters.js';
 import { addGame, cleanHistory, readGame } from '../js/app/history.js';
 import { openSave, setupIn, summary } from '../js/app/saves.js';
@@ -28,10 +28,10 @@ const castAt = (g) => [0, 7, 13].map((k) => ROSTER[(g + k) % ROSTER.length]);
 const pairPlay = (seed, asked = []) => {
   const rng = createRng(seed);
   return (p, game, cpus, tell) => {
-    const view = game.view(p), plan = p === MATE ? ready(cpus[p], view) : null, told = plan ? rng() < .5 : null;
+    const view = game.view(p), mate = game.state.hands[mateOf(p)], person = p === MATE, plan = person ? ready(cpus[p], view, mate) : null, told = plan ? rng() < .5 : null;
     if (plan) asked.push({ told, plan, view });
     if (told === false) tell({ type: 'waited' });
-    return playWith(cpus[p], view, game.state.hands[mateOf(p)], told);
+    return playWith(cpus[p], view, mate, { told, person });
   };
 };
 const setup = (g, more = {}) => ({ cast: castAt(g), scoring: MODE, tally: g % 2 ? 'clasico' : 'copa', seed: 7000 + g, choose: pairPlay(g), ...more });

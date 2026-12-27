@@ -16,6 +16,9 @@ export class Cpu {
   memo = {}; // lo que recuerda de un turno a otro
   holding = false; // se está guardando la jugada
   mask = null; // el estilo de esta ronda, si improvisa
+  // Lo que alguien de afuera puede sumarle a su criterio. Por su cuenta, nada.
+  regret = () => 0; // cuánto más le cuesta botar cada carta
+  favor = null; // cuánto le conviene, además, bajarse con esas combinaciones
 
   /** style: uno de los de styles.js. Sin él juega como cualquiera de su nivel. */
   constructor(level, rng = Math.random, style = null) {

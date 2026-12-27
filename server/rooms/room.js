@@ -9,7 +9,7 @@ import { getCharacter } from '../../js/app/characters.js';
 import { LATER, MODE, RIVALS } from '../../js/modes/online/cast.js';
 import { inTeams, lineUp, mateOf } from '../../js/pairs/teams.js';
 import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/modes/online/protocol.js';
-import { playWith, ready } from '../../js/pairs/teammate.js';
+import { playWith, ready } from '../../js/pairs/ai/index.js';
 
 /** Todo en ms. */
 export const TIMES = {
@@ -299,7 +299,7 @@ export class Room {
   #asks(i, view) {
     const mate = mateOf(i), who = this.personAt(mate);
     if (!this.data.teams || !this.s.players[i].cpu || !who?.canAsk || !this.isHere(who.id) || this.piloted(mate)) return false;
-    const plan = ready(this.cpus[i], view);
+    const plan = ready(this.cpus[i], view, this.s.hands[mate]);
     if (!plan) return false;
     this.question = { id: who.id, n: this.seq, until: this.clock.now() + this.times.ask, ...plan };
     this.#ask();
@@ -370,7 +370,7 @@ export class Room {
     const cpu = this.cpus[i], view = this.game.view(i), seat = this.personAt(i);
     if (told === undefined && this.#asks(i, view)) return;
     if (seat) seat.auto = true;
-    const action = this.data.teams ? playWith(cpu, view, this.s.hands[mateOf(i)], told) : cpu.next(view), no = this.#move(i, action);
+    const action = this.data.teams ? playWith(cpu, view, this.s.hands[mateOf(i)], { told, person: !!this.personAt(mateOf(i)) }) : cpu.next(view), no = this.#move(i, action);
     if (!no) return;
     console.error('Jugada automática rechazada', action.type, no); // no debería pasar; que igual siga la partida
     const { phase, hands } = this.s;
