@@ -25,7 +25,7 @@ const CHALLENGES = [
   { id: 'modos', icon: 'compass', name: 'De todo un poco', asks: [1, 8, 25], about: (n) => `Gana ${times(n)} en ${new Intl.ListFormat('es').format(MODES.map((id) => SCORING[id].short ?? SCORING[id].name))}`, have: (f, n) => MODES.reduce((sum, id) => sum + Math.min(f.wins[id] ?? 0, n), 0), goal: (n) => n * MODES.length },
   { id: 'logros', icon: 'globe', name: 'Torneos y viajes', asks: [2, 5, 8], about: (n) => `Completa ${n} logros del Torneo y del Tour`, have: (f) => countFeats(f.feats) + countLeague(f.feats) },
 ];
-/** Lo que se pedía hasta la 1.84, en los que subieron: la medalla que se ganó con esos números se conserva. */
+/** Lo que se pedía hasta la 1.85, en los que subieron: la medalla que se ganó con esos números se conserva. */
 const OLD_ASKS = { mesa: [25, 100, 250], triunfos: [10, 50, 150], modos: [1, 5, 15] };
 export const TOTAL_MEDALS = CHALLENGES.length * METALS.length;
 const medalId = (id, i) => `${id}-${METALS[i].id}`;

@@ -13,7 +13,7 @@ export const NEEDS = {
   eliminatoria: { paige: 1, morris: 4, mortimer: 10, agatha: 18, angus: 28, winifred: 40 },
   invertido: { ernest: 3, melissa: 10, archibald: 22, kelly: 40, rodney: 60, octavia: 90 }, // un tour son 15 fechas
 };
-/** Lo que se pedía hasta la 1.84, cuando no se anotaba a quiénes ya se había abierto. */
+/** Lo que se pedía hasta la 1.85, cuando no se anotaba a quiénes ya se había abierto. */
 const OLD_NEEDS = {
   eliminatoria: { paige: 1, morris: 3, mortimer: 6, agatha: 10, angus: 15, winifred: 21 },
   invertido: { ernest: 3, melissa: 7, archibald: 12, kelly: 18, rodney: 24, octavia: 30 },

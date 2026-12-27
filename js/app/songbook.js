@@ -13,7 +13,7 @@ for (const [many, every] of PACE) for (let i = 0; i < many && AT.length < ROAD.l
 // Con cuántas partidas llevaba ya cuántas canciones ganadas. Quien empieza parte de cero.
 const whole = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 export const cleanStart = (x) => ({ games: whole(x?.games), songs: Math.min(whole(x?.songs), AT.length) });
-/** Lo que se abría hasta la 1.84: una cada dos partidas. */
+/** Lo que se abría hasta la 1.85: una cada dos partidas. */
 export const oldStart = (games) => cleanStart({ games, songs: Math.ceil(games / 2) });
 
 const ZERO = cleanStart(null);

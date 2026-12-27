@@ -38,6 +38,16 @@ test('leídas todas el buzón queda en cero; si después se escriben más, llega
   assert.equal(mailbox(all, { started: true, total: total + 1, now: at(200) }).waiting, 1);
 });
 
+test('quien ya había leído las primeras quince recibe la dieciséis, y Tessa reacciona a lo que le contestó', () => {
+  let box = { read: Array.from({ length: 15 }, (_, i) => ({ at: at(1 + i * 3), reply: LETTERS[i].replies[2].id })) }, now = at(45);
+  const before = JSON.stringify(box), letters = new Letters({ load: () => box, save: (x) => { box = JSON.parse(JSON.stringify(x)); }, name: () => 'Ana', started: () => true, trip: () => null, cityOf, now: () => now });
+  assert.equal(letters.open(), null, 'todavía no pasan los tres días');
+  now = at(46);
+  assert.equal(letters.open(), 15);
+  assert.equal(JSON.stringify({ read: box.read.slice(0, 15) }), before, 'lo contestado queda igual');
+  assert.equal(letters.read(15).back, named(LETTERS[14].replies[2].back, 'Ana'));
+});
+
 test('cambiar la fecha del equipo no deja la próxima carta esperando años', () => {
   const ahead = openNext(none, null, at(300));
   assert.deepEqual([7, 8].map((d) => mail(mend(ahead, at(5)), d).waiting), [0, 1]);

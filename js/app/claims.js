@@ -2,7 +2,7 @@
 // canciones y personajes: los que ya se le anunciaron; suenan y se puede jugar con ellos desde que se ganan. Un personaje es 'modo.id', porque en cada modo el mismo id es otra persona.
 // ganadas: las medallas que se tienen, abiertas o no: se conservan aunque después se pida más (medals.js). desde: desde dónde se cuentan las canciones (songbook.js).
 // turno: con cuántas partidas se celebró el último premio grande, que es uno por partida, y si quedó prometida una canción para la que sigue.
-// personajes no está hasta la 1.82, ni ganadas, desde y turno hasta la 1.84: quien lee pone lo que había (openPeople, fillClaims).
+// personajes no está hasta la 1.82, ni ganadas, desde y turno hasta la 1.85: quien lee pone lo que había (openPeople, fillClaims).
 import { readDeeds } from './deeds.js';
 import { listGuests, NEEDS } from './guests.js';
 import { oldMedals, readFacts } from './medals.js';
