@@ -79,7 +79,7 @@ export function showBracket(root, { tournament, me, fresh, title, line, gained =
 
 /** El cuadro sobre la mesa, sin salir del duelo. */
 export function peekBracket(tournament, me) {
-  const dlg = h('dialog.peek', { 'aria-label': 'Cuadro del torneo' }, bracketBoard(tournament, me),
+  const dlg = h('dialog.glance', { 'aria-label': 'Cuadro del torneo' }, bracketBoard(tournament, me),
     h('form', { method: 'dialog' }, h('button.btn.solid', { autofocus: true }, 'Volver a la mesa')));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
