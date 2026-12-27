@@ -179,7 +179,7 @@ export const LETTERS = [
     ],
     silence: 'Quiero que seas la primera en saberlo, {tu}: ¡llegó!' },
 
-  { id: 'encuentro', place: 'Brighton', country: 'Inglaterra', with: 'Comodín y Willa',
+  { id: 'encuentro', place: 'Brighton', country: 'Inglaterra', with: 'Comodín',
     text: [
       'Al tercer día me quedé dormida en la banca, y me despertó una voz: «Este té está frío, niña». Abrí los ojos y ahí estaba ella, sentada a mi lado con su paraguas violeta. Se llama Wilhelmina, pero mi abuela le decía Willa.',
       'Le entregué el sobre y lo abrimos juntas. Adentro había un joker viejo y una nota: «Willa, el día en que nos conocimos te dejé ganar. Boté este joker a propósito, porque quería una excusa para volver a verte».',
@@ -192,7 +192,7 @@ export const LETTERS = [
     ],
     silence: 'Le he hablado tanto de ti a Willa que ya pregunta cómo estás, como si te conociera.' },
 
-  { id: 'montecarlo', place: 'Montecarlo', country: 'Mónaco', with: 'Comodín y Willa',
+  { id: 'montecarlo', place: 'Montecarlo', country: 'Mónaco', with: 'Comodín',
     text: [
       'La idea de Willa era que jugáramos juntas el Gran Torneo de Montecarlo. Yo me puse mi mejor chaqueta, ella se puso sus perlas y llevamos el joker de mi abuela para la suerte. ¡Y GANAMOS, {tu}! Levantamos la copa entre las dos, mientras Comodín dormía arriba de la mesa.',
       'Esa noche Willa me mostró su caja con las cartas de mi abuela. En una decía: «Ojalá mi nieta encuentre algún día una amiga a quien contarle todo, como yo te cuento a ti».',
