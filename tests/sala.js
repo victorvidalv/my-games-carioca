@@ -18,7 +18,8 @@ import { openRooms } from '../server/rooms/index.js';
 import { TIMES } from '../server/rooms/room.js';
 import { Cpu } from '../js/ai/cpu.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
-import { sidesOf } from '../js/pairs/teams.js';
+import { placesOf, sidesOf } from '../js/pairs/teams.js';
+import { Game } from '../js/engine/game.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { PERSONAS = 2, MESA = 3, PUNTAJE = 'clasica', DEMORA = 0, CORTES = 0, SEGUNDOS = 170, RAPIDEZ = 12, RONDAS = 8, AUSENCIA = 0, EQUIPOS = '' } = process.env;
@@ -167,9 +168,16 @@ if (ended && EQUIPOS) for (const [i, p] of people.entries()) if (finals[i]) { //
 }
 const plays = await Promise.all(people.map((p) => p.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('carioca.jugadas') ?? '{}').by ?? {}).reduce((sum, x) => sum + x.n, 0)))); // la partida cuenta una vez, aunque se recargue mirando el final
 for (const [i, p] of people.entries()) if (ended && !finals[i]) console.log(p.name, 'no vio el final', await p.page.evaluate(() => [Math.round(performance.now()), ...window.wire]), await p.page.evaluate(() => document.querySelector('.prompt, .join p')?.textContent));
+// Las estrellas de cada uno: una por CPU que dejó atrás, si terminó la partida en persona; ni más, aunque se recargue, ni menos.
+const stars = await Promise.all(people.map((p) => p.page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('carioca.estrellas.calle') ?? '{}')).flatMap(([id, levels]) => levels.map((level) => `${id} ${level}`)))));
+if (ended) for (const [i, p] of people.entries()) if (finals[i]) {
+  const { data } = hall.room, seat = data.seats.find((x) => x.name === p.name), s = data.finals[seat.id], places = EQUIPOS ? placesOf(s) : Game.restore(structuredClone(s)).places;
+  const due = seat.auto || places.some((x) => x < places[0]) ? [] : s.players.flatMap((x, k) => (x.cpu && places[k] > places[0] ? [`${x.character} ${x.level}`] : []));
+  assert.deepEqual(stars[i].sort(), due.sort(), `las estrellas de ${p.name}`);
+}
 for (const p of people) await p.page.evaluate(() => { window.robotStop = true; }).catch(() => {});
 for (const p of people) console.log(p.name, JSON.stringify(await logs.get(p.name)), p.errors.length ? p.errors.slice(0, 3) : 'sin errores');
-console.log({ personas: people.length, mesa: +MESA, equipos: EQUIPOS || 'no', puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, cuenta: plays, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
+console.log({ personas: people.length, mesa: +MESA, equipos: EQUIPOS || 'no', puntaje: PUNTAJE, demora: +DEMORA, terminó: ended, veElFinal: finals, cuenta: plays, estrellas: stars, comparaciones: checks, problemas: chaos, segundos: Math.round((Date.now() - t0) / 1000), rondas: ended ? 'todas' : hall.room.s.scores.length });
 if (process.env.FOTOS) for (const p of people) await p.page.screenshot({ path: `${process.env.FOTOS}/${p.name}.png` });
 await browser.close(); close(); http.close(); site.close(); for (const p of people) p.net.close();
 process.exit(ended && finals.every(Boolean) && plays.every((n) => n === 1) && people.every((p) => !p.errors.length) ? 0 : 1);

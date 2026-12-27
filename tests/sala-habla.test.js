@@ -16,6 +16,7 @@ import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
 import { FakeClock } from './reloj-falso.js';
 
+const N = RIVALS.length;
 const LINES = Object.entries(cast).flatMap(([who, v]) => Object.entries(v.lines).flatMap(([id, list]) => list.map((text) => ({ who, id, text }))));
 
 test('cada rival de la calle tiene su voz, y sus frases caben, no se repiten y se pueden decir', () => {
@@ -102,8 +103,8 @@ test('en la mesa de cuatro todos ven los mismos globos, de a uno, y sin que se h
   for (const [k, set] of FOUR.entries()) {
     let all = 0;
     const seats = new Set();
-    for (let g = 0; g < 16; g++) {
-      const n = set.names.length, { says, spy } = play({ ...set, seed: 1200 + 50 * k + g, rival: RIVALS[g], second: RIVALS[(g + 5) % 16], scoring: g % 2 ? 'torneo' : 'clasica' });
+    for (let g = 0; g < N; g++) {
+      const n = set.names.length, { says, spy } = play({ ...set, seed: 1200 + 50 * k + g, rival: RIVALS[g], second: RIVALS[(g + 5) % N], scoring: g % 2 ? 'torneo' : 'clasica' });
       for (const [i, list] of says.entries()) assert.deepEqual(list.map((m) => [(m.seat + i) % 4, m.text, m.at, m.ms]), says[0].map((m) => [m.seat, m.text, m.at, m.ms]));
       for (const m of says[0]) { assert.ok(m.seat >= n, 'sólo hablan las CPU'); assert.ok(!/[{}]|undefined|null/.test(m.text), m.text); seats.add(m.seat); }
       for (let i = 1; i < says[0].length; i++) assert.ok(says[0][i].at >= says[0][i - 1].at + says[0][i - 1].ms || spy[i].state.phase !== spy[i - 1].state.phase, // sólo el fin de la ronda corta un globo
@@ -111,15 +112,15 @@ test('en la mesa de cuatro todos ven los mismos globos, de a uno, y sin que se h
       all += says[0].length;
     }
     assert.equal(seats.size, 4 - set.names.length, 'hablan las dos');
-    if (process.env.VER) console.log(set.names.length, 'personas:', all / 16, 'globos por partida');
-    assert.ok(all / 16 >= 6 && all / 16 < 80, `${all / 16} por partida`);
+    if (process.env.VER) console.log(set.names.length, 'personas:', all / N, 'globos por partida');
+    assert.ok(all / N >= 6 && all / N < 80, `${all / N} por partida`);
   }
 });
 
 test('en la mesa de cuatro nombra a quien corresponde', () => {
   const seen = {};
   for (const [k, set] of FOUR.entries()) for (let g = 0; g < 32; g++) {
-    const { spy } = play({ ...set, seed: 2000 + 100 * k + g, rival: RIVALS[g % 16], second: RIVALS[(g * 3 + 1) % 16 === g % 16 ? (g + 1) % 16 : (g * 3 + 1) % 16], scoring: g % 2 ? 'torneo' : 'clasica' });
+    const { spy } = play({ ...set, seed: 2000 + 100 * k + g, rival: RIVALS[g % N], second: RIVALS[(g * 3 + 1) % N === g % N ? (g + 1) % N : (g * 3 + 1) % N], scoring: g % 2 ? 'torneo' : 'clasica' });
     for (const x of spy) {
       const s = x.state, n = set.names.length, row = s.scores.at(-1), closer = row?.indexOf(0), name = (i) => s.players[i].name.toLowerCase(), text = x.text.toLowerCase();
       const named = [0, 1, 2, 3].filter((i) => new RegExp(`(?<!\\p{L})${name(i)}(?!\\p{L})`, 'u').test(text)), say = `«${x.text}» (${x.scene}, ${s.players.map((p) => p.name)}, habla ${s.players[x.seat].name})`;
@@ -176,8 +177,8 @@ const TEAMS = [{ names: ['Ana', 'Leo'], mate: 1 }, { names: ['Ana', 'Leo'], mate
 
 test('por equipos, quien habla sabe con quién juega', () => {
   const seen = {}, count = [0, 0, 0, 0];
-  for (const [k, set] of TEAMS.entries()) for (let g = 0; g < 16; g++) {
-    const { spy, says } = play({ ...set, seed: 5000 + 100 * k + g, rival: RIVALS[g], second: RIVALS[(g + 7) % 16], scoring: g % 2 ? 'torneo' : 'clasica' });
+  for (const [k, set] of TEAMS.entries()) for (let g = 0; g < N; g++) {
+    const { spy, says } = play({ ...set, seed: 5000 + 100 * k + g, rival: RIVALS[g], second: RIVALS[(g + 7) % N], scoring: g % 2 ? 'torneo' : 'clasica' });
     count[k] += spy.length;
     for (const list of says) assert.deepEqual(list.map((m) => [m.text, m.at]), says[0].map((m) => [m.text, m.at]));
     for (const x of spy) {
@@ -197,9 +198,9 @@ test('por equipos, quien habla sabe con quién juega', () => {
       if (x.scene === 'mateDown') assert.ok(s.downTurn[mate] !== null, say);
     }
   }
-  if (process.env.VER) console.log(count.map((n) => n / 16), seen);
+  if (process.env.VER) console.log(count.map((n) => n / N), seen);
   for (const id of ['0 helloTeams', '0 palWon', '1 helloMate', '1 mateDown', '1 mateWon', '1 iWonMate', '1 ourLead', '2 helloMate', '3 mateWon', '3 mateOne', '0 youWon', '1 youWon']) assert.ok(seen[id], id);
-  for (const n of count) assert.ok(n / 16 >= 6 && n / 16 < 80, `${n / 16} por partida`);
+  for (const n of count) assert.ok(n / N >= 6 && n / N < 80, `${n / N} por partida`);
   // Y fuera de los equipos nadie habla de ellos.
   for (let g = 0; g < 8; g++) for (const x of play({ ...FOUR[g % 2], seed: 6000 + g, rival: RIVALS[g], second: RIVALS[g + 8] }).spy) assert.ok(!MATES.some((y) => y.id === x.scene), x.text);
 });

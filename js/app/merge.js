@@ -34,6 +34,7 @@ const best = (a, b) => each(a, b, (x = 0, y = 0) => (x && y ? Math.min(x, y) : x
 const joinFeats = (a, b) => ({
   wins: most(a.wins, b.wins), pure: most(a.pure, b.pure), sweeps: most(a.sweeps, b.sweeps), before: Math.max(a.before, b.before),
   league: { dates: Math.max(a.league.dates, b.league.dates), streak: Math.max(a.league.streak, b.league.streak), best: best(a.league.best, b.league.best) },
+  online: most(a.online, b.online),
 });
 
 /** Cuánto lleva algo a medias, de lo que más pesa a lo que menos. */

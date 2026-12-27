@@ -1,4 +1,5 @@
 import { SCORING } from '../engine/scoring.js';
+import { APART } from './skins.js';
 import { newCode } from './save-code.js';
 
 let closed = false; // con el avance recién cambiado por otro, lo que hay en pantalla ya no se guarda: falta sólo volver a cargar
@@ -46,7 +47,7 @@ export const saveHistory = (games) => write('carioca.historial', games);
 /** Rivales enfrentados en los últimos torneos, el más reciente primero: el próximo sorteo los evita. */
 export const loadMet = () => [read('carioca.enfrentados', [])].flat();
 export const saveMet = (ids) => write('carioca.enfrentados', ids);
-/** Lo ganado en el torneo, para sus logros (feats.js). */
+/** Lo ganado en el torneo, el tour y Online, para sus logros (feats.js). */
 export const loadFeats = () => read('carioca.logros', null);
 export const saveFeats = (feats) => write('carioca.logros', feats);
 /** Cuántas partidas se han jugado y cuándo fue la última (plays.js). */
@@ -61,7 +62,8 @@ export const saveGuests = (guests) => write(GUESTS, guests);
 // ── Todo junto, para el avance en línea (progress.js, merge.js) ─────────
 const MODES = Object.keys(SCORING);
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id]));
-export const STAR_KEYS = Object.fromEntries(MODES.map((id) => [starsKey(id), id]));
+/** Online guarda estrellas, pero no partidas: ésas están en el servidor. */
+export const STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
 export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
 const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
