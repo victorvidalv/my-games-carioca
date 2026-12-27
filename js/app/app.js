@@ -19,11 +19,10 @@ import { LettersScreen } from '../letters/ui/screen.js';
 import { CITIES } from '../talk/cities.js';
 import { renderMenu } from '../ui/menu.js';
 import { askLevel } from '../ui/ask-level.js';
+import { homeNote } from '../ui/home-note.js';
 import { toast } from '../ui/toast.js';
-import { showPeople } from '../ui/prizes.js';
-import { showProgress } from '../ui/rewards/progress.js';
+import { noteOf, showNews } from '../ui/rewards/news.js';
 import { showRewards } from '../ui/rewards/screen.js';
-import { showSong } from '../ui/rewards/song.js';
 import { setAudio, onSong, play, songTime } from '../audio/index.js';
 import { choose, cleanMusic, openMore } from '../audio/playlist.js';
 
@@ -137,21 +136,17 @@ export class App {
     this.#celebrate(true).then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
   }
 
-  /** Muestra, una sola vez, lo que se ganó jugando: los personajes, después la canción y, al volver al inicio (home), cuánto se avanzó. */
+  /** Cuenta, una sola vez, lo que se ganó jugando: en una ventana o, si no hay novedad, con un aviso corto en el inicio (home). Entre dos partidas sólo interrumpe si hay un premio grande. */
   async #celebrate(home = false) {
-    const { rewards } = this, people = rewards.newPeople, songs = this.#openSongs(), progress = home && rewards.takeProgress();
-    if (!people.length && !songs.length && !progress) return;
+    const { rewards, settings } = this, news = rewards.celebration(home);
+    if (!news) return;
+    const song = news.prize?.song, { nextSong } = rewards;
+    if (!news.big) { const note = noteOf(news, nextSong); if (note) homeNote(this.root, note); rewards.told(news); return; }
+    if (song) this.#music(openMore(settings, [...rewards.songs, song])); // entra a las que suenan: ahí mismo se puede escuchar
     this.celebrating = true;
-    if (people.length) { play('win'); await showPeople(people); rewards.toldPeople(people); }
-    for (const id of songs) { play('win'); await showSong(id, { settings: this.settings, listen: () => this.#sing(id), left: rewards.nextSong }); rewards.toldSongs([id]); }
-    if (progress) await showProgress(progress);
+    await showNews(news, { nextSong, settings, listen: (id) => this.#sing(id) });
+    rewards.told(news);
     this.celebrating = false;
-  }
-  /** Las canciones recién abiertas entran a las que suenan. Devuelve cuáles son. */
-  #openSongs() {
-    const fresh = this.rewards.newSongs;
-    if (fresh.length) this.#music(openMore(this.settings, this.rewards.songs));
-    return fresh;
   }
   #sing(id) { this.#music({ ...choose(this.settings, id), paused: false }); }
   #music(patch) { Object.assign(this.settings, patch); saveSettings(this.settings); setAudio(this.settings); }

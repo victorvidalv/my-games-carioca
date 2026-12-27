@@ -2,11 +2,12 @@
 import { ME, isOver, standings } from '../engine/league.js';
 import { byDuel, SCORING } from '../engine/scoring.js';
 import { addDate, addOnline, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains, onlineGains } from './feats.js';
-import { openPeople } from './claims.js';
+import { cleanClaims, fillClaims, openPeople } from './claims.js';
 import { addPlayed, addSeen, hasPlayed, listGuests, openGuests } from './guests.js';
 import { cleanKept, keepOpen } from './kept.js';
+import { listChallenges, medalStars, readFacts, wonMedals } from './medals.js';
 import { addStars, cleanStars, newStars, totalStars } from './stars.js';
-import { loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadStars, saveFeats, saveGuests, saveKept, saveStars, STAR_KEYS } from './storage.js';
+import { loadClaims, loadDeeds, loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadPlays, loadStars, saveClaims, saveFeats, saveGuests, saveKept, saveStars, STAR_KEYS } from './storage.js';
 import { openedBy } from './unlocks.js';
 
 const DUEL = Object.keys(SCORING).find(byDuel), LEAGUE = Object.keys(SCORING).find((id) => SCORING[id].league);
@@ -19,7 +20,7 @@ export class Trophies {
     this.reach = cleanReach(loadStars(DUEL)); // en el torneo, hasta dónde se llegó en cada nivel
     this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
     const kept = loadKept(), counted = loadGuests();
-    this.kept = cleanKept(kept, this.stars, this.feats); // lo que ya se abrió no se vuelve a cerrar
+    this.kept = cleanKept(kept, this.stars, this.total); // lo que ya se abrió no se vuelve a cerrar
     saveKept(this.kept);
     this.guests = this.#readGuests();
     this.had = openPeople(kept ?? this.kept, counted && this.guests); // con quiénes venía: si nunca se anotó a cuáles se le anunciaron, son éstos (rewards.js)
@@ -31,7 +32,7 @@ export class Trophies {
     for (const id of Object.keys(this.stars)) this.stars[id] = cleanStars(loadStars(id) ?? this.stars[id], id);
     this.reach = cleanReach(loadStars(DUEL) ?? this.reach);
     this.feats = cleanFeats(loadFeats() ?? this.feats, this.reach);
-    this.kept = cleanKept(loadKept() ?? this.kept, this.stars, this.feats);
+    this.kept = cleanKept(loadKept() ?? this.kept, this.stars, this.total);
   }
 
   #readGuests() { return openGuests(loadGuests(), { feats: this.feats, reach: this.reach, league: loadGame(LEAGUE)?.league }); }
@@ -49,8 +50,12 @@ export class Trophies {
     return true;
   }
 
-  /** Estrellas de todos los modos. */
-  get total() { return totalStars(this.stars, this.feats); }
+  /** Con qué se calculan los desafíos (medals.js). */
+  get facts() { return { stars: this.stars, feats: this.feats, deeds: loadDeeds(), plays: loadPlays() }; }
+  /** Los desafíos largos, con sus medallas. */
+  get challenges() { const { facts } = this; return listChallenges(readFacts(facts), fillClaims(cleanClaims(loadClaims()), facts).ganadas); }
+  /** Estrellas de todos los modos, con las que dan las medallas: abren los mazos y suben el nivel. */
+  get total() { return totalStars(this.stars, this.feats) + medalStars(this.challenges); }
 
   /** Las estrellas nuevas de una partida terminada del modo id. places: el lugar de cada puesto. Las devuelve para celebrarlas. */
   win(id, state, places) {
@@ -97,9 +102,13 @@ export class Trophies {
     return moved;
   }
 
-  /** Anota lo que quedó abierto, rivales y mazos. */
+  /** Terminó una partida: puede haber dado una medalla, y con sus estrellas, un mazo. */
+  counted() { this.#refresh(); this.#keep(); }
+
+  /** Anota lo que quedó abierto, rivales y mazos, y las medallas que se tienen. */
   #keep() {
-    this.kept = keepOpen(this.kept, this.stars, this.feats);
+    this.kept = keepOpen(this.kept, this.stars, this.total);
     saveKept(this.kept);
+    saveClaims({ ...fillClaims(cleanClaims(loadClaims()), this.facts), ganadas: wonMedals(this.challenges) });
   }
 }

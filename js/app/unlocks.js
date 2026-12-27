@@ -6,10 +6,10 @@ import { countStars } from './stars.js';
 
 /** Los que están desde el comienzo: cada uno con otra forma de jugar (js/ai/styles.js). */
 export const FREE = 6;
-/** Estrellas que pide cada uno de los demás, en orden. Siempre se alcanzan con los que ya están abiertos ganando sólo en dos de los cuatro niveles. */
-export const NEEDS = [2, 4, 6, 8, 11, 14, 17, 20, 23, 26, 29, 32];
+/** Estrellas que pide cada uno de los demás, en orden. Siempre se alcanzan con los que ya están abiertos ganando en tres de los cuatro niveles; hasta el octavo, en dos. */
+export const NEEDS = [2, 4, 7, 10, 14, 18, 22, 26, 30, 35, 40, 45];
 /** Los modos que piden otra cosa. En Online hay que juntarse a jugar y cada victoria da una estrella, o dos: se pide la mitad. */
-const OWN_NEEDS = { calle: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16] };
+const OWN_NEEDS = { calle: [1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 20, 22] };
 export const needsIn = (mode) => OWN_NEEDS[mode] ?? NEEDS;
 /** En qué orden se conocen: primero los seis de partida. En cada modo son otras personas, y también otro orden. */
 export const ROAD = {

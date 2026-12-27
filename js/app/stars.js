@@ -26,5 +26,5 @@ export function newStars(stars, { players }, places, mode) {
 export const addStars = (stars, won) => clean(Object.fromEntries(Object.entries(stars).map(([id, levels]) => [id, [...levels, ...won.filter((w) => w.id === id).map((w) => w.level)]])), Object.keys(stars));
 
 // ── Suma de todos los modos ─────────────────────────────────────────────
-/** Una estrella vale lo mismo en cualquier modo. stars: { modo: estrellas por rival }; feats: los logros. */
+/** Una estrella vale lo mismo en cualquier modo. stars: { modo: estrellas por rival }; feats: los logros. Las de las medallas van aparte (medals.js). */
 export const totalStars = (stars, feats) => Object.values(stars).reduce((n, won) => n + countStars(won), 0) + featStars(feats);
