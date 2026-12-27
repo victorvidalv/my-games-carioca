@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-1aafa5fae8c3';
+const VERSION = 'carioca-d7c694851ba6';
 const FILES = {
   'index.html': ['c2654e8177', 1604],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -59,10 +59,10 @@ const FILES = {
   'js/app/updates.js': ['7b882a0df0', 3709],
   'js/audio/cartas.wav': ['715fd9d635', 23084],
   'js/audio/fx.js': ['74029c5030', 6037],
-  'js/audio/index.js': ['482eed2c06', 7065],
+  'js/audio/index.js': ['528b38e32d', 7426],
   'js/audio/library.js': ['1996ec1e57', 3752],
   'js/audio/mixer.js': ['2f07dd18f4', 1626],
-  'js/audio/music.js': ['c7c4ccc620', 2981],
+  'js/audio/music.js': ['7e47acf6bc', 7088],
   'js/audio/playlist.js': ['b4d120dea6', 5208],
   'js/audio/songs.js': ['7f33bac20e', 7240],
   'js/audio/tessa.js': ['29f74721c4', 4637],
@@ -86,7 +86,7 @@ const FILES = {
   'js/multi/cast.js': ['2395a50160', 361],
   'js/multi/index.js': ['cd096c64f8', 7620],
   'js/multi/link.js': ['1e3bf9db4a', 3713],
-  'js/multi/protocol.js': ['6751b33733', 7800],
+  'js/multi/protocol.js': ['e6119ad7b1', 7800],
   'js/multi/table.js': ['75d51f1146', 13609],
   'js/multi/teams.js': ['0185f8beca', 2309],
   'js/multi/ui/alone.js': ['d38493d65d', 1168],

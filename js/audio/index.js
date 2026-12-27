@@ -53,9 +53,15 @@ async function skipMissing() {
   if (patch) change(patch);
   else setTimeout(apply, RETRY_MS);
 }
+let plan = null; // lo que viene se decide una vez: el tema que se prepara tiene que ser el que después suena
+function upNext() {
+  const { music, queue, round } = prefs;
+  if (plan?.music !== music || plan.queue !== queue || plan.round !== round) plan = { music, queue, round, patch: forward(prefs) };
+  return plan.patch;
+}
 /** El que sigue se descarga mientras suena el actual, para que no haya que esperarlo. */
 function fetchNext() {
-  if (prefs.queue !== 'tema') songData(getTheme(forward(prefs).music)).catch(() => { /* se verá cuando le toque */ });
+  if (prefs.queue !== 'tema') songData(getTheme(upNext().music)).catch(() => { /* se verá cuando le toque */ });
 }
 
 export function play(name, options) {
@@ -156,7 +162,8 @@ function unlock() {
         load: songData,
         loop: () => prefs.queue === 'tema',
         onStart: fetchNext,
-        onEnd: () => change(forward(prefs)),
+        next: () => getTheme(upNext().music),
+        onEnd: () => change(upNext()),
         onMissing: skipMissing,
       });
       player.cue(getTheme(prefs.music), prefs.at); // sigue donde quedó la última vez

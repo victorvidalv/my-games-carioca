@@ -2,7 +2,7 @@
 //
 // Del juego al servidor, siempre { t, … }:
 //   hello { v, id, code, who, can?, fresh? }   lo primero, y pide entrar: la versión de este protocolo, el secreto de este equipo, el código de la sala y { name, avatar }
-//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65; 'ask', desde la 1.69: contestarle a su compañera). fresh: si hay una partida en pausa de otras personas, la borra
+//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65; 'ask', desde la 1.70: contestarle a su compañera). fresh: si hay una partida en pausa de otras personas, la borra
 //   leave {}                    deja la sala
 //   setup { scoring?, level?, table?, rival?, second?, teams?, mate? }   mate: con quién juega, un puesto como los ve en room.seats o 'cpu'. Sólo quien abrió la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
