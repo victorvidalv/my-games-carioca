@@ -22,6 +22,7 @@
 @media (max-width: 700px) { .ask { grid-template: "who" "cards" "answer" / auto; width: calc(100% - 20px); } .ask-who > div { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; } .ask-who small { margin: 0; } }
 @media (max-height: 500px) { .ask { grid-template: "who cards answer" / auto auto auto; } .ask-cards { --w: 40px !important; --show: .42; } .ask-cards:has(> :nth-child(4)) { --w: 32px !important; } }
 @media (max-width: 700px), (max-height: 500px) { .can-peek { gap: 3px 6px; } .peek { min-height: 40px; padding: 0 9px; border-radius: 12px; font-size: 14px; line-height: 1.15; white-space: normal; } .peek .icon { display: none; } .twin.prompt { gap: 10px; font-size: 16px; } .to-mine { min-height: 42px; padding: 0 14px; font-size: 16px; } }
+@media (max-height: 500px) { .peek { min-height: 34px; } }
 @media (max-width: 560px) { .can-peek .face { grid-row: 1; } .can-peek .info { grid-row: 2; grid-column: 1 / -1; } }
 .dupla { display: flex; } .dupla > .avatar + .avatar { margin-left: -14px; } .dupla > .avatar { box-shadow: 0 0 0 2px #0003; }
 .tally.sides li { grid-template-columns: 30px 84px 150px minmax(0, 1fr) 72px 76px; min-height: 124px; } .sides .meter { height: 96px; } .sides .sum-cards { display: grid; grid-template-rows: 1fr 1fr; gap: 4px; padding-right: 20px; } .sides .hand { display: flex; align-items: center; min-width: 0; } .sides .hand .avatar { --size: 28px; flex: none; margin-right: 7px; } .sides .hand b { font-size: 15px; opacity: .8; }
