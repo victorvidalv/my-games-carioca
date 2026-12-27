@@ -13,8 +13,8 @@ import { LEVELS } from '../js/ai/levels.js';
 const LEVEL_IDS = Object.keys(LEVELS);
 const faces = createDeck(1, 1);
 
-test('son cinco mazos: el clásico viene abierto y los demás piden cada vez más estrellas, sin pasarse de las que existen', () => {
-  assert.equal(DECKS.length, 5);
+test('son nueve mazos: el clásico viene abierto y los demás piden cada vez más estrellas, sin pasarse de las que existen', () => {
+  assert.equal(DECKS.length, 9);
   assert.deepEqual([DECKS[0].id, DECKS[0].stars], ['clasico', 0]);
   DECKS.slice(1).forEach((d, i) => assert.ok(d.stars > DECKS[i].stars, d.id));
   const all = cleanStars(Object.fromEntries(CHARACTERS.map((c) => [c.id, LEVEL_IDS])));
@@ -48,6 +48,12 @@ test('cada mazo tiene sus figuras y su reverso; ninguno se repite', () => {
     if (src.startsWith('img/')) assert.ok(existsSync(src), src);
     else assert.ok(!decodeURIComponent(src).match(/undefined|NaN/), name);
   }
+});
+
+test('sumar mazos no cambió lo que piden los cuatro primeros ni cierra los que ya se abrieron', () => {
+  const needs = Object.fromEntries(DECKS.map((d) => [d.id, d.stars]));
+  assert.deepEqual(['caballeros', 'nordicos', 'samurai', 'faraones'].map((id) => needs[id]), [8, 20, 40, 100]);
+  for (const id of ['caballeros', 'nordicos', 'samurai', 'faraones']) assert.equal(openDeck(id, 0, ['clasico', 'caballeros', 'nordicos', 'samurai', 'faraones']).id, id);
 });
 
 test('del as al 10 las cartas son iguales en todos los mazos', () => {
