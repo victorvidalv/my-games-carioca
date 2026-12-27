@@ -1,6 +1,6 @@
 // El progreso de quien juega: su nivel, las canciones que se abren jugando, las medallas y los premios que le quedan por abrir. Se apoya en lo ganado (trophies.js) y en las partidas (deeds.js).
 // Siempre sobre lo guardado, como record.js: el juego puede estar abierto en dos pestañas.
-import { addClaims, cleanClaims } from './claims.js';
+import { addClaims, cleanClaims, OLD_DECKS } from './claims.js';
 import { DECKS } from './decks.js';
 import { addDeed, readDeeds } from './deeds.js';
 import { levelOf } from './level.js';
@@ -21,8 +21,8 @@ export class Rewards {
   finished(mode, won) { saveDeeds(addDeed(loadDeeds(), loadDevice(), mode, won)); }
 
   get deeds() { return readDeeds(loadDeeds()); }
-  /** Lo que ya se abrió. Los mazos de antes de que hubiera premios por abrir cuentan como abiertos. */
-  get claims() { return cleanClaims(loadClaims(), { mazos: this.trophies.kept.mazos, canciones: openSongs(0) }); }
+  /** Lo que ya se abrió. */
+  get claims() { return cleanClaims(loadClaims(), { mazos: this.trophies.kept.mazos.filter((id) => OLD_DECKS.includes(id)), canciones: openSongs(0) }); }
   get level() { return levelOf(this.trophies.total); }
   get challenges() {
     const { games, ...deeds } = this.deeds, { stars, feats } = this.trophies;

@@ -3,6 +3,9 @@
 const KINDS = ['mazos', 'medallas', 'canciones'];
 const texts = (x) => (Array.isArray(x) ? [...new Set(x.filter((t) => typeof t === 'string'))] : []);
 
-/** fresh: con qué se parte si no hay nada guardado. Lo que ya se tenía antes de que hubiera premios por abrir no se vuelve a regalar. */
+/** Los mazos de antes de que hubiera premios por abrir: a quien ya los tenía no se le vuelven a regalar. Los que se suman después sí llegan como premio. */
+export const OLD_DECKS = ['clasico', 'caballeros', 'nordicos', 'samurai', 'faraones'];
+
+/** fresh: con qué se parte si no hay nada guardado. */
 export const cleanClaims = (saved, fresh = {}) => Object.fromEntries(KINDS.map((kind) => [kind, texts(saved ? saved[kind] : fresh[kind])]));
 export const addClaims = (claims, kind, ids) => ({ ...claims, [kind]: texts([...claims[kind], ...ids]) });

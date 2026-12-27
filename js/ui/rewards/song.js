@@ -19,7 +19,7 @@ export function showSong(id, { settings, listen, left }) {
       button.replaceChildren(...(on ? [h('span.beats', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), 'Sonando'] : [icon('play'), 'Escuchar']));
     };
     const dlg = h('dialog.new-song', { 'aria-label': `Canción nueva: ${song.name}`, style: `--c:${style.color}` },
-      h('p.tag', {}, '¡Canción nueva!'),
+      h('p.eyebrow', {}, '¡Canción nueva!'),
       h('div.record', { 'aria-hidden': 'true' }, h('i.disc'), h('div.sleeve', {}, h('small', {}, style.name), h('strong', {}, song.name), icon('note'))),
       h('h2', {}, song.name), h('p', {}, song.kind), button,
       h('p.note', {}, `Ya suena entre tus canciones.${left ? ` La próxima, en ${left === 1 ? '1 partida' : `${left} partidas`}.` : ' ¡Las tienes todas!'}`),
