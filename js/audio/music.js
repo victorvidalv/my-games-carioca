@@ -126,6 +126,7 @@ export class Player {
     if (left > READY) return;
     if (this.loop()) { if (left <= BLEND) blend(); return; }
     const theme = this.next();
+    if (!theme) return; // no hay otro: al terminar se verá
     if (this.coming?.theme !== theme) {
       const coming = this.coming = { theme, song: null };
       coming.ready = this.#read(theme);
