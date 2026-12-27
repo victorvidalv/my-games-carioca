@@ -19,7 +19,7 @@
 
 /* Los modos, en pestañas: siempre arriba y en el mismo lugar. El punto avisa que ahí hay algo a medias */
 .scoring span { position: relative; grid-auto-flow: column; align-items: center; gap: 9px; min-height: 52px; } .scoring .icon { width: 23px; height: 23px; }
-.going { width: 9px; height: 9px; border-radius: 50%; background: var(--go); box-shadow: 0 0 0 3px color-mix(in srgb, var(--go) 28%, transparent); } .scoring label:nth-child(1) { --go: #ffd766; } .scoring label:nth-child(2) { --go: #86d6ff; } .scoring label:nth-child(3) { --go: #c9a2ff; } .scoring label:nth-child(4) { --go: #84e291; } .scoring :checked + span .going { --go: var(--accent); }
+.going { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--go) 26%, transparent); } .scoring .going .icon { width: 13px; height: 13px; color: var(--go); } .scoring label:nth-child(1) { --go: #ffd766; } .scoring label:nth-child(2) { --go: #86d6ff; } .scoring label:nth-child(3) { --go: #c9a2ff; } .scoring label:nth-child(4) { --go: #84e291; } .scoring :checked + span .going { --go: var(--accent); }
 .scoring label:nth-child(1) .icon { color: #ffd766; } .scoring label:nth-child(2) .icon { color: #86d6ff; } .scoring label:nth-child(3) .icon { color: #c9a2ff; } .scoring label:nth-child(4) .icon { color: #84e291; }
 .scoring label:nth-child(1) :checked + span .icon { color: #b07d08; } .scoring label:nth-child(2) :checked + span .icon { color: #1c74a8; } .scoring label:nth-child(3) :checked + span .icon { color: #6a3fb0; } .scoring label:nth-child(4) :checked + span .icon { color: #1d7a3c; }
 /* Teléfono acostado: todo más bajo, para que «Listo» quede a la vista */
@@ -47,26 +47,27 @@
 .chair.free { display: grid; place-content: center; justify-items: center; gap: 8px; background: color-mix(in srgb, var(--felt-1) 40%, transparent); box-shadow: none; outline: 2px dashed #ffffff4d; outline-offset: -2px; color: var(--muted); }
 .chair.free::after { content: none; } .chair.free strong { position: static; text-shadow: none; } .chair.free .icon { width: 34px; height: 34px; }
 .chair:focus-visible, .rival:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-/* Estrella: vacía, sólo el contorno; ganada, dorada; en la copa, celeste; en la invertida, verde; en el torneo, violeta. La del nivel elegido se ve más clara */
-.stars { display: flex; align-items: center; gap: 3px; } .stars i { display: grid; }
-.stars .icon { width: 20px; height: 20px; color: color-mix(in srgb, var(--star) 65%, #fff); stroke-width: 1.7; } .stars .icon path { fill: #0000004d; }
-.stars .won .icon { color: var(--star); filter: drop-shadow(0 0 5px var(--star-glow)); } .stars .won .icon path { fill: currentColor; }
-.stars i:not(.won) .icon { opacity: .75; } .stars .now:not(.won) .icon { opacity: 1; color: var(--star-next); stroke-width: 2.3; }
-.stars .fresh .icon { animation: star-in .9s .5s var(--spring) both; } @keyframes star-in { from { transform: scale(3.4) rotate(-90deg); opacity: 0; } }
+/* Los cuatro niveles, cada uno con su letra, igual que en los logros: así se ve cuál falta, porque se ganan en cualquier orden. Ganado, del color de las estrellas del modo. El del nivel elegido se ve más claro */
+.stars { --s: 23px; display: flex; align-items: center; gap: 4px; } .stars i { display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 50%; background: #0000006b; box-shadow: inset 0 0 0 1.5px #ffffff7a; color: #ffffffd9; font: 700 calc(var(--s) * .58)/1 var(--sans); }
+.stars .now:not(.won) { box-shadow: inset 0 0 0 2.5px var(--star-next); color: var(--star-next); } .stars .won { background: var(--star); box-shadow: 0 0 8px var(--star-glow); color: #1c1a14; }
+.stars .fresh { animation: star-in .9s .5s var(--spring) both; } @keyframes star-in { from { transform: scale(3.4) rotate(-90deg); opacity: 0; } }
 
 /* Pantalla para elegir: los 18 a la vista */
 dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; gap: 12px; color: var(--text); padding: calc(14px + env(safe-area-inset-top)) clamp(14px, 2.4vw, 30px) calc(16px + env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 35%, var(--felt-7), var(--felt-3) 85%); }
 .rivals header { display: flex; align-items: center; gap: 12px; } .rivals h2 { flex: 1; }
 .nobody { min-width: 110px; font-size: 17px; } .nobody.current { box-shadow: 0 0 0 3px var(--gold); }
 .rival-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px; }
-.rival strong { left: 11px; bottom: 31px; font-size: 19px; } .rival .stars { left: 9px; bottom: 9px; } .rival .stars .icon { width: 17px; height: 17px; }
+.rival strong { left: 11px; bottom: 31px; font-size: 19px; } .rival .stars { left: 9px; bottom: 9px; } .rival .stars { --s: 20px; }
 /* A qué juega, en una palabra: sobrio, porque el color y el dorado ya dicen otras cosas */
 .rival > small { position: absolute; z-index: 1; left: 9px; bottom: 58px; padding: 2px 10px 3px; border-radius: 99px; background: color-mix(in srgb, var(--felt-0) 72%, transparent); font-size: 15px; font-weight: 600; line-height: 1.25; } .rival.shut > small { display: none; }
-@media (max-width: 560px), (max-height: 500px) { .rival > small { left: 11px; bottom: 25px; padding: 0; background: none; font-size: 13px; text-shadow: 0 1px 3px #000; } .rival strong { bottom: 39px; } .rival .stars { bottom: 7px; } .rival .stars .icon { width: 15px; height: 15px; } .rival::after { inset-block-start: 38%; } }
-@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .rival img { left: 70%; } .rival .mastery { left: 7px; top: 5px; width: 25px; height: 25px; } .rival .mastery .icon { width: 16px; height: 16px; } }
-.rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
-.rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:is(:disabled, .there) em { display: block; } .rival.there em { top: 7px; transform: translateX(-50%); padding: 3px 10px; font-size: 14px; color: var(--star); }
-.rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }
+@media (max-width: 560px), (max-height: 500px) { .rival > small { left: 11px; bottom: 25px; padding: 0; background: none; font-size: 13px; text-shadow: 0 1px 3px #000; } .rival strong { bottom: 39px; } .rival .stars { bottom: 7px; } .rival .stars { --s: 17px; } .rival::after { inset-block-start: 38%; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .rival img { left: 70%; } .rival-grid .rival > em { inset: auto auto 24px 11px; transform: none; padding: 0 7px; font-size: 12px; } .rival em .icon { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; } .rival:is(.there, .current) > small { visibility: hidden; } .visited .rival > small { font-size: 12px; white-space: nowrap; } .rival .mastery { left: 7px; top: 5px; width: 25px; height: 25px; } .rival .mastery .icon { width: 16px; height: 16px; } }
+.rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; line-height: 1.25; white-space: nowrap; } .rival em .icon { width: 17px; height: 17px; margin-right: 5px; vertical-align: -3px; stroke-width: 3; }
+@media (min-height: 501px) { .rival:is(.there, .current) :is(.mastery, .new) { top: 42px; } }
+@media (max-width: 560px) { .rival:is(.there, .current) :is(.mastery, .new) { display: none; } }
+/* El marco es de uno solo: quien está elegido ahora. Los demás, sin marco; quien ya está sentado lo dice arriba */
+.rival-grid .rival:not(.current, .shut, .visitor) { box-shadow: 0 0 0 1px #ffffff2e, 0 6px 16px #0006; } .rival:disabled { cursor: default; } .rival:is(.there, .current) em { display: block; }
+.rival-grid .rival.current { box-shadow: 0 0 0 4px var(--star), 0 10px 24px #0008; } .rival.current em { background: var(--star); color: #1c1a14; font-weight: 700; }
 /* Por descubrir: sólo la silueta y las estrellas que pide */
 .rivals header div { flex: 1; min-width: 0; } .rivals header p { margin-top: 3px; font-size: 16px; line-height: 1.25; color: var(--muted); }
 .rival.shut { background: radial-gradient(circle at 50% 34%, var(--felt-8), var(--felt-2) 80%); box-shadow: inset 0 0 0 1.5px #ffffff26; } .rival.shut img { filter: brightness(0); opacity: .5; } .rival.shut em { display: none; } .rival.shut::after { inset: 40% 0 0; }
@@ -120,5 +121,6 @@ div.you { display: grid; grid-template: auto 1fr / 200px minmax(0, 1fr); gap: 16
 .play-stats { display: grid; gap: 4px; } .play-stats dl { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; margin: 0; } .play-stats dl div { padding: 7px 6px 8px; border-radius: 14px; text-align: center; background: #0000002e; } .play-stats dt { font-size: 15px; line-height: 1.25; color: var(--muted); } .play-stats dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; } .play-stats small { font-size: 15px; color: var(--muted); }
 .players .play-stats { grid-column: 1 / -1; text-align: center; } .players .play-stats small { font-size: 15px; }
 @media (max-width: 560px) { .play-stats dl { gap: 5px; } .play-stats dl div { padding: 6px 3px 7px; } .play-stats dd { font-size: 16px; } }
-.cloud-more { display: flex; flex-wrap: wrap; justify-content: center; }
+.cloud-more { display: flex; flex-wrap: wrap; justify-content: center; } .cloud-more.quit { margin-top: -6px; } .quit .cloud-link { font-size: 15px; opacity: .75; text-decoration: none; }
 .cloud-link { min-height: 44px; padding: 0 14px; color: var(--muted); font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 700px), (max-height: 500px) { .going { align-self: center; width: 13px; height: 13px; background: none; } }

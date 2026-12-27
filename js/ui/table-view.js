@@ -175,14 +175,17 @@ export class TableView {
     this.fitted = key;
     const owners = [...f.querySelectorAll('.owner')];
     const fits = () => f.scrollHeight <= f.clientHeight + 1 && f.scrollWidth <= f.clientWidth + 1 && owners.every((o) => o.scrollWidth <= o.clientWidth + 1);
-    const grow = (wrap, least) => {
-      set('--wrap', wrap);
-      for (let k = 92; k >= least; k -= 4) { set('--mw', `calc(var(--cw) * ${k / 100})`); if (fits()) return true; }
+    // Con pocas bajadas las cartas pasan el tamaño de la mano; en una sola fila mientras no haya que achicarlas por eso.
+    const grow = () => {
+      for (let k = 130; k >= 32; k -= 4) {
+        set('--mw', `calc(var(--cw) * ${k / 100})`);
+        for (const wrap of ['nowrap', 'wrap']) { set('--wrap', wrap); if (fits()) return true; }
+      }
       return false;
     };
     f.classList.remove('scrolls');
     set('--over', '.64');
-    if (grow('nowrap', 40) || grow('wrap', 32)) for (let o = 22; o <= 64; o += 6) { set('--over', o / 100); if (fits()) break; }
+    if (grow()) for (let o = 22; o <= 64; o += 6) { set('--over', o / 100); if (fits()) break; }
     f.classList.toggle('scrolls', f.scrollHeight > f.clientHeight + 1);
   }
 
@@ -232,13 +235,10 @@ export class TableView {
   }
 
   /** En tu turno, los tres pasos con el de ahora escrito completo; un aviso deja sólo el número del paso. En el de otro, quién juega. */
-  #guide({ step, text, notice, who, skip }, players) {
+  #guide({ step, text, notice, who }, players) {
     const number = (i) => h('i', { 'aria-hidden': 'true' }, String(i + 1));
     if (step === undefined) return [who !== undefined && avatar(players[who]), h('span.say', {}, notice ?? text)].filter(Boolean);
     if (notice) return [h('span.step.now', {}, number(step)), h('span.say', {}, notice)];
-    return STEPS.map((name, i) => {
-      const skipped = skip && i === 1, done = i < step && !skipped;
-      return h('span.step', { class: i === step ? 'now' : skipped ? 'skipped' : '', 'aria-hidden': i === step ? null : 'true' }, done ? icon('check') : number(i), h('b', {}, i === step ? text : name));
-    });
+    return STEPS.map((name, i) => h('span.step', { class: i === step ? 'now' : '', 'aria-hidden': i === step ? null : 'true' }, i < step ? icon('check') : number(i), h('b', {}, i === step ? text : name)));
   }
 }

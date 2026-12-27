@@ -17,7 +17,7 @@ const times = (n) => (n === 1 ? 'una vez' : `${n} veces`);
 // facts: { played, wins, won, best, stars, feats, days }. asks: lo que pide cada medalla; about lo cuenta. have: cuánto se lleva; goal: de cuánto, si no es lo mismo que se pide.
 const CHALLENGES = [
   { id: 'mesa', icon: 'cards', name: 'Siempre en la mesa', asks: [25, 150, 600], about: (n) => `Termina ${n} partidas, ganes o pierdas`, have: (f) => f.played },
-  { id: 'triunfos', icon: 'cup', name: 'Mano ganadora', asks: [10, 75, 250], about: (n) => `Gana ${n} partidas en cualquier modo`, have: (f) => f.won },
+  { id: 'triunfos', icon: 'ribbon', name: 'Mano ganadora', asks: [10, 75, 250], about: (n) => `Gana ${n} partidas en cualquier modo`, have: (f) => f.won },
   { id: 'racha', icon: 'flame', name: 'En racha', asks: [3, 5, 8], about: (n) => `Gana ${n} partidas seguidas`, have: (f) => f.best },
   { id: 'rivales', icon: 'people', name: 'Caras conocidas', asks: [10, 20, 36], about: (n) => `Véncele a ${n} rivales distintos`, have: (f) => levels(f.stars).filter((x) => x.length).length },
   { id: 'dominio', icon: 'crown', name: 'Sin misterios', asks: [1, 8, 20], about: (n) => (n === 1 ? 'Véncele a un rival en los cuatro niveles' : `Véncele a ${n} rivales en los cuatro niveles`), have: (f) => levels(f.stars).filter((x) => x.length === Object.keys(LEVELS).length).length },

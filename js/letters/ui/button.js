@@ -1,4 +1,4 @@
-// El buzón del inicio. Aparece al terminar la primera ciudad del Tour y dice si hay carta: con una, la bandera arriba y un 1 en rojo; sin ninguna, cerrado y con un 0 tranquilo. Nunca se abre solo.
+// El buzón del inicio. Aparece al terminar la primera ciudad del Tour y dice si hay carta: con una, la bandera arriba y un 1 en rojo; sin ninguna, cerrado y sin número. Nunca se abre solo.
 import { h } from '../../ui/dom.js';
 
 /** letters: ../index.js. onOpen(): se tocó. null si todavía no empieza la correspondencia. */
@@ -11,6 +11,7 @@ export function lettersButton(letters, onOpen) {
     button.setAttribute('aria-label', waiting ? 'Buzón: llegó una carta de Tessa' : 'Buzón: cartas de Tessa');
     box.src = `img/letters/buzon-${waiting ? 'con-cartas' : 'cerrado'}.webp`;
     count.textContent = waiting;
+    count.hidden = !waiting;
   };
   paint();
   // El juego puede quedar abierto en el inicio varios días.

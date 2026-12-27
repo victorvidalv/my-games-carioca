@@ -9,7 +9,7 @@
 /* El buzón del inicio, en una esquina de la portada: no ocupa lugar ni mueve nada */
 .menu:not(.room) .cover { position: relative; } @media (max-width: 700px) and (max-aspect-ratio: 1/1) { .menu:not(.room) .cover h1 { justify-self: start; } } /* así el título no llega hasta el sobre */
 .mail { position: absolute; z-index: 2; right: 0; top: 0; width: 96px; filter: drop-shadow(0 5px 9px #0006); transition: transform .18s var(--spring); } .mail:active { transform: scale(.94); }
-.mail b { position: absolute; right: 0; bottom: 12%; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; font: 700 16px/26px var(--sans); text-align: center; color: #dcebe2; background: #0d3424; }
+.mail b[hidden] { display: none; } .mail b { position: absolute; right: 0; bottom: 12%; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; font: 700 16px/26px var(--sans); text-align: center; color: #dcebe2; background: #0d3424; }
 .mail.unread { animation: knock 5s 1.2s infinite; transform-origin: 60% 95%; } .mail.unread b { color: #fff; background: #d93a40; box-shadow: 0 0 0 2.5px #fffaf0; }
 @keyframes knock { 0%, 14%, 100% { transform: none; } 2% { transform: translateY(-5px) rotate(-6deg); } 5% { transform: rotate(5deg); } 8% { transform: rotate(-4deg); } 11% { transform: rotate(2deg); } }
 

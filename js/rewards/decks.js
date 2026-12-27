@@ -1,7 +1,7 @@
 // Mazos: el clásico viene con el juego; los demás se abren con la suma de estrellas de todos los modos y sirven en cualquiera.
 // Sólo cambian las figuras y el reverso: js/ui/deck-styles.js.
 export const DECKS = [
-  { id: 'clasico', name: 'Clásico', stars: 0, about: 'El naipe inglés de siempre', color: '#c3142d' },
+  { id: 'clasico', name: 'Inglés', stars: 0, about: 'El naipe de siempre', color: '#c3142d' },
   { id: 'caballeros', name: 'Caballeros', stars: 8, about: 'Reyes de armadura, damas y escuderos', color: '#1f4b99' },
   { id: 'griegos', name: 'Griegos', stars: 16, about: 'Los dioses y héroes del Olimpo', color: '#2f7fb5' },
   { id: 'nordicos', name: 'Nórdicos', stars: 28, about: 'La corte de los vikingos', color: '#5b6f86' },

@@ -31,7 +31,7 @@ function bracketBoard(t, me, fresh = null) {
   }));
   const champion = championOf(t), winner = champion && person(champion);
   const top = h('div.entrant.champion', { style: `--main:${HALF + 1};--cross:1;--span:${SIZE / 2}`, role: 'listitem', class: `${champion ? 'won' : 'empty'} ${champion === ME ? 'me' : ''} ${fresh !== null && champion ? 'fresh' : ''}`, 'aria-label': winner ? `Ganó el torneo: ${winner.name}` : 'Falta saber quién gana el torneo' },
-    icon(winner ? 'crown' : 'cup'), h('div.face', {}, winner ? avatar(winner) : h('span.avatar')), winner && h('strong', {}, winner.name));
+    icon('crown'), h('div.face', {}, winner ? avatar(winner) : h('span.avatar')), winner && h('strong', {}, winner.name));
   const names = [...STAGES.map((s) => s.name.split(' ')[0]), '', ...STAGES.map((s) => s.name.split(' ')[0]).reverse()].map((name, i) => h('span.stage-name', { style: `--main:${i + 1}`, class: name && name === STAGES[now]?.name.split(' ')[0] ? 'now' : '', 'aria-hidden': 'true' }, name));
 
   const links = document.createElementNS(SVG, 'svg');

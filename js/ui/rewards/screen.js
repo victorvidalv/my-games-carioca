@@ -1,4 +1,4 @@
-// Logros y premios: el nivel de quien juega, lo que está más cerca de abrirse y, en pestañas, las medallas, los mazos y los personajes. Lo recién ganado espera aquí a que se abra.
+// Premios: el nivel de quien juega, lo que está más cerca de abrirse (sin barras: la única es la del nivel) y, en pestañas, las medallas, los mazos y los personajes. Lo recién ganado espera aquí a que se abra.
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { segmented } from '../segmented.js';
@@ -15,15 +15,15 @@ import { crest } from './crest.js';
 import { medalGrid } from './medals.js';
 import { openAll, openPrize } from './open.js';
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const SHOWN = 3; // cuántas metas se proponen a la vez
 const TABS = [['medallas', 'Medallas'], ['mazos', 'Mazos'], ['personajes', 'Personajes']];
 
 const goalArt = { song: () => h('i.disc'), rival: () => h('span.shade', {}, icon('person')), deck: (g) => deckArt(g.deck), medal: (g) => nextMedal(g.challenge) };
-const goal = (g) => h('li', {}, goalArt[g.kind](g), h('div', {}, h('strong', {}, g.title), h('small', {}, g.note), g.part !== undefined && h('span.reward-bar', { style: `--to:${g.part}` })));
+const goal = (g) => h('li', {}, goalArt[g.kind](g), h('div', {}, h('strong', {}, g.title), h('small', {}, g.note)));
 
 /** rewards: app/rewards.js. settings: los ajustes, que aquí sólo se leen. me: { name, character }. onDeck(id): se eligió un mazo. onChange(): se abrió un premio. opener: el botón que la abrió. */
 export function showRewards(rewards, { settings, me, opener, onDeck, onChange }) {
-  const { trophies } = rewards, body = h('div.rewards-body'), head = h('header'), next = h('ul.next-up', { 'aria-label': 'Lo que está más cerca' }), left = h('p.to-find'), all = h('button.btn.solid.open-all', { type: 'button', on: { click: () => everything() } });
+  const { trophies } = rewards, body = h('div.rewards-body'), head = h('header'), next = h('ul.next-up', { 'aria-label': 'Lo que está más cerca' }), closest = h('h3.closest'), all = h('button.btn.solid.open-all', { type: 'button', on: { click: () => everything() } });
   let tab = !rewards.waiting.medallas.length && rewards.waiting.mazos.length ? 'mazos' : 'medallas';
 
   function paintHead() {
@@ -34,9 +34,10 @@ export function showRewards(rewards, { settings, me, opener, onDeck, onChange })
         h('span.reward-bar', { role: 'img', 'aria-label': `${stars} estrellas`, style: `--to:${level.part}` }),
         h('p', {}, h('span', {}, icon('star'), h('b', {}, String(stars)), stars === 1 ? ' estrella' : ' estrellas'), level.to ? `${level.left === 1 ? 'Falta 1' : `Faltan ${level.left}`} para el nivel ${level.level + 1}` : 'Llegaste al nivel más alto')),
       h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', autofocus: true, on: { click: () => dlg.close() } }, icon('close')));
-    next.replaceChildren(...nextUp(rewards).map(goal));
-    const n = rewards.left, { count } = rewards.waiting;
-    left.replaceChildren(...(n ? [n === 1 ? 'Te queda ' : 'Te quedan ', h('b', {}, plural(n, 'cosa', 'cosas')), ' por descubrir'] : ['¡Descubriste todo!']));
+    const near = nextUp(rewards).slice(0, SHOWN), { count } = rewards.waiting;
+    next.replaceChildren(...near.map(goal));
+    next.hidden = !near.length;
+    closest.textContent = near.length ? 'Lo que está más cerca' : '¡Descubriste todo!';
     all.hidden = count < 2;
     all.replaceChildren(icon('gift'), `Abrir los ${count} premios`);
   }
@@ -79,7 +80,7 @@ export function showRewards(rewards, { settings, me, opener, onDeck, onChange })
   }
   const paint = () => { paintHead(); paintTabs(); paintBody(); };
 
-  const dlg = h('dialog.rewards', { 'aria-label': 'Logros y premios' }, head, left, next, all, tabs, body);
+  const dlg = h('dialog.rewards', { 'aria-label': 'Premios' }, head, closest, next, all, tabs, body);
   paint();
   dlg.addEventListener('close', () => { dlg.remove(); opener.focus({ preventScroll: true, focusVisible: false }); });
   document.body.append(dlg);

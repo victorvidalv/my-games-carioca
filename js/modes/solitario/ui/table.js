@@ -36,9 +36,9 @@ export class SoloTable {
     this.note = h('div.soli-note', { role: 'status' });
     this.element = h('div.soli', { 'data-mode': game.mode },
       h('header.soli-top', {},
-        h('button.btn.round-btn', { type: 'button', 'aria-label': 'Salir al inicio', on: { click: () => { this.#save(); this.on.exit(); } } }, icon('exit')),
         h('p.soli-title', {}, h('b', {}, game.day ? 'Solitario del día' : MODES[game.mode].name), h('small', {}, `${game.day ? `${dateOf(game.day, 'short')}, ` : ''}${LEVELS[game.level].name}`)), this.meter,
-        h('button.btn.round-btn', { type: 'button', 'aria-label': 'Esta partida: empezar de nuevo, otro reparto y cómo se juega', on: { click: () => this.#options() } }, icon('again'))),
+        h('button.btn.soft.soli-help', { type: 'button', 'aria-label': 'Ayuda y opciones', on: { click: () => this.#options() } }, h('span', {}, 'Ayuda', h('i', {}, ' y opciones'))),
+        h('button.btn.round-btn', { type: 'button', 'aria-label': 'Salir al inicio', on: { click: () => { this.#save(); this.on.exit(); } } }, icon('exit'))),
       this.board.element,
       h('footer.soli-bar', {}, this.undoButton, this.note, this.hintButton));
     this.keys = (e) => this.#key(e);

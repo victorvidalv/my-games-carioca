@@ -460,8 +460,11 @@ export class TableBase {
     if (!this.myTurn) return { who: turn, text: `${players[turn].name} ${this.thinking === turn ? 'está pensando…' : 'juega'}` };
     if (phase === 'draw') return { step: 0, text: 'Saca del mazo o del pozo' };
     if (this.slotsReady) return { step: 1, text: '¡Ya puedes bajarte!' };
-    const throwing = this.selected.size === 1 ? 'Bota la carta elegida' : 'Bota una carta';
-    if (!this.game.canLayOff(ME)) return { step: 2, text: throwing, skip: !this.down };
+    const chosen = this.selected.size;
+    // Sin bajarse todavía, armar los grupos y botar son la misma decisión.
+    if (!this.down) return { step: 1, text: !chosen ? 'Arma tus grupos o bota una carta' : chosen === 1 ? 'Ponla en un grupo o bótala' : 'Ponlas en un grupo' };
+    const throwing = chosen === 1 ? 'Bota la carta elegida' : 'Bota una carta';
+    if (!this.game.canLayOff(ME)) return { step: 2, text: throwing };
     const n = layOffCards(this.s.hands[ME], this.s.melds, this.s.rules).length;
     if (!n) return { step: 2, text: throwing };
     return { step: 1, text: n === 1 ? 'Agrega la que calza o bota' : `Agrega las ${n} que calzan o bota` };

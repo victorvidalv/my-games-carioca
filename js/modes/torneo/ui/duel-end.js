@@ -33,7 +33,7 @@ function roundList({ goal, state: { players, scores, rounds } }, pending = false
 }
 
 /** Con qué se quedó cada uno en la mano. */
-const leftovers = ({ players, hands, result }) => h('div.leftovers', {}, players.map((p, i) => hands[i].length > 0 && h('div', {}, avatar(p),
+const leftovers = ({ players, hands, result }) => h('div.leftovers', {}, players.map((p, i) => hands[i].length > 0 && h('div', {}, avatar(p), h('span', {}, i ? 'Le quedaron' : 'Te quedaron'),
   h('div.left-cards', {}, sortCards(hands[i]).map((c) => picture(c))), !result.closed && h('b', {}, `${result.points[i]} pts`))));
 
 /** Se resuelve al seguir: a la ronda siguiente o, si el duelo terminó, al cuadro. */
@@ -46,7 +46,7 @@ export function showDuelRound(game, stage) {
     : over ? `${versus(wins[winner], wins[1 - winner])}${stage === STAGES.length - 1 ? `, al mejor de ${STAGES[stage].rounds.length}` : ` en ${STAGES[stage].at}`}` : `${winner ? 'Cerró' : 'Cerraste'} ${round.toLowerCase()}`;
   return new Promise((resolve) => {
     const dlg = h('dialog.round-end.duel-end', { 'aria-label': title },
-      winnerPanel(game, { title, line, star: true }),
+      winnerPanel(game, { title, line, crown: true }),
       h('div.duel-box', {}, scoreboard(game), roundList(game), leftovers(s),
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, over ? 'Ver el cuadro' : 'Siguiente ronda')));
     dlg.addEventListener('close', () => { dlg.remove(); resolve(); });

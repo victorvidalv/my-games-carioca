@@ -58,8 +58,8 @@ export class RoomScreen {
     // Quien llegue ocupa el puesto de la última CPU.
     const cpu = (id, i) => {
       const rival = getCharacter(id, MODE), leaving = i === cpus.length - 1 && people.length < PEOPLE.most;
-      const inside = [h('img', { src: portrait(rival.id, MODE), alt: '' }), h('span.role', {}, 'CPU'), edit && h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, rival.name), leaving && h('span.sub', {}, 'Puesto libre'), starRow(this.on.won().stars[id] ?? [], (level) => (level === room.setup.level ? 'now' : ''))], style = `--c:${rival.color}`;
-      return edit ? h('button.chair', { type: 'button', style, 'aria-label': `${rival.name}, CPU. Cambiar rival`, on: { click: () => this.#swap(cpus, i) } }, inside) : h('div.chair', { style }, inside);
+      const inside = [h('img', { src: portrait(rival.id, MODE), alt: '' }), h('span.role', {}, 'CPU', leaving && h('i', {}, ', hasta que entre alguien')), edit && h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, rival.name), starRow(this.on.won().stars[id] ?? [], (level) => (level === room.setup.level ? 'now' : ''))], style = `--c:${rival.color}`;
+      return edit ? h('button.chair', { type: 'button', style, 'aria-label': `${rival.name}, CPU${leaving ? ', hasta que entre alguien' : ''}. Cambiar rival`, on: { click: () => this.#swap(cpus, i) } }, inside) : h('div.chair', { style }, inside);
     };
     if (people.length < PEOPLE.least) chairs.push(wait());
     chairs.push(...cpus.map(cpu));

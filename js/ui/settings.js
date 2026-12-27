@@ -53,8 +53,9 @@ export function settingsButton(cloud) {
       playStats(plays),
       at && h('div.cloud-key', {}, h('small', {}, 'Tu código'), h('b', {}, showCode(key)), h('p.cloud-note', {}, 'Anótalo. Con él sigues donde ibas en otro equipo, o en éste si se borra el juego.')),
       h('button.opener.to-players', { type: 'button', on: { click: (e) => showPlayers(cloud, e.currentTarget) } }, icon('league'), h('strong', {}, 'Cómo van los jugadores')),
-      h('div.cloud-more', {}, button('cloud-link', 'Usar otro código', other), button('cloud-link', 'No guardar en línea', leaving)),
+      h('div.cloud-more', {}, button('cloud-link', 'Usar otro código', other)),
       h('p.cloud-note', {}, 'También se anota a qué se juega, cuánto y a qué hora, para ir mejorando el juego.'),
+      h('div.cloud-more.quit', {}, button('cloud-link', 'No guardar en línea', leaving)), // al final y apagado: no se toca sin querer
     );
     const nothing = () => show(false,
       h('div.cloud-state.waiting', {}, icon('cloud'), h('div', {}, h('strong', {}, 'Se guarda en línea solo'), h('small', {}, 'Apenas juegues, aquí sale tu código'))),

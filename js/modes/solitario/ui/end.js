@@ -46,7 +46,7 @@ export const showOut = (game) => ask('soli-out', game.mode === 'reloj' ? 'Se aca
   [{ id: 'free', label: 'Seguir sin límite', cls: 'solid' }, { id: 'again', label: 'Repetir este reparto', mark: 'again' }, { id: 'other', label: 'Otro solitario', mark: 'cards' }, { id: 'home', label: 'Inicio', mark: 'home' }]);
 
 /** A media partida. Devuelve 'stay', 'again' o 'other'. */
-export const showOptions = (game) => ask('soli-more', 'Esta partida', [
+export const showOptions = (game) => ask('soli-more', 'Ayuda y opciones', [
   h('p', {}, `${nameOf(game)}. Llevas ${moves(game.made)}.`),
   h('ul.soli-how', {}, ['Toca una carta y se mueve sola; tócala de nuevo para probar otro lugar. También puedes arrastrarla.', 'En las columnas se baja de rey a as, alternando rojo y negro. Una columna vacía sólo recibe un rey.', 'Cada pinta sube a su casa, del as al rey. Con las cuatro completas, ganas.'].map((x) => h('li', {}, x)))],
 [{ id: 'stay', label: 'Seguir jugando', cls: 'solid' }, { id: 'again', label: 'Empezar este de nuevo', mark: 'again' }, ...(game.day ? [] : [{ id: 'other', label: 'Nuevo solitario', mark: 'cards' }])], 'stay');

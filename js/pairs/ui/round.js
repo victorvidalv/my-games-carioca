@@ -73,7 +73,7 @@ export function showRoundEnd(game, sound) {
     const wait = (ms) => (skipped || !open ? null : new Promise((r) => { wake = r; setTimeout(r, ms); }));
     const next = h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Siguiente ronda');
     const dlg = h('dialog.round-end.team-round', { 'aria-label': 'Fin de la ronda' }, panel(game),
-      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana el equipo que suma más por rondas' : 'Gana el equipo con menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Moderna' : 'Total')), list, next));
+      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana el equipo que suma más por rondas' : 'Gana el equipo con menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Puntaje' : 'Total')), list, next));
     dlg.addEventListener('click', (e) => { if (e.target !== next) { skipped = true; wake?.(); } }); // un toque adelanta todo
     dlg.addEventListener('close', () => { open = false; wake?.(); dlg.remove(); resolve(); });
     if (winner !== null && !skipped) dlg.prepend(confetti(mates(winner, 0) ? 40 : 14));

@@ -18,7 +18,7 @@ export class PairsTable extends TableController {
   constructor(root, game, opts) {
     super(root, game, opts, { scores: () => TEAM.showScores(game), talk: { dialogue: pairTalk(), voices: { [TESSA_ID]: tessaVoice } } });
     this.question = null; // lo que preguntó la pareja, mientras se espera la respuesta
-    this.peek = TEAM.peek({ model: () => this.model, say: (text) => this.say(text), closed: () => { if (this.alive) this.render(); } });
+    this.peek = TEAM.peek({ model: () => this.model, closed: () => { if (this.alive) this.render(); } });
     this.ask = TEAM.ask({ answer: (yes) => this.#answer(yes) });
   }
 
@@ -64,7 +64,7 @@ export class PairsTable extends TableController {
 
   get guide() { return this.question ? { who: MATE, text: `${this.s.players[MATE].name} se puede bajar` } : super.guide; }
 
-  /** Mientras se miran sus cartas no se redibuja nada: el botón está debajo del dedo. */
+  /** Mientras se miran sus cartas no se redibuja nada: seguirían cambiando debajo. */
   render() {
     if (this.peek.open && this.mateCards) return;
     this.peek.close();

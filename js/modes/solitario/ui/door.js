@@ -22,7 +22,7 @@ export function soloDoor({ saved, game, fresh, daily, on }) {
   const go = h('div.go', {}, game
     ? [h('button.btn.solid.big.resume', { type: 'button', on: { click: on.resume } }, h('span', {}, h('strong', {}, 'Continuar'), h('small', {}, labelOf(game)), h('small', {}, whereOf(game))), icon(MODES[game.mode].icon)), h('button.btn.soft.big', { type: 'button', on: { click: on.start } }, 'Nuevo solitario')]
     : h('button.btn.solid.big', { type: 'button', on: { click: on.start } }, 'Jugar'));
-  const all = h('button.opener.to-table', { type: 'button', on: { click: () => showRecords(saved, all) } }, icon('cup'), h('span', {}, h('strong', {}, 'Récords y logros'), h('small', {}, s.won ? `${s.won} ${s.won === 1 ? 'ganado' : 'ganados'}, ${s.streak > 1 ? `${s.streak} seguidos` : `${s.dares} ${s.dares === 1 ? 'reto' : 'retos'}`}` : 'Tus marcas en cada modo y nivel')));
+  const all = h('button.opener.to-table', { type: 'button', on: { click: () => showRecords(saved, all) } }, icon('ribbon'), h('span', {}, h('strong', {}, 'Récords y logros'), h('small', {}, s.won ? `${s.won} ${s.won === 1 ? 'ganado' : 'ganados'}, ${s.streak > 1 ? `${s.streak} seguidos` : `${s.dares} ${s.dares === 1 ? 'reto' : 'retos'}`}` : 'Tus marcas en cada modo y nivel')));
   const panel = h('section', {}, h('div.roster-head', {}, h('div', {}, h('h2', {}, 'Logros del Solitario'), h('p', {}, done === TOTAL ? 'Los tienes todos' : 'Cada uno da una estrella')), h('p.star-count', { 'aria-label': `${done} de ${TOTAL} logros` }, icon('star'), h('b', {}, String(done)), ` de ${TOTAL}`)),
     h('div.chairs.feats', {}, dailyCard(daily, on.daily), h('ul', {}, rows), all));
   return { go, panel };

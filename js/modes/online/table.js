@@ -32,7 +32,7 @@ export class OnlineTable extends TableBase {
     this.pending = []; // las que faltan por contestar
     this.first = first;
     this.mate = first.mate ?? null; // las cartas del compañero, que llegan sólo en el turno propio
-    this.peek = this.sides.peek({ model: () => this.model, say: (text) => this.say(text), closed: () => { if (this.alive) this.render(); } });
+    this.peek = this.sides.peek({ model: () => this.model, closed: () => { if (this.alive) this.render(); } });
     this.question = null; // lo que preguntó la compañera, mientras se pueda contestar
     this.ask = this.sides.ask({ answer: (yes) => { this.opts.send({ t: 'answer', n: this.question.n, yes }); this.question = null; } });
   }
@@ -99,7 +99,7 @@ export class OnlineTable extends TableBase {
     this.render();
   }
 
-  /** Mientras las mira no se redibuja nada: el botón está debajo del dedo. */
+  /** Mientras las mira no se redibuja nada: seguirían cambiando debajo. */
   render() {
     if (this.peek?.open && this.mateCards) return;
     this.peek?.close();
