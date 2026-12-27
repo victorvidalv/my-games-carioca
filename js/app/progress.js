@@ -10,10 +10,11 @@ import { openSave } from './saves.js';
 import { ongoing } from '../modes/tour/save.js';
 import { cleanClaims } from './claims.js';
 import { cleanDeeds } from './deeds.js';
+import { cleanGuests } from './guests.js';
 import { cleanPlays, readPlays } from './plays.js';
 import { cleanStars, totalStars } from './stars.js';
 import { cleanLetters } from '../letters/engine.js';
-import { CLAIMS, DEEDS, GAME_KEYS, KEYS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, KEYS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
 
 export const APP = 'carioca';
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -69,6 +70,7 @@ function cleanPart(key, value) {
   if (key === 'carioca.tessa' || key === 'carioca.frases') return texts(value) ? value : undefined;
   if (key === 'carioca.historial') return Array.isArray(value) ? value : undefined;
   if (key === 'carioca.enfrentados') return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : typeof value === 'string' ? value : undefined; // hasta la 1.50 era uno solo
+  if (key === GUESTS) return isMap(value) ? cleanGuests(value) : undefined;
   if (key === PLAYS) return isMap(value) ? cleanPlays(value) : undefined;
   if (key === DEEDS) return isMap(value) ? cleanDeeds(value) : undefined;
   if (key === LETTERS) return isMap(value) ? cleanLetters(value) : undefined;
@@ -90,7 +92,7 @@ export function unpack(box, version) {
 /** ¿Ya hay algo que valga la pena guardar en línea? Los ajustes solos no. */
 export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length) || readPlays(data[PLAYS]).games > 0;
 
-/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, played }. name es '' si no se ha puesto uno; los tres últimos son los de plays.js. */
+/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, time, timed, played }. name es '' si no se ha puesto uno; los cinco últimos son los de plays.js. */
 export function describeProgress(data) {
   const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key], id)]));
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));

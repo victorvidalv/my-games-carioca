@@ -6,6 +6,7 @@ import { LEVELS } from '../../ai/levels.js';
 import { CITIES } from '../../talk/cities.js';
 import { heard, meetings } from '../../talk/coach.js';
 import { getCharacter, nameRivals, rosterOf } from '../../app/characters.js';
+import { poolOf } from '../../app/guests.js';
 
 export const MODE = 'invertido';
 
@@ -14,10 +15,10 @@ export const known = (name) => ({ name, nameOf: (id) => getCharacter(id, MODE).n
 
 /**
  * Un tour nuevo, con su nivel y su puntaje. last: el anterior, si lo hubo: quien lo ganó parte de favorito, y se recuerda cómo le fue a la persona con cada rival (before),
- * cuántos ha terminado (tours) y qué frases ya oyó (heard), para no repetírselas.
+ * cuántos ha terminado (tours) y qué frases ya oyó (heard), para no repetírselas. pool: quiénes pueden tocar (app/guests.js).
  */
-export function newLeague({ level, tally }, last, seed, name = '') {
-  const over = last && isOver(last), league = createLeague({ ids: rosterOf(MODE), level, tally, seed, champion: over ? standings(last)[0].id : null });
+export function newLeague({ level, tally }, last, seed, name = '', pool = poolOf(MODE)) {
+  const over = last && isOver(last), league = createLeague({ ...pool, level, tally, seed, champion: over ? standings(last)[0].id : null });
   return { ...league, before: last ? meetings(last) : {}, tours: (last?.tours ?? 0) + (over ? 1 : 0), heard: last ? heard(last, known(name)) : [] };
 }
 

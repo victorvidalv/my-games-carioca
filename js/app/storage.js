@@ -50,10 +50,14 @@ export const saveMet = (ids) => write('carioca.enfrentados', ids);
 /** Lo ganado en el torneo, el tour y Online, para sus logros (feats.js). */
 export const loadFeats = () => read('carioca.logros', null);
 export const saveFeats = (feats) => write('carioca.logros', feats);
-/** Cuántas partidas se han jugado y cuándo fue la última (plays.js). */
+/** Cuántas partidas se han jugado, cuánto rato y cuándo fue la última (plays.js). */
 export const PLAYS = 'carioca.jugadas';
 export const loadPlays = () => read(PLAYS, null);
 export const savePlays = (plays) => write(PLAYS, plays);
+/** Cuánto se ha jugado en el Torneo y en el Tour, y con qué rivales de los que se abren así (guests.js). */
+export const GUESTS = 'carioca.invitados';
+export const loadGuests = () => read(GUESTS, null);
+export const saveGuests = (guests) => write(GUESTS, guests);
 /** Partidas terminadas y ganadas, para las canciones y las medallas (deeds.js), y los premios que ya se abrieron (claims.js). */
 export const DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios';
 export const loadDeeds = () => read(DEEDS, null);
@@ -72,7 +76,7 @@ export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id])
 /** Online guarda estrellas, pero no partidas: ésas están en el servidor. */
 export const STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
-export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, LETTERS, DEEDS, CLAIMS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
+export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, LETTERS, DEEDS, CLAIMS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
 const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
 export const HERE = [LINK, ROOM, SEAT, DEVICE, BEFORE, DONE];

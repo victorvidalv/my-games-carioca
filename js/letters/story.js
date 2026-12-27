@@ -179,20 +179,20 @@ export const LETTERS = [
   { id: 'encuentro', place: 'Brighton', country: 'Inglaterra',
     text: [
       'Al tercer día se sentó a mi lado, cerró el paraguas violeta, probó el té y dijo: «Está frío, niña. Te demoraste». ¡Yo!',
-      'Se llama Winifred. Nos abrazamos tanto rato que Comodín se durmió. Después abrimos el sobre. Había un joker viejo y una línea de mi abuela: «Winnie, en Londres perdí a propósito. Necesitaba una excusa para volver a verte».',
-      'Winifred no pestañeó. «Siempre lo supe», me dijo. «Botó un joker. Nadie bota un joker». Y ahí sí, {tu}, lloramos las dos. En tres días te cuento lo que falta.',
+      'Se llama Wilhelmina. Mi abuela le decía Willa. Nos abrazamos tanto rato que Comodín se durmió. Después abrimos el sobre. Había un joker viejo y una línea de mi abuela: «Willa, en Londres perdí a propósito. Necesitaba una excusa para volver a verte».',
+      'Willa no pestañeó. «Siempre lo supe», me dijo. «Botó un joker. Nadie bota un joker». Y ahí sí, {tu}, lloramos las dos. En tres días te cuento lo que falta.',
     ],
     replies: [
-      { id: 'gusto', say: 'Me gustó', back: 'Winifred leyó tu «me gustó» con los dos pares de anteojos. Lo guardó con las cartas importantes.' },
-      { id: 'llore', say: 'Yo también lloré', back: '¿Lloraste? Nosotras seguimos. Winifred sacó tres pañuelos, y uno es para ti.' },
-      { id: 'joker', say: '¡Botó un joker!', back: 'Winifred se rio fuerte con tu respuesta. Dice que quien entiende lo del joker entiende de amistad.' },
+      { id: 'gusto', say: 'Me gustó', back: 'Willa leyó tu «me gustó» con los dos pares de anteojos. Lo guardó con las cartas importantes.' },
+      { id: 'llore', say: 'Yo también lloré', back: '¿Lloraste? Nosotras seguimos. Willa sacó tres pañuelos, y uno es para ti.' },
+      { id: 'joker', say: '¡Botó un joker!', back: 'Willa se rio fuerte con tu respuesta. Dice que quien entiende lo del joker entiende de amistad.' },
     ],
-    silence: 'Winifred preguntó si te había gustado. Le dije que a ti las cosas importantes se te quedan adentro.' },
+    silence: 'Willa preguntó si te había gustado. Le dije que a ti las cosas importantes se te quedan adentro.' },
 
   { id: 'montecarlo', place: 'Montecarlo', country: 'Mónaco',
     text: [
-      'Winifred nos inscribió sin preguntarme: Gran Torneo de Montecarlo, en parejas. Ella, yo, y el joker de mi abuela en el bolsillo, para la suerte. ¡GANAMOS, {tu}! Comodín durmió toda la final.',
-      'Esa noche me entregó la caja. Cuarenta años de cartas. La última dice: «Winnie, ojalá mi nieta encuentre una amiga a quien contarle todo. Con una basta».',
+      'Willa nos inscribió sin preguntarme: Gran Torneo de Montecarlo, en parejas. Ella, yo, y el joker de mi abuela en el bolsillo, para la suerte. ¡GANAMOS, {tu}! Comodín durmió toda la final.',
+      'Esa noche me entregó la caja. Cuarenta años de cartas. La última dice: «Willa, ojalá mi nieta encuentre una amiga a quien contarle todo. Con una basta».',
       'La leí dos veces y pensé en ti. Ya la encontré, abuela. Esta vez no te digo cuántos días, porque quiero darte la sorpresa. Pero voy a volver a escribir. Siempre.',
     ],
     replies: [

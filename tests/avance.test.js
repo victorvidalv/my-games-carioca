@@ -11,8 +11,9 @@ import { isChanged, mergeProgress, sumsOf } from '../js/app/merge.js';
 import { openSave, summary } from '../js/app/saves.js';
 import { GAME_KEYS, HERE, KEYS, PLAYS, loadLink, readAll, replaceAll, saveStars, tryReplaced } from '../js/app/storage.js';
 import { newCode, readCode, showCode } from '../js/app/save-code.js';
-import { addPlay, cleanPlays, openPlays, readPlays, touchPlay } from '../js/app/plays.js';
-import { dayOf, playLines } from '../js/ui/settings.js';
+import { addPlay, addTime, cleanPlays, openPlays, readPlays, touchPlay } from '../js/app/plays.js';
+import { Stopwatch } from '../js/app/stopwatch.js';
+import { dayOf, readStats, spent } from '../js/ui/play-stats.js';
 
 const data = new Map();
 let room = Infinity; // letras que caben
@@ -195,12 +196,12 @@ const T = Date.parse('2026-12-26T18:00:00Z'), HOUR = 3600000;
 
 test('las partidas se cuentan por equipo: al juntar no se repiten ni se pierden, y queda la fecha en que se jugó', () => {
   const ipad = addPlay(addPlay(openPlays(null, true, T), 'IPAD', T + HOUR), 'IPAD', T + 2 * HOUR), first = { [PLAYS]: ipad };
-  const phone = mergeProgress({}, first, null); // el teléfono se conecta y toma lo del iPad
-  assert.deepEqual(readPlays(phone[PLAYS]), { games: 2, since: T, played: T + 2 * HOUR });
+  const phone = mergeProgress({}, first, null), read = (x) => { const { games, since, played } = readPlays(x[PLAYS]); return { games, since, played }; }; // el teléfono se conecta y toma lo del iPad
+  assert.deepEqual(read(phone), { games: 2, since: T, played: T + 2 * HOUR });
   const sums = sumsOf(first), here = { [PLAYS]: addPlay(ipad, 'IPAD', T + 9 * HOUR) }, away = { [PLAYS]: addPlay(addPlay(phone[PLAYS], 'FONO', T + 3 * HOUR), 'FONO', T + 5 * HOUR) }; // los dos juegan sin conexión
   for (const s of [sums, null, {}]) for (const [x, y] of [[here, away], [away, here]]) {
     const out = mergeProgress(x, y, s);
-    assert.deepEqual(readPlays(out[PLAYS]), { games: 5, since: T, played: T + 9 * HOUR });
+    assert.deepEqual(read(out), { games: 5, since: T, played: T + 9 * HOUR });
     assert.ok(!isChanged(mergeProgress(mergeProgress(out, x, s), y, s), sumsOf(out)), 'juntar de nuevo no suma');
   }
   assert.deepEqual(readPlays(mergeProgress(first, {}, sums)[PLAYS]).games, 2); // allá volvieron a una copia de antes: no se pierde
@@ -208,7 +209,7 @@ test('las partidas se cuentan por equipo: al juntar no se repiten ni se pierden,
 
 test('jugar anota la fecha a lo más una vez por minuto, y no suma partidas', () => {
   const one = touchPlay(null, 'IPAD', T);
-  assert.deepEqual(readPlays(one), { games: 0, since: null, played: T });
+  assert.deepEqual(readPlays(one), { games: 0, since: null, time: 0, timed: null, played: T });
   assert.equal(touchPlay(one, 'IPAD', T + 59000), one);
   assert.equal(readPlays(touchPlay(one, 'IPAD', T + 60000)).played, T + 60000);
   assert.equal(readPlays(touchPlay(one, 'IPAD', T - 9 * HOUR)).played, T - 9 * HOUR); // el reloj estaba adelantado y se corrigió
@@ -218,14 +219,57 @@ test('de lo jugado antes no se inventa un número: se dice desde cuándo se cuen
   assert.equal(openPlays(null, false, T), null);
   for (const [version, all] of Object.entries(OLD)) {
     if (!isNewer('1.64', version)) continue; // desde la 1.64 se cuentan
-    assert.deepEqual(readPlays(openPlays(all[PLAYS] ?? null, hasPlayed(all), T)), { games: 0, since: T, played: null });
+    assert.deepEqual(readPlays(openPlays(all[PLAYS] ?? null, hasPlayed(all), T)), { games: 0, since: T, time: 0, timed: T, played: null });
     const { games, played } = describeProgress(all);
     assert.deepEqual([games, played], [0, null]);
   }
-  for (const bad of [5, [], {}, { by: 3 }, { since: 'ayer', by: { a: { n: -1, at: 3 }, b: { n: 2 }, '<b>': { n: 1, at: 1 } } }]) assert.deepEqual(readPlays(cleanPlays(bad)), { games: 0, since: null, played: null });
+  for (const bad of [5, [], {}, { by: 3 }, { since: 'ayer', by: { a: { n: -1, at: 3 }, b: { n: 2 }, '<b>': { n: 1, at: 1 } } }]) assert.deepEqual(readPlays(cleanPlays(bad)), { games: 0, since: null, time: 0, timed: null, played: null });
   assert.equal(hasPlayed({ [PLAYS]: addPlay(null, 'IPAD', T) }), true); // quien sólo juega en el multijugador también se guarda
-  assert.deepEqual([playLines({ games: 1, since: null, played: null })[0], playLines({ games: null }).length, playLines({ games: 0, since: T, played: null })[1]], ['1 partida terminada', 1, 'Última partida: sin fecha todavía']);
   assert.deepEqual([dayOf(T, T), dayOf(T - 24 * HOUR, T), dayOf(T - 72 * HOUR, T), dayOf(T, T + 72 * 24 * HOUR)], ['hoy', 'ayer', '23 de dic', '26 de dic de 2026']);
+});
+
+test('el tiempo se cuenta por equipo: al juntar no se suma dos veces ni se pierde, y no mueve la fecha', () => {
+  const MIN = 60000, ipad = addTime(addPlay(null, 'IPAD', T), 'IPAD', 50 * MIN, T + 5 * HOUR);
+  assert.deepEqual(readPlays(ipad), { games: 1, since: null, time: 50 * MIN, timed: null, played: T });
+  assert.deepEqual(readPlays(openPlays(ipad, true, T + HOUR)).timed, null); // quien parte en esta versión lo tiene completo
+  const phone = addTime(addPlay(ipad, 'FONO', T + HOUR), 'FONO', 30 * MIN, T + HOUR), more = addTime(ipad, 'IPAD', 10 * MIN, T + HOUR); // los dos juegan sin conexión
+  for (const [x, y] of [[phone, more], [more, phone]]) {
+    const out = mergeProgress({ [PLAYS]: x }, { [PLAYS]: y }, sumsOf({ [PLAYS]: ipad }));
+    assert.deepEqual([readPlays(out[PLAYS]).time, readPlays(mergeProgress(out, { [PLAYS]: x }, null)[PLAYS]).time], [90 * MIN, 90 * MIN]);
+  }
+});
+
+test('lo contado en la 1.64 o después sigue igual al abrir esta versión, y el tiempo se cuenta desde ahí', () => {
+  const old = { since: T - 9 * HOUR, by: { IPAD: { n: 7, at: T - HOUR }, FONO: { n: 2, at: T - 2 * HOUR } } }, open = openPlays(old, true, T);
+  assert.deepEqual(readPlays(open), { games: 9, since: T - 9 * HOUR, time: 0, timed: T, played: T - HOUR });
+  assert.deepEqual(readPlays(openPlays({ by: old.by }, true, T)).timed, T);
+  const played = addPlay(addTime(open, 'IPAD', 600000, T + HOUR), 'IPAD', T + HOUR);
+  assert.deepEqual(openPlays(played, true, T + 99 * HOUR), played);
+  // En línea todavía está lo de antes, o el otro equipo se actualiza después.
+  for (const [x, y] of [[played, old], [old, played], [played, openPlays(old, true, T + 50 * HOUR)]]) assert.deepEqual(readPlays(mergeProgress({ [PLAYS]: x }, { [PLAYS]: y }, null)[PLAYS]), { games: 10, since: T - 9 * HOUR, time: 600000, timed: T, played: T + HOUR });
+});
+
+test('el reloj corre sólo con la mesa abierta, en pantalla y con alguien ahí', () => {
+  let now = 1000.4;
+  const w = new Stopwatch(() => now), after = (minutes) => { now += minutes * 60000; }, took = () => Math.round(w.take() / 6000) / 10;
+  after(3); assert.equal(took(), 0); // en el inicio
+  w.start(); after(2); w.touch(); after(1); w.start(); assert.equal(took(), 3);
+  assert.equal(took(), 0); // no se cuenta dos veces
+  w.show(false); after(600); w.show(true); after(1); assert.equal(took(), 1); // el iPad bloqueado, toda la noche
+  after(90); assert.equal(took(), 4); // olvidado sobre la mesa: hasta cinco minutos desde el último toque
+  after(90); w.touch(); after(1); assert.equal(took(), 1);
+  w.stop(); after(9); w.touch(); assert.equal(took(), 0);
+  w.show(false); w.start(); after(9); assert.equal(took(), 0);
+});
+
+test('lo jugado se lee en tres cifras, y se dice desde cuándo se cuenta', () => {
+  assert.deepEqual([0, 59999, 60000, 45 * 60000, HOUR, 3 * HOUR + 5 * 60000, 123 * HOUR].map(spent), ['0 min', '0 min', '1 min', '45 min', '1 h', '3 h 5 min', '123 h']);
+  const read = (x, now = T) => { const { stats, note } = readStats(x, now); return [...stats.map(([, value]) => value), note]; }, at = new Date(T).getHours() + ':00';
+  assert.deepEqual(read({ games: 12, since: T - 72 * HOUR, time: 2 * HOUR, timed: T, played: T - 24 * HOUR }), ['2 h', '12', `ayer, ${at}`, 'Se cuenta: tiempo desde hoy · partidas desde el 23 de dic']);
+  assert.deepEqual(read({ games: 0, since: T, time: 0, timed: T, played: null }), ['0 min', '0', 'todavía no', 'Se cuenta desde hoy']);
+  assert.deepEqual(read({ games: 1, since: null, time: 60000, timed: null, played: T }), ['1 min', '1', `hoy, ${at}`, '']);
+  assert.deepEqual(read({ games: 3, since: null, time: null, timed: null, played: T }), ['sin datos', '3', `hoy, ${at}`, '']); // su equipo sigue en una versión anterior
+  assert.deepEqual(read({ games: null }), ['sin datos', 'sin datos', 'sin datos', '']);
 });
 
 test('la partida en línea se cuenta apenas llega, sin esperar a mostrarla', () => {

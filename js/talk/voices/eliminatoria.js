@@ -1,6 +1,7 @@
 // Voces del Torneo: duelistas de todas las tierras y épocas. Se juega de a dos, así que aquí nadie contesta ni le habla a la mesa. Los personajes, con sus nombres, en app/skins.js.
 // common: lo que dice cualquiera en este modo · cast: lo de cada uno, sumado a lo de su oficio (base.js)
 import invitados from './invitados.js';
+import leyendas from './leyendas-torneo.js';
 
 export default {
   common: {
@@ -11,6 +12,7 @@ export default {
 
   cast: {
     ...invitados,
+    ...leyendas,
     // Jessie: cazarrecompensas. Arrastra las palabras y le pone precio a todo, también a quien tiene enfrente.
     vincent: { talk: -6, react: 900, likes: { gift: 4 }, lines: {
       helloDuel: ['Hay recompensa por ti, {tu}', 'Este pueblo es chico para dos', 'Traigo tu cartel en el bolsillo'], helloStage: ['Te cobro a ti y sigo camino'],

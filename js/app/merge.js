@@ -1,13 +1,14 @@
 // Junta el avance de este equipo con el que está en línea, sin que nadie pierda.
-//   Estrellas, logros y lo que ya se abrió: se suman; nunca bajan. Las partidas jugadas y ganadas, por equipo (plays.js y deeds.js).
+//   Estrellas, logros y lo que ya se abrió: se suman; nunca bajan. Las partidas jugadas y ganadas, por equipo (plays.js y deeds.js), y lo que abre rivales (guests.js), igual.
 //   Lo demás: si cambió en un solo lado, queda ese. Si cambió en los dos, de una partida queda la que va más adelante, y del resto, lo de este equipo.
 // Para saber qué cambió se guarda una huella de cada parte de la última vez que quedaron iguales (sumsOf).
 import { byDuel, byLeague } from '../engine/scoring.js';
 import { oldClaims } from './claims.js';
 import { cleanFeats, cleanReach } from './feats.js';
 import { joinDeeds } from './deeds.js';
+import { joinGuests } from './guests.js';
 import { joinPlays } from './plays.js';
-import { CLAIMS, DEEDS, GAME_KEYS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
 import { joinLetters } from '../letters/engine.js';
 
 const SETTINGS = 'carioca.ajustes', FEATS = 'carioca.logros', KEPT = 'carioca.abiertos';
@@ -61,12 +62,13 @@ export function mergeProgress(mine, theirs, sums) {
   for (const part of new Set([...a.keys(), ...b.keys()])) {
     const [x, y] = [a.get(part), b.get(part)];
     let value;
-    const adds = [KEPT, CLAIMS, PLAYS, DEEDS, FEATS, LETTERS].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
+    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
     if (now(part, a) === now(part, b)) value = x;
     else if (part === CLAIMS) value = each(x ?? oldClaims(a.get(KEPT)?.mazos), y ?? oldClaims(b.get(KEPT)?.mazos), union); // un equipo sin actualizar no vuelve a regalar los mazos que ya tenía
     else if (adds && (x === undefined || y === undefined)) value = x ?? y;
     else if (part === KEPT) value = each(x, y, union);
     else if (part === PLAYS) value = joinPlays(x, y);
+    else if (part === GUESTS) value = joinGuests(x, y);
     else if (part === DEEDS) value = joinDeeds(x, y);
     else if (part === LETTERS) value = joinLetters(x, y);
     else if (part === REACH) value = most(cleanReach(x), cleanReach(y));

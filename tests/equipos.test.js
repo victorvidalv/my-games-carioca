@@ -14,7 +14,7 @@ import { DEFAULT_RULES, GAME_ROUNDS } from '../js/engine/rules.js';
 import { Game } from '../js/engine/game.js';
 import { fits } from '../js/ai/layoff.js';
 import { cups } from '../js/engine/scoring.js';
-import { playWith, ready } from '../js/pairs/teammate.js';
+import { playWith, ready } from '../js/pairs/ai/index.js';
 import { costOf, tally } from '../js/engine/cost.js';
 import { finish, table } from './sala-sin-red.js';
 
@@ -332,7 +332,7 @@ test('esperar nunca rompe la jugada ni regala un cierre que se podía evitar, en
     for (let k = 0; g.state.phase !== 'gameEnd'; k++) {
       const { turn, phase, hands } = g.state;
       if (phase === 'roundEnd') { g.dispatch(0, { type: 'nextRound' }); continue; }
-      const view = g.view(turn), can = ready(cpus[turn], view), wait = !!can && k % 4 > 0, action = playWith(cpus[turn], view, hands[mateOf(turn)], can ? !wait : null);
+      const view = g.view(turn), mate = hands[mateOf(turn)], can = ready(cpus[turn], view, mate), wait = !!can && k % 4 > 0, action = playWith(cpus[turn], view, mate, { told: can ? !wait : null, person: true });
       if (wait) {
         holds++;
         const lacks = (c) => costOf(tally(view.hand.filter((x) => x.id !== c)), view.needs, view.rules), next = view.players[(turn + 1) % 4], gives = (c) => next.down && next.count <= 2 && fits(c, view);

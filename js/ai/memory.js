@@ -15,11 +15,11 @@ export function remembered(view, limit) {
   return [...(limit === Infinity ? buried : buried.slice(-limit)), ...held.values()];
 }
 
-/** Copias de cada carta que todavía podrían salir: { left: [53], keys: las que quedan, total }. */
+/** Copias de cada carta que todavía podrían salir, sin las que sabe que tiene otro (view.known, si le mostraron alguna mano): { left: [53], keys: las que quedan, total }. */
 export function unseen(view, limit) {
   const left = new Int8Array(53).fill(2);
   left[52] = 4;
-  const gone = [view.hand, ...view.melds.map((m) => m.cards), view.discardTop ? [view.discardTop] : [], remembered(view, limit)];
+  const gone = [view.hand, view.known ?? [], ...view.melds.map((m) => m.cards), view.discardTop ? [view.discardTop] : [], remembered(view, limit)];
   for (const cards of gone) for (const c of cards) left[cardKey(c)]--;
   let total = 0;
   const keys = [];
