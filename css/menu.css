@@ -106,14 +106,6 @@ div.you { display: grid; grid-template: auto 1fr / 200px minmax(0, 1fr); gap: 16
 @media (max-width: 560px) { .install { font-size: 15px; } .install .what { display: grid; } .install.ready .what { display: flex; } }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .install { font-size: 14px; gap: 5px 14px; width: 100%; } .install .btn { min-height: 34px; } }
 @media (max-width: 560px) { .rivals header p { font-size: 14px; } .nobody { min-width: 84px; } }
-/* Lo que se abrió con las estrellas */
-.prizes { width: min(720px, 94vw); overflow: hidden; align-items: center; text-align: center; color: var(--text); background: radial-gradient(circle at 50% 40%, var(--felt-8), var(--felt-3) 80%); box-shadow: 0 0 0 2px var(--star), 0 30px 70px #000a; }
-.prizes h2 { font-size: clamp(30px, 5vw, 44px); color: var(--star); } .prizes p { margin-top: -8px; font-size: 18px; } .prizes .btn { flex: none; min-width: 200px; }
-.prizes ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; flex: 0 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; width: 100%; margin: 0; padding: 4px; list-style: none; }
-.prizes li { position: relative; overflow: hidden; flex: 0 1 190px; min-width: 0; height: min(250px, 38vh); border-radius: 20px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); box-shadow: 0 0 0 3px var(--star), 0 10px 24px #0007; animation: panel-in .5s calc(.15s + var(--i) * .16s) var(--spring) both; }
-.prizes li > img { position: absolute; left: 50%; bottom: 0; height: 92%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 4px 8px #0006); }
-.prizes li > div { position: absolute; z-index: 1; inset: auto 0 0; display: grid; padding: 40px 10px 12px; background: linear-gradient(transparent, color-mix(in srgb, var(--felt-0) 95%, transparent) 70%); } .prizes strong { font: 700 24px/1.2 var(--serif); } .prizes small { font-size: 15px; }
-@media (max-width: 560px) { .prizes li { flex-basis: 28%; height: 170px; } .prizes ul { gap: 9px; } .prizes strong { font-size: 18px; } }
 /* El avance en línea, en los ajustes */
 .cloud { display: grid; gap: 12px; } .cloud.asks + .btn { display: none; } .dlg-options .cloud-note { min-height: 2.7em; color: var(--muted); }
 .cloud .text { min-height: 56px; text-align: center; font-size: 22px; }

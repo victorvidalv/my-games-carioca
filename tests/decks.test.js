@@ -19,7 +19,7 @@ test('son nueve mazos: el clásico viene abierto y los demás piden cada vez má
   DECKS.slice(1).forEach((d, i) => assert.ok(d.stars > DECKS[i].stars, d.id));
   const all = cleanStars(Object.fromEntries(CHARACTERS.map((c) => [c.id, LEVEL_IDS])));
   const most = totalStars({ clasica: all, torneo: all, invertido: all }, cleanFeats({ wins: { facil: 1, normal: 1, dificil: 1, experto: 3 }, pure: Object.fromEntries(LEVEL_IDS.map((l) => [l, 1])), sweeps: { facil: 1, normal: 1, dificil: 1, experto: 1 } }, {}));
-  assert.ok(DECKS.at(-1).stars <= most / 2, `${DECKS.at(-1).stars} de ${most}`);
+  assert.ok(DECKS.at(-1).stars <= most * 2 / 3, `${DECKS.at(-1).stars} de ${most}`);
   assert.deepEqual(DECKS.slice(1).map((d) => d.id), SPECIAL);
 });
 
@@ -48,9 +48,8 @@ test('cada mazo tiene sus figuras y su reverso; ninguno se repite', () => {
   }
 });
 
-test('sumar mazos no cambió lo que piden los cuatro primeros ni cierra los que ya se abrieron', () => {
-  const needs = Object.fromEntries(DECKS.map((d) => [d.id, d.stars]));
-  assert.deepEqual(['caballeros', 'nordicos', 'samurai', 'faraones'].map((id) => needs[id]), [8, 20, 40, 100]);
+test('lo que pide cada mazo, y que subirlo no cierra los que ya se abrieron', () => {
+  assert.deepEqual(DECKS.map((d) => d.stars), [0, 8, 16, 28, 42, 60, 80, 105, 130]);
   for (const id of ['caballeros', 'nordicos', 'samurai', 'faraones']) assert.equal(openDeck(id, 0, ['clasico', 'caballeros', 'nordicos', 'samurai', 'faraones']).id, id);
 });
 

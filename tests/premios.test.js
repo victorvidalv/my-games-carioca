@@ -5,14 +5,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { addClaims, cleanClaims } from '../js/app/claims.js';
 import { DECKS } from '../js/app/decks.js';
 import { addDeed, cleanDeeds, joinDeeds, readDeeds } from '../js/app/deeds.js';
-import { playedIn } from '../js/app/guests.js';
+import { listGuests, playedIn } from '../js/app/guests.js';
 import { levelOf, starsAt, TOP } from '../js/app/level.js';
-import { listChallenges, TOTAL_MEDALS } from '../js/app/medals.js';
+import { listChallenges, TOTAL_MEDALS, wonMedals } from '../js/app/medals.js';
 import { mergeProgress, sumsOf } from '../js/app/merge.js';
 import { nextUp } from '../js/app/next-up.js';
 import { cleanProgress } from '../js/app/progress.js';
 import { Rewards } from '../js/app/rewards.js';
-import { FIRST, nextSong, openSongs } from '../js/app/songbook.js';
+import { FIRST, nextSong, oldStart, openSongs } from '../js/app/songbook.js';
 import { readAll, replaceAll, tryReplaced } from '../js/app/storage.js';
 import { Trophies } from '../js/app/trophies.js';
 import { ROAD as RIVALS } from '../js/app/unlocks.js';
@@ -24,8 +24,15 @@ globalThis.localStorage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v)
 const put = (all) => { data.clear(); for (const [k, v] of Object.entries(all)) data.set(k, JSON.stringify(v)); };
 /** Abre el juego con eso guardado, como lo hace la app. */
 const open = (all) => { if (all) put(all); tryReplaced(() => {}); return new Rewards(new Trophies()); };
-/** Le cuenta lo nuevo, como la app: lo muestra y después lo anota. */
-const tell = (rewards) => { const songs = rewards.newSongs, people = rewards.newPeople; rewards.toldSongs(songs); rewards.toldPeople(people); return { songs, people: people.map(({ mode, id }) => `${mode}.${id}`) }; };
+/** Le cuenta lo nuevo, como la app: lo muestra y después lo anota. home: en el inicio. */
+const show = (rewards, home = true) => { const news = rewards.celebration(home); if (news) rewards.told(news); return news; };
+/** Todo lo que le queda por contar, sin esperar a las partidas que siguen. */
+const tell = (rewards) => {
+  const names = (list) => list.map(({ mode, id }) => `${mode}.${id}`), songs = rewards.newSongs, people = names([...rewards.newPeople, ...rewards.newRivals]);
+  for (const song of songs) rewards.told({ prize: { song }, rivals: [] });
+  rewards.told({ prize: { people: rewards.newPeople }, rivals: rewards.newRivals });
+  return { songs, people };
+};
 beforeEach(() => data.clear());
 
 const OLD = Object.fromEntries(readdirSync('tests/avances').map((f) => [f.replace('.json', ''), JSON.parse(readFileSync(`tests/avances/${f}`, 'utf8'))]));
@@ -37,18 +44,30 @@ const withStars = (n) => ({ 'carioca.estrellas': Object.fromEntries(RIVALS.clasi
 
 // ── Canciones ─────────────────────────────────────────────────────────────
 
-test('se parte con cinco canciones de estilos distintos, y se abre una cada dos partidas hasta tenerlas todas', () => {
+test('se parte con cinco canciones de estilos distintos, y se abren de a una hasta tenerlas todas: primero cada dos partidas y después más espaciadas', () => {
   assert.equal(openSongs(0).length, FIRST);
   assert.equal(new Set(openSongs(0).map((id) => getTheme(id).style)).size, FIRST);
   assert.deepEqual([...ROAD].sort(), THEMES.map((t) => t.id).sort(), 'todas se abren alguna vez');
-  const counts = Array.from({ length: 140 }, (_, n) => openSongs(n).length);
+  const counts = Array.from({ length: 600 }, (_, n) => openSongs(n).length);
   counts.slice(1).forEach((n, i) => assert.ok(n >= counts[i] && n - counts[i] <= 1));
   assert.deepEqual(counts.slice(0, 7), [5, 6, 6, 7, 7, 8, 8]);
   assert.equal(counts.at(-1), THEMES.length);
+  assert.deepEqual([21, 71, 211, 571].map((n) => counts[n]), [16, 26, 40, 64]);
   for (let n = 0; n < counts.length; n++) {
-    const left = nextSong(n);
-    if (left === null) assert.equal(counts[n], THEMES.length);
-    else { assert.ok(left === 1 || left === 2); assert.equal(openSongs(n + left).length, counts[n] + 1); assert.equal(openSongs(n + left - 1).length, counts[n]); }
+    const next = nextSong(n), left = next?.left;
+    if (!next) assert.equal(counts[n], THEMES.length);
+    else { assert.ok(left >= 1 && left <= 15 && next.part >= 0 && next.part < 1); assert.equal(openSongs(n + left).length, counts[n] + 1); assert.equal(openSongs(n + left - 1).length, counts[n]); }
+  }
+});
+
+test('quien ya tenía canciones con la regla de antes no pierde ninguna y sigue con la que toca, sin recuperar partidas', () => {
+  for (const games of [0, 1, 2, 7, 30, 61, 116, 200]) {
+    const start = oldStart(games), had = openSongs(games, start);
+    assert.equal(had.length, Math.min(THEMES.length, FIRST + Math.ceil(games / 2)));
+    const next = nextSong(games, start);
+    if (!next) { assert.equal(had.length, THEMES.length); continue; }
+    assert.ok(next.left <= 15, `con ${games} partidas faltan ${next.left}`);
+    assert.equal(openSongs(games + next.left, start).length, had.length + 1);
   }
 });
 
@@ -61,18 +80,56 @@ test('se abre una canción ganando o perdiendo, en cualquier modo, y se anuncia 
   assert.deepEqual([rewards.deeds.games, rewards.deeds.won], [5, 2]);
 });
 
-test('lo que se estaba celebrando al cerrar el juego se celebra al volver a abrirlo', () => {
-  const rewards = open();
-  rewards.trophies.win('clasica', game(['scarlett', 'charlie']), [1, 2, 3]);
+test('cada partida da un premio grande o ninguno: primero el personaje, y la canción espera a la que sigue', () => {
+  const rewards = open(), arthur = [{ mode: 'clasica', id: 'arthur' }], [first] = ROAD.slice(FIRST);
   rewards.finished('clasica', true);
-  const news = [rewards.newPeople, rewards.newSongs];
-  assert.deepEqual([news[0], news[1].length], [[{ mode: 'clasica', id: 'arthur' }], 1]);
-  assert.deepEqual([open().newPeople, open().newSongs], news, 'cerrado en el podio: falta todo');
-  const half = open();
-  half.toldPeople(half.newPeople);
-  assert.deepEqual([open().newPeople, open().newSongs], [[], news[1]], 'cerrado en la canción: falta sólo ella');
-  tell(open());
-  assert.deepEqual(tell(open()), { songs: [], people: [] });
+  rewards.trophies.win('clasica', game(['scarlett', 'charlie']), [1, 2, 3]);
+  const closed = open().celebration(true); // cerrado en el podio
+  assert.deepEqual([closed.prize, closed.waits, closed.big], [{ people: arthur }, 'song', true], 'al volver a abrirlo falta todo');
+  const news = show(rewards);
+  assert.deepEqual([news.prize, news.waits, news.progress.stars], [{ people: arthur }, 'song', { from: 0, to: 2 }]);
+  assert.ok(!rewards.songs.includes(first), 'todavía no suena');
+  assert.deepEqual([rewards.nextSong, show(rewards), show(open())], [1, null, null], 'lo que espera no sale antes de otra partida');
+  const again = open();
+  again.finished('clasica', true);
+  again.trophies.win('clasica', game(['scarlett', 'charlie'], 'normal'), [1, 2, 3]); // abre a otra persona: la canción ya se había prometido
+  const next = show(again);
+  assert.deepEqual([next.prize, next.waits], [{ song: first }, 'people']);
+  assert.ok(again.songs.includes(first));
+  again.finished('clasica', false);
+  assert.deepEqual([show(again).prize.people.length, again.newPeople], [1, []]);
+});
+
+test('sin estrellas, premios ni medallas no hay ventana; en una pausa entre dos partidas sólo se interrumpe por un premio grande', () => {
+  const rewards = open();
+  assert.equal(show(rewards), null, 'sin jugar no hay nada que decir');
+  rewards.finished('clasica', false); show(rewards);
+  rewards.finished('clasica', false);
+  assert.equal(rewards.celebration(false), null);
+  const { big, prize, progress, waits } = show(rewards);
+  assert.deepEqual([big, prize, waits, progress.stars, progress.prizes], [false, null, null, { from: 0, to: 0 }, 0]);
+  assert.equal(show(rewards), null, 'se dice una vez');
+  rewards.finished('clasica', false);
+  assert.ok(show(rewards, false).prize.song);
+  assert.equal(show(rewards), null, 'lo que ya se contó en la pausa no se repite en el inicio');
+});
+
+test('en una vida larga cada premio se cuenta una vez, nunca dos grandes por partida, y la espera es corta', () => {
+  const rewards = open(), told = [];
+  let queue = 0, k = 3; const int = (n) => (k = (k * 48271) % 2147483647) % n;
+  for (let n = 0; n < 250; n++) {
+    const people = RIVALS.clasica.filter((id) => rewards.trophies.kept.clasica.includes(id)), cast = [0, 1, 2].map((i) => people[(int(people.length) + i) % people.length]);
+    rewards.finished('clasica', true);
+    rewards.trophies.win('clasica', game([...new Set(cast)], LEVELS[int(3)]), [1, 2, 3, 4]);
+    const { prize } = show(rewards) ?? {};
+    assert.equal(show(rewards), null);
+    if (prize) told.push(...(prize.song ? [prize.song] : prize.people.map((x) => x.id)));
+    queue = Math.max(queue, rewards.newSongs.length + (rewards.newPeople.length ? 1 : 0));
+  }
+  assert.equal(new Set(told).size, told.length);
+  assert.deepEqual(told.filter((id) => ROAD.includes(id)), ROAD.slice(FIRST, rewards.songs.length));
+  assert.ok(rewards.songs.length > 35 && RIVALS.clasica.slice(6).every((id) => told.includes(id)));
+  assert.ok(queue <= 4, `llegaron a esperar ${queue}`);
 });
 
 // ── Personajes ────────────────────────────────────────────────────────────
@@ -87,17 +144,18 @@ test('el primer torneo de alguien nuevo cuenta como uno, y al terminarlo se anun
   data.clear();
   open().trophies.duels('facil', 2, null); // ganó un duelo y cerró el juego
   const back = open();
-  assert.deepEqual([playedIn(back.trophies.guests, 'eliminatoria'), back.newPeople], [0, []], 'a la mitad todavía no llega nadie');
+  assert.deepEqual([playedIn(back.trophies.guests, 'eliminatoria'), back.newRivals], [0, []], 'a la mitad todavía no llega nadie');
   back.trophies.duels('facil', 3, null); back.trophies.played('eliminatoria');
   assert.deepEqual([playedIn(open().trophies.guests, 'eliminatoria'), tell(open()).people], [1, ['eliminatoria.paige']]);
-  assert.deepEqual(open().newPeople, []);
+  assert.deepEqual(open().newRivals, []);
+  assert.deepEqual(open().newPeople, [], 'no tiene ventana propia: se presenta cuando toca jugar contra él');
 });
 
 test('a quien se le presenta un rival en la mesa ya no se le anuncia', () => {
   const rewards = open();
   rewards.trophies.played('eliminatoria');
   assert.ok(rewards.trophies.debut('paige', 'eliminatoria'));
-  assert.deepEqual([rewards.newPeople, open().newPeople], [[], []]);
+  assert.deepEqual([rewards.newRivals, open().newRivals], [[], []]);
 });
 
 test('con lo guardado en cualquier versión anterior se anuncian sólo los rivales que se le reconocen, y una vez', () => {
@@ -136,15 +194,41 @@ test('el nivel sólo sube con las estrellas, y dice bien cuántas faltan', () =>
 // ── Medallas ──────────────────────────────────────────────────────────────
 
 const facts = (more) => ({ played: 0, wins: {}, won: 0, best: 0, stars: {}, feats: new Trophies().feats, ...more });
-test('cada medalla se gana justo al completar lo que pide, y una abierta no se pierde aunque después se pida más', () => {
+test('cada medalla se gana justo al completar lo que pide, y la que se ganó no se pierde aunque después se pida más', () => {
   assert.equal(TOTAL_MEDALS, 24);
   const at = (f, id) => listChallenges(facts(f)).find((c) => c.id === id);
-  assert.deepEqual([24, 25, 99, 100, 250].map((played) => at({ played }, 'mesa').won), [0, 1, 1, 2, 3]);
+  assert.deepEqual([24, 25, 149, 150, 600].map((played) => at({ played }, 'mesa').won), [0, 1, 1, 2, 3]);
   assert.deepEqual([2, 3, 5, 8].map((best) => at({ best }, 'racha').won), [0, 1, 2, 3]);
   const everywhere = (n) => Object.fromEntries(Object.keys(SCORING).map((id) => [id, n]));
-  assert.deepEqual([{ clasica: 40 }, everywhere(1), everywhere(5), everywhere(15)].map((wins) => at({ wins }, 'modos').won), [0, 1, 2, 3], 'ganar mucho en uno no completa los demás');
+  assert.deepEqual([{ clasica: 40 }, everywhere(1), everywhere(8), everywhere(25)].map((wins) => at({ wins }, 'modos').won), [0, 1, 2, 3], 'ganar mucho en uno no completa los demás');
   assert.equal(listChallenges(facts(), ['mesa-plata']).find((c) => c.id === 'mesa').won, 2);
   for (const c of listChallenges(facts({ played: 60, best: 4 }))) assert.ok(c.have <= c.goal && c.about && c.medals.length === 3, c.id);
+});
+
+test('las medallas dan estrellas para el nivel y los mazos, y lo ganado con los números de antes se conserva', () => {
+  const games = (n) => ({ [DEVICE]: 'AAAA', 'carioca.hazanas': { by: { AAAA: { n, wins: { clasica: 50 }, run: 0, best: 5 } } }, 'carioca.premios': { mazos: ['clasico'], medallas: [], canciones: openSongs(n, oldStart(n)) } });
+  const rewards = open(games(100)), won = () => rewards.waiting.medallas;
+  assert.deepEqual(won(), ['mesa-bronce', 'mesa-plata', 'triunfos-bronce', 'triunfos-plata', 'racha-bronce', 'racha-plata'], 'con 100 partidas y 50 ganadas ya tenía las dos de plata');
+  assert.equal(rewards.trophies.total, 9);
+  assert.ok(rewards.trophies.kept.mazos.includes('caballeros'));
+  assert.deepEqual([rewards.songs.length, rewards.newSongs], [55, []]);
+  for (const id of won()) rewards.claim('medallas', id);
+  assert.deepEqual([open().trophies.total, open().waiting.medallas], [9, []], 'abrirlas no cambia las estrellas');
+  const later = open();
+  later.finished('clasica', false);
+  assert.equal(open().trophies.total, 9);
+  // A los personajes de cada modo sólo los abren las estrellas que se ganan ahí
+  assert.deepEqual(open().trophies.kept.clasica, RIVALS.clasica.slice(0, 6));
+});
+
+test('en Logros se abren todos de una vez, y se sabe cuánto queda por descubrir', () => {
+  const rewards = open(withStars(20)), before = rewards.left;
+  for (let i = 0; i < 3; i++) rewards.finished('clasica', true);
+  assert.equal(rewards.left, before - 3, 'dos canciones y una medalla menos');
+  const { mazos, medallas } = rewards.waiting;
+  rewards.claim('mazos', ...mazos); rewards.claim('medallas', ...medallas);
+  assert.deepEqual([rewards.waiting.count, open().waiting.count, rewards.left], [0, 0, before - 3]);
+  assert.equal(open({}).left, 59 + 24 + 12 + 8 + TOTAL_MEDALS);
 });
 
 // ── Partidas por equipo ───────────────────────────────────────────────────
@@ -176,7 +260,8 @@ test('lo dañado no rompe nada', () => {
 // ── Premios por abrir ─────────────────────────────────────────────────────
 
 test('un mazo ganado queda por abrir, se abre una vez y ya se puede usar aunque no se haya abierto', () => {
-  const rewards = open(withStars(DECKS[1].stars - 1));
+  const bonus = open(withStars(DECKS[1].stars)).trophies.total - DECKS[1].stars; // la medalla que dan esas mismas estrellas
+  const rewards = open(withStars(DECKS[1].stars - 1 - bonus));
   assert.deepEqual(rewards.waiting.mazos, []);
   data.set('carioca.estrellas', JSON.stringify(withStars(DECKS[1].stars)['carioca.estrellas']));
   const now = open();
@@ -188,15 +273,15 @@ test('un mazo ganado queda por abrir, se abre una vez y ya se puede usar aunque 
 
 test('la medalla de una racha queda por abrir, y el aviso cuenta sólo lo de la última partida', () => {
   const rewards = open();
-  assert.equal(rewards.takeProgress(), null, 'sin terminar una partida no hay aviso');
+  assert.equal(show(rewards), null, 'sin terminar una partida no hay aviso');
   rewards.finished('clasica', true); rewards.finished('clasica', true);
-  assert.equal(rewards.takeProgress().prizes, 0);
+  assert.equal(show(rewards).progress.prizes, 0);
   rewards.finished('clasica', true);
-  const { moved, prizes, stars } = rewards.takeProgress(), streak = moved.find((m) => m.challenge.id === 'racha');
-  assert.deepEqual([prizes, streak.medal.id, stars.from, stars.to], [1, 'racha-bronce', 0, 0]);
+  const { moved, prizes, stars } = show(rewards).progress, streak = moved.find((m) => m.challenge.id === 'racha');
+  assert.deepEqual([prizes, streak.medal.id, stars.from, stars.to], [1, 'racha-bronce', 0, 1]);
   assert.equal(moved.find((m) => m.challenge.id === 'mesa').from, 2);
   assert.deepEqual(rewards.waiting.medallas, ['racha-bronce']);
-  assert.equal(rewards.takeProgress(), null);
+  assert.equal(show(rewards), null);
   rewards.claim('medallas', 'racha-bronce');
   assert.equal(open().waiting.count, 0);
 });
@@ -204,10 +289,10 @@ test('la medalla de una racha queda por abrir, y el aviso cuenta sólo lo de la 
 test('el aviso cuenta el premio nuevo aunque recién se haya abierto otro', () => {
   const rewards = open();
   for (let i = 0; i < 3; i++) rewards.finished('clasica', true);
-  assert.equal(rewards.takeProgress().prizes, 1);
+  assert.equal(show(rewards).progress.prizes, 1);
   rewards.claim('medallas', 'racha-bronce');
   rewards.finished('clasica', true); rewards.finished('clasica', true);
-  assert.deepEqual([rewards.takeProgress().prizes, rewards.waiting.medallas], [1, ['racha-plata']]);
+  assert.deepEqual([show(rewards).progress.prizes, rewards.waiting.medallas], [1, ['racha-plata']]);
 });
 
 test('Online suma como los demás: partidas, estrellas, canciones y nivel; pero no se propone a quien no lo juega', () => {
@@ -326,4 +411,19 @@ test('el estilo de los premios no toca la mesa: ninguna clase suya se llama igua
   const table = lead('css/table.css'), mine = [...lead('css/rewards.css')];
   assert.ok(table.has('who') && mine.includes('crest'));
   assert.deepEqual(mine.filter((name) => table.has(name)), []);
+});
+
+test('juntar un equipo actualizado con uno sin actualizar no quita canciones, medallas ni rivales, en ningún orden', () => {
+  const had = (rewards) => ({ songs: [...rewards.songs, ...rewards.newSongs], medals: wonMedals(rewards.challenges), guests: ['eliminatoria', 'invertido'].flatMap((mode) => listGuests(rewards.trophies.guests, mode).filter((x) => x.open).map((x) => x.id)) });
+  for (const [version, all] of Object.entries(OLD)) {
+    const old = cleanProgress(all), before = had(open(all)), rewards = open({ [DEVICE]: 'BBBB' });
+    rewards.finished('clasica', true); show(rewards);
+    const mine = cleanProgress(readAll()), own = had(open());
+    for (const [x, y] of [[mine, old], [old, mine]]) {
+      replaceAll(mergeProgress(x, y, null));
+      const both = had(open());
+      for (const kind of ['songs', 'medals', 'guests']) assert.deepEqual([...before[kind], ...own[kind]].filter((id) => !both[kind].includes(id)), [], `${version}: ${kind}`);
+      assert.deepEqual(had(open()), both, 'al volver a abrir queda igual');
+    }
+  }
 });
