@@ -64,6 +64,9 @@
   .fan { grid-row: 1 / 3; width: 82px; margin: 24px 0 20px 50px; } .cover h1 { align-self: end; } .cover .motto { align-self: start; margin: 6px 0 0; text-align: left; }
   .go { grid-column: 1 / -1; justify-self: center; margin-top: 10px; } .foot { grid-column: 1 / -1; margin: 0; } .setup { flex: 1 0 auto; }
 }
+/* Mientras se descarga el juego hay una barra abajo: el abanico y la bandeja le hacen lugar */
+@media (max-aspect-ratio: 1/1) { .menu:has(.install:not([hidden])) { gap: 8px; } .menu:has(.install:not([hidden])) .setup { flex-basis: 43vh; } }
+@media (max-width: 560px), (max-aspect-ratio: 1/1) and (max-height: 1140px) { .menu:has(.install:not([hidden])) .stage { gap: 8px; } .menu:has(.install:not([hidden])) .fan { margin-block: 12px 10px; } .menu:has(.install:not([hidden])) .setup { flex-basis: auto; } }
 /* iPad más chico: los tres botones, más juntos */
 @media (min-width: 561px) and (max-width: 1240px) { .duo { gap: 10px; } .duo .opener { gap: 10px; padding: 0 14px 0 9px; font-size: 18px; } }
 @media (min-width: 561px) and (max-width: 1100px) and (min-aspect-ratio: 1/1) { .stage { gap: 22px; } .setup { gap: 12px; } .setup > section { gap: 10px; } .duo .opener { padding: 0 9px; font-size: 17px; } .duo .opener::after { content: none; } }
@@ -84,6 +87,7 @@
   .digits { gap: 6px; flex-basis: 52px; min-height: 40px; } .digits b { border-radius: 11px; } .pad { gap: 6px; } .pad button { font-size: 25px; border-radius: 12px; }
 }
 @media (max-width: 385px) { .setup .feat { gap: 0 7px; padding: 0 9px; } .setup .feat strong { font-size: 14px; line-height: 1.1; } }
+@media (max-width: 560px) { .menu:has(.install:not([hidden])) .setup { flex-basis: 396px; } }
 /* ── Teléfono acostado ── */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   .menu { padding-block: 8px; gap: 8px; } .stage { flex: 1 0 auto; min-height: 292px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(14px, 3vw, 40px); }
