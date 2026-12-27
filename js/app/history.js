@@ -3,11 +3,11 @@
 // scoring: el modo, porque en cada uno el mismo id es otra persona. Hasta la 1.26 no se guardaba y todos eran los de Individual.
 // cups: los puntos de Moderna de todos, la persona primero, o las rondas ganadas si fue un duelo; no está si se jugó en Clásica.
 // mate: con quién jugó la persona, si fue de a dos. Ahí los rivales son los otros dos, y los puntos de cada uno son los de su equipo.
-import { rosterOf } from './characters.js';
+import { isVisitor, rosterOf } from './characters.js';
 import { rank, scoringOf } from '../engine/scoring.js';
 
 const KEEP = 3; // por modo
-const known = (id, scoring) => rosterOf(scoringOf(scoring)).includes(id);
+const known = (id, scoring) => rosterOf(scoringOf(scoring)).includes(id) || isVisitor(id, scoringOf(scoring));
 
 export const cleanHistory = (saved) => (Array.isArray(saved) ? saved : [])
   .filter((g) => Number.isFinite(g?.you) && Array.isArray(g.rivals) && g.rivals.length && g.rivals.every((r) => known(r?.id, g.scoring) && Number.isFinite(r.total)))

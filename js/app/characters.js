@@ -1,7 +1,7 @@
 // Personajes que pueden sentarse a la mesa. Imágenes en img/characters:
 //   <id>.webp = busto con fondo transparente · <id>-head.webp = ícono cuadrado
 // Estos son los de Individual. En los demás modos cada id es otra persona (skins.js). plays: a qué juega (js/ai/styles.js).
-import { APART, INVITED, SKINS } from './skins.js';
+import { APART, INVITED, SKINS, VISITORS } from './skins.js';
 
 export const CHARACTERS = [
   { id: 'vincent', name: 'Vincent', color: '#8a5a3c', plays: 'bloquea' },
@@ -26,6 +26,9 @@ export const CHARACTERS = [
 export const MAX_RIVALS = 3;
 
 const guests = (scoring) => (Object.hasOwn(INVITED, scoring) ? INVITED[scoring] : {});
+const visitors = (scoring) => (Object.hasOwn(VISITORS, scoring) ? VISITORS[scoring] : {});
+/** ¿Está de visita en ese modo? */
+export const isVisitor = (id, scoring) => Object.hasOwn(visitors(scoring), id);
 /** Los ids de los que sólo existen en un modo. */
 export const guestsOf = (scoring) => Object.keys(guests(scoring));
 /** Los ids de quienes pueden tocar en un modo: los 18 de siempre y los que sólo existen ahí. */
@@ -75,11 +78,11 @@ export const getAvatar = (id) => AVATARS.find((a) => a.id === id) ?? AVATARS[0];
 // Modo que se ve en pantalla: decide quién es cada rival cuando no se pide uno en particular.
 let shown = 'clasica';
 export const showMode = (scoring) => { shown = scoring; };
-const skinOf = (id, scoring) => ({ ...(Object.hasOwn(SKINS, scoring) ? SKINS[scoring] : {}), ...guests(scoring) })[id];
+const skinOf = (id, scoring) => ({ ...(Object.hasOwn(SKINS, scoring) ? SKINS[scoring] : {}), ...guests(scoring), ...visitors(scoring) })[id];
 
 /** Quien se sienta a la mesa, sea rival o la persona. El nombre, el color y la forma de jugar de un rival dependen del modo. */
 export const getCharacter = (id, scoring = shown) => {
-  const c = CHARACTERS.find((x) => x.id === id) ?? AVATARS.find((a) => a.id === id) ?? (Object.hasOwn(guests(scoring), id) ? { id } : undefined);
+  const c = CHARACTERS.find((x) => x.id === id) ?? AVATARS.find((a) => a.id === id) ?? (Object.hasOwn(guests(scoring), id) || isVisitor(id, scoring) ? { id } : undefined);
   return c && { ...c, ...skinOf(id, scoring) };
 };
 const file = (id, end, scoring) => `img/${AVATARS.some((a) => a.id === id) ? 'players' : 'characters'}/${skinOf(id, scoring) ? `${scoring}/` : ''}${id}${end}.webp`;

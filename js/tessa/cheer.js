@@ -1,6 +1,6 @@
 // Lo que Tessa grita desde su silla durante una partida del Tour, mientras juega un rival: sólo reacciona a algo que acaba de pasar y que está a la vista de todos.
 // Pocas veces: una por ronda y cinco por partida, y casi siempre menos. Nunca da pistas ni habla de cartas ajenas.
-// Las frases, una lista por ocasión, están en audio/tessa.js. No conoce la pantalla ni la voz: dice qué ocasión es, y app/table.js la muestra.
+// Las frases, una lista por ocasión, están en tessa/voice.js. No conoce la pantalla ni la voz: dice qué ocasión es, y app/table.js la muestra.
 import { tableOf } from '../engine/scoring.js';
 
 const ME = 0; // la persona, en la mesa
@@ -21,7 +21,7 @@ export const CHEERS = [
   { id: 'larga', odds: .1, when: (f) => !f.down && !f.theirs && f.lap >= 9 },
 ];
 
-/** Con qué pose dice cada frase (POSES, en ui/tessa.js): la misma emoción en la cara, en la voz y en el texto. Si hay dos, no repite la de la vez anterior. */
+/** Con qué pose dice cada frase (POSES, en tessa/poses.js): la misma emoción en la cara, en la voz y en el texto. Si hay dos, no repite la de la vez anterior. */
 export const FACES = {
   primero: ['bravo', 'grito'], abriste: ['grito', 'bravo'], bajada: ['bravo', 'confio'], 'asi-se-juega': ['confio', 'bravo'], eso: ['bravo', 'confio'], bravo: ['bravo', 'grito'],
   'que-mano': ['asombro'], 'no-lo-creo': ['asombro'], lapiz: ['asombro'], 'tan-rapido': ['asombro'], recien: ['asombro'], 'ni-yo-la-vi': ['asombro'],

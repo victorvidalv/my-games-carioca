@@ -1,5 +1,5 @@
 // La voz de Tessa, la coach del Tour: exclamaciones cortas, por ocasión. Los audios están en voice/y-*.m4a, uno por frase.
-// En las conversaciones acompañan a la línea que se lee (talk/coach.js dice cuál); en la mesa salen con su retrato (talk/cheer.js dice cuándo).
+// En las conversaciones acompañan a la línea que se lee (talk/coach.js dice cuál); en la mesa salen con su retrato (tessa/cheer.js dice cuándo).
 export const TESSA = {
   // Conversaciones
   soy: { 'soy-tessa': '¡Hola! Soy Tessa.', 'soy-yo': '¡Soy yo, Tessa!' },
@@ -18,7 +18,7 @@ export const TESSA = {
   tercero: { arriba: 'Arriba ese ánimo.', 'ya-vendra': 'Ya vendrá.' },
   viaje: { 'nos-vamos': '¡Nos vamos!', maletas: '¡Maletas listas!', partimos: '¡Arriba, que partimos!' },
   campeon: { 'lo-lograste': '¡Lo lograste!' },
-  // En la mesa. Al sumar una frase, su pose va en FACES (talk/cheer.js).
+  // En la mesa. Al sumar una frase, su pose va en FACES (tessa/cheer.js).
   volando: { 'tan-rapido': '¡Tan rápido! ¡Guau!', recien: '¡Recién repartieron!', 'no-lo-creo': '¡No lo puedo creer!', 'ni-yo-la-vi': '¡Ni yo la vi venir!' },
   abre: { primero: '¡Bajaste primero!', abriste: '¡Abriste la mesa!', bajada: '¡Qué buena bajada!' },
   baja: { bajada: '¡Qué buena bajada!', 'asi-se-juega': '¡Así se juega!', eso: '¡Eso!', bravo: '¡Bravo!', 'que-mano': '¡Qué mano, por favor!', 'no-lo-creo': '¡No lo puedo creer!', lapiz: '¡Se me cayó el lápiz!' },

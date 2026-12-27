@@ -28,7 +28,7 @@ export const loadSettings = (defaults) => ({ ...defaults, ...read('carioca.ajust
 export const saveSettings = (s) => write('carioca.ajustes', s);
 /** Última frase de voz usada en cada ocasión, para no repetirla en la próxima partida. */
 export const lastVoice = (key) => read('carioca.voz', {})[key];
-/** Las exclamaciones de Tessa ya dichas (audio/tessa.js), de la más antigua a la más reciente. */
+/** Las exclamaciones de Tessa ya dichas (tessa/voice.js), de la más antigua a la más reciente. */
 export const loadCheers = () => read('carioca.tessa', []);
 export const rememberCheer = (id) => write('carioca.tessa', [...loadCheers().filter((x) => x !== id), id]);
 export const rememberVoice = (key, file) => write('carioca.voz', { ...read('carioca.voz', {}), [key]: file });
@@ -70,13 +70,18 @@ export const LETTERS = 'carioca.cartas';
 export const loadLetters = () => read(LETTERS, null);
 export const saveLetters = (letters) => write(LETTERS, letters);
 
+/** La visita de Tessa: hasta cuándo se avisó, si se la eligió y cuándo se jugó con ella (js/tessa/visit.js). */
+export const VISIT = 'carioca.visita';
+export const loadVisit = () => read(VISIT, null);
+export const saveVisit = (visit) => write(VISIT, visit);
+
 // ── Todo junto, para el avance en línea (progress.js, merge.js) ─────────
 const MODES = Object.keys(SCORING);
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id]));
 /** Online guarda estrellas, pero no partidas: ésas están en el servidor. */
 export const STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [starsKey(id), id]));
 /** Lo que es de la persona y viaja con ella. Si se guarda algo nuevo, va aquí o en HERE. */
-export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, LETTERS, DEEDS, CLAIMS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
+export const KEYS = ['carioca.ajustes', 'carioca.voz', 'carioca.tessa', 'carioca.abiertos', 'carioca.frases', 'carioca.historial', 'carioca.enfrentados', 'carioca.logros', PLAYS, GUESTS, LETTERS, VISIT, DEEDS, CLAIMS, ...Object.keys(STAR_KEYS), ...Object.keys(GAME_KEYS)];
 const LINK = 'carioca.enlace', ROOM = 'carioca.sala', SEAT = 'carioca.mesa', DEVICE = 'carioca.equipo', BEFORE = 'carioca.antes', DONE = 'carioca.cargado';
 /** Lo que es sólo de este equipo. */
 export const HERE = [LINK, ROOM, SEAT, DEVICE, BEFORE, DONE];

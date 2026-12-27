@@ -1,5 +1,5 @@
 // Lo que puede decir Tessa, por momento. Aquí sólo hay textos: cuál toca lo decide coach.js, y los de cada ciudad están en cities.js.
-//   mood   su expresión (ui/tessa.js) · when: qué tiene que pasar; un par [desde, hasta] es un rango. Van de lo más llamativo a lo más general
+//   mood   su expresión (tessa/poses.js) · when: qué tiene que pasar; un par [desde, hasta] es un rango. Van de lo más llamativo a lo más general
 //   lines  sin suponer el género de nadie. {tu}: el nombre de la persona; si no lo puso, esas no salen. Las que nombran algo que no viene al caso tampoco
 //   must   es la noticia del día: se dice aunque la fecha anterior haya sido lo mismo. En lo demás, no se habla dos fechas seguidas de lo mismo
 // En las listas de pares, cada uno es [expresión, texto].

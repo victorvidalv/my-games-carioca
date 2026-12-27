@@ -1,0 +1,22 @@
+/* La visita de Tessa (js/tessa): su lugar entre las parejas y el aviso al abrir el juego. Los rayos son sólo de ella. */
+.visitor, .visit-art { --rays: #ffc53d; --warm: #f0702f; }
+.chair.visitor, .rival.visitor { background: radial-gradient(circle at 50% 38%, #ffe9a8, var(--rays) 34%, var(--warm) 88%); box-shadow: 0 0 0 4px #ffe27a, 0 0 26px 4px #ffb52e99, 0 10px 24px #0007; }
+.chair.visitor::before, .rival.visitor::before, .visit-art::before { content: ""; position: absolute; left: 50%; top: 44%; width: 260%; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(#fff5c9b3 0 9deg, transparent 9deg 24deg); mask: radial-gradient(circle, #000 12%, transparent 62%); -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%); animation: shine 50s linear infinite; }
+@keyframes shine { to { rotate: 1turn; } }
+.chair.visitor::after, .rival.visitor::after { background: linear-gradient(transparent, #7a2407e6 72%); }
+.rival.visitor.current { box-shadow: 0 0 0 4px #ffe27a, 0 0 0 8px #fff, 0 10px 24px #0008; }
+.visitor .today { position: absolute; z-index: 1; left: 11px; bottom: 10px; white-space: nowrap; padding: 2px 11px 3px; border-radius: 99px; background: #ffe27a; color: #5b1f05; font-size: 15px; font-weight: 700; line-height: 1.25; }
+@media (max-width: 560px), (max-height: 500px) { .chair.visitor .today { left: 6px; bottom: 8px; padding: 1px 7px 2px; font-size: 12px; } }
+
+/* En la pantalla de elegir, al final y del alto de todos; de pie, a todo lo ancho */
+.rival-grid.visited { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.35fr); } .rival-grid .visitor { grid-column: 7; grid-row: 1 / -1; } .rival.visitor[hidden] { display: none; }
+.rival.visitor img { height: 84%; } .rival.visitor strong { left: 14px; bottom: 44px; font-size: 27px; } .rival.visitor .today { left: 14px; bottom: 14px; }
+@media (max-aspect-ratio: 1/1) { .rival-grid.visited { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)) minmax(0, 1.15fr); } .rival-grid .visitor { grid-column: 1 / -1; grid-row: 7; } .rival.visitor img { width: auto; height: 100%; } }
+
+/* El aviso */
+dialog.visit-notice { padding: 0; width: min(760px, 94vw); overflow: hidden; } dialog.visit-notice[open] { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0; }
+.visit-art { position: relative; overflow: hidden; min-height: 340px; background: radial-gradient(circle at 50% 42%, #ffe9a8, var(--rays) 36%, var(--warm) 92%); } .visit-art img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: 94%; max-width: none; filter: drop-shadow(0 6px 10px #0005); animation: peek .5s .1s var(--spring) both; } @keyframes peek { from { transform: translateY(22%); opacity: 0; } }
+.visit-words { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 28px 30px; } .visit-words h2 { font-size: 33px; } .visit-words p { font-size: 20px; line-height: 1.35; text-wrap: pretty; } .visit-actions { display: grid; gap: 10px; margin-top: 8px; } .visit-actions .soft { background: #0000000d; }
+@media (max-width: 620px) and (max-aspect-ratio: 1/1) { dialog.visit-notice[open] { grid-template-columns: minmax(0, 1fr); } .visit-art { min-height: 0; height: min(38dvh, 280px); } .visit-words { padding: 20px 20px 22px; } .visit-words h2 { font-size: 28px; } .visit-words p { font-size: 18px; } }
+@media (max-height: 460px) { .visit-art { min-height: 260px; } .visit-words { padding: 16px 20px; gap: 8px; } .visit-words h2 { font-size: 25px; } .visit-words p { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .visitor::before, .visit-art::before, .visit-art img { animation: none !important; } }

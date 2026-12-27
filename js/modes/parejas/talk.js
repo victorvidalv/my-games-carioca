@@ -8,6 +8,8 @@ export const PAIR_SCENES = [
   { id: 'againMate', family: 'start', weight: 90, max: 1, also: 'helloMate', when: { ...FIRST, withYou: true, wasMate: true } },
   { id: 'foeMate', family: 'start', weight: 88, max: 1, when: { ...FIRST, withYou: true, wasFoe: true } },
   { id: 'exMate', family: 'start', weight: 84, max: 1, when: { ...FIRST, withYou: false, wasMate: true } },
+  { id: 'behind', family: 'start', weight: 82, max: 1, when: { on: 'start', round: [2, 99], lastRound: false, behind: true, withYou: true } },
+  { id: 'bothDown', family: 'down', weight: 86, max: 2, when: { on: 'laidDown', actor: 'me', withYou: true, youDown: true } },
   { id: 'waited', family: 'waited', weight: 120, max: 2, when: { on: 'waited', withYou: true } },
 ];
 

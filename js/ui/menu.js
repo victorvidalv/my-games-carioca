@@ -15,8 +15,8 @@ import { rosterSection } from './roster.js';
 import { lettersButton } from '../letters/ui/button.js';
 import { getAvatar } from '../app/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. guests: lo jugado para abrir otros (guests.js). rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. letters: las cartas de Tessa (js/letters); onLetters abre la suya. saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
-export function renderMenu(root, { settings: s, stars, reach, feats, kept, guests, fresh, rewards, letters, saves, league, onChange, onStart, onResume, onTable, onRewards, onLetters, cloud, extra }) {
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. guests: lo jugado para abrir otros (guests.js). rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. letters: las cartas de Tessa (js/letters); onLetters abre la suya. visit: su visita de los sábados (js/tessa). saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extra: un modo que vive aparte, con su pestaña y su propia puerta de entrada: { tab, open, door: { go, panel }, onToggle(abierta) }, o null. */
+export function renderMenu(root, { settings: s, stars, reach, feats, kept, guests, fresh, rewards, letters, visit, saves, league, onChange, onStart, onResume, onTable, onRewards, onLetters, cloud, extra }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -34,7 +34,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, guest
 
   s.avatar = getAvatar(s.avatar).id;
   const profile = profileButton(s, (patch) => { update(patch); roster.me(); });
-  const roster = rosterSection(s, { stars, reach, feats, kept, guests, fresh, league, onTable, onCast: (cast) => update({ cast }), onMe: () => profile.click() });
+  const roster = rosterSection(s, { stars, reach, feats, kept, guests, fresh, league, visit, onTable, onCast: (cast) => update({ cast }), onMe: () => profile.click() });
 
   // Cada modo tiene sus estrellas y recuerda a quiénes se eligió, su nivel y su formato.
   const tabs = modeTabs(extra?.open ? extra.tab.id : s.scoring, (id) => !!saves[id], (scoring) => {

@@ -1,6 +1,7 @@
 // Parejas: la persona y una CPU contra otras dos, sin conexión. Que la mesa pregunte lo que tiene que preguntar, que lo que se dice sea cierto y que lo ganado y lo guardado sigan valiendo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TESSA_ID } from '../js/tessa/index.js';
 import { follow, playMatch } from './partida.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { MAX_LENGTH, allPhrases, cleanMemory } from '../js/talk/phrases.js';
@@ -60,13 +61,13 @@ test('las partidas llegan al final con cualquiera de los dos puntajes; la pareja
 
 const lines = (id) => [VOICES.parejas.common, ...Object.values(VOICES.parejas.cast).map((v) => v.lines)].flatMap((l) => l[id] ?? []);
 test('cada uno de a bordo tiene qué decirle a su pareja, y sus frases caben, no se repiten y se pueden decir', () => {
-  assert.deepEqual(Object.keys(VOICES.parejas.cast).sort(), [...ROSTER].sort());
-  const ids = new Set(BOTH.map((x) => x.id)), all = [];
-  for (const l of [VOICES.parejas.common, ...Object.values(VOICES.parejas.cast).map((v) => v.lines)]) for (const [id, list] of Object.entries(l)) { assert.ok(ids.has(id), id); all.push(...list); }
+  assert.deepEqual(Object.keys(VOICES.parejas.cast).sort(), [...ROSTER, TESSA_ID].sort());
+  const ids = new Set(BOTH.map((x) => x.id)), all = [], board = Object.entries(VOICES.parejas.cast).filter(([id]) => id !== TESSA_ID).map(([, v]) => v.lines); // lo de Tessa, en tessa.test.js
+  for (const l of [VOICES.parejas.common, ...board]) for (const [id, list] of Object.entries(l)) { assert.ok(ids.has(id), id); all.push(...list); }
   assert.ok(all.length > 200, `${all.length} frases`);
   assert.deepEqual(all.filter((t, i) => all.indexOf(t) !== i || t.length > MAX_LENGTH), []);
   for (const [id, v] of Object.entries(VOICES.parejas.cast)) for (const x of ['helloMate', 'mateDown', 'mateWon', 'iWonMate', 'waited']) assert.ok(v.lines[x]?.length, `${id}: ${x}`);
-  for (const { id } of BOTH) {
+  for (const { id } of BOTH.filter((x) => !['behind', 'bothDown'].includes(x.id))) { // ésas las dice sólo Tessa
     // Quien no ha puesto su nombre no oye las que lo llevan.
     assert.ok(lines(id).some((t) => !t.includes('{')) || id === 'palWon', `${id} necesita una frase sin nombre`);
     for (const t of lines(id)) for (const [, key] of t.matchAll(/\{(\w+)\}/g)) assert.ok(key === 'tu' || (key === 'otro' && id === 'palWon'), t);

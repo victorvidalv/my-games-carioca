@@ -1,5 +1,5 @@
 // Tessa se asoma por el costado de la mesa, dice algo corto y se va. No recibe toques ni tapa la mano, los botones ni a los rivales.
-import { h, $ } from '../../../ui/dom.js';
+import { h, $ } from '../../ui/dom.js';
 
 export function hideCheer() { $('.cheer')?.remove(); }
 

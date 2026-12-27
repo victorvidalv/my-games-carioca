@@ -4,9 +4,9 @@ import { newSeed } from '../engine/rng.js';
 import { GAME_ROUNDS } from '../engine/rules.js';
 import { CHARACTERS, getCharacter, nameRivals } from '../app/characters.js';
 
-/** Una partida nueva con lo elegido en los ajustes: la persona y, en orden de turno, los puestos ocupados. */
-export function newGame(desk) {
-  const { cast, level, tally, scoring } = desk.settings;
+/** Una partida nueva con lo elegido en los ajustes: la persona y, en orden de turno, los puestos ocupados. cast: quiénes, si no son los de los ajustes. */
+export function newGame(desk, cast = desk.settings.cast) {
+  const { level, tally, scoring } = desk.settings;
   return Game.create({
     players: [{ ...desk.me(), cpu: false }, ...cast.filter(Boolean).map((id) => ({ name: getCharacter(id, scoring).name, cpu: true, level, character: id }))],
     rounds: [...GAME_ROUNDS], scoring, tally, seed: newSeed(),

@@ -1,7 +1,7 @@
 // Tessa habla: ella en grande sobre la ciudad, una línea a la vez, y al otro lado el rival que nombra. Se avanza con «Continuar» o tocando donde sea.
 import { h } from '../../../ui/dom.js';
 import { getCharacter, portrait } from '../../../app/characters.js';
-import { looks } from './tessa.js';
+import { looks } from '../../../tessa/poses.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PACE = 16; // ms por letra
