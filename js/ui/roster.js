@@ -23,12 +23,12 @@ export function rosterSection(s, { stars, reach, feats, kept, fresh, league, onT
   // ── Puestos: tocar uno abre la pantalla con todos; nadie se repite ──────
 
   const isFresh = (star) => fresh.some((w) => here(w) && Object.entries(star).every(([k, v]) => w[k] === v));
-  /** just: puesto recién cambiado, que entra con una animación. what: cómo se nombra lo que ocupa. */
+  /** just: puesto recién cambiado, que entra con una animación. what: cómo se nombra lo que ocupa; sólo a un rival se le gana la estrella del nivel elegido, así que a la pareja no se le marca. */
   const chair = (i, just, what = 'rival') => {
     const id = s.cast[i], c = id && getCharacter(id), open = { type: 'button', 'data-at': i, 'aria-label': c ? `${c.name}. Cambiar ${what}` : `Nadie. Elegir ${what}`, on: { click: () => change(i, what) } };
     if (!c) return h('button.chair.free', open, icon('plus'), h('strong', {}, 'Nadie'));
     return h('button.chair', { ...open, style: `--c:${c.color}`, class: i === just ? 'just' : '' }, h('img', { src: portrait(id), alt: '' }), h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, c.name),
-      isMastered(won(), id) && crown(), starRow(won()[id], (level) => `${level === s.level ? 'now' : ''} ${isFresh({ id, level }) ? 'fresh' : ''}`));
+      isMastered(won(), id) && crown(), starRow(won()[id], (level) => `${level === s.level && what === 'rival' ? 'now' : ''} ${isFresh({ id, level }) ? 'fresh' : ''}`));
   };
   const you = () => {
     const c = getAvatar(s.avatar);

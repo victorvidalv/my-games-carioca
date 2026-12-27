@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-4cb4a4159a35';
+const VERSION = 'carioca-e43ac0ed7a2c';
 const FILES = {
   'index.html': ['0e0d266ecf', 1700],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -14,7 +14,7 @@ const FILES = {
   'css/multi.css': ['a732f87cb5', 11723],
   'css/music.css': ['a65cc312ff', 7274],
   'css/pairs.css': ['8c9506d003', 8989],
-  'css/rewards.css': ['53694b9dac', 24432],
+  'css/rewards.css': ['b3a8c45608', 24447],
   'css/table.css': ['18bc38f927', 40438],
   'css/tour.css': ['5c03ce4b8d', 13467],
   'css/tournament.css': ['cf2288b579', 16059],
@@ -33,7 +33,7 @@ const FILES = {
   'js/app/app.js': ['49762ddb34', 10426],
   'js/app/awake.js': ['aade3bb538', 1325],
   'js/app/characters.js': ['405633d33b', 5408],
-  'js/app/claims.js': ['26ac92ccff', 754],
+  'js/app/claims.js': ['39c772cb0a', 919],
   'js/app/cloud.js': ['1537bddc17', 8367],
   'js/app/decks.js': ['8a00282665', 1320],
   'js/app/deeds.js': ['fc151a8d72', 2189],
@@ -49,8 +49,8 @@ const FILES = {
   'js/app/plays.js': ['5131ffbbba', 2638],
   'js/app/progress.js': ['95262d5c87', 7741],
   'js/app/record.js': ['c2ec95418a', 1495],
-  'js/app/release.js': ['f618ec5be7', 124],
-  'js/app/rewards.js': ['5a2711abb5', 4257],
+  'js/app/release.js': ['80c7130aed', 124],
+  'js/app/rewards.js': ['8d665e0832', 4232],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['42e8eb405e', 2538],
   'js/app/server.js': ['4829c69e3b', 334],
@@ -195,9 +195,9 @@ const FILES = {
   'js/ui/rewards/open.js': ['e2473dc96b', 2009],
   'js/ui/rewards/progress.js': ['52087cc02f', 3892],
   'js/ui/rewards/screen.js': ['15d1836fa8', 5218],
-  'js/ui/rewards/song.js': ['6f135c35db', 1985],
-  'js/ui/rival-picker.js': ['a5a404015c', 5004],
-  'js/ui/roster.js': ['f3d70dc8a0', 6390],
+  'js/ui/rewards/song.js': ['868dc2076e', 1989],
+  'js/ui/rival-picker.js': ['f87b2368ac', 5086],
+  'js/ui/roster.js': ['2e72227dc7', 6506],
   'js/ui/round-end.js': ['6dd59dcd6d', 8903],
   'js/ui/round-intro.js': ['c880f07efb', 5238],
   'js/ui/segmented.js': ['4ca64bad8d', 512],

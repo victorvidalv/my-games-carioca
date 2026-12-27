@@ -43,7 +43,6 @@ export function rivalPicker() {
       } else tile.append(starRow(stars[id]), isMastered(stars, id) ? crown() : fresh.includes(id) ? h('span.new', {}, 'Nuevo') : '');
     }
     hint.hidden = !next;
-    hint.textContent = 'Gana estrellas venciéndolos y abre a los demás';
   };
   const nobody = h('button.btn.soft.nobody', { type: 'button', on: { click: () => done(null) } }, 'Nadie');
   const hint = h('p'), grid = h('div.rival-grid');
@@ -60,6 +59,7 @@ export function rivalPicker() {
     ask(cast, index, { what = 'rival', free = true, swap = null } = {}) {
       [seated, seat] = [cast, index];
       title.textContent = what === 'pareja' ? 'Elige tu pareja' : 'Elige un rival';
+      hint.textContent = swap ? 'Gana estrellas venciendo a los rivales y abre más parejas y rivales' : 'Gana estrellas venciéndolos y abre a los demás';
       dlg.setAttribute('aria-label', title.textContent);
       nobody.hidden = !free;
       CHARACTERS.forEach((c, i) => {
