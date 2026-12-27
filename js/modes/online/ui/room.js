@@ -7,6 +7,7 @@ import { getCharacter, portrait } from '../../../app/characters.js';
 import { MODE } from '../cast.js';
 import { PEOPLE, TABLES, cpusFor, scoringWith, tallyIn } from '../protocol.js';
 import { inTeams, TEAM_ABOUT } from '../../../pairs/teams.js';
+import { starRow } from '../../../ui/rival-picker.js';
 import { askRival } from './rival.js';
 import { mateChoice, pairs } from './team-lobby.js';
 
@@ -14,7 +15,7 @@ const CPUS = ['rival', 'second']; // como se llaman en setup
 const AND_CPUS = ['', ' y una CPU', ' y dos CPU'];
 
 export class RoomScreen {
-  /** on: { send(mensaje), choose({ scoring, level }) al elegirlos, leave() }. */
+  /** on: { send(mensaje), choose({ scoring, level }) al elegirlos, leave(), won() → lo ganado en este modo (../index.js) }. */
   constructor(root, on) {
     this.on = on;
     this.known = new Set(); // quiénes ya estaban, para que entre con una animación sólo quien llega
@@ -57,7 +58,7 @@ export class RoomScreen {
     // Quien llegue ocupa el puesto de la última CPU.
     const cpu = (id, i) => {
       const rival = getCharacter(id, MODE), leaving = i === cpus.length - 1 && people.length < PEOPLE.most;
-      const inside = [h('img', { src: portrait(rival.id, MODE), alt: '' }), h('span.role', {}, 'CPU'), edit && h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, rival.name), h('span.sub', {}, leaving ? 'Puesto libre' : '')], style = `--c:${rival.color}`;
+      const inside = [h('img', { src: portrait(rival.id, MODE), alt: '' }), h('span.role', {}, 'CPU'), edit && h('span.change', { 'aria-hidden': 'true' }, icon('swap')), h('strong', {}, rival.name), leaving && h('span.sub', {}, 'Puesto libre'), starRow(this.on.won().stars[id] ?? [], (level) => (level === room.setup.level ? 'now' : ''))], style = `--c:${rival.color}`;
       return edit ? h('button.chair', { type: 'button', style, 'aria-label': `${rival.name}, CPU. Cambiar rival`, on: { click: () => this.#swap(cpus, i) } }, inside) : h('div.chair', { style }, inside);
     };
     if (people.length < PEOPLE.least) chairs.push(wait());
@@ -70,7 +71,7 @@ export class RoomScreen {
 
   /** cpus: las de la mesa. i: cuál se cambia. */
   async #swap(cpus, i) {
-    const chosen = await askRival(cpus[i], cpus[1 - i]);
+    const chosen = await askRival(this.on.won(), cpus[i], cpus[1 - i]);
     if (chosen && !this.gone) this.on.send({ t: 'setup', [CPUS[i]]: chosen });
   }
 

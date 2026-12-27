@@ -4,10 +4,11 @@ import { icon } from '../../../ui/icons.js';
 import { avatar } from '../../../ui/card-view.js';
 import { CODE_LENGTH } from '../protocol.js';
 import { digits } from './digits.js';
+import { wonButton } from './rival.js';
 
 export class Door {
-  /** url: '' si no hay servidor. code: el que ya sirvió en este equipo. seat: la partida en que quedó, { label, faces }. note: { text, paused, wrong } que mostrar. enter(código, borrar la que está en pausa). */
-  constructor({ url, code = '', seat, note, enter, cancel }) {
+  /** won: lo ganado en este modo (index.js). url: '' si no hay servidor. code: el que ya sirvió en este equipo. seat: la partida en que quedó, { label, faces }. note: { text, paused, wrong } que mostrar. enter(código, borrar la que está en pausa). */
+  constructor({ won, url, code = '', seat, note, enter, cancel }) {
     Object.assign(this, { url, code: code ?? '', seat, note, on: { enter, cancel } });
     this.known = this.code.length === CODE_LENGTH; // el código es el guardado: no se muestra
     this.go = h('div.go');
@@ -16,7 +17,8 @@ export class Door {
     const key = (n) => h('button', { type: 'button', on: { click: () => this.#type(String(n)) } }, String(n));
     this.pad = h('div.pad', {}, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(key), h('span'), key(0),
       h('button.erase', { type: 'button', 'aria-label': 'Borrar', on: { click: () => this.#erase() } }, icon('erase')));
-    this.panel = h('section.join', {}, h('div', {}, h('h2', {}, 'Entrar a la sala'), this.says, this.boxes), this.pad);
+    this.join = h('div.join', {}, h('div', {}, h('h2', {}, 'Entrar a la sala'), this.says, this.boxes), this.pad);
+    this.panel = h('section', {}, this.join, wonButton(won));
     this.listen = (e) => {
       if (this.panel.hidden || !this.panel.isConnected || document.querySelector('dialog[open]') || e.target.matches?.('input:not([type=radio])')) return;
       if (/^\d$/.test(e.key)) this.#type(e.key); else if (e.key === 'Backspace') this.#erase();
@@ -63,7 +65,7 @@ export class Door {
 
   #paint() {
     const { closed, busy, seat, note } = this, full = this.code.length === CODE_LENGTH, offline = this.url && navigator.onLine === false;
-    this.panel.classList.toggle('closed', closed && !busy);
+    this.join.classList.toggle('closed', closed && !busy);
     for (const b of this.pad.querySelectorAll('button')) b.disabled = closed;
     this.boxes.replaceChildren(...digits(this.code, this.known));
     this.boxes.setAttribute('aria-label', this.known ? 'Código guardado' : this.code ? `Vas en ${[...this.code].join(' ')}` : 'Sin marcar');
