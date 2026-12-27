@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-f99a3aadaf15';
+const VERSION = 'carioca-b056bb4ea633';
 const FILES = {
   'index.html': ['875ae866f9', 1843],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -54,7 +54,7 @@ const FILES = {
   'js/app/plays.js': ['19d6b4f836', 3673],
   'js/app/progress.js': ['9af70cb732', 8026],
   'js/app/record.js': ['f996191443', 2322],
-  'js/app/release.js': ['0ba973c375', 124],
+  'js/app/release.js': ['b1c1c68e95', 124],
   'js/app/rewards.js': ['accc895a88', 4200],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['42e8eb405e', 2538],
@@ -98,10 +98,10 @@ const FILES = {
   'js/letters/compose.js': ['38862c923e', 1634],
   'js/letters/engine.js': ['542bed4810', 5200],
   'js/letters/index.js': ['a7bfc8f20e', 2501],
-  'js/letters/story.js': ['a2ef248b73', 24588],
+  'js/letters/story.js': ['091b640a7e', 24757],
   'js/letters/ui/button.js': ['2aee84e53f', 976],
   'js/letters/ui/envelope.js': ['63988bd55d', 1161],
-  'js/letters/ui/screen.js': ['6a441c4705', 7636],
+  'js/letters/ui/screen.js': ['de7a920941', 7715],
   'js/main.js': ['41e46403cc', 2357],
   'js/modes/game.js': ['af5f8fb236', 2199],
   'js/modes/index.js': ['017fd299d0', 867],
