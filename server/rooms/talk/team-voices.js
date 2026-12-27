@@ -81,4 +81,14 @@ export const TEAM_LINES = {
     mateDown: ['Buen salto, {tu}. Voy detrás', 'Me abriste camino, {tu}'], mateOne: ['Un paso más, {tu}. Te cubro'], mateWon: ['Llegamos, {tu}. Los dos', 'Contigo el muro es bajito, {tu}'],
     iWonMate: ['Subimos juntos, {tu}'], palWon: ['{otro} me tendió la mano. Equipo'], ourLead: ['Vamos adelante, {tu}. No mires abajo'],
   },
+  graham: {
+    helloMate: ['{tu}, un sombrero para los dos', 'Tú cantas, {tu}. Yo soplo'], helloTeams: ['Dos por vagón. Se viaja mejor'],
+    mateDown: ['Ese es mi dúo. Bien, {tu}', 'Guárdame asiento, {tu}. Ya subo'], mateOne: ['Baja tú, {tu}. Yo cuido las cosas'], mateWon: ['Mitad y mitad del sombrero, {tu}', 'Llegamos en el mismo tren, {tu}'],
+    iWonMate: ['Pagué dos pasajes, {tu}'], palWon: ['{otro} toca conmigo. Se nota'], ourLead: ['Vamos sentados y adelante, {tu}'],
+  },
+  harriet: {
+    helloMate: ['¡{tu}, Pulga y yo! ¡Somos tres!', '¡Toma esta correa, {tu}!'], helloTeams: ['¡Dos jaurías en el mismo parque!'],
+    mateDown: ['¡Esa es mi jauría, {tu}!', '¡Bien, {tu}! ¡Voy tras tu huella!'], mateOne: ['¡Corre, {tu}! ¡La reja está ahí!'], mateWon: ['¡{tu}! ¡Hueso para los dos!', '¡Pulga salta por ti, {tu}!'],
+    iWonMate: ['¡Paseo para los dos, {tu}!'], palWon: ['¡{otro} es de mi jauría!'], ourLead: ['¡Al frente, {tu}! ¡Sin tironear!'],
+  },
 };

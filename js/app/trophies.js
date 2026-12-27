@@ -3,10 +3,10 @@ import { ME, isOver, standings } from '../engine/league.js';
 import { byDuel, SCORING } from '../engine/scoring.js';
 import { getCharacter, portrait } from './characters.js';
 import { newDecks } from './decks.js';
-import { addDate, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains } from './feats.js';
+import { addDate, addOnline, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains, onlineGains } from './feats.js';
 import { cleanKept, keepOpen } from './kept.js';
 import { addStars, cleanStars, newStars, totalStars } from './stars.js';
-import { loadFeats, loadKept, loadStars, saveFeats, saveKept, saveStars } from './storage.js';
+import { loadFeats, loadKept, loadStars, saveFeats, saveKept, saveStars, STAR_KEYS } from './storage.js';
 import { openedBy } from './unlocks.js';
 import { deckPair } from '../ui/deck-picker.js';
 import { h } from '../ui/dom.js';
@@ -18,7 +18,7 @@ export class Trophies {
   prizes = []; // lo que se abrió con ellas y falta celebrar (ui/prizes.js)
 
   constructor() {
-    this.stars = Object.fromEntries(Object.keys(SCORING).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id))]));
+    this.stars = Object.fromEntries(Object.values(STAR_KEYS).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id), id)]));
     this.reach = cleanReach(loadStars(DUEL)); // en el torneo, hasta dónde se llegó en cada nivel
     this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
     this.kept = cleanKept(loadKept(), this.stars, this.feats); // lo que ya se abrió no se vuelve a cerrar
@@ -30,7 +30,7 @@ export class Trophies {
 
   /** Las estrellas nuevas de una partida terminada del modo id. places: el lugar de cada puesto. Las devuelve para celebrarlas. */
   win(id, state, places) {
-    const won = newStars(this.stars[id], state, places);
+    const won = newStars(this.stars[id], state, places, id);
     if (!won.length) return won;
     const sum = this.total, before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after, this.kept);
     this.fresh.push(...won.map((w) => ({ ...w, scoring: id })), ...opened.map((rival) => ({ scoring: id, opened: rival })));
@@ -38,6 +38,12 @@ export class Trophies {
     saveStars(id, after);
     this.#openDecks(sum);
     return won;
+  }
+
+  /** Una partida en línea terminada: las estrellas de sus rivales y lo que suma a los logros. how: { won, pairs, tally } (addOnline). Devuelve todo lo que dio una estrella, para celebrarlo. */
+  online(id, state, places, how) {
+    const stars = this.win(id, state, places), feats = this.#feat(id, addOnline(this.feats, how), onlineGains).filter((x) => x.done);
+    return [...stars, ...feats];
   }
 
   /** Lo que una fecha del tour suma a sus logros. Devuelve los que se completaron. */

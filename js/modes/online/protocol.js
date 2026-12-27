@@ -2,7 +2,7 @@
 //
 // Del juego al servidor, siempre { t, … }:
 //   hello { v, id, code, who, can?, fresh? }   lo primero, y pide entrar: la versión de este protocolo, el secreto de este equipo, el código de la sala y { name, avatar }
-//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65; 'ask', desde la 1.71: contestarle a su compañera). fresh: si hay una partida en pausa de otras personas, la borra
+//                               de «Tu jugador». can: lo que este juego sabe hacer y otro más antiguo no ('teams', desde la 1.65; 'ask', desde la 1.71: contestarle a su compañera; 'later': conoce a los personajes que llegaron después (LATER, en cast.js)). fresh: si hay una partida en pausa de otras personas, la borra
 //   leave {}                    deja la sala
 //   setup { scoring?, level?, table?, rival?, second?, teams?, mate? }   mate: con quién juega, un puesto como los ve en room.seats o 'cpu'. Sólo quien abrió la sala, antes de empezar
 //   start {} · act { n, action } · ready {} (ronda siguiente) · again {} (de vuelta a la sala)
@@ -14,7 +14,8 @@
 //   welcome {}                  entró
 //   room { room }               la sala como la ve ese puesto (roomView), o null si ya no está en ninguna. Un servidor anterior a la 1.64 no manda table ni second: la mesa es de 3;
 //                               uno anterior a la 1.65 no manda teams: no hay equipos. Con equipos y sin empezar trae line: la mesa en orden de turno (teams.js), partiendo por quien mira
-//   play { game, seq, events, state, n?, teams?, mate? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta. teams: es por equipos.
+//   play { game, seq, events, state, n?, teams?, mate?, piloted? }   la partida como la ve ese puesto (engine/seat.js) y lo que acaba de pasar; sin events, sólo cómo está. n: la jugada suya que contesta. teams: es por equipos.
+//                               piloted: terminó, y al final jugaba el piloto por esa persona: no le suma estrellas (un servidor que todavía no lo sabe no lo dice).
 //                               mate: en el turno de esa persona, las cartas de su compañero: { hand, slots? }, en el orden en que las tiene y con los ids de lo que está armando; slots es null si no se sabe, y una CPU, que no ordena, no lo trae.
 //                               En state siguen tapadas, como las de cualquiera. Un servidor anterior a la 1.66 no las manda
 //   mate { mate }               su compañero las movió, en el turno de esa persona

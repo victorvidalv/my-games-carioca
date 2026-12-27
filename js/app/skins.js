@@ -69,8 +69,8 @@ export const SKINS = {
   },
 };
 
-// Invitados: los que existen en un solo modo, además de los 18. No están en CHARACTERS, así que en los otros modos no aparecen, no se
-// descubren ni dan estrellas. Para sumar a alguien basta con ponerlo aquí, con sus dos imágenes en img/characters/<modo> (también en sw.js) y su voz.
+// Invitados: los que existen en un solo modo, además de los 18. No están en CHARACTERS, así que en los otros modos no aparecen. Tampoco
+// dan estrellas ni hay que descubrirlos, salvo en Online, donde no hay nadie más (APART). Para sumar a alguien basta con ponerlo aquí, con sus dos imágenes en img/characters/<modo> (también en sw.js) y su voz.
 export const INVITED = {
   // Torneo: los rivales salen al azar, y con doce más son treinta.
   eliminatoria: {
@@ -122,5 +122,9 @@ export const INVITED = {
     wendy: { name: 'Wendy', color: '#c65054', plays: 'corre' },         // campeona de salto de cuerda
     spencer: { name: 'Spencer', color: '#a05260', plays: 'curiosea' },  // barbero del barrio
     amelia: { name: 'Amelia', color: '#72916a', plays: 'calcula' },     // deportista de parkour
+    harriet: { name: 'Harriet', color: '#4fb595', plays: 'bloquea' },   // paseadora de perros
+    graham: { name: 'Graham', color: '#73879c', plays: 'espera' },      // saxofonista del metro
   },
 };
+/** Los elencos que no son de ningún modo de SCORING: ahí todos son invitados, y las estrellas se les ganan a ellos. */
+export const APART = Object.keys(INVITED).filter((id) => !Object.hasOwn(SKINS, id));

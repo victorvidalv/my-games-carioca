@@ -33,9 +33,9 @@ export function seated(cast, id, won, kept) {
   const seats = openCast(cast, id, won, kept);
   return inPairs(id) ? fillCast(seats, id, won, kept) : seats;
 }
-/** Lo mismo en todos los modos. stars: estrellas por personaje de cada modo; donde no hay, están todos. */
+/** Lo mismo en todos los modos que tienen puestos que recordar (Online no: los guarda la sala). stars: estrellas por personaje de cada modo; donde no hay, están todos. */
 export function openSetups(s, stars, kept) {
-  for (const [id, won] of Object.entries(stars)) s.modes[id].cast = seated(s.modes[id].cast, id, won, kept);
+  for (const [id, won] of Object.entries(stars)) if (s.modes[id]) s.modes[id].cast = seated(s.modes[id].cast, id, won, kept);
   s.cast = s.modes[s.scoring].cast;
 }
 
