@@ -7,7 +7,7 @@
 .menu > .scoring:has(label:nth-child(6)) { width: min(1060px, 100%); }
 @media (max-width: 1000px) { .scoring:has(label:nth-child(6)) span { gap: 5px; } .scoring:has(label:nth-child(6)) strong { font-size: 15px; } .scoring:has(label:nth-child(6)) .icon { width: 20px; height: 20px; } }
 /* En el teléfono, el ícono arriba y el nombre abajo, para que quepan los seis */
-@media (max-width: 700px) { .scoring:has(label:nth-child(6)) span { grid-auto-flow: row; gap: 2px; min-height: 54px; } .scoring:has(label:nth-child(6)) strong { font-size: 12.5px; } .scoring:has(label:nth-child(6)) .going { position: absolute; top: 7px; right: calc(50% - 20px); } }
+@media (max-width: 700px) { .scoring:has(label:nth-child(6)) span { grid-auto-flow: row; gap: 2px; min-height: 54px; } .scoring:has(label:nth-child(6)) strong { font-size: 12.5px; } .scoring:has(label:nth-child(6)) .going { position: absolute; top: 6px; left: auto; right: calc(50% - 23px); } }
 @media (max-width: 385px) { .scoring:has(label:nth-child(6)) strong { font-size: 12px; letter-spacing: -.01em; } }
 
 /* El paño burdeo, con la luz de una lámpara */

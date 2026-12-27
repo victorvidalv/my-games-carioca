@@ -8,9 +8,9 @@ import { isOpen, needOf, nextIn, ROAD } from '../rewards/unlocks.js';
 import { SCORING } from '../engine/scoring.js';
 import { CHARACTERS, getCharacter, portrait } from '../people/characters.js';
 
-/** Una estrella por nivel: encendida si ya le ganaste ahí. */
-export const starRow = (won, mark = () => '') => h('span.stars', { 'aria-label': `${won.length} de ${Object.keys(LEVELS).length} estrellas` },
-  Object.keys(LEVELS).map((id) => h('i', { class: `${won.includes(id) ? 'won' : ''} ${mark(id)}` }, icon('star'))));
+/** Los niveles, por su letra: encendido si ya le ganaste ahí. Cada uno da una estrella. */
+export const starRow = (won, mark = () => '') => h('span.stars', { 'aria-label': won.length ? `Le ganaste en ${new Intl.ListFormat('es').format(won.map((id) => LEVELS[id].name))}` : 'Todavía no le ganas' },
+  Object.keys(LEVELS).map((id) => h('i', { class: `${won.includes(id) ? 'won' : ''} ${mark(id)}` }, LEVELS[id].name[0])));
 export const crown = () => h('span.mastery', { title: 'Le ganaste en todos los niveles' }, icon('crown'));
 
 /** Se crea una vez con el inicio, así los retratos ya están listos al abrirla. */
