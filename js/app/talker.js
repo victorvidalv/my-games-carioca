@@ -6,11 +6,13 @@ import { loadHistory, loadPhrases, savePhrases } from './storage.js';
 const now = () => performance.now();
 
 export class Talker {
-  /** busy(): la persona tiene una carta en el aire. facts: lo que se sabe de este modo y va con cada momento (final, si es la final del torneo; season, cómo llegan a esta fecha del tour). dialogue: cómo se conversa, si no es como siempre (talk/dialogue.js). voices: { personaje: { ms(texto), play(texto), hush() } }, los que se oyen: cuánto se queda lo que dice, cómo suena (devuelve si además ya lo mostró) y cómo se calla. */
+  /**
+   * busy(): la persona tiene una carta en el aire. facts: lo que se sabe de este modo y va con cada momento (final, si es la final del torneo; season, cómo llegan a esta fecha del tour). dialogue: cómo se conversa, si no es como siempre (talk/dialogue.js).
+   * voices: los personajes que además se oyen, { [id]: { ms(texto): cuánto dura su audio; play(texto, ms): lo hace sonar, y true si ya mostró el texto; hush(): lo corta } }.
+   */
   constructor({ busy, facts = {}, dialogue = {}, voices = {} }) {
-    this.voices = voices;
-    this.facts = facts;
-    this.dialogue = new Dialogue({ ...dialogue, used: loadPhrases(), onUse: savePhrases, past: loadHistory(), free: () => !busy() && canSpeak() });
+    Object.assign(this, { facts, voices });
+    this.dialogue = new Dialogue({ ...dialogue, spoken: (id, text) => voices[id]?.ms(text) ?? 0, used: loadPhrases(), onUse: savePhrases, past: loadHistory(), free: () => !busy() && canSpeak() });
   }
 
   /** Lo que acaba de pasar en la mesa. */
@@ -31,18 +33,17 @@ export class Talker {
 
   #show(lines) {
     for (const x of lines) {
-      const player = this.state.players[x.seat], voice = this.voices[player.character];
-      if (!voice?.play(x.text)) speak(x.seat, player, x.text, x.to - x.at, x.acts);
-      if (voice) this.dialogue.on({ type: 'luisa', until: now() + voice.ms(x.text) }, this.state, now()); // nadie habla encima
+      const player = this.state.players[x.seat], ms = x.to - x.at;
+      if (!this.voices[player.character]?.play(x.text, ms)) speak(x.seat, player, x.text, ms, x.acts);
     }
     this.#wait();
   }
+  #hush() { hush(); for (const voice of Object.values(this.voices)) voice.hush(); }
   #wait() {
     clearTimeout(this.timer);
     const at = this.dialogue.nextAt;
     if (at !== null) this.timer = setTimeout(() => this.#show(this.dialogue.tick(now())), Math.max(0, at - now()));
   }
 
-  #hush() { hush(); for (const voice of Object.values(this.voices)) voice.hush(); }
   stop() { clearTimeout(this.timer); this.voice = null; this.#hush(); }
 }

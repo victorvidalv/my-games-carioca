@@ -4,7 +4,7 @@
 //   weight   cuánto interesa, de 0 a 100. Con la mesa tranquila se habla desde 60; recién dicho algo, sólo lo que pasa de 100.
 //   lines    lo que dice cualquiera; lo propio de cada personaje va en voices/, con el mismo id.
 //   also     escena más general que contiene a ésta: sus frases, y las que cada uno tenga para ella, también calzan
-//   answers  quién puede contestar y qué. by: el que botó ('giver'), el que jugó ('actor'), el que cerró ('won')…; sin by, cualquiera.
+//   answers  quién puede contestar y qué. by: el que botó ('giver'), el que jugó ('actor'), el que cerró ('won')…; sin by, cualquiera. when: qué tiene que ser cierto para él · voice: de qué frases propias echa mano
 //   family   escenas que son el mismo comentario: no salen seguidas · max: veces por partida, 2 si no se dice · familyMax: lo mismo, entre toda la familia
 //   note     algo que se recordará al terminar la ronda
 //   as, with sólo ese personaje, sólo si está ese otro. Para las charlas (chats, en voices/), que nombran a alguien.

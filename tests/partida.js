@@ -5,6 +5,9 @@ import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS, STAGES, roundsIn } from '../js/engine/rules.js';
 import { getCharacter, rosterOf } from '../js/app/characters.js';
+import { playWith, ready } from '../js/pairs/ai/index.js';
+import { mateOf } from '../js/pairs/teams.js';
+import { pairTalk } from '../js/modes/parejas/talk/index.js';
 
 // De table.js y round-intro.js: letrero de ronda, barajar, repartir y dar vuelta; letrero de turno; pensar; vuelo; bajada; cierre y resumen.
 const PACE = { open: 6300, sign: 1100, think: 1000, fly: 520, meld: 1500, close: 500, panel: 9000 };
@@ -17,6 +20,20 @@ const MODES = ['clasica', 'torneo', 'invertido', 'eliminatoria'];
 export const aSeason = (g) => { const rng = createRng(500 + g), n = (k) => Math.floor(rng() * k), base = n(30), top = n(5); return { last: g % 3 === 0, seats: [0, 1, 2].map((i) => ({ points: base + (i === top ? 4 : n(4)), top: i === top, run: n(4) })) }; };
 /** Mesas variadas: los cuatro modos, cada uno con sus dos formatos, de 1 a 3 rivales (en el tour, siempre 2) y todos los personajes. */
 export const mixed = (g) => { const scoring = MODES[g % 4], all = rosterOf(scoring); return { scoring, tally: Math.floor(g / 4) % 2 ? 'clasico' : 'copa', season: scoring === 'invertido' ? aSeason(g) : undefined, stage: Math.floor(g / 4) % 4, seed: 4000 + g, cast: Array.from({ length: scoring === 'eliminatoria' ? 1 : scoring === 'invertido' ? 2 : 1 + Math.floor(g / 4) % 3 }, (_, i) => all[(scoring === 'eliminatoria' ? Math.floor(g / 4) * 7 : g * 5 + i * 7) % all.length]) }; };
+
+/** Lo mismo que hace la mesa de Parejas (js/modes/parejas/table.js), con una persona que a veces dice que no. asked: se le suma cada pregunta. */
+export const pairPlay = (seed, asked = []) => {
+  const rng = createRng(seed), mine = mateOf(0);
+  return (p, game, cpus, tell) => {
+    const view = game.view(p), mate = game.state.hands[mateOf(p)], person = p === mine, plan = person ? ready(cpus[p], view, mate) : null, told = plan ? rng() < .5 : null;
+    if (plan) asked.push({ told, plan, view });
+    if (told === false) tell({ type: 'waited' });
+    return playWith(cpus[p], view, mate, { told, person });
+  };
+};
+/** Mesas de Parejas: cada vez otros tres, y cómo se conversa ahí. cast: [rival, pareja, rival]. */
+export const pairs = (g, more = {}) => { const all = rosterOf('torneo').filter((id) => id !== 'tessa'); return { cast: [0, 7, 13].map((k) => all[(g + k) % all.length]), scoring: 'torneo', tally: g % 2 ? 'clasico' : 'copa', seed: 7000 + g, choose: pairPlay(g), ...more }; };
+export { pairTalk };
 
 /**
  * on(event, state, t): lo mismo que recibe Dialogue.on, con 'luisa' ({ until }) incluida. mute: sin la voz de Luisa. slow: cada tanto la persona se queda pensando.

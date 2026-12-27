@@ -9,7 +9,7 @@ import { TEAM } from '../../pairs/ui/index.js';
 import { partnerEnd } from '../../tessa/partner.js';
 import { TESSA_ID } from '../../tessa/index.js';
 import { tessaVoice } from '../../tessa/ui/talk.js';
-import { pairTalk } from './talk.js';
+import { pairTalk } from './talk/index.js';
 import { pairDownLines, pairEndLines, pairPointLines, pairRoundLines } from './voice.js';
 
 const MATE = mateOf(ME);

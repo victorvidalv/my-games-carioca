@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { PARTNER } from '../js/tessa/partner.js';
 import { TESSA, pickTessa, tessaLines } from '../js/tessa/voice.js';
+import { PARTNER } from '../js/tessa/partner.js';
 import { OCCASIONS, streetLines } from '../js/modes/online/voice.js';
 import { OCCASIONS as PAIRS, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
 import { CITIES } from '../js/talk/cities.js';

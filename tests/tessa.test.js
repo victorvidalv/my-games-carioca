@@ -8,7 +8,7 @@ import { cleanProgress, isSound } from '../js/app/progress.js';
 import { KEYS, VISIT } from '../js/app/storage.js';
 import { createRng } from '../js/engine/rng.js';
 import { visitLine } from '../js/letters/compose.js';
-import { pairTalk } from '../js/modes/parejas/talk.js';
+import { pairTalk } from '../js/modes/parejas/talk/index.js';
 import { playWith, ready } from '../js/pairs/ai/index.js';
 import { mateOf, sidesOf } from '../js/pairs/teams.js';
 import { Dialogue } from '../js/talk/dialogue.js';
@@ -161,10 +161,10 @@ test('jugando habla unas ocho veces por partida, nunca dos seguidas, sin repetir
   let used = [];
   const TRUE = {
     ourLead: (s) => sidesOf(s).find((x) => x.players.includes(0)).place === 1, behind: (s) => sidesOf(s).find((x) => x.players.includes(0)).place > 1,
-    mateDown: (s, e) => e.type === 'laidDown' && e.player === 0, bothDown: (s, e) => e.type === 'laidDown' && e.player === MATE && s.downTurn[0] !== null, iDownFirst: (s, e) => e.player === MATE && s.downTurn.filter((x) => x !== null).length === 1,
-    mateOne: (s, e) => e.player === 0 && s.hands[0].length === 1, iOne: (s) => s.hands[MATE].length === 1, mateWon: (s) => s.result.winner === 0, iWonMate: (s) => s.result.winner === MATE, heWon: (s) => [1, 3].includes(s.result.winner), nobody: (s) => s.result.winner === null,
-    heDown: (s, e) => e.type === 'laidDown' && [1, 3].includes(e.player), heOne: (s, e) => [1, 3].includes(e.player) && s.hands[e.player].length === 1,
-    last: (s) => s.roundIndex === s.rounds.length - 1, lastTight: (s) => s.roundIndex === s.rounds.length - 1, nextRound: (s) => s.roundIndex > 0,
+    mateDown: (s, e) => e.type === 'laidDown' && e.player === 0 && s.downTurn[MATE] === null, mateBoth: (s, e) => e.type === 'laidDown' && e.player === 0 && s.downTurn[MATE] !== null, bothDown: (s, e) => e.type === 'laidDown' && e.player === MATE && s.downTurn[0] !== null, iDownFirst: (s, e) => e.player === MATE && s.downTurn.filter((x) => x !== null).length === 1,
+    mateOne: (s, e) => e.player === 0 && s.hands[0].length === 1, iOne: (s) => s.hands[MATE].length === 1, mateWon: (s) => s.result.winner === 0, iWonMate: (s) => s.result.winner === MATE, foeWon: (s) => [1, 3].includes(s.result.winner), nobody: (s) => s.result.winner === null,
+    foeDown: (s, e) => e.type === 'laidDown' && [1, 3].includes(e.player), foeOne: (s, e) => [1, 3].includes(e.player) && s.hands[e.player].length === 1,
+    last: (s) => s.roundIndex === s.rounds.length - 1, lastTight: (s) => s.roundIndex === s.rounds.length - 1, readyMate: (s) => s.roundIndex > 0,
   };
   for (let g = 0; g < 24; g++) {
     const before = [...used], d = new Dialogue({ rng: createRng(g + 1), today: () => new Date(2027, 0, SAT, 17), used, onUse: (u) => { used = u; }, ...pairTalk() }), checked = new Set();

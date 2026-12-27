@@ -93,7 +93,7 @@ export class Chronicle {
 
   note(seat, what) { (this.notes[seat] ??= {})[what] = true; }
 
-  /** Los mismos hechos vistos por quien habla: cada puesto pasa a ser 'me', 'you' (la persona a quien se le habla) u 'other'. */
+  /** Los mismos hechos vistos por quien habla: cada puesto pasa a ser 'me', 'you' (la persona a quien se le habla) u 'other'. Al contestar llega además a quién (asker): aquí da igual, de a dos no (js/pairs). */
   seenBy(seat, f, you = this.people[0]) {
     const role = (i) => (!(i >= 0) ? undefined : i === seat ? 'me' : i === you ? 'you' : 'other');
     const roles = Object.fromEntries(Object.entries(f.seats).map(([k, i]) => [k, role(i)]));
