@@ -5,9 +5,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { addClaims, cleanClaims } from '../js/app/claims.js';
 import { DECKS } from '../js/app/decks.js';
 import { addDeed, cleanDeeds, joinDeeds, readDeeds } from '../js/app/deeds.js';
-import { playedIn } from '../js/app/guests.js';
+import { listGuests, playedIn } from '../js/app/guests.js';
 import { levelOf, starsAt, TOP } from '../js/app/level.js';
-import { listChallenges, TOTAL_MEDALS } from '../js/app/medals.js';
+import { listChallenges, TOTAL_MEDALS, wonMedals } from '../js/app/medals.js';
 import { mergeProgress, sumsOf } from '../js/app/merge.js';
 import { nextUp } from '../js/app/next-up.js';
 import { cleanProgress } from '../js/app/progress.js';
@@ -411,4 +411,19 @@ test('el estilo de los premios no toca la mesa: ninguna clase suya se llama igua
   const table = lead('css/table.css'), mine = [...lead('css/rewards.css')];
   assert.ok(table.has('who') && mine.includes('crest'));
   assert.deepEqual(mine.filter((name) => table.has(name)), []);
+});
+
+test('juntar un equipo actualizado con uno sin actualizar no quita canciones, medallas ni rivales, en ningún orden', () => {
+  const had = (rewards) => ({ songs: [...rewards.songs, ...rewards.newSongs], medals: wonMedals(rewards.challenges), guests: ['eliminatoria', 'invertido'].flatMap((mode) => listGuests(rewards.trophies.guests, mode).filter((x) => x.open).map((x) => x.id)) });
+  for (const [version, all] of Object.entries(OLD)) {
+    const old = cleanProgress(all), before = had(open(all)), rewards = open({ [DEVICE]: 'BBBB' });
+    rewards.finished('clasica', true); show(rewards);
+    const mine = cleanProgress(readAll()), own = had(open());
+    for (const [x, y] of [[mine, old], [old, mine]]) {
+      replaceAll(mergeProgress(x, y, null));
+      const both = had(open());
+      for (const kind of ['songs', 'medals', 'guests']) assert.deepEqual([...before[kind], ...own[kind]].filter((id) => !both[kind].includes(id)), [], `${version}: ${kind}`);
+      assert.deepEqual(had(open()), both, 'al volver a abrir queda igual');
+    }
+  }
 });

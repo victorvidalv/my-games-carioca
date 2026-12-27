@@ -23,7 +23,7 @@ import { homeNote } from '../ui/home-note.js';
 import { toast } from '../ui/toast.js';
 import { noteOf, showNews } from '../ui/rewards/news.js';
 import { showRewards } from '../ui/rewards/screen.js';
-import { setAudio, onSong, play, songTime } from '../audio/index.js';
+import { setAudio, onSong, songTime } from '../audio/index.js';
 import { choose, cleanMusic, openMore } from '../audio/playlist.js';
 
 const DEFAULTS = {

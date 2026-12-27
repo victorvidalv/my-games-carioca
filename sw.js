@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-fa98b1d1f5f8';
+const VERSION = 'carioca-e9a2897353fe';
 const FILES = {
   'index.html': ['875ae866f9', 1843],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -34,7 +34,7 @@ const FILES = {
   'js/ai/reader.js': ['9fe251171a', 2354],
   'js/ai/styles.js': ['4e9a5326e2', 4956],
   'js/app/announcer.js': ['31631bdbbf', 1027],
-  'js/app/app.js': ['28e440a58d', 11604],
+  'js/app/app.js': ['35a702a3c5', 11598],
   'js/app/awake.js': ['aade3bb538', 1325],
   'js/app/characters.js': ['2a67de4228', 5657],
   'js/app/claims.js': ['fb285ae673', 3981],
