@@ -37,4 +37,5 @@ export function runAt(days, today) {
   const last = hasDay(days, today) ? today : today - 1, span = days.find(([from, n]) => last >= from && last < from + n);
   return span ? last - span[0] + 1 : 0;
 }
+export const countDays = (days) => days.reduce((sum, [, n]) => sum + n, 0);
 export const bestRun = (days) => Math.max(0, ...days.map(([, n]) => n));

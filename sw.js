@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-03da633251f0';
+const VERSION = 'carioca-0e3bb43ce421';
 const FILES = {
   'index.html': ['5a20803fb4', 1939],
   'manifest.webmanifest': ['e5d8f5b719', 586],
@@ -18,7 +18,7 @@ const FILES = {
   'css/music.css': ['aed2492967', 7112],
   'css/pairs.css': ['fa9f92fa6c', 8939],
   'css/rewards.css': ['73764a3987', 28718],
-  'css/solitario.css': ['41de631153', 18420],
+  'css/solitario.css': ['e02d475d9a', 18616],
   'css/table.css': ['18bc38f927', 40438],
   'css/tessa.css': ['b7593139e6', 3710],
   'css/tour.css': ['5c03ce4b8d', 13467],
@@ -55,7 +55,7 @@ const FILES = {
   'js/app/next-up.js': ['1a6ffbbab6', 1842],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/plays.js': ['19d6b4f836', 3673],
-  'js/app/progress.js': ['3877d6e46b', 9153],
+  'js/app/progress.js': ['cab794da41', 9300],
   'js/app/record.js': ['a639f3a394', 5130],
   'js/app/release.js': ['db42a9b266', 124],
   'js/app/rewards.js': ['696abdbc2b', 8854],
@@ -131,7 +131,7 @@ const FILES = {
   'js/modes/parejas/talk/replies.js': ['baa6e41b99', 8164],
   'js/modes/parejas/voice.js': ['cbd85f799f', 2269],
   'js/modes/solitario/casual.js': ['4e56391de1', 2210],
-  'js/modes/solitario/daily.js': ['e891c9b4a4', 2837],
+  'js/modes/solitario/daily.js': ['3301218a74', 2913],
   'js/modes/solitario/dares.js': ['5ffb7043d4', 2386],
   'js/modes/solitario/deals-day.js': ['b2552a88c8', 6306],
   'js/modes/solitario/deals.js': ['0f96374991', 23361],
@@ -146,7 +146,7 @@ const FILES = {
   'js/modes/solitario/tap.js': ['e7e892bac5', 1170],
   'js/modes/solitario/ui/board.js': ['1ac0b849a3', 13757],
   'js/modes/solitario/ui/cascade.js': ['225e94ec07', 3109],
-  'js/modes/solitario/ui/daily.js': ['3d0c51375f', 2324],
+  'js/modes/solitario/ui/daily.js': ['889df62ac5', 2316],
   'js/modes/solitario/ui/door.js': ['db238b39c5', 2711],
   'js/modes/solitario/ui/end.js': ['c7f571dd67', 4460],
   'js/modes/solitario/ui/faces.js': ['a4fd5b9ab5', 1697],

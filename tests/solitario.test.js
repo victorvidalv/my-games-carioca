@@ -363,6 +363,12 @@ test('ganarlo suma el día una vez, cuenta como uno más, y los avances de antes
   assert.deepEqual(cleanSolo(JSON.parse(JSON.stringify(s))), s);
 });
 
+test('el del día es de cada persona: los demás no ven si lo resolvió', () => {
+  const lines = (solo) => describeProgress({ 'carioca.solitario': solo }).lines, other = won(null, 'a');
+  assert.deepEqual(lines(won(null, 'a', { day: TODAY })), lines(null));
+  assert.deepEqual(lines(won(won(other, 'a', { day: TODAY }), 'a', { day: TODAY + 1 })), lines(other));
+});
+
 test('la partida del día se guarda con su fecha, y entre dos equipos queda la del día más nuevo', () => {
   const save = (day, made) => { const g = daily(day), { moves } = solve(g.state, g.take); for (const m of moves.slice(0, made)) g.play(m); return JSON.parse(JSON.stringify(g)); };
   const old = save(TODAY - 1, 9), now = save(TODAY, 2), more = save(TODAY, 5), usual = JSON.parse(JSON.stringify(make('libre', 'facil')));

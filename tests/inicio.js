@@ -74,7 +74,7 @@ await Promise.all(Object.entries(saves).filter(([save]) => save !== 'nada').map(
     if (!saved[`carioca.partida.${tab}`] && !(only && tab === home)) continue;
     const { context, page, errors } = await open(SIZES.ipad, saved);
     await page.locator('.scoring label').nth(i).click();
-    const resume = page.locator('.go .resume');
+    const resume = page.locator('.go:not([hidden]) .resume');
     if (!await resume.count()) fail(save, tab, 'no ofrece «Continuar»');
     else { await resume.click(); await page.waitForTimeout(500); if (await page.locator('.menu').count()) fail(save, tab, '«Continuar» no abre la partida'); }
     for (const e of errors) fail(save, tab, e);

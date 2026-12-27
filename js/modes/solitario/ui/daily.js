@@ -12,7 +12,7 @@ function lineOf({ done, run, best, game, late }) {
   if (done) return run > 1 ? `${inRow(run)}. Mañana hay otro` : 'Mañana hay otro';
   if (game?.started) return `Llevas ${moves(game.made)}`;
   if (run) return run > 1 ? `Llevas ${inRow(run)}` : 'Ayer lo resolviste';
-  return best > 1 ? `Tu mejor racha: ${best} días` : 'El mismo reparto para todos';
+  return best > 1 ? `Tu mejor racha: ${best} días` : 'Uno nuevo cada día';
 }
 
 /** daily(): cómo va (index.js). play(late): jugar el de hoy, o terminar el de ayer. */
