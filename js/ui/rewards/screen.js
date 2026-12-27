@@ -18,7 +18,7 @@ import { openPrize } from './open.js';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const TABS = [['medallas', 'Medallas'], ['mazos', 'Mazos'], ['personajes', 'Personajes']];
 
-const goalArt = { song: () => h('i.disc'), rival: () => h('span.who', {}, icon('person')), deck: (g) => deckArt(g.deck), medal: (g) => nextMedal(g.challenge) };
+const goalArt = { song: () => h('i.disc'), rival: () => h('span.shade', {}, icon('person')), deck: (g) => deckArt(g.deck), medal: (g) => nextMedal(g.challenge) };
 const goal = (g) => h('li', {}, goalArt[g.kind](g), h('div', {}, h('strong', {}, g.title), h('small', {}, g.note), g.part !== undefined && h('span.reward-bar', { style: `--to:${g.part}` })));
 
 /** rewards: app/rewards.js. settings: los ajustes, que aquí sólo se leen. me: { name, character }. onDeck(id): se eligió un mazo. onChange(): se abrió un premio. opener: el botón que la abrió. */
@@ -29,7 +29,7 @@ export function showRewards(rewards, { settings, me, opener, onDeck, onChange })
   function paintHead() {
     const { level } = rewards, stars = trophies.total;
     head.replaceChildren(
-      h('span.me', { 'aria-hidden': 'true' }, h('img', { src: headshot(me.character), alt: '' }), crest(level).el),
+      h('span.my-face', { 'aria-hidden': 'true' }, h('img', { src: headshot(me.character), alt: '' }), crest(level).el),
       h('div.level-line', {}, h('h2', {}, `Nivel ${level.level}`, h('small', {}, level.title)),
         h('span.reward-bar', { role: 'img', 'aria-label': `${stars} estrellas`, style: `--to:${level.part}` }),
         h('p', {}, h('span', {}, icon('star'), h('b', {}, String(stars)), stars === 1 ? ' estrella' : ' estrellas'), level.to ? `${level.left === 1 ? 'Falta 1' : `Faltan ${level.left}`} para el nivel ${level.level + 1}` : 'Llegaste al nivel más alto')),

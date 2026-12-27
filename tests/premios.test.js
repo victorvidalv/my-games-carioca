@@ -222,3 +222,10 @@ test('un mazo que llega en una versión nueva sí queda por abrir', () => {
   assert.deepEqual(rewards.waiting.mazos, DECKS.filter((d) => d.stars && d.stars <= rewards.trophies.total).map((d) => d.id));
   assert.deepEqual(addClaims(cleanClaims({}), 'mazos', ['x', 'x']).mazos, ['x']);
 });
+
+test('el estilo de los premios no toca la mesa: ninguna clase suya se llama igual que una de ella', () => {
+  const lead = (f) => new Set([...readFileSync(f, 'utf8').replace(/\/\*.*?\*\//gs, '').matchAll(/(?:^|[{},])\s*\.([\w-]+)(?=[^{}]*\{)/g)].map((m) => m[1]));
+  const table = lead('css/table.css'), mine = [...lead('css/rewards.css')];
+  assert.ok(table.has('who') && mine.includes('crest'));
+  assert.deepEqual(mine.filter((name) => table.has(name)), []);
+});
