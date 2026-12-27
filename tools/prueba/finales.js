@@ -1,0 +1,60 @@
+// Avances inventados a punto de terminar, para ver en la copia de prueba cómo se cuenta el final: { nombre: { clave: valor } }, lo que cambia del avance de la prueba.
+import { Cpu } from '../../js/ai/cpu.js';
+import { DATES, createLeague, dateOf, rivalsOf, settle as settleDate } from '../../js/engine/league.js';
+import { Game } from '../../js/engine/game.js';
+import { CLASSIC, INDIVIDUAL, MODERN, TOUR, TOURNAMENT } from '../../js/engine/names.js';
+import { createRng } from '../../js/engine/rng.js';
+import { GAME_ROUNDS, STAGES } from '../../js/engine/rules.js';
+import { createTournament, myDuel, settle as settleDuel, stageOf } from '../../js/engine/tournament.js';
+import { getCharacter } from '../../js/people/characters.js';
+import { poolOf } from '../../js/rewards/guests.js';
+import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
+
+const LEVEL = 'normal', ME = { name: 'Ana', character: 'lentes', cpu: false };
+
+/** Una partida en su última ronda, en el último turno de la persona antes de que alguien cierre. scores: las rondas de antes. */
+function nearEnd({ rivals, scoring, tally, rounds, scores }) {
+  for (let seed = 1; seed < 500; seed++) {
+    const players = [ME, ...rivals.map((id) => ({ name: getCharacter(id, scoring).name, cpu: true, level: LEVEL, character: id }))];
+    const game = Game.create({ players, rounds: [...rounds], scoring, tally, seed }), rng = createRng(seed), cpus = players.map(() => new Cpu(LEVEL, rng));
+    let near = null;
+    while (game.state.phase !== 'gameEnd') {
+      const s = game.state;
+      if (s.roundIndex === scores.length && s.turn === 0 && s.phase === 'draw') near = JSON.stringify({ ...s, scores });
+      game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
+    }
+    if (near && game.state.result.winner > 0) return JSON.parse(near);
+  }
+  throw new Error('No salió ninguna partida así');
+}
+/** Diecinueve partidas anteriores parecidas entre sí. */
+const before = (mode, tally, size, { points, closed }) => ({ [`${mode}.${tally}.${size}`]: Array.from({ length: 19 }, (_, i) => [1e12 + i, points + (i * 37) % 90, null, closed, 5, 3, LEVEL]) });
+
+const LOSING = [[62, 0, 35, 41], [70, 18, 0, 22], [0, 30, 41, 16], [85, 0, 21, 60], [0, 12, 38, 55], [55, 0, 64, 30], [0, 51, 12, 28]], WINNING = LOSING.map(([, a, b, c], i) => [i % 2 ? 0 : 12, a + 30, b + 35, c + 35]);
+
+export function endings(save) {
+  const single = (scores, past) => ({
+    [gameKey(INDIVIDUAL)]: { state: nearEnd({ rivals: ['arthur', 'vivian', 'scarlett'], scoring: INDIVIDUAL, tally: CLASSIC, rounds: GAME_ROUNDS, scores }) },
+    [MARKS]: before(INDIVIDUAL, CLASSIC, 4, past), [ENCOUNTERS]: null,
+  });
+
+  let league = createLeague({ ...poolOf(TOUR), level: LEVEL, tally: CLASSIC, seed: 7 });
+  for (const place of [1, 2, 1, 3, 1, 2, 1, 2, 3, 1, 2, 1, 3, 1]) {
+    const places = [[1, 2, 3], [2, 1, 3], [3, 2, 1]][place - 1];
+    league = settleDate(league, { places, marks: places.map((x) => 90 + x * 90) });
+  }
+  if (dateOf(league) !== DATES - 1) throw new Error('Tiene que faltar una fecha');
+  const date = nearEnd({ rivals: rivalsOf(league), scoring: TOUR, tally: CLASSIC, rounds: GAME_ROUNDS, scores: LOSING.map(([me, a, b]) => [me, a, b]) });
+
+  let tournament = { was: 2, ...createTournament({ ids: poolOf(TOURNAMENT).ids, level: LEVEL, tally: MODERN, seed: 11 }) };
+  for (const theirs of [0, 1]) tournament = settleDuel(tournament, 2, theirs);
+  const duel = nearEnd({ rivals: [myDuel(tournament).rival], scoring: TOURNAMENT, tally: MODERN, rounds: STAGES[stageOf(tournament)].rounds, scores: [[0, 34], [41, 0]] });
+
+  const feats = save[FEATS];
+  return {
+    pierde: single(LOSING, { points: 330, closed: 1 }),
+    gana: single(WINNING, { points: 240, closed: 2 }),
+    tour: { [gameKey(TOUR)]: { league, state: date }, [FEATS]: { ...feats, league: { ...feats.league, dates: DATES, best: { ...feats.league.best, [LEVEL]: 21 } } }, [MARKS]: null },
+    torneo: { [gameKey(TOURNAMENT)]: { tournament, state: duel }, [starsKey(TOURNAMENT)]: { ...save[starsKey(TOURNAMENT)], [LEVEL]: 2 } },
+  };
+}

@@ -1,4 +1,4 @@
-// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige qué día es, o ir directo al solitario del día, parte con un avance inventado y no habla con el servicio.
+// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige un final (prueba/finales.js), qué día es, o ir directo al solitario del día, parte con un avance inventado y no habla con el servicio.
 //   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
 // Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
 import { execFileSync } from 'node:child_process';
@@ -11,6 +11,7 @@ import { dayOf, dealOf } from '../js/modes/solitario/daily.js';
 import { Game } from '../js/modes/solitario/game.js';
 import { solve } from '../js/modes/solitario/solver.js';
 import { RELEASE } from '../js/app/release.js';
+import { endings } from './prueba/finales.js';
 import { ROAD } from '../js/audio/songs.js';
 
 const out = process.argv[2];
@@ -68,6 +69,6 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
 }
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
-  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost })};`)
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save) })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);
