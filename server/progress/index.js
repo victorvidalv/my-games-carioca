@@ -16,8 +16,8 @@ const past = (x, now) => (isCount(x) && x > 0 ? Math.min(x, now) : null);
 /** Lo que se cuenta a los demás: poco y corto, para que nadie llene la pantalla de otro. */
 function cleanAbout(x, now) {
   if (!isMap(x) || typeof x.avatar !== 'string' || x.avatar.length > 30 || !isCount(x.stars) || !Array.isArray(x.lines) || x.lines.length > 4 || !x.lines.every((t) => typeof t === 'string' && t.length <= 80)) stop(400);
-  // Hasta la 1.63 no venían las partidas: games en null es que no se sabe, no que sean cero.
-  return { name: cleanName(x.name), avatar: x.avatar, stars: x.stars, lines: x.lines, games: isCount(x.games) ? x.games : null, since: past(x.since, now), played: past(x.played, now) };
+  // Hasta la 1.63 no venían las partidas, y hasta la 1.76, el tiempo: en null es que no se sabe, no que sean cero.
+  return { name: cleanName(x.name), avatar: x.avatar, stars: x.stars, lines: x.lines, games: isCount(x.games) ? x.games : null, since: past(x.since, now), time: isCount(x.time) ? x.time : null, timed: past(x.timed, now), played: past(x.played, now) };
 }
 
 export function progress({ db, clock, entry }) {

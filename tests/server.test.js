@@ -12,7 +12,7 @@ import { Progress } from '../server/progress/store.js';
 import { Cloud } from '../js/app/cloud.js';
 import { RELEASE } from '../js/app/release.js';
 import { readCode, showCode } from '../js/app/save-code.js';
-import { addPlay, readPlays } from '../js/app/plays.js';
+import { addPlay, addTime, readPlays } from '../js/app/plays.js';
 import { PLAYS, tryReplaced } from '../js/app/storage.js';
 
 const NOW = JSON.parse(readFileSync('tests/avances/1.59.json', 'utf8')), ORIGIN = 'https://juego.cl', ROOM = '123456';
@@ -268,11 +268,20 @@ test('las partidas jugadas y la fecha de la última llegan a los demás, tambié
   assert.equal((await ipad.use((c) => c.status())).plays.games, 2);
   navigator.onLine = true;
   for (let i = 0; i < 2; i++) { await phone.sync(); await ipad.sync(); }
-  for (const d of [ipad, phone]) assert.deepEqual(readPlays(d.all[PLAYS]), { games: 4, since: T - 9e6, played: T - 3e6 });
+  for (const d of [ipad, phone]) { const { games, since, played } = readPlays(d.all[PLAYS]); assert.deepEqual({ games, since, played }, { games: 4, since: T - 9e6, played: T - 3e6 }); }
   assert.deepEqual(only(await mine()), { games: 4, since: T - 9e6, played: T - 3e6, at: T });
+  // El tiempo, igual: cada equipo suma el suyo sin conexión, y al volver queda la suma, una sola vez.
+  navigator.onLine = false;
+  ipad.set(PLAYS, addTime({ ...ipad.all[PLAYS], timed: T - 2e6 }, 'IPAD', 3600000, T)); await ipad.sync();
+  phone.set(PLAYS, addTime(phone.all[PLAYS], 'FONO', 1800000, T)); await phone.sync();
+  navigator.onLine = true;
+  for (let i = 0; i < 2; i++) { await phone.sync(); await ipad.sync(); }
+  const { time, timed, played } = await mine();
+  assert.deepEqual({ time, timed, played }, { time: 5400000, timed: T - 2e6, played: T - 3e6 });
   // Un equipo en una versión anterior no las manda: se dice que no se sabe. Y una fecha adelantada queda en la de ahora.
   await put(ANA, 0, 1);
   assert.deepEqual(only((await call('GET', '/v1/avance', { key: ANA })).about), { games: null, since: null, played: null, at: T });
+  assert.equal((await call('GET', '/v1/avance', { key: ANA })).about.time, null);
   await call('PUT', '/v1/avance', { key: ANA, body: { base: 1, box: box(2), about: { ...about, games: 3, since: -4, played: T + 9e9 } } });
   assert.deepEqual(only((await call('GET', '/v1/avance', { key: ANA })).about), { games: 3, since: null, played: T, at: T });
 });

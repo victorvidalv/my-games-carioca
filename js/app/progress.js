@@ -84,7 +84,7 @@ export function unpack(box, version) {
 /** ¿Ya hay algo que valga la pena guardar en línea? Los ajustes solos no. */
 export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length) || readPlays(data[PLAYS]).games > 0;
 
-/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, played }. name es '' si no se ha puesto uno; los tres últimos son los de plays.js. */
+/** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, time, timed, played }. name es '' si no se ha puesto uno; los cinco últimos son los de plays.js. */
 export function describeProgress(data) {
   const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key], id)]));
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));
