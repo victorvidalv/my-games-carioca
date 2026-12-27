@@ -3,8 +3,7 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { getCharacter, portrait } from '../../app/characters.js';
 import { countStars } from '../../app/stars.js';
-import { isOpen, needOf, ROAD } from '../../app/unlocks.js';
-import { SCORING } from '../../engine/scoring.js';
+import { isOpen, modeName, needOf, ROAD } from '../../app/unlocks.js';
 
 function person(id, mode, open) {
   const c = getCharacter(id, mode), need = needOf(id, mode);
@@ -15,6 +14,6 @@ function person(id, mode, open) {
 /** stars y kept: app/trophies.js. */
 export const collection = ({ stars, kept }) => Object.entries(ROAD).map(([mode, road]) => {
   const open = road.filter((id) => isOpen(id, mode, stars[mode], kept)), shut = road.filter((id) => !open.includes(id));
-  return h('section.people', { class: mode }, h('h3', {}, SCORING[mode].name, h('small', {}, `${open.length} de ${road.length}`), shut.length > 0 && h('small.mine', {}, icon('star'), `Tienes ${countStars(stars[mode])}`)),
+  return h('section.people', { class: mode }, h('h3', {}, modeName(mode), h('small', {}, `${open.length} de ${road.length}`), shut.length > 0 && h('small.mine', {}, icon('star'), `Tienes ${countStars(stars[mode])}`)),
     h('ul', {}, open.map((id) => person(id, mode, true)), shut.map((id) => person(id, mode, false))));
 });

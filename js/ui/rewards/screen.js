@@ -30,7 +30,7 @@ export function showRewards(rewards, { settings, me, opener, onDeck, onChange })
       h('span.me', { 'aria-hidden': 'true' }, h('img', { src: headshot(me.character), alt: '' }), crest(level).el),
       h('div.level-line', {}, h('h2', {}, `Nivel ${level.level}`, h('small', {}, level.title)),
         h('span.reward-bar', { role: 'img', 'aria-label': `${stars} estrellas`, style: `--to:${level.part}` }),
-        h('p', {}, h('span', {}, icon('star'), h('b', {}, String(stars)), level.to ? ` de ${level.to}` : ' estrellas'), level.to ? `${level.left === 1 ? 'Falta 1 estrella' : `Faltan ${level.left} estrellas`} para el nivel ${level.level + 1}` : 'Llegaste al nivel más alto')),
+        h('p', {}, h('span', {}, icon('star'), h('b', {}, String(stars)), stars === 1 ? ' estrella' : ' estrellas'), level.to ? `${level.left === 1 ? 'Falta 1' : `Faltan ${level.left}`} para el nivel ${level.level + 1}` : 'Llegaste al nivel más alto')),
       h('button.btn.round-btn', { type: 'button', 'aria-label': 'Cerrar', autofocus: true, on: { click: () => dlg.close() } }, icon('close')));
     next.replaceChildren(...nextUp(rewards).map(goal));
   }

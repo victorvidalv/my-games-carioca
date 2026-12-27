@@ -1,6 +1,7 @@
 // Rivales por descubrir: en Individual, Parejas y Online se parte con seis y los demás se abren con las estrellas de ese mismo modo.
 // Se calcula de las estrellas guardadas. Lo que ya se abrió queda anotado (kept.js) y no se cierra aunque después se pidan más.
 // El torneo y el tour quedan fuera: ahí los rivales no se eligen y se necesitan casi todos desde el primer día.
+import { SCORING } from '../engine/scoring.js';
 import { countStars } from './stars.js';
 
 /** Los que están desde el comienzo: cada uno con otra forma de jugar (js/ai/styles.js). */
@@ -16,6 +17,9 @@ export const ROAD = {
   torneo: ['scarlett', 'charlie', 'winston', 'vivian', 'grace', 'arthur', 'oliver', 'daisy', 'rusty', 'marcus', 'vincent', 'ginger', 'damian', 'johnny', 'audrey', 'ruby', 'morgan', 'naomi'],
   calle: ['howard', 'roxanne', 'kenneth', 'lorraine', 'warren', 'meredith', 'trevor', 'harriet', 'gloria', 'douglas', 'tabitha', 'chester', 'wendy', 'philip', 'imogen', 'spencer', 'amelia', 'graham'],
 };
+
+/** Cómo se llama el modo; Online va aparte de los del juego (APART, en skins.js). */
+export const modeName = (mode) => SCORING[mode]?.name ?? 'Online';
 
 /** Estrellas del modo que pide un rival; 0 si está desde el comienzo. */
 export const needOf = (id, scoring, needs = needsIn(scoring)) => needs[(ROAD[scoring]?.indexOf(id) ?? -1) - FREE] ?? 0;
