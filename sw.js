@@ -3,13 +3,13 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-57d4ed9eb2e5';
+const VERSION = 'carioca-e5679b0456df';
 const FILES = {
   'index.html': ['1a534f7a42', 1748],
   'manifest.webmanifest': ['0c4d2901c9', 581],
   'css/base.css': ['43b62e876e', 10723],
   'css/decks.css': ['039c8825c7', 4662],
-  'css/guests.css': ['609a519635', 4222],
+  'css/guests.css': ['a891534c45', 4237],
   'css/league.css': ['80441d6aad', 14115],
   'css/menu.css': ['fc45b4ad7a', 32102],
   'css/multi.css': ['7904e9916a', 14131],
@@ -184,7 +184,7 @@ const FILES = {
   'js/ui/figures.js': ['3ee7836d65', 13320],
   'js/ui/finale.js': ['87cec0fe22', 6734],
   'js/ui/game-mode.js': ['20348b8396', 1008],
-  'js/ui/guests.js': ['4c054c134a', 2719],
+  'js/ui/guests.js': ['a3da44df0a', 2724],
   'js/ui/icons.js': ['c83e4a6f7a', 4509],
   'js/ui/install-bar.js': ['fac7d21222', 1901],
   'js/ui/menu.js': ['cf83175999', 4379],

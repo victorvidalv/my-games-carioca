@@ -28,7 +28,7 @@ export function showDebut(id, mode) {
   return new Promise((resolve) => {
     const dlg = h('dialog.debut', { 'aria-label': `Rival nuevo: ${c.name}`, style: `--c:${c.color}` },
       h('div.bust', {}, picture(id, mode)),
-      h('div.who', {}, h('p.tag', {}, 'Rival nuevo'), h('h2', {}, c.name), h('p', {}, c.about), h('p.plays', {}, 'Su estilo: ', h('b', {}, STYLES[c.plays].name)),
+      h('div.newcomer', {}, h('p.tag', {}, 'Rival nuevo'), h('h2', {}, c.name), h('p', {}, c.about), h('p.plays', {}, 'Su estilo: ', h('b', {}, STYLES[c.plays].name)),
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Listo')));
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dlg.prepend(confetti(24));
     dlg.addEventListener('close', () => { dlg.remove(); resolve(); });

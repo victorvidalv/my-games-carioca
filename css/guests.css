@@ -18,8 +18,8 @@
 .debut .bust { position: relative; height: min(420px, 70vh); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 45%, var(--felt-2))); }
 .debut .bust img { position: absolute; left: 50%; bottom: 0; height: 90%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 6px 12px #0007); animation: debut-in .6s .1s var(--spring) both; }
 @keyframes debut-in { from { opacity: 0; transform: translateX(-50%) translateY(40px) scale(.94); } }
-.debut .who { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; padding: 24px 26px; font-size: 19px; }
+.debut .newcomer { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; padding: 24px 26px; font-size: 19px; }
 .debut .tag { padding: 3px 13px 4px; border-radius: 99px; background: var(--star); color: var(--ink); font-size: 16px; font-weight: 700; } .debut h2 { font-size: 42px; } .debut .plays { color: var(--muted); font-size: 17px; } .debut .plays b { color: var(--star); } .debut .btn { margin-top: 14px; min-width: 170px; }
-@media (max-width: 600px) { .debut[open] { grid-template-columns: 1fr; } .debut .bust { height: min(300px, 40vh); } .debut .who { align-items: center; text-align: center; padding: 18px 20px 22px; } .debut h2 { font-size: 34px; } }
-@media (max-height: 500px) { .debut .bust { height: 86dvh; } .debut .who { gap: 5px; padding: 14px 20px; } .debut h2 { font-size: 30px; } .debut .btn { margin-top: 6px; } }
+@media (max-width: 600px) { .debut[open] { grid-template-columns: 1fr; } .debut .bust { height: min(300px, 40vh); } .debut .newcomer { align-items: center; text-align: center; padding: 18px 20px 22px; } .debut h2 { font-size: 34px; } }
+@media (max-height: 500px) { .debut .bust { height: 86dvh; } .debut .newcomer { gap: 5px; padding: 14px 20px; } .debut h2 { font-size: 30px; } .debut .btn { margin-top: 6px; } }
 @media (prefers-reduced-motion: reduce) { .debut .bust img { animation: none; } }
