@@ -9,7 +9,7 @@ import { getCharacter } from '../../js/app/characters.js';
 import { MODE, RIVALS } from '../../js/multi/cast.js';
 import { inTeams, lineUp, mateOf } from '../../js/multi/teams.js';
 import { PEOPLE, cleanAction, cleanSetup, cleanSort, cpusFor, distinct } from '../../js/multi/protocol.js';
-import { playWith } from './teammate.js';
+import { playWith, ready } from './teammate.js';
 
 /** Todo en ms. */
 export const TIMES = {
@@ -22,13 +22,14 @@ export const TIMES = {
   idle: 180000,  // a la vista, pero sin jugar ni tocar nada en su turno
   lobby: 120000, // antes de empezar: después pierde el puesto quien se ausentó sin salir
   recess: 900000, // …pero si le falta ver cómo terminó la partida se le espera más
+  ask: 15000,    // por equipos, lo que una CPU espera que su compañero le conteste si se baja
   next: 45000,   // entre rondas, lo más que se espera a quien no toca «Siguiente ronda»
 };
 const PILOT = 'normal'; // el piloto juega siempre igual, sea cual sea el nivel de la CPU: ni ayuda ni castiga a quien se cortó
 
 export class Room {
   /**
-   * data: { host, seats: [{ id, name, avatar, canTeam, left, at }], setup, mate, game, teams, play, finals }. canTeam: su juego sabe jugar por equipos. at: qué jugador es, mientras se juega (antes de la 1.65 no se guardaba: era su orden en la sala).
+   * data: { host, seats: [{ id, name, avatar, canTeam, canAsk, left, at }], setup, mate, game, teams, play, finals }. canTeam: su juego sabe jugar por equipos; canAsk: y contestarle a su compañera. at: qué jugador es, mientras se juega (antes de la 1.65 no se guardaba: era su orden en la sala).
    * mate: con quién juega quien abrió la sala, una persona o 'cpu'. teams: la última partida es por equipos. play: cuántas partidas lleva la sala. finals: { persona: cómo terminó la última }, de quienes la están mirando o les falta verla.
    */
   constructor(data, { clock, send, rng = Math.random, changed = () => {}, times = TIMES, talk = null }) {
@@ -37,6 +38,7 @@ export class Room {
     this.cpus = [];
     this.ready = new Set(); // quiénes ya quieren la ronda siguiente
     this.seq = 0; // cuenta los envíos de la partida
+    this.question = null; // lo que una CPU le preguntó a su compañero y todavía espera: { id: a quién, n, until, groups, left }
     this.sorts = new Map(); // persona → cómo tiene ordenada su mano; no se guarda: cada juego lo dice de nuevo al volver
     data.finals ??= {};
     data.setup = cleanSetup(data.setup, null, RIVALS);
@@ -68,11 +70,11 @@ export class Room {
 
   /** Se sienta, o vuelve a su puesto. can: lo que sabe hacer su juego. Devuelve por qué no se pudo, o null. */
   join(id, { name, avatar }, can = []) {
-    const mine = this.seats[this.seatOf(id)], canTeam = can.includes('teams');
-    if (mine) Object.assign(mine, { name, avatar, canTeam, left: false });
+    const mine = this.seats[this.seatOf(id)], canTeam = can.includes('teams'), canAsk = can.includes('ask');
+    if (mine) Object.assign(mine, { name, avatar, canTeam, canAsk, left: false });
     else if (this.playing) return 'La partida ya empezó.';
     else if (this.seats.length >= PEOPLE.most) return 'La mesa ya está completa.';
-    else this.seats.push({ id, name, avatar, canTeam, left: false });
+    else this.seats.push({ id, name, avatar, canTeam, canAsk, left: false });
     if (!this.playing) this.#nameAll();
     this.changed();
     return null;
@@ -223,6 +225,7 @@ export class Room {
   /** Después de cada cambio: se guarda, se reparte lo que ve cada uno y sigue quien corresponda. */
   #settle(events, by = null) {
     this.data.game = this.s;
+    this.question = null;
     this.changed();
     this.seq++;
     const last = events.find((e) => e.type !== 'drew')?.type ?? 'drew';
@@ -255,6 +258,7 @@ export class Room {
     const i = this.playerOf(id), { teams } = this.data, n = this.s.players.length;
     const mate = this.#peeks(i) && { mate: this.#mateOf(i) };
     this.send(id, { t: 'play', game: this.data.play, seq: this.seq, teams: !!teams, ...mate, ...(ack !== null && { n: ack }), events: events.map((e) => seatEvent(e, i, n)), state: seatState(this.s, i) });
+    if (this.question?.id === id) this.#ask();
   }
 
   /** ¿Puede ver ahora las cartas de su compañero? Sólo por equipos y en su turno. */
@@ -274,6 +278,26 @@ export class Room {
     this.sorts.set(id, sorted);
     const mate = mateOf(player), who = this.personAt(mate);
     if (who && this.isHere(who.id) && this.#peeks(mate)) this.send(who.id, { t: 'mate', mate: this.#mateOf(mate) });
+  }
+
+  /** Una CPU que se puede bajar se lo pregunta a su compañero, si es una persona que está jugando. Devuelve si preguntó. Nadie más se entera. */
+  #asks(i, view) {
+    const mate = mateOf(i), who = this.personAt(mate);
+    if (!this.data.teams || !this.s.players[i].cpu || !who?.canAsk || !this.isHere(who.id) || this.piloted(mate)) return false;
+    const plan = ready(this.cpus[i], view);
+    if (!plan) return false;
+    this.question = { id: who.id, n: this.seq, until: this.clock.now() + this.times.ask, ...plan };
+    this.#ask();
+    this.#go();
+    return true;
+  }
+  #ask() {
+    const { id, n, until, groups, left } = this.question;
+    this.send(id, structuredClone({ t: 'ask', n, ms: until - this.clock.now(), groups, left }));
+  }
+  /** Lo que le contestó. n: qué pregunta, por si llega tarde. */
+  answer(id, n, yes) {
+    if (this.question?.id === id && this.question.n === n && typeof yes === 'boolean') this.#auto(this.s.turn, yes);
   }
 
   nextRound(id) {
@@ -306,6 +330,8 @@ export class Room {
     }
     const seat = this.personAt(turn), ponder = () => this.times.think * (.7 + this.rng() * .8);
     if (this.s.players[turn].cpu || this.piloted(turn)) {
+      if (this.question && this.isHere(this.question.id)) return at(this.question.until, () => this.#auto(turn, null));
+      this.question = null; // quien tenía que contestar se fue: decide sola
       const first = phase === 'draw', from = Math.max(now, this.restUntil ?? 0);
       if (first && seat) this.#show(); // se avisa que por ese puesto juega el piloto
       return at(from + (first ? this.times.sign : 0) + ponder(), () => this.#auto(turn));
@@ -324,8 +350,11 @@ export class Room {
     this.cancel = this.clock.after(Math.max(0, next.at - now), () => { this.cancel = null; this.leave(next.id); });
   }
 
-  #auto(i) {
-    const cpu = this.cpus[i], view = this.game.view(i), action = this.data.teams ? playWith(cpu, view, this.s.hands[mateOf(i)]) : cpu.next(view), no = this.#move(i, action);
+  /** told: lo que le contestó su compañero, o null si no lo hizo a tiempo; sin él, puede preguntarle. */
+  #auto(i, told) {
+    const cpu = this.cpus[i], view = this.game.view(i);
+    if (told === undefined && this.#asks(i, view)) return;
+    const action = this.data.teams ? playWith(cpu, view, this.s.hands[mateOf(i)], told) : cpu.next(view), no = this.#move(i, action);
     if (!no) return;
     console.error('Jugada automática rechazada', action.type, no); // no debería pasar; que igual siga la partida
     const { phase, hands } = this.s;

@@ -33,6 +33,8 @@ export class OnlineTable extends TableBase {
     this.first = first;
     this.mate = first.mate ?? null; // las cartas del compañero, que llegan sólo en el turno propio
     this.peek = this.sides.peek({ model: () => this.model, say: (text) => this.say(text), closed: () => { if (this.alive) this.render(); } });
+    this.question = null; // lo que preguntó la compañera, mientras se pueda contestar
+    this.ask = this.sides.ask({ answer: (yes) => { this.opts.send({ t: 'answer', n: this.question.n, yes }); this.question = null; } });
   }
 
   start() {
@@ -46,6 +48,7 @@ export class OnlineTable extends TableBase {
 
   destroy() {
     this.peek?.destroy();
+    this.ask?.destroy();
     this.closePanel?.();
     hush();
     hushVoice();
@@ -102,6 +105,15 @@ export class OnlineTable extends TableBase {
     this.peek?.close();
     super.render();
     this.peek?.place(this.view.root, this.mateCards);
+    this.ask?.place(this.view.root, this.question, this.model);
+  }
+
+  /** La compañera pregunta si se baja. */
+  asked(question) {
+    this.question = { ...question, until: performance.now() + question.ms };
+    if (this.opening) return;
+    play('turn');
+    this.render();
   }
 
   // ── Jugadas propias ─────────────────────────────────────────────────────
@@ -132,6 +144,7 @@ export class OnlineTable extends TableBase {
   /** Un mensaje play. Sin events viene cómo está todo, después de un corte o de una jugada que no valió. */
   receive(m) {
     this.#count(m);
+    this.question = null; // siguió la partida: ya no espera respuesta
     if (!m.events.length) {
       this.queue = []; this.pending = []; this.asking = null;
       this.queue.push(m);
@@ -224,7 +237,7 @@ export class OnlineTable extends TableBase {
   signal(online) {
     if (this.online === online) return;
     this.online = online;
-    if (!online) this.asking = null;
+    if (!online) this.asking = this.question = null;
     if (this.alive && !this.opening) this.render();
   }
 

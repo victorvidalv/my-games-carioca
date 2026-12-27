@@ -5,7 +5,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Juega hasta que termine la partida (o los segundos). Devuelve cuántas jugadas hizo. */
 export async function run(seconds = 60) {
   let peeked = false;
-  const log = { turns: 0, down: 0, laidOff: 0, rounds: 0, peeks: 0, over: false }, end = Date.now() + seconds * 1000;
+  const log = { turns: 0, down: 0, laidOff: 0, rounds: 0, peeks: 0, yes: 0, no: 0, over: false }, end = Date.now() + seconds * 1000;
   while (Date.now() < end && !window.robotStop) {
     await wait(20);
     if ($('dialog.finale')) { log.over = true; return log; }
@@ -14,6 +14,7 @@ export async function run(seconds = 60) {
     if (next) { log.rounds++; next.click(); await wait(100); continue; }
     if ($('dialog[open]') || !$('.table')) continue;
     if ($('.round-sign')) { $('.round-sign').click(); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(100); continue; }
+    if ($('.ask')) { const yes = Math.random() < .5; await wait(360); $(`.ask .${yes ? 'solid' : 'soft'}`)?.click(); if (!$('.ask')) log[yes ? 'yes' : 'no']++; continue; } // su compañera pregunta si se baja
     const steps = $$('.prompt .step'), step = steps.length === 1 ? Number(steps[0].textContent) - 1 : steps.findIndex((x) => x.matches('.now'));
     if (step < 0) { peeked = false; continue; }
     if (step === 0 && !peeked) { peeked = true; const n = peek(); if (n) log.peeks++; if (n && n !== Number($('[data-seat="2"] .count > b').textContent)) log.wrong = n; }

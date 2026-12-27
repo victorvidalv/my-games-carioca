@@ -67,7 +67,7 @@ export class Multi {
   }
   #hello() {
     const { name, character } = this.app.me();
-    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, can: ['teams'], ...(this.fresh && { fresh: true }) };
+    return { id: this.saved.id, code: this.code, who: { name, avatar: character }, can: ['teams', 'ask'], ...(this.fresh && { fresh: true }) };
   }
 
   /** Corta la conexión y olvida la sala en pantalla. */
@@ -106,6 +106,7 @@ export class Multi {
     else if (m.t === 'play') this.#play(m);
     else if (m.t === 'say') this.table?.hear(m);
     else if (m.t === 'mate') this.table?.mateSorted(m.mate);
+    else if (m.t === 'ask') this.table?.asked(m);
     else if (m.t === 'no') {
       if (m.why === 'join') { this.#keep({ seat: null }); this.#home({ text: m.text, paused: m.paused }); }
       else if (this.table && m.why === 'act') this.table.say(m.text, true);
