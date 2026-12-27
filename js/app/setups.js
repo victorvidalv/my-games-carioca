@@ -1,4 +1,4 @@
-// Lo elegido en cada modo: quiénes se sientan, nivel y puntaje. Los ajustes llevan a la vista lo del modo en que se está; el resto espera en `modes`.
+// Lo elegido en cada modo: quiénes se sientan, nivel y formato. Los ajustes llevan a la vista lo del modo en que se está; el resto espera en `modes`.
 import { SCORING, TALLIES, tallyOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { cleanCast } from './characters.js';
@@ -11,7 +11,7 @@ export const MATE_AT = 1;
 
 const setup = ({ cast, level, tally }) => ({ cast, level, tally });
 
-/** Al abrir: cada modo con lo suyo. Lo que falte o no sirva parte de lo que está a la vista, que hasta la 1.26 valía para todos; el puntaje, hasta la 1.71 no se elegía. */
+/** Al abrir: cada modo con lo suyo. Lo que falte o no sirva parte de lo que está a la vista, que hasta la 1.26 valía para todos; el formato no se elegía hasta la 1.71, ni en el torneo hasta la 1.72. */
 export function cleanSetups(s) {
   s.modes = Object.fromEntries(Object.keys(SCORING).map((id) => {
     const saved = s.modes?.[id];

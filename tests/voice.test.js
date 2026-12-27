@@ -3,22 +3,25 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/audio/tessa.js';
 import { OCCASIONS, streetLines } from '../js/modes/online/voice.js';
-import { OCCASIONS as PAIRS, pairLines } from '../js/modes/parejas/voice.js';
+import { OCCASIONS as PAIRS, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
 import { CITIES } from '../js/talk/cities.js';
 import { DATES } from '../js/engine/league.js';
-import { roundLines, firstDownLines, endLines, cupEndLines, pointLines, pickLine, duelLines, duelRoundLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
-import { FULL_GAME, GAME_ROUNDS, INVERTED, STAGES, goalOf, getRound } from '../js/engine/rules.js';
+import { roundLines, firstDownLines, endLines, pointLines, pickLine, duelLines, duelRoundLines, duelPointLines, leagueRoundLines, leagueEndLines, travelLines, tourEndLines, DUEL_LINES } from '../js/audio/voice.js';
+import { FULL_GAME, GAME_ROUNDS, STAGES, goalOf, getRound, roundsIn } from '../js/engine/rules.js';
+import { SCORING } from '../js/engine/scoring.js';
 
-const MODES = ['clasica', 'torneo'];
-// En torneo la escala sucia dice otra cosa según sea o no la última: total cambia y con eso salen todas.
-const allRounds = MODES.flatMap((mode) => FULL_GAME.flatMap((id, i) => [i + 1, FULL_GAME.length].flatMap((total) => roundLines(id, i + 1, total, mode))));
-const invertedRounds = INVERTED.flatMap((id, i) => roundLines(id, i + 1, INVERTED.length, 'invertido'));
-const cupEnds = ['torneo', 'invertido'].flatMap((mode) => ['win', 'lose', 'tie'].flatMap((how) => [{}, { stars: 1 }, { stars: 3 }, { tiebreak: true }].flatMap((facts) => cupEndLines(how, mode, facts))));
+const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e']; // las rondas de la copa invertida, que se jugó hasta la 1.52 y puede haber quedado guardada
+const PLAYED = [GAME_ROUNDS, FULL_GAME.filter((id) => id !== 'real'), FULL_GAME, INVERTED]; // y las partidas de 9 y 10 rondas, hasta la 1.51
+const MODES = Object.keys(SCORING);
+const allRounds = [...PLAYED, ...STAGES.flatMap((x) => [x.rounds, roundsIn(x, 'clasico')])].flatMap((rounds) => MODES.flatMap((mode) => rounds.flatMap((id, i) => roundLines(id, i + 1, rounds.length, mode))));
+const ends = ['win', 'lose', 'tie'].flatMap((how) => [...endLines(how), ...(how === 'tie' ? [] : endLines(how, { tiebreak: true }))]);
 // Todo lo que puede oírse al abrir una ronda de duelo: las fases de ahora y la definición de los guardados hasta la 1.47.
 const duelStarts = [...STAGES.map((s) => s.rounds), ['3t', '3e', 'sucia']].flatMap((rounds) => {
   const goal = goalOf(rounds);
   return rounds.flatMap((id, i) => Array.from({ length: i + 1 }, (_, mine) => [mine, i - mine]).filter((wins) => Math.max(...wins) < goal).map((wins) => ({ id, wins, goal, rounds, lines: duelRoundLines(id, wins, goal) })));
 });
+// En un duelo de Clásica se suman puntos: importa cuántas van y quién va adelante.
+const pointStarts = STAGES.flatMap((x) => roundsIn(x, 'clasico').flatMap((id, i) => [1, 0, -1].map((lead) => ({ id, i, lead, lines: duelPointLines(id, i, lead) }))));
 const N = { 1: 'un[ao]?', 2: 'dos', 3: 'tres', 4: 'cuatro' };
 
 /** El texto nombra lo que pide la ronda, y nada que no pida. */
@@ -33,9 +36,9 @@ function names(text, id) {
 }
 
 test('cada anuncio nombra lo que de verdad toca en su ronda', () => {
-  for (const [mode, count, rounds] of [['clasica', 3, FULL_GAME], ['torneo', 2, FULL_GAME], ['invertido', 2, INVERTED]]) rounds.forEach((id, i) => {
+  for (const rounds of PLAYED) for (const mode of ['clasica', 'torneo', 'invertido']) rounds.forEach((id, i) => {
     const lines = roundLines(id, i + 1, rounds.length, mode);
-    assert.equal(lines.length, count);
+    assert.ok(lines.length >= (rounds === GAME_ROUNDS ? 2 : 1), `${mode} ${id}: quedan ${lines.length}`);
     for (const { text } of lines) names(text, id);
   });
 });
@@ -48,21 +51,22 @@ test('en el multijugador, lo que abre la partida nombra su primera ronda', () =>
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...PAIRS.flatMap(pairLines), ...allRounds, ...invertedRounds, ...firstDownLines(true), ...['win', 'lose', 'tie'].flatMap(endLines), ...cupEnds, ...pointLines(true), ...pointLines(false), ...Object.keys(DUEL_LINES).flatMap(duelLines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines)];
+  const said = [...PAIRS.flatMap(pairLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines)];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => `${x.file.startsWith('voice/y-')} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 4_800_000, `${total} bytes`);
+  assert.ok(total < 4_000_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {
-  STAGES.forEach((_, f) => assert.ok(duelLines(`fase-${f}`).length >= 4));
-  STAGES.at(-1).rounds.forEach((id, i) => {
+  STAGES.forEach((_, f) => ['copa', 'clasico'].forEach((tally) => assert.ok(duelLines(`fase-${f}`, tally).length >= 4)));
+  assert.ok(duelLines('fase-3', 'copa').some((x) => /se lleve tres/.test(x.text)) && !duelLines('fase-3', 'clasico').some((x) => /se lleve tres/.test(x.text)), 'en Clásica no se gana por juntar rondas');
+  for (const tally of ['copa', 'clasico']) roundsIn(STAGES.at(-1), tally).forEach((id, i) => {
     const lines = roundLines(id, i + 1, 3, 'eliminatoria');
     assert.ok(lines.length, id);
-    for (const { text } of lines) assert.doesNotMatch(text, /primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|última|penúltima|final|copa/i);
+    for (const { text } of lines) assert.doesNotMatch(text, /primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|última|penúltima|final|copa|punto/i);
     // Si se repite por empate ya no es la que abre.
     for (const { text } of roundLines(id, i + 2, 4, 'eliminatoria')) assert.doesNotMatch(text, /partimos|empezar|comenzamos/i);
   });
@@ -92,6 +96,17 @@ test('torneo: cada inicio de ronda tiene varias frases, todas ciertas para ese m
   assert.deepEqual(duelRoundLines('3t', [0, 0], 2), []);
 });
 
+test('torneo: en Clásica, lo que abre una ronda es cierto para cómo va la suma, y nunca habla de rondas que falten para ganar', () => {
+  assert.ok(pointStarts.some((x) => x.lines.length));
+  for (const { id, i, lead, lines } of pointStarts) for (const { text } of lines) {
+    names(text, id);
+    assert.ok(!/empieza|partimos|abrir/i.test(text) || i === 0, text);
+    assert.ok(!/ventaja|arriba/i.test(text) || lead > 0, text);
+    assert.ok(!/abajo|remontar/i.test(text) || lead < 0, text);
+    assert.doesNotMatch(text, /es tuyo|fue tuya|uno a uno|dos a|una más|hay que ganarla|se define|deciden/i);
+  }
+});
+
 test('no repite la última y no apura a quien se acaba de bajar', () => {
   const lines = firstDownLines(true);
   let last = null;
@@ -108,41 +123,37 @@ test('las partidas son siempre de 8 rondas', () => {
   assert.equal(GAME_ROUNDS.length, 8);
 });
 
-// Las de 9 y 10 rondas se podían elegir hasta la 1.51, y puede quedar alguna guardada.
-const PLAYED = { ocho: GAME_ROUNDS, nueve: FULL_GAME.filter((id) => id !== 'real'), diez: FULL_GAME };
-test('la voz no se equivoca de número de ronda, tampoco en las guardadas de 9 y 10', () => {
+test('la voz no se equivoca de número de ronda, tampoco en las guardadas de 9 y 10 ni en la copa invertida', () => {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima'];
-  for (const [l, all] of Object.entries(PLAYED)) for (const mode of [...MODES, 'invertido']) {
-    const rounds = mode === 'invertido' ? INVERTED : all;
-    rounds.forEach((id, i) => {
-      const lines = roundLines(id, i + 1, rounds.length, mode);
-      assert.ok(lines.length >= 2, `${l} ${id}: quedan ${lines.length}`);
-      for (const { text } of lines) {
-        const t = text.toLowerCase();
-        words.forEach((w, k) => { if (t.includes(`${w} ronda`)) assert.equal(k, i, `${l}: ${text}`); });
-        if (/penúltima|a un paso/.test(t)) assert.equal(i, rounds.length - 2, `${l}: ${text}`);
-        if (/ronda final|la última|todo por la copa|gran final de la copa|(^|[^n])última ronda/.test(t)) assert.equal(i, rounds.length - 1, `${l}: ${text}`);
-      }
-    });
-  }
+  for (const rounds of PLAYED) for (const mode of ['clasica', 'torneo', 'invertido']) rounds.forEach((id, i) => {
+    for (const { text } of roundLines(id, i + 1, rounds.length, mode)) {
+      const t = text.toLowerCase(), say = `${rounds.length} rondas: ${text}`;
+      words.forEach((w, k) => { if (t.includes(`${w} ronda`)) assert.equal(k, i, say); });
+      if (/comenzamos|partimos|empezar/.test(t)) assert.equal(i, 0, say);
+      if (/penúltima/.test(t)) assert.equal(i, rounds.length - 2, say);
+      if (/casi terminamos/.test(t)) assert.ok(i >= rounds.length - 2, say);
+      if (/ronda final|la última|se juega todo|(^|[^n])última ronda/.test(t)) assert.equal(i, rounds.length - 1, say);
+    }
+  });
 });
 
-test('el final del torneo sólo cuenta lo que pasó', () => {
-  for (const [mode, one, many] of [['torneo', /estrella azul/, /estrellas azules/], ['invertido', /estrella verde/, /estrellas verdes/]]) {
-    const says = (how, facts) => cupEndLines(how, mode, facts).map((x) => x.text).join(' ');
-    assert.doesNotMatch(says('win', {}), /estrella|desempate/);
-    assert.match(says('win', { stars: 1 }), one);
-    assert.match(says('win', { stars: 3 }), many);
-    assert.match(says('win', { tiebreak: true }), /desempate/);
-    assert.doesNotMatch(says('lose', {}), /desempate/);
-    assert.match(says('lose', { tiebreak: true }), /desempate/);
-    assert.equal(cupEndLines('tie', mode).length, 1);
-  }
+test('lo que dice Luisa sirve en los dos formatos: ni la copa que ya no existe, ni puntos por ronda donde no los hay', () => {
+  const pairs = GAME_ROUNDS.flatMap((id, i) => pairRoundLines(id, i + 1, 8));
+  for (const { text } of [...allRounds, ...ends, ...pairs, ...['win', 'lose', 'tie'].flatMap((how) => pairEndLines(how)), ...Object.values(DUEL_LINES).flat()]) assert.doesNotMatch(text, /copa|punto en juego|sumas un punto|punto para/i, text);
+  assert.ok(ends.filter((x) => /desempate/.test(x.text)).length === 2 && endLines('win').every((x) => !/desempate/.test(x.text)));
 });
 
-test('la copa invertida que quede guardada conserva sus cinco rondas, de la más difícil a la más fácil', () => {
-  assert.deepEqual(INVERTED, ['sucia', '4t', '3e', '1t2e', '2t1e']);
-  assert.deepEqual(INVERTED, FULL_GAME.slice(4, 9).reverse());
+test('ningún modo dice lo que es de otro', () => {
+  const files = (lines) => new Set(lines.map((x) => x.file)), rounds = (of) => GAME_ROUNDS.flatMap((id, i) => of(id, i + 1, 8));
+  const own = { pareja: files(PAIRS.flatMap(pairLines)), torneo: files([...Object.values(DUEL_LINES).flat(), ...duelStarts.flatMap((x) => x.lines), ...pointStarts.flatMap((x) => x.lines)]), calle: files(OCCASIONS.flatMap(streetLines)), tour: files(tourLines.filter((x) => /voice\/m/.test(x.file))) };
+  const says = {
+    pareja: [...rounds(pairRoundLines), ...['win', 'lose', 'tie'].flatMap((how) => [{}, { stars: 2 }].flatMap((f) => pairEndLines(how, f))), ...pairPointLines(true), ...pairPointLines(false)],
+    torneo: STAGES.flatMap((x) => ['copa', 'clasico'].flatMap((t) => roundsIn(x, t).flatMap((id, i) => roundLines(id, i + 1, x.rounds.length, 'eliminatoria')))),
+    tour: tourLines, solo: [...rounds((id, n, all) => roundLines(id, n, all, 'clasica')), ...ends, ...pointLines(true), ...pointLines(false)],
+  };
+  for (const [mode, lines] of Object.entries(says)) for (const [of, mine] of Object.entries(own)) if (of !== mode) assert.deepEqual(lines.filter((x) => mine.has(x.file)).map((x) => x.text), [], `en ${mode} se oye algo de ${of}`);
+  // «Tu equipo» y «pareja» sólo se dicen donde hay una.
+  for (const [mode, lines] of Object.entries(says)) if (mode !== 'pareja') for (const { text } of lines) assert.doesNotMatch(text, /equipo|pareja|dupla/i, mode);
 });
 
 test('Tessa tiene 89 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {

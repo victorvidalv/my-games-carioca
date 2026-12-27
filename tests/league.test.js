@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { DATES, ME, POINTS, SEATS, createLeague, dateOf, isOver, placeOf, restoreLeague, rivalsOf, settle, standings, tablesOf, tierOf } from '../js/engine/league.js';
 import { Game } from '../js/engine/game.js';
-import { FULL_GAME, GAME_ROUNDS, INVERTED } from '../js/engine/rules.js';
+import { FULL_GAME, GAME_ROUNDS } from '../js/engine/rules.js';
 import { createRng } from '../js/engine/rng.js';
 import { LEVELS } from '../js/ai/levels.js';
 import { rosterOf } from '../js/app/characters.js';
@@ -170,6 +170,7 @@ test('al volver se sigue la partida de la fecha; si la guardada no corresponde, 
   assert.deepEqual([describe(over).where, describe(over).over, describe(over).rivals], ['Tour terminado', true, []]);
 });
 
+const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e']; // las rondas de la copa invertida, que se jugó hasta la 1.52
 test('una copa invertida o una partida de 9 o 10 rondas guardada antes se termina con las rondas que tenía', () => {
   const seat = (character) => ({ name: character, character, cpu: true, level: 'facil' });
   for (const [scoring, rounds] of [['invertido', INVERTED], ['clasica', FULL_GAME.filter((id) => id !== 'real')], ['clasica', FULL_GAME], ['torneo', FULL_GAME]]) {

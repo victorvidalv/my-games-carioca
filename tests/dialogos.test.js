@@ -169,8 +169,8 @@ const TRUE = {
   youWon: (s, x, e) => ended(e) && last(s)[0] === 0, youWonAgain: (s, x, e, c) => ended(e) && streak(s, 0) >= 2 && c.counts(x, streak(s, 0)), heWon: (s, x, e) => ended(e) && x.about > 0 && x.about !== x.seat && last(s)[x.about] === 0, heWonAgain: (s, x, e, c) => TRUE.heWon(s, x, e) && streak(s, x.about) >= 2 && c.counts(x, streak(s, x.about)),
   stuck: (s, x, e) => ended(e) && stuck(last(s), x.seat) && last(s)[x.seat] >= 70 && (!/\d/.test(x.text) || x.text.includes(last(s)[x.seat])), youStuck: (s, x, e) => ended(e) && stuck(last(s), 0) && last(s)[0] >= 70,
   heStuck: (s, x, e) => ended(e) && x.about !== x.seat && stuck(last(s), x.about) && (!/\d/.test(x.text) || x.text.includes(last(s)[x.about])), nobody: (s, x, e) => ended(e) && !last(s).includes(0),
-  duelLost: (s, x, e) => ended(e) && s.phase === 'gameEnd' && s.result.winner === 0 && s.scoring === 'eliminatoria', duelLostStage: (s, x, e, c) => TRUE.duelLost(s, x, e) && c.stage < 3, duelLostFinal: (s, x, e, c) => TRUE.duelLost(s, x, e) && c.stage === 3,
-  duelWon: (s, x, e) => ended(e) && s.phase === 'gameEnd' && s.result.winner === x.seat && s.scoring === 'eliminatoria', duelWonFinal: (s, x, e, c) => TRUE.duelWon(s, x, e) && c.stage === 3,
+  duelLost: (s, x, e, c) => ended(e) && s.phase === 'gameEnd' && c.better(0, x.seat) && s.scoring === 'eliminatoria', duelLostStage: (s, x, e, c) => TRUE.duelLost(s, x, e, c) && c.stage < 3, duelLostFinal: (s, x, e, c) => TRUE.duelLost(s, x, e, c) && c.stage === 3,
+  duelWon: (s, x, e, c) => ended(e) && s.phase === 'gameEnd' && c.better(x.seat, 0) && s.scoring === 'eliminatoria', duelWonFinal: (s, x, e, c) => TRUE.duelWon(s, x, e, c) && c.stage === 3,
 };
 // El tour: si la partida terminara como va, 3 puntos al primero y 1 al segundo.
 const running = (s, c) => { const n = seats(s).map((i) => 1 + seats(s).filter((j) => c.better(j, i)).length); return { place: n, was: c.season.seats.map((x) => x.points), then: c.season.seats.map((x, i) => x.points + [3, 1, 0][n[i] - 1]) }; };
@@ -184,13 +184,13 @@ const REMEMBERED = ['pastBeatMe', 'pastIWon', 'pastClose', 'pastLow', 'pastStrea
 const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
 const counts = (x, n) => !x.line.includes('{veces}') || new RegExp(`(?<!\\p{L})${NUMBERS[n]}(?!\\p{L})`, 'iu').test(x.text);
 const wins0 = (s, i) => s.scores.filter((r) => r[i] === 0).length;
-/** Quién va mejor, calculado aquí: copas o puntos, o rondas ganadas en un duelo. En un tour clásico, puntos y después rondas ganadas; estrecho es a 20 puntos o menos. */
+/** Quién va mejor, calculado aquí: puntos de cartas o de Moderna, o rondas ganadas en un duelo de Moderna. En un tour o un duelo de Clásica, puntos y después rondas ganadas; estrecho es a 20 puntos o menos. */
 function standings(s) {
   const sum = seats(s).map((i) => s.scores.reduce((a, r) => a + r[i], 0)), wins = seats(s).map((i) => s.scores.filter((r) => r.every((v, j) => j === i || v > r[i])).length);
   const cup = sum.map((t, i) => s.scores.filter((r) => r[i] === 0).length - Math.floor(t / 100));
-  if (s.scoring === 'eliminatoria') return { better: (a, b) => wins[a] > wins[b] };
   const classic = (s.tally ?? (s.scoring === 'clasica' ? 'clasico' : 'copa')) === 'clasico';
-  if (classic && s.scoring === 'invertido') { const best = seats(s).map((i) => sum[i] - wins0(s, i) / 100), top = [...sum].sort((a, b) => a - b); return { better: (a, b) => best[a] < best[b], gap: (top[1] - top[0]) / 20 }; }
+  if (s.scoring === 'eliminatoria' && !classic) return { better: (a, b) => wins[a] > wins[b] };
+  if (classic && s.scoring !== 'clasica' && s.scoring !== 'torneo') { const best = seats(s).map((i) => sum[i] - wins0(s, i) / 100), top = [...sum].sort((a, b) => a - b); return { better: (a, b) => best[a] < best[b], gap: (top[1] - top[0]) / 20 }; }
   if (classic) return { better: (a, b) => sum[a] < sum[b], gap: Infinity };
   const order = seats(s).sort((a, b) => cup[b] - cup[a] || sum[a] - sum[b]);
   return { better: (a, b) => cup[a] > cup[b] || (cup[a] === cup[b] && sum[a] < sum[b]), gap: cup[order[0]] - cup[order[1]] };

@@ -2,7 +2,7 @@
 // Hasta la 1.71 este lugar era el de la Copa, cada uno por su cuenta: de ahí vienen sus personajes, sus estrellas y su clave, `torneo`. La que haya quedado a medias se puede terminar.
 import { TableController } from '../../app/table.js';
 import { tallyOf } from '../../engine/scoring.js';
-import { mateOf, sidesOf } from '../../pairs/teams.js';
+import { TEAM_ABOUT, mateOf, sidesOf } from '../../pairs/teams.js';
 import { newGame, playGame, resumeGame, sameAgain } from '../game.js';
 import { PairsTable } from './table.js';
 
@@ -33,7 +33,7 @@ function openOld(desk, game, ui) {
 }
 
 export const parejas = {
-  ask: { title: 'Nueva partida de a dos', going: 'la partida que tienes', tally: true },
+  ask: { title: 'Nueva partida de a dos', going: 'la partida que tienes', about: TEAM_ABOUT },
   begin: (desk) => open(desk, newGame(desk)),
   resume: (desk, saved) => resumeGame(desk, saved, () => (saved.pairs ? open : openOld)(desk, saved.game, saved.ui)),
 };

@@ -53,7 +53,7 @@ export class Trophies {
     return final ? this.#feat(DUEL, addWin(this.feats, level, final), gains) : [];
   }
   /** Los logros que se juegan en la final de ese nivel. */
-  atStake(level) { return atStake(this.feats, level); }
+  atStake(level, tally) { return atStake(this.feats, level, tally); }
 
   #feat(id, after, changes) {
     const sum = this.total, before = this.feats, moved = changes(before, after);

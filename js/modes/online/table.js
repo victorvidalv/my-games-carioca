@@ -2,7 +2,7 @@
 // Lo que se puede saber de antemano (botar, bajarse, agregar, tomar del pozo) se ve al tiro, con las mismas reglas; el servidor lo confirma o lo corrige.
 import { streetLines } from './voice.js';
 import { Game } from '../../engine/game.js';
-import { roundLines, endLines, cupEndLines, pointLines } from '../../audio/voice.js';
+import { roundLines, endLines, pointLines } from '../../audio/voice.js';
 import { play, hushVoice } from '../../audio/index.js';
 import { announce } from '../../app/announcer.js';
 import { dragging, ME, TableBase, VOICE_MS, wait } from '../../app/table-base.js';
@@ -283,7 +283,6 @@ export class OnlineTable extends TableBase {
   #celebrate() {
     const { won, how, tiebreak } = this.sides.outcome(this.game);
     play(won ? 'finale' : 'lose');
-    const usual = this.game.ranking[0].cup !== null ? cupEndLines(how, this.s.scoring, { tiebreak }) : endLines(how);
-    announce(`final-${how}`, [...streetLines(how), ...usual]);
+    announce(`final-${how}`, [...(tiebreak ? [] : streetLines(how)), ...endLines(how, { tiebreak })]);
   }
 }

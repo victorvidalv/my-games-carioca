@@ -1,4 +1,4 @@
-// Individual: cada uno por su cuenta, contra uno, dos o tres rivales, por puntos o por copas. Es la mesa de siempre (js/app/table.js), sin nada propio.
+// Individual: cada uno por su cuenta, contra uno, dos o tres rivales, en Clásica o en Moderna. Es la mesa de siempre (js/app/table.js), sin nada propio.
 import { TableController } from '../../app/table.js';
 import { seatCast } from '../../app/characters.js';
 import { tallyOf } from '../../engine/scoring.js';
@@ -17,7 +17,7 @@ function open(desk, game, ui) {
 }
 
 export const individual = {
-  ask: { title: 'Nueva partida', going: 'la partida que tienes', tally: true },
+  ask: { title: 'Nueva partida', going: 'la partida que tienes' },
   begin: (desk) => open(desk, newGame(desk)),
   resume: (desk, saved) => resumeGame(desk, saved, () => open(desk, saved.game, saved.ui)),
 };

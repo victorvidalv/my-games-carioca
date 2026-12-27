@@ -1,22 +1,20 @@
-// La sala, antes de empezar: quiénes están, con su nombre y su avatar, de cuántos es la mesa, qué puntaje y qué CPU. Lo elige quien la abrió y lo ven todos.
+// La sala, antes de empezar: quiénes están, con su nombre y su avatar, de cuántos es la mesa, qué formato y qué CPU. Lo elige quien la abrió y lo ven todos.
 import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
 import { segmented } from '../../../ui/segmented.js';
-import { TALLIES } from '../../../engine/scoring.js';
-import { LEVELS } from '../../../ai/levels.js';
+import { formatChoice, levelChoice } from '../../../ui/setup-choice.js';
 import { getCharacter, portrait } from '../../../app/characters.js';
 import { MODE } from '../cast.js';
-import { PEOPLE, SCORINGS, TABLES, cpusFor } from '../protocol.js';
-import { inTeams } from '../../../pairs/teams.js';
+import { PEOPLE, TABLES, cpusFor, scoringWith, tallyIn } from '../protocol.js';
+import { inTeams, TEAM_ABOUT } from '../../../pairs/teams.js';
 import { askRival } from './rival.js';
-import { TEAM_ABOUT, mateChoice, pairs } from './team-lobby.js';
+import { mateChoice, pairs } from './team-lobby.js';
 
-const SCORING_NAMES = { clasica: 'Clásico', torneo: 'Copa' };
 const CPUS = ['rival', 'second']; // como se llaman en setup
 const AND_CPUS = ['', ' y una CPU', ' y dos CPU'];
 
 export class RoomScreen {
-  /** on: { send(mensaje), leave() }. */
+  /** on: { send(mensaje), choose({ scoring, level }) al elegirlos, leave() }. */
   constructor(root, on) {
     this.on = on;
     this.known = new Set(); // quiénes ya estaban, para que entre con una animación sólo quien llega
@@ -77,15 +75,15 @@ export class RoomScreen {
   }
 
   #choose(room, cpus) {
-    const { setup, host } = room, set = (patch) => this.on.send({ t: 'setup', ...patch }), pick = (key) => (value) => set({ [key]: value }), can = host && this.online;
+    const { setup, host } = room, tally = tallyIn(setup), set = (patch) => { this.on.send({ t: 'setup', ...patch }); if (patch.scoring || patch.level) this.on.choose({ scoring: setup.scoring, level: setup.level, ...patch }); }, pick = (key) => (value) => set({ [key]: value }), can = host && this.online;
     const group = (title, about, control) => { for (const input of control.querySelectorAll('input')) input.disabled = !can; return h('div', {}, h('h3', {}, title), control, about && h('p', {}, about)); };
     this.options.classList.toggle('watch', !host);
     // Un servidor sin actualizar sólo tiene la mesa de 3, o no sabe de equipos.
     const teams = inTeams(setup), tables = [...TABLES.map((id) => ({ id, name: `De ${id}`, patch: { table: id, teams: false } })), ...(setup.teams === undefined ? [] : [{ id: 'teams', name: '2 contra 2', patch: { table: 4, teams: true } }])], mate = room.line && mateChoice(room);
     this.options.replaceChildren(
       setup.table ? group('Mesa', teams ? 'Se suman los puntos y en tu turno puedes ver las cartas de tu compañero' : 'Las CPU juegan los puestos libres', segmented('room-size', 'Mesa', teams ? 'teams' : setup.table, tables.map(({ id, name }) => ({ id, body: h('strong', {}, name) })), (id) => set(tables.find((x) => x.id === id).patch))) : '',
-      group('Puntaje', teams ? TEAM_ABOUT[setup.scoring] : TALLIES[setup.scoring === 'torneo' ? 'copa' : 'clasico'].about, segmented('room-tally', 'Puntaje', setup.scoring, SCORINGS.map((id) => ({ id, body: h('strong', {}, SCORING_NAMES[id]) })), pick('scoring'))),
+      group('Formato', null, formatChoice(setup.scoring, tally, (id) => set({ scoring: scoringWith(id) }), { about: teams ? TEAM_ABOUT : {}, disabled: !can })),
       mate ? group(mate.title, null, segmented('room-mate', mate.title, mate.value, mate.options.map(({ id, name }) => ({ id, body: h('strong', {}, name) })), pick('mate'))) : '',
-      cpus ? group(cpus > 1 ? 'Dificultad de las CPU' : 'Dificultad de la CPU', null, segmented('room-level', 'Dificultad', setup.level, Object.entries(LEVELS).map(([id, { name }]) => ({ id, body: h('strong', {}, name) })), pick('level'))) : '');
+      cpus ? group(cpus > 1 ? 'Dificultad de las CPU' : 'Dificultad de la CPU', null, levelChoice(setup.level, pick('level'), { disabled: !can })) : '');
   }
 }

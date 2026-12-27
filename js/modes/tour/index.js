@@ -30,7 +30,7 @@ function openOld(desk, game, ui) {
 }
 
 export const tour = {
-  ask: { title: 'Nuevo tour', going: 'el tour que tienes', tally: true },
+  ask: { title: 'Nuevo tour', going: 'el tour que tienes' },
   begin(desk, last) {
     const { level, tally, name } = desk.settings;
     open(desk, { league: newLeague({ level, tally }, last?.league ?? null, newSeed(), name) });

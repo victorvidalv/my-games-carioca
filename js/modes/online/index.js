@@ -25,7 +25,7 @@ const WHY = {
 export class Multi {
   constructor({ url = SERVER, Socket } = {}) {
     this.url = url;
-    this.saved = { id: newId(), ...loadSeat() }; // { id: el secreto de este equipo, seat: la partida en que está o null }
+    this.saved = { id: newId(), ...loadSeat() }; // { id: el secreto de este equipo, seat: la partida en que está o null, choice: el formato y la dificultad que eligió la última vez }
     this.link = new Link({ url, Socket, hello: () => this.#hello(), on: { state: (state, why) => this.#state(state, why), message: (m) => this.#hear(m) } });
     this.room = null;
     this.table = null; // la mesa, o null si se está en la sala o en el inicio
@@ -116,19 +116,27 @@ export class Multi {
 
   #seated(room) {
     if (!room) { this.#keep({ seat: null }); return this.#home({ text: 'La sala se cerró.' }); }
+    const first = !this.room;
     this.room = room;
     const busy = room.playing || room.seats[0].looking; // hay partida, o falta ver cómo terminó
     if (this.table && (busy || this.table.ending)) return this.table.seated(room);
     if (busy) return; // ya viene en otro mensaje
     if (this.table) toast('Esa partida ya terminó');
     this.#keep({ seat: null });
+    if (first) this.#recall(room);
     this.#toLobby();
+  }
+
+  /** Quien abre la sala la encuentra con lo último que eligió. Si ya hay alguien más no se toca: lo está viendo. */
+  #recall({ host, seats, setup }) {
+    const { choice } = this.saved;
+    if (host && choice && seats.filter(Boolean).length === 1 && (choice.scoring !== setup.scoring || choice.level !== setup.level)) this.link.send({ t: 'setup', ...choice });
   }
 
   #toLobby() {
     if (!this.lobby) {
       this.table = null;
-      this.lobby = new RoomScreen(this.app.root, { send: (m) => this.link.send(m), leave: () => this.#leave() });
+      this.lobby = new RoomScreen(this.app.root, { send: (m) => this.link.send(m), choose: (choice) => this.#keep({ choice }), leave: () => this.#leave() });
       this.app.take(this.lobby, this.look);
     } else this.app.take(this.lobby, this.look);
     this.lobby.show(this.room);

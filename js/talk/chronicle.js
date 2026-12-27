@@ -86,7 +86,7 @@ export class Chronicle {
       const { won, stuck, ...rest } = ending(s.scores, s.scores.length - 1);
       Object.assign(f.seats, { won, stuck });
       Object.assign(f, rest, { nobody: won === undefined, over: s.phase === 'gameEnd', near: s.hands.map((h) => h.length === 1) });
-      if (f.duel && f.over) f.seats.champion = s.result.winner; // el duelo puede decidirse sin que nadie cierre
+      if (f.duel && f.over) f.seats.champion = tableOf(s)[0].player; // no siempre es quien cerró
     }
     return f;
   }

@@ -36,8 +36,6 @@ export const ROUNDS = [
 export const FULL_GAME = ROUNDS.filter((r) => !r.optional).map((r) => r.id);
 /** Las ocho de una partida, igual en Individual, Parejas y cada fecha del Tour: quedan fuera las dos que más demoran. Las guardadas de 9 o 10 se terminan con las que tenían. */
 export const GAME_ROUNDS = FULL_GAME.filter((id) => id !== '3e' && id !== 'real');
-/** Copa invertida, el modo que había antes del Tour (hasta la 1.51): cinco rondas, de la más difícil a la más fácil. Puede quedar alguna guardada. */
-export const INVERTED = ['sucia', '4t', '3e', '1t2e', '2t1e'];
 /** Rondas de un duelo del torneo. Son de las que dejan bajarse a los dos: en las de 12 o 13 cartas, quien pierde se queda siempre sin bajar. */
 const DUEL = ['2t', '1t1e', '3t'];
 /** Fases del torneo, de 16 jugadores a la final, que es más larga. El duelo termina apenas alguien junta las que necesita: las últimas rondas sólo se juegan si van parejos. */
@@ -45,8 +43,11 @@ export const STAGES = [
   { name: 'Primera ronda', at: 'la primera ronda', rounds: DUEL },
   { name: 'Cuartos de final', at: 'los cuartos de final', rounds: DUEL },
   { name: 'Semifinal', at: 'la semifinal', rounds: DUEL },
-  { name: 'Final', at: 'la final', rounds: [...DUEL, '2e', 'sucia'] },
+  // En Clásica la escala sucia pesa más que las otras cuatro juntas (deja a quien pierde con cien puntos, y ganarla era ganar la final 97 de cada 100 veces): cierra una más pareja.
+  { name: 'Final', at: 'la final', rounds: [...DUEL, '2e', 'sucia'], classic: [...DUEL, '2e', '2t1e'] },
 ];
+/** Las rondas de una fase en ese formato (TALLIES, en scoring.js). */
+export const roundsIn = (stage, tally) => (tally === 'clasico' && stage.classic) || stage.rounds;
 /** Rondas ganadas que bastan para llevarse un duelo: 2 de 3, 3 de 5. */
 export const goalOf = (rounds) => (rounds.length >> 1) + 1;
 

@@ -48,6 +48,14 @@ test('lo guardado en cada versión anterior pasa entero, y sus partidas se puede
   }
 });
 
+test('lo de la 1.72 y antes conserva su formato: el torneo era de Moderna, y lo demás es lo que se había elegido', () => {
+  const told = (version, mode) => summary(openSave(mode, copy(OLD[version][Object.keys(GAME_KEYS).find((k) => GAME_KEYS[k] === mode)]))).label;
+  for (const version of ['1.49', '1.59', '1.71', '1.72']) assert.match(told(version, 'eliminatoria'), /Moderna/, version);
+  assert.match(told('1.71', 'torneo'), /Moderna/);
+  assert.deepEqual(['clasica', 'torneo', 'invertido'].map((mode) => /Moderna/.test(told('1.72', mode))), [true, false, false]);
+  assert.ok(Object.values(OLD).every((all) => !/Copa/.test(Object.values(GAME_KEYS).map((mode) => { const k = Object.keys(GAME_KEYS).find((x) => GAME_KEYS[x] === mode); return all[k] ? summary(openSave(mode, copy(all[k]))).label : ''; }).join())));
+});
+
 test('una partida se puede seguir en cualquier momento, en todos los modos', () => {
   for (let g = 0; g < 12; g++) {
     let steps = 0;

@@ -25,7 +25,7 @@ function body(game) {
       h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), cells.map((i) => h('th', {}, avatar(players[i]), players[i].name)))),
       h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
         h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')), cells.map((i) => h('td', { class: scores[r]?.[i] === 0 ? 'zero' : '' }, scores[r]?.[i] === 0 && icon('crown'), scores[r] ? String(scores[r][i]) : '–'))))),
-      h('tfoot', {}, h('tr', {}, h('th', {}, 'Cada uno'), cells.map((i) => h('td', {}, String(each[i])))), foot('Equipo', (x) => String(x.total), !cups), cups && foot('Copa', (x) => cup(x.cup), true)))));
+      h('tfoot', {}, h('tr', {}, h('th', {}, 'Cada uno'), cells.map((i) => h('td', {}, String(each[i])))), foot('Equipo', (x) => String(x.total), !cups), cups && foot('Moderna', (x) => cup(x.cup), true)))));
 }
 
 function open(cls, title, content, button) {

@@ -18,7 +18,7 @@ function open(cls, title, body, button) {
 }
 
 /** Última ronda, posiciones de todos y la tabla de rondas. La persona es siempre el jugador 0. */
-function scoreTable(game, hands = null) {
+export function scoreTable(game, hands = null) {
   const { players, scores, rounds, phase } = game.state;
   const total = game.totals, best = scores.length ? game.winners : [], cups = game.ranking[0].cup === null ? null : game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup);
   const foot = (label, cells, mark) => h('tr', { class: mark ? 'decides' : '' }, h('th', {}, label), cells.map((t, p) => h('td', { class: mark && best.includes(p) ? 'best' : '' }, mark && best.includes(p) && icon('crown'), t)));
@@ -39,7 +39,7 @@ function scoreTable(game, hands = null) {
     h('thead', {}, h('tr', {}, h('th', {}, 'Ronda'), players.map((p) => h('th', {}, avatar(p), p.name)))),
     h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' },
       h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')), players.map((_, p) => h('td', { class: scores[r]?.[p] === 0 ? 'zero' : '' }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))),
-    h('tfoot', {}, foot('Total', total.map(String), !cups), cups && foot('Copa', cups.map(cup), true)))));
+    h('tfoot', {}, foot('Total', total.map(String), !cups), cups && foot('Moderna', cups.map(cup), true)))));
 }
 
 export const showScores = (game) => open('dlg-scores', 'Puntajes', [scoreTable(game), h('p.note', {}, ruleOf(game.state))], 'Volver a la mesa');

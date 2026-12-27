@@ -1,6 +1,6 @@
 // Cierre de ronda: quién la ganó, cuánto sumó cada uno y cómo van. Nada más.
 // La suma se cuenta carta por carta y después pasa al total y a su barra: la más corta va ganando.
-// Por copas la barra lleva una marca cada 100 puntos: al cruzarla se pierde una copa, y quien cerró gana una.
+// En Moderna la barra lleva una marca cada 100 puntos: al cruzarla se pierde uno, y quien cerró gana uno.
 // El cartel es de quien ganó la ronda; la corona, de quien va ganando la partida. La fila propia va en claro. Un toque adelanta todo.
 import { h } from './dom.js';
 import { icon } from './icons.js';
@@ -20,9 +20,9 @@ const EASE = 'cubic-bezier(.2,.8,.25,1)';
 
 const initial = (p) => p.name.trim().charAt(0).toUpperCase();
 
-/** title y line: lo que dice el cartel, si no es lo de siempre. star: una estrella sobre quien ganó. */
-export function winnerPanel(game, { title, line, star = false } = {}) {
-  const { players, result: { winner }, roundIndex, rounds } = game.state;
+/** title y line: lo que dice el cartel, si no es lo de siempre. star: una estrella sobre quien ganó. winner: de quién es el cartel, si no es de quien ganó la ronda. */
+export function winnerPanel(game, { title, line, star = false, winner = game.state.result.winner } = {}) {
+  const { players, roundIndex, rounds } = game.state;
   const p = players[winner], c = p && getCharacter(p.character);
   const face = !p ? h('div.no-winner', {}, picture(null)) : c ? h('img', { src: portrait(c.id), alt: '' }) : h('span.medal', { 'aria-hidden': 'true' }, initial(p));
   return h('div.closer', { style: `--c:${c?.color ?? '#b98a1d'}` },
@@ -33,13 +33,13 @@ export function winnerPanel(game, { title, line, star = false } = {}) {
     h('div.remarks')); // lo que comentan los rivales (speech.js)
 }
 
-/** sound(nombre, opciones) suena si el sonido está activo. Se resuelve al pasar a la ronda siguiente. */
-export function showRoundEnd(game, sound) {
+/** sound(nombre, opciones) suena si el sonido está activo. title, line y next: el cartel y el botón, si no son los de siempre; won: quién celebra, si no es quien ganó la ronda. Se resuelve al pasar a la ronda siguiente. */
+export function showRoundEnd(game, sound, { title, line, next: go = 'Siguiente ronda', won } = {}) {
   const { players, hands, scores, result: { winner, points } } = game.state;
   const now = game.totals, before = now.map((t, i) => t - points[i]);
   const table = game.ranking, leaders = table.filter((x) => x.place === 1), past = tableOf(game.state, scores.slice(0, -1));
   const isCup = table[0].cup !== null;
-  // Copas de cada uno cuando su total va en t: quien cerró ya sumó la suya.
+  // Puntos de Moderna de cada uno cuando su total va en t: quien cerró ya sumó el suyo.
   const cupAt = (i, t) => past.find((x) => x.player === i).cup + (i === winner ? 1 : 0) - (Math.floor(t / 100) - Math.floor(before[i] / 100));
   const longest = Math.max(...now, isCup ? 100 : 1), part = (n) => `${(n / longest * 100).toFixed(2)}%`;
   const rows = players.map((p, i) => {
@@ -50,7 +50,7 @@ export function showRoundEnd(game, sound) {
       old: h('i.old', { style: `width:${part(before[i])}` }), added: h('i.added', { style: 'width:0' }),
     };
     if (isCup) el.total.append(el.cup = cup(past.find((x) => x.player === i).cup), el.small = h('small', {}, `${before[i]} pts`));
-    /** Muestra el total t; por copas mueve también la copa. */
+    /** Muestra el total t; en Moderna mueve también lo que lleva. */
     el.show = (t) => {
       if (!isCup) { el.total.textContent = String(t); return; }
       el.small.textContent = `${t} pts`;
@@ -71,13 +71,14 @@ export function showRoundEnd(game, sound) {
     let skipped = calm.matches || document.hidden, wake = null, open = true;
     const wait = (ms) => (skipped || !open ? null : new Promise((r) => { wake = r; setTimeout(r, ms); }));
     const skip = () => { skipped = true; wake?.(); };
-    const next = h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, 'Siguiente ronda');
+    const next = h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => dlg.close() } }, go);
     const dlg = h('dialog.round-end', { 'aria-label': 'Fin de la ronda' },
-      winnerPanel(game),
-      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana quien tiene más copas' : 'Gana quien tiene menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Copa' : 'Total')), list, next));
+      winnerPanel(game, { title, line, star: won !== undefined, winner: won }),
+      h('div.tally-box', {}, h('div.tally-head', {}, h('strong', {}, isCup ? 'Gana quien suma más por rondas' : 'Gana quien tiene menos puntos'), h('span', {}, 'Esta ronda'), h('span', {}, isCup ? 'Moderna' : 'Total')), list, next));
     dlg.addEventListener('click', (e) => { if (e.target !== next) skip(); });
     dlg.addEventListener('close', () => { open = false; wake?.(); dlg.remove(); resolve(); });
-    if (winner !== null && !skipped) dlg.prepend(confetti(winner === 0 ? 40 : 14));
+    const party = won ?? winner;
+    if (party !== null && !skipped) dlg.prepend(confetti(party ? 14 : won === 0 ? 70 : 40));
     document.body.append(dlg);
     dlg.showModal();
     run();
@@ -125,7 +126,7 @@ export function showRoundEnd(game, sound) {
         const lost = isCup ? Math.floor(now[x.player] / 100) - Math.floor(before[x.player] / 100) : 0;
         const change = !isCup ? '' : x.player === winner ? '+1 por ganar' : lost ? `−${lost} por los ${Math.floor(now[x.player] / 100) * 100}` : '';
         if (tied(x, table)) r.small.classList.add('breaks');
-        r.tag.textContent = evened(x, table) ? (x.place === 1 && leaders.length === 1 ? `Por ${roundsOf(x.won)}` : roundsOf(x.won)) : x.place === 1 && leaders.length === 1 && tied(x, table) ? 'Por menos puntos' : change || (x.place > 1 ? '' : leaders.length > 1 ? 'Van empatados' : x.player === 0 ? 'Vas ganando' : 'Va ganando');
+        r.tag.textContent = evened(x, table) ? (x.place === 1 && leaders.length === 1 ? `Por ${roundsOf(x.won)}` : roundsOf(x.won)) : x.place === 1 && leaders.length === 1 && tied(x, table) ? 'Por menos puntos' : change || (x.place > 1 ? '' : leaders.length > 1 ? 'Van empatados' : won !== undefined ? (x.player ? 'Ganó' : '¡Ganaste!') : x.player === 0 ? 'Vas ganando' : 'Va ganando');
         list.append(r.row);
       }
       dlg.classList.add('settled');
