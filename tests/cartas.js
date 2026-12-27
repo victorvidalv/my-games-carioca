@@ -14,7 +14,7 @@ const SIZES = { ipad: [1180, 820, true], 'ipad-safari': [1180, 746, true], 'ipad
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
 const site = createServer((req, res) => {
   const path = normalize(req.url.split('?')[0]).replace(/^\/$/, '/index.html');
-  try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain' }); res.end(body); } catch { res.writeHead(404); res.end(); }
+  try { const body = readFileSync(`.${path}`); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'text/plain', 'Cache-Control': 'max-age=600' }); res.end(body); } catch { res.writeHead(404); res.end(); }
 });
 await new Promise((ok) => site.listen(0, '127.0.0.1', ok));
 const url = `http://localhost:${site.address().port}`, browser = await chromium.launch(), saved = JSON.parse(readFileSync('tests/avances/1.77.json'));
@@ -35,14 +35,15 @@ const look = () => {
 };
 
 await Promise.all(Object.entries(SIZES).map(async ([size, [width, height, fits]]) => {
-  const hands = [];
+  const hands = [], context = await browser.newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' });
   for (let i = 0; i < LETTERS.length; i++) {
-    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage(), at = `${size} ${LETTERS[i].id}:`;
+    const page = await context.newPage(), at = `${size} ${LETTERS[i].id}:`;
     page.on('pageerror', (e) => fail(at, e.message));
     await page.goto(`${url}/README.md`);
     // Lo más largo que puede salir: con nombre, con la reacción más larga y con recuerdo
     const long = i && LETTERS[i - 1].replies.toSorted((a, b) => b.back.length - a.back.length)[0].id;
     await page.evaluate(([all, i, long, DAY]) => {
+      localStorage.clear();
       const put = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       for (const [k, v] of Object.entries(all)) put(k, v);
       put('carioca.ajustes', { ...all['carioca.ajustes'], name: 'Carolina' });
@@ -69,8 +70,9 @@ await Promise.all(Object.entries(SIZES).map(async ([size, [width, height, fits]]
     if (folder) await page.screenshot({ path: `${folder}/${size}-${i + 1}.png` });
     if (await page.evaluate(() => JSON.parse(localStorage['carioca.cartas']).read.at(-1).reply) !== LETTERS[i].replies[1].id) fail(at, 'la respuesta no quedó guardada');
     seen++;
-    await context.close();
+    await page.close();
   }
+  await context.close();
   console.log(size, 'letra:', hands.join(' '));
 }));
 await browser.close(); site.close();
