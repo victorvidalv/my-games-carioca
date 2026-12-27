@@ -15,9 +15,9 @@ const DUEL = Object.keys(SCORING).find(byDuel), LEAGUE = Object.keys(SCORING).fi
 export class Trophies {
   fresh = []; // estrellas ganadas y rivales abiertos que el inicio todavía no muestra
 
-  /** apart(): las estrellas de un modo que vive aparte y lleva su propia cuenta (el Solitario). */
-  constructor(apart = () => 0) {
-    this.apart = apart;
+  /** De un modo que vive aparte y lleva su propia cuenta (el Solitario): apart(), sus estrellas; days(), la mejor racha de días. */
+  constructor(apart = () => 0, days = () => 0) {
+    Object.assign(this, { apart, days });
     this.stars = Object.fromEntries(Object.values(STAR_KEYS).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id), id)]));
     this.reach = cleanReach(loadStars(DUEL)); // en el torneo, hasta dónde se llegó en cada nivel
     this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
@@ -53,7 +53,7 @@ export class Trophies {
   }
 
   /** Con qué se calculan los desafíos (medals.js). */
-  get facts() { return { stars: this.stars, feats: this.feats, deeds: loadDeeds(), plays: loadPlays() }; }
+  get facts() { return { stars: this.stars, feats: this.feats, deeds: loadDeeds(), plays: loadPlays(), days: this.days() }; }
   /** Los desafíos largos, con sus medallas. */
   get challenges() { const { facts } = this; return listChallenges(readFacts(facts), fillClaims(cleanClaims(loadClaims()), facts).ganadas); }
   /** Estrellas de todos los modos, con las que dan las medallas y las de los modos aparte: abren los mazos y suben el nivel. */

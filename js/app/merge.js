@@ -9,7 +9,7 @@ import { joinDeeds, readDeeds } from './deeds.js';
 import { joinGuests, openGuests } from './guests.js';
 import { joinPlays } from './plays.js';
 import { cleanStars } from './stars.js';
-import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, SOLO, SOLO_GAME, STAR_KEYS, VISIT } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, SOLO, SOLO_DAY, SOLO_GAME, STAR_KEYS, VISIT } from './storage.js';
 import { joinSolo } from '../modes/solitario/save.js';
 import { joinLetters } from '../letters/engine.js';
 import { joinVisits } from '../tessa/visit.js';
@@ -92,6 +92,7 @@ export function mergeProgress(mine, theirs, sums) {
     else if (sums && now(part, b) === old(part)) value = x;
     else if (Object.hasOwn(GAME_KEYS, part)) value = further(GAME_KEYS[part], x, y);
     else if (part === SOLO_GAME) value = (y?.made ?? 0) > (x?.made ?? 0) ? y : x;
+    else if (part === SOLO_DAY) value = !x || !y ? x ?? y : (y.day - x.day || y.made - x.made) > 0 ? y : x; // el del día más nuevo
     else value = sums ? x ?? y : y ?? x; // la primera vez, un equipo recién conectado toma lo que la persona ya tenía
     if (value === undefined) continue;
     if (part.startsWith(`${SETTINGS}/`)) settings[part.slice(SETTINGS.length + 1)] = value; else out[part] = value;

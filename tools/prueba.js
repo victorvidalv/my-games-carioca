@@ -1,4 +1,4 @@
-// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige qué día es, o ir directo al Solitario, parte con un avance inventado y no habla con el servicio.
+// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige qué día es, o ir directo al solitario del día, parte con un avance inventado y no habla con el servicio.
 //   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
 // Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
 import { execFileSync } from 'node:child_process';
@@ -6,6 +6,10 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gameFiles } from './version.js';
+import { pickDare } from '../js/modes/solitario/dares.js';
+import { dayOf, dealOf } from '../js/modes/solitario/daily.js';
+import { Game } from '../js/modes/solitario/game.js';
+import { solve } from '../js/modes/solitario/solver.js';
 import { RELEASE } from '../js/app/release.js';
 import { ROAD } from '../js/audio/songs.js';
 
@@ -54,8 +58,16 @@ close();
 const save = JSON.parse(read(SAVE));
 for (const key of LEFT_OUT) delete save[key];
 save['carioca.enlace'] = { off: true };
+// El solitario de cada uno de los próximos días, a una jugada de poder completarse
+const almost = {};
+for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
+  const { level, seed, facts } = dealOf(day), mode = 'libre', game = new Game({ mode, level, seed, par: facts.par, dare: pickDare(facts, { mode, level, turn: day }), day });
+  for (const move of solve(game.state, game.take).moves) { if (game.finish()) break; game.play(move); }
+  game.undo();
+  almost[day] = { ...game.toJSON(), undos: 0, time: 170000 };
+}
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
-  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save })};`)
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);

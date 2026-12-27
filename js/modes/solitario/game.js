@@ -1,5 +1,6 @@
 // Una partida de Solitario: qué se ha jugado, qué falta y qué cuenta. No sabe de pantallas ni de relojes: el tiempo se lo van sumando.
 // Se guarda el reparto y la lista de jugadas, no la mesa: al abrirla se juegan de nuevo, y con eso también vuelve todo lo que se puede deshacer.
+import { isDay } from './daily.js';
 import { dareState, isDare } from './dares.js';
 import { LEVELS, limitOf, MODES } from './levels.js';
 import { apply, copyState, deal, finish, isLegal, isWon } from './rules.js';
@@ -8,9 +9,9 @@ const VERSION = 1;
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
 
 export class Game {
-  /** how: { mode, level, seed, par, dare }. par: en cuántos movimientos se sabe que se gana. */
-  constructor({ mode, level, seed, par, dare }) {
-    Object.assign(this, { mode, level, seed, par, dare, take: LEVELS[level].take, limit: limitOf(mode, level, par) });
+  /** how: { mode, level, seed, par, dare, day }. par: en cuántos movimientos se sabe que se gana. day: si es el solitario de un día, cuál (daily.js); si no, 0. */
+  constructor({ mode, level, seed, par, dare, day = 0 }) {
+    Object.assign(this, { mode, level, seed, par, dare, day, take: LEVELS[level].take, limit: limitOf(mode, level, par) });
     this.restart();
   }
   /** El mismo reparto, desde el principio. */
@@ -60,14 +61,14 @@ export class Game {
   unlimit() { this.mode = 'libre'; this.limit = null; }
 
   toJSON() {
-    const { mode, level, seed, par, dare, log, made, undos, hints, time, marks } = this;
-    return { v: VERSION, mode, level, seed, par, dare, log: log.join(' '), made, undos, hints, time: Math.round(time), marks };
+    const { mode, level, seed, par, dare, day, log, made, undos, hints, time, marks } = this;
+    return { v: VERSION, mode, level, seed, par, dare, log: log.join(' '), made, undos, hints, time: Math.round(time), marks, ...(day && { day }) };
   }
 }
 
 /** La partida guardada, o null si no se puede seguir: se juega de nuevo entera, así que si algo no calza, se nota. */
 export function openGame(data) {
-  if (!data || data.v !== VERSION || !Object.hasOwn(MODES, data.mode) || !Object.hasOwn(LEVELS, data.level) || !Number.isSafeInteger(data.seed) || !isCount(data.par) || !data.par || !isDare(data.dare)) return null;
+  if (!data || data.v !== VERSION || !Object.hasOwn(MODES, data.mode) || !Object.hasOwn(LEVELS, data.level) || !Number.isSafeInteger(data.seed) || !isCount(data.par) || !data.par || !isDare(data.dare) || (data.day !== undefined && !isDay(data.day))) return null;
   if (typeof data.log !== 'string' || data.log.length > 20000 || !['made', 'undos', 'hints', 'time'].every((k) => isCount(data[k])) || !isCount(data.marks?.empty) || !isCount(data.marks?.aces)) return null;
   const game = new Game(data);
   try { for (const move of data.log ? data.log.split(' ') : []) if (!game.play(move)) return null; } catch { return null; }

@@ -122,17 +122,17 @@ export class Rewards {
 
   #now() { const { mazos, medallas } = this.waiting; return { games: this.deeds.games, stars: this.trophies.total, challenges: this.challenges, waiting: [...mazos, ...medallas] }; }
   /**
-   * Lo que cambió desde la última vez que se preguntó, si se terminó alguna partida; si no, null:
+   * Lo que cambió desde la última vez que se preguntó, si se terminó alguna partida o avanzó un desafío; si no, null:
    * { stars: { from, to }, moved: [{ challenge, from, medal: la que se ganó o null }], prizes: premios nuevos por abrir }.
    */
   #takeProgress() {
     const before = this.#seen, now = this.#seen = this.#now();
-    if (now.games === before.games) return null;
     const moved = now.challenges.flatMap((challenge, i) => {
       const was = before.challenges[i];
       if (challenge.won === was.won && challenge.have === was.have) return [];
       return [{ challenge, from: challenge.won === was.won ? was.have : 0, medal: challenge.won > was.won ? challenge.medals[challenge.won - 1] : null }];
     });
+    if (now.games === before.games && !moved.length) return null;
     return { stars: { from: before.stars, to: now.stars }, moved, prizes: now.waiting.filter((id) => !before.waiting.includes(id)).length };
   }
 }

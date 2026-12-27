@@ -8,6 +8,8 @@ import { cleanProgress, describeProgress, hasPlayed } from '../js/app/progress.j
 import { mergeProgress, sumsOf } from '../js/app/merge.js';
 import { addDeed, readDeeds } from '../js/app/deeds.js';
 import { easeOf } from '../js/modes/solitario/casual.js';
+import { addDay, bestRun, cleanDays, dateOf, dayOf, dealOf, hasDay, joinDays, runAt } from '../js/modes/solitario/daily.js';
+import { DAILY } from '../js/modes/solitario/deals-day.js';
 import { DEALS } from '../js/modes/solitario/deals.js';
 import { dareText, pickDare } from '../js/modes/solitario/dares.js';
 import { countSolo, listSolo, soloGains, TOTAL } from '../js/modes/solitario/feats.js';
@@ -262,7 +264,7 @@ test('entre dos equipos se suma lo de cada uno, sin contar dos veces ni perder u
 });
 
 test('lo dañado no entra, y lo bueno viaja con el avance', () => {
-  for (const bad of [null, [], 'x', { by: { a: null, '../b': { n: 1 } }, best: { 'libre.facil': { time: -1, moves: 2 }, otro: { time: 1, moves: 1 } }, at: { normal: 'x' }, choice: { mode: 'toString', level: 3 } }]) assert.deepEqual(cleanSolo(bad), { by: {}, best: {}, at: {}, choice: { mode: 'libre', level: 'facil' }, dare: '' });
+  for (const bad of [null, [], 'x', { by: { a: null, '../b': { n: 1 } }, best: { 'libre.facil': { time: -1, moves: 2 }, otro: { time: 1, moves: 1 } }, at: { normal: 'x' }, choice: { mode: 'toString', level: 3 } }]) assert.deepEqual(cleanSolo(bad), { by: {}, best: {}, at: {}, choice: { mode: 'libre', level: 'facil' }, dare: '', days: [] });
   const game = JSON.parse(JSON.stringify(make('reloj', 'dificil'))), solo = won(null, 'abc');
   const all = cleanProgress({ 'carioca.solitario': solo, 'carioca.partida.solitario': game });
   assert.deepEqual(all, { 'carioca.solitario': solo, 'carioca.partida.solitario': game });
@@ -289,6 +291,93 @@ test('en cualquier pantalla las cartas caben, no se enciman entre columnas y se 
     assert.ok(end < (at.rails ? at.cols[0].x : at.homes[0].x), where);
     for (const [down, up] of [[6, 1], [6, 13], [0, 13], [3, 9]]) { const ys = fanOf(at, at.cols[0].y, down, up); assert.ok(ys.at(-1) + ch <= H + .6, `${where}: ${down} y ${up} llega a ${ys.at(-1) + ch}`); assert.ok(up < 2 || ys.at(-1) - ys.at(-2) > ch * (up > 9 ? .11 : .18), `${where}: ${down} y ${up}`); }
   }
+});
+
+// ── El solitario del día ─────────────────────────────────────────────────
+
+const daily = (day) => { const { level, seed, facts } = dealOf(day); return new Game({ mode: 'libre', level, seed, par: facts.par, dare: pickDare(facts, { mode: 'libre', level, turn: day }), day }); };
+const TODAY = 20814; // 27 de diciembre de 2026
+const DAY_KEY = 'carioca.partida.solitario-dia';
+
+test('el del día: uno por fecha, siempre el mismo, un día Fácil y otro Normal, sin repetirse en más de un año', () => {
+  assert.deepEqual([dateOf(TODAY), dateOf(TODAY, 'week'), dateOf(TODAY, 'short')], ['domingo 27 de diciembre', 'domingo 27', '27 dic']);
+  // Escritos aquí a propósito: si cambian, dos equipos con versiones distintas verían otro reparto en la misma fecha
+  assert.deepEqual([TODAY, TODAY + 1, TODAY + 200].map((d) => [dealOf(d).level, dealOf(d).seed]), [['facil', 400029], ['normal', 500071], ['facil', 400504]]);
+  const year = Array.from({ length: 400 }, (_, i) => dealOf(TODAY + i));
+  assert.equal(new Set(year.map((x) => x.seed)).size, 400);
+  year.forEach((x, i) => assert.equal(x.level, i % 2 ? 'normal' : 'facil'));
+  const usual = new Set(['facil', 'normal'].flatMap((level) => parse(level).map(([seed]) => seed)));
+  assert.ok(year.every((x) => !usual.has(x.seed)), 'no es uno de los de siempre');
+});
+
+test('todos los del día tienen solución', () => {
+  for (const level of Object.keys(DAILY)) assert.equal(DAILY[level].split(' ').length, 200);
+  for (let i = 0; i < 400; i += 8) for (const k of [0, 1]) { const game = daily(TODAY + i + k); playOut(game); assert.ok(isWon(game.state), `${TODAY + i + k}`); }
+});
+
+test('el día es el que marca el equipo: a cualquier hora, en cualquier lugar y con cambio de hora', () => {
+  const old = process.env.TZ;
+  try {
+    for (const zone of ['America/Santiago', 'Pacific/Auckland', 'UTC', 'Pacific/Honolulu', 'Europe/Madrid']) {
+      process.env.TZ = zone;
+      for (const [y, m, d] of [[2026, 11, 27], [2027, 3, 3], [2027, 3, 4], [2027, 8, 4], [2027, 8, 5], [2027, 2, 28], [2027, 9, 31], [2028, 1, 29]]) {
+        const day = dayOf(new Date(y, m, d, 12));
+        for (const [h, min] of [[1, 30], [3, 0], [23, 59]]) assert.equal(dayOf(new Date(y, m, d, h, min)), day, `${zone} ${d}/${m + 1} ${h}:${min}`);
+        assert.equal(dayOf(new Date(y, m, d + 1, 12)), day + 1, `${zone}: el siguiente es uno más`);
+      }
+      assert.equal(dayOf(new Date(2026, 11, 27, 9)), TODAY);
+    }
+  } finally { if (old === undefined) delete process.env.TZ; else process.env.TZ = old; }
+});
+
+test('los días seguidos: hoy puede faltar todavía, y faltar un día no baja la mejor racha', () => {
+  let days = [];
+  assert.deepEqual([runAt(days, TODAY), bestRun(days)], [0, 0]);
+  for (const d of [1, 2, 3]) days = addDay(days, TODAY + d);
+  assert.deepEqual(days, [[TODAY + 1, 3]]);
+  assert.deepEqual([3, 4, 5].map((d) => runAt(days, TODAY + d)), [3, 3, 0]);
+  assert.equal(runAt(days, TODAY + 2), 2, 'a la fecha de ese día');
+  days = addDay(addDay(days, TODAY + 5), TODAY + 5);
+  assert.deepEqual([runAt(days, TODAY + 5), bestRun(days)], [1, 3]);
+  assert.deepEqual(addDay(days, TODAY + 4), [[TODAY + 1, 5]], 'terminar el de ayer une los dos tramos');
+  assert.ok(hasDay(days, TODAY + 1) && !hasDay(days, TODAY + 4) && !hasDay(days, TODAY));
+});
+
+test('entre dos equipos los días se juntan sin contarse dos veces, y lo dañado no entra', () => {
+  const a = [[TODAY, 2], [TODAY + 6, 1]], b = [[TODAY + 1, 3], [TODAY + 5, 1]];
+  for (const both of [joinDays(a, b), joinDays(b, a)]) assert.deepEqual(both, [[TODAY, 4], [TODAY + 5, 2]]);
+  assert.deepEqual(joinDays(a, a), a);
+  assert.deepEqual(cleanDays([[TODAY, 1], null, [3, 4], ['x', 1], [TODAY, 0], [TODAY, 1e9], [TODAY + 1, 1.5], {}]), [[TODAY, 1]]);
+  for (const bad of [null, 'x', 5, {}]) assert.deepEqual(cleanDays(bad), []);
+});
+
+test('ganarlo suma el día una vez, cuenta como uno más, y los avances de antes siguen igual', () => {
+  const before = cleanSolo(won(null, 'a'));
+  delete before.days; // como lo guardaba la 1.90
+  let s = won(before, 'a', { day: TODAY });
+  assert.deepEqual([s.days, readSolo(s).won], [[[TODAY, 1]], 2]);
+  s = won(won(s, 'b', { day: TODAY }), 'a');
+  assert.deepEqual(s.days, [[TODAY, 1]]);
+  const lost = { ...s }; delete lost.days;
+  for (const both of [joinSolo(s, lost), joinSolo(lost, s)]) assert.deepEqual(both.days, s.days, 'un equipo sin actualizar no los borra');
+  assert.deepEqual(cleanSolo(JSON.parse(JSON.stringify(s))), s);
+});
+
+test('el del día es de cada persona: los demás no ven si lo resolvió', () => {
+  const lines = (solo) => describeProgress({ 'carioca.solitario': solo }).lines, other = won(null, 'a');
+  assert.deepEqual(lines(won(null, 'a', { day: TODAY })), lines(null));
+  assert.deepEqual(lines(won(won(other, 'a', { day: TODAY }), 'a', { day: TODAY + 1 })), lines(other));
+});
+
+test('la partida del día se guarda con su fecha, y entre dos equipos queda la del día más nuevo', () => {
+  const save = (day, made) => { const g = daily(day), { moves } = solve(g.state, g.take); for (const m of moves.slice(0, made)) g.play(m); return JSON.parse(JSON.stringify(g)); };
+  const old = save(TODAY - 1, 9), now = save(TODAY, 2), more = save(TODAY, 5), usual = JSON.parse(JSON.stringify(make('libre', 'facil')));
+  assert.deepEqual([openGame(now).day, openGame(now).made, openGame({ ...now, day: 'x' })?.day ?? null, 'day' in usual], [TODAY, 2, null, false]);
+  assert.deepEqual(cleanProgress({ [DAY_KEY]: now }), { [DAY_KEY]: now });
+  assert.deepEqual(cleanProgress({ [DAY_KEY]: usual }), {}, 'sin fecha no es la del día');
+  assert.ok(hasPlayed({ [DAY_KEY]: now }));
+  const sums = sumsOf({ [DAY_KEY]: save(TODAY - 2, 1) }), join = (a, b) => mergeProgress({ [DAY_KEY]: a }, { [DAY_KEY]: b }, sums)[DAY_KEY];
+  for (const [a, b, stays] of [[old, now, now], [now, old, now], [now, more, more], [more, now, more]]) assert.deepEqual(join(a, b), stays);
 });
 
 test('Luisa: frases cortas, distintas entre sí y de las demás voces, y todas grabadas', () => {
