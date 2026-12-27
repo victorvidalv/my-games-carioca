@@ -60,7 +60,7 @@ function joker(figure) {
 }
 
 /** Tinta del reverso: la del paño de cada modo, más viva para que el mazo se distinga de la mesa. */
-export const BACKS = { clasica: '#0f6b45', torneo: '#037287', eliminatoria: '#21459d', invertido: '#924f26', calle: '#8c3b78' };
+export const BACKS = { clasica: '#0f6b45', torneo: '#037287', eliminatoria: '#21459d', invertido: '#924f26', calle: '#8c3b78', solitario: '#a3283c' };
 let inkOfBack = BACKS.clasica;
 export const setBack = (scoring) => { inkOfBack = BACKS[scoring] ?? BACKS.clasica; };
 

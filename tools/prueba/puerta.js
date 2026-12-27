@@ -1,4 +1,4 @@
-// La puerta de la copia de prueba: qué día es. Se elige antes de abrir el juego; «Otro día» vuelve aquí.
+// La puerta de la copia de prueba: qué probar y qué día es. Se elige antes de abrir el juego; «Volver a elegir» vuelve aquí.
 {
   const DAY = 864e5, NOON = 12, RealDate = Date, now = new RealDate();
   /** El próximo sábado a mediodía (o hoy, si ya es sábado), más esos días. */
@@ -7,7 +7,8 @@
   const SAT = number(at(0));
   // visita: lo que el juego tendría guardado ese día (js/tessa/visit.js)
   const DAYS = [
-    { name: 'Sábado', note: 'Tessa está en la ciudad', days: 0, visita: { sat: SAT }, main: true },
+    { name: 'Solitario', note: 'El modo nuevo, hoy mismo', solo: true, visita: { told: number(now.getTime()) }, main: true },
+    { name: 'Sábado', note: 'Tessa está en la ciudad', days: 0, visita: { sat: SAT }, seat: true },
     { name: 'Domingo, después de jugar con ella', note: 'Te da las gracias', days: 1, visita: { played: SAT } },
     { name: 'Domingo, sin haber jugado', note: 'Te dice que será la próxima', days: 1, visita: {} },
     { name: 'Un miércoles', note: 'No está: sus cartas dicen cuánto falta', days: 4, visita: {} },
@@ -22,11 +23,13 @@
     };
   }
 
-  function enter({ days, visita, main }) {
+  function enter({ days, visita, seat, solo }) {
     const before = JSON.parse(localStorage.getItem('carioca.visita') ?? '{}');
-    if (main && before.sat !== SAT) visita = {}; // si ya la había elegido, sigue sentada
+    if (seat && before.sat !== SAT) visita = {}; // si ya la había elegido, sigue sentada
     localStorage.setItem('carioca.visita', JSON.stringify({ since: SAT - 30, ...visita }));
-    setClock(at(days));
+    const settings = JSON.parse(localStorage.getItem('carioca.ajustes') ?? '{}');
+    localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, apart: solo ? 'solitario' : null }));
+    if (!solo) setClock(at(days));
     door.remove();
     again.hidden = false;
     import('./juego.js').then(PRUEBA.load);

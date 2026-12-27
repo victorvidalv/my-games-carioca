@@ -42,6 +42,7 @@ const DEFAULTS = {
   paused: false,
   queue: 'todos', // al terminar un tema: todos, estilo o tema
   round: null, // qué temas faltan en la vuelta y cuáles ya sonaron (playlist.js)
+  apart: null, // si lo último que se abrió fue un modo de los que viven aparte (extras), cuál
   known: null, // los temas que había la última vez, para notar los nuevos
   open: null,  // los que ya se abrieron (rewards.js); se ponen al día al abrir
   volume: .5,
@@ -52,17 +53,17 @@ const PAIRS = Object.keys(SCORING).find(inPairs);
 export class App {
   /**
    * cloud: el avance en línea (cloud.js), para los ajustes.
-   * extra: un modo que vive aparte (el juego en línea), o null: { tab, look, door(), attach(app) }. Aquí sólo se le presta la pestaña y la pantalla, y se guarda lo que se gana ahí.
+   * extras: los modos que viven aparte (el Solitario y el juego en línea): { tab, look, door(), attach(app), stars }. Aquí sólo se les presta la pestaña y la pantalla, y se guarda lo que se gana ahí. stars: las que da por su cuenta, si da.
    */
-  constructor(root, cloud, extra = null) {
+  constructor(root, cloud, extras = []) {
     this.root = root;
     this.cloud = cloud;
-    this.extra = extra;
-    this.inExtra = false; // si en el inicio está abierta su pestaña
+    this.extras = extras;
     this.settings = loadSettings(DEFAULTS);
     delete this.settings.real; // hasta la 1.51 se elegía cuántas rondas jugar
     delete this.settings.length;
     this.settings.scoring = scoringOf(this.settings.scoring);
+    this.open = extras.find((x) => x.tab.stays && x.tab.id === this.settings.apart) ?? null; // cuál tiene su pestaña abierta en el inicio; si no, la del modo elegido
     // Hasta la 1.19 cada rival tenía su nivel: queda el del primero que estaba elegido.
     const { settings: st } = this;
     st.cast = cleanCast(st.cast);
@@ -71,7 +72,7 @@ export class App {
     delete st.castLevels;
     cleanSetups(st);
     this.record = new Record();
-    this.trophies = new Trophies();
+    this.trophies = new Trophies(() => extras.reduce((n, x) => n + (x.stars ?? 0), 0));
     this.rewards = new Rewards(this.trophies);
     const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
     /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */
@@ -84,7 +85,7 @@ export class App {
     cleanMusic(st);
     onSong((patch) => saveSettings(Object.assign(st, patch)));
     // El iPad puede cerrar la app en segundo plano: al abrirla, la música sigue donde iba.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.table && !this.inExtra && !this.celebrating && !document.querySelector('dialog[open]') && this.visit.notice) this.showMenu(); }); // se quedó abierta de un día para otro
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.table && !this.open && !this.celebrating && !document.querySelector('dialog[open]') && this.visit.notice) this.showMenu(); }); // se quedó abierta de un día para otro
     const leave = () => { st.at = songTime().at; saveSettings(st); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
@@ -95,18 +96,35 @@ export class App {
     this.opening = true; // hasta que se muestra el primer inicio
     setAudio(this.settings);
     dress(this.settings);
-    extra?.attach({
-      root,
+    for (const extra of extras) extra.attach(this.#lend(extra));
+  }
+
+  /** Lo que se le presta a un modo que vive aparte. */
+  #lend(extra) {
+    const { id } = extra.tab;
+    return {
+      root: this.root,
       me: () => this.#me(),
       /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring }. */
       take: (screen, look) => { if (this.table !== screen) { this.record.close(); this.table?.destroy(); } this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
-      menu: () => { this.inExtra = true; this.showMenu(); },
+      shows: (screen) => this.table === screen,
+      menu: () => { this.#turnTo(extra); this.showMenu(); },
       playing: (state) => this.record.playing(state),
-      finished: (won = false) => { this.record.count(); this.rewards.finished(extra.tab.id, won); },
+      /** Terminó una partida contra otros. */
+      finished: (won = false) => { this.record.count(); this.rewards.finished(id, won); },
+      /** Terminó algo que no es una partida contra otros. whole: si con eso se junta una, para las canciones y las medallas. */
+      counted: (whole) => { if (whole) this.rewards.finished(id, null); else this.trophies.counted(); },
+      celebrate: () => this.#celebrate(),
       /** Lo ganado en ese modo, y lo que suma una partida suya. */
-      won: () => this.#wonIn(extra.tab.id),
-      award: (state, places, how) => this.trophies.online(extra.tab.id, state, places, how),
-    });
+      won: () => this.#wonIn(id),
+      award: (state, places, how) => this.trophies.online(id, state, places, how),
+    };
+  }
+  /** Se abrió la pestaña de un modo aparte, o null si es uno de los otros. */
+  #turnTo(extra) {
+    this.open = extra;
+    const apart = extra?.tab.stays ? extra.tab.id : null;
+    if (this.settings.apart !== apart) { this.settings.apart = apart; saveSettings(this.settings); }
   }
 
   /** calm: sin avisos ni celebraciones, porque enseguida se abre otra cosa. */
@@ -119,7 +137,7 @@ export class App {
     // Lo que está a medias tiene su nivel y su formato, y esos son los del modo hasta que se empiece otro.
     for (const [id, save] of Object.entries(saves)) if (save) Object.assign(st.modes[id], setupIn(save));
     Object.assign(st, setupOf(st, st.scoring));
-    const wear = () => dress(this.inExtra ? { ...st, ...this.extra.look } : st);
+    const wear = () => dress(this.open ? { ...st, ...this.open.look } : st);
     wear();
     renderMenu(this.root, {
       settings: st,
@@ -141,7 +159,7 @@ export class App {
       onTable: () => peekLeague(saves[LEAGUE].league, this.#me()),
       onRewards: (opener, changed) => showRewards(this.rewards, { settings: st, me: this.#me(), opener, onDeck: (deck) => { st.deck = deck; saveSettings(st); wear(); changed(); }, onChange: changed }),
       cloud: this.cloud,
-      extra: this.extra && { tab: this.extra.tab, open: this.inExtra, door: this.extra.door(), onToggle: (open) => { this.inExtra = open; wear(); } },
+      extras: { list: this.extras.map((x) => ({ tab: x.tab, door: x.door() })), open: this.open?.tab.id ?? null, onOpen: (id) => { this.#turnTo(this.extras.find((x) => x.tab.id === id) ?? null); wear(); } },
     });
     trophies.fresh = [];
     if (!calm) this.#greet().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
@@ -167,7 +185,7 @@ export class App {
   #playWithTessa() {
     const st = this.settings;
     this.visit.seat(true);
-    this.inExtra = false;
+    this.#turnTo(null);
     Object.assign(st, setupOf(st, PAIRS));
     saveSettings(st);
     this.showMenu(true);

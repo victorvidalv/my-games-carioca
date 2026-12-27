@@ -1,11 +1,5 @@
 /* El multijugador: una mesa plegable en la vereda. Asfalto, muro de ladrillos y pintura en aerosol. Todo lo de aquí vale sólo con data-scoring="calle". */
 
-/* Quinta pestaña del inicio */
-.segmented:has(label:nth-child(5) :checked) { --i: 4; }
-.scoring label:nth-child(5) { --go: #ff93cd; } .scoring label:nth-child(5) .icon { color: #ff93cd; } .scoring label:nth-child(5) :checked + span .icon { color: #b32a78; }
-@media (max-width: 1000px) { .scoring:has(label:nth-child(5)) span { gap: 6px; } .scoring:has(label:nth-child(5)) strong { font-size: 16px; } }
-@media (max-width: 560px) { .scoring:has(label:nth-child(5)) strong { font-size: 14px; } } @media (max-width: 400px) { .scoring:has(label:nth-child(5)) strong { font-size: 13px; } }
-
 /* El paño ciruela, con el tinte de los letreros */
 [data-scoring="calle"] { --star: #ff93cd; --star-glow: #ff6fbd99; --star-next: #ffc0e2; --cup-ink: #b32a78;
   --felt-0: #0f0a11; --felt-1: #18111a; --felt-2: #241b27; --felt-3: #2b202f; --bg: #36293a; --felt-5: #413246; --bg-light: #534059; --felt-7: #5f4b65; --felt-8: #7b6183; --accent: #54406a; --muted: #d1c4d5; --tint: #e7ddea; }

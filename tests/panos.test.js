@@ -5,13 +5,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { BACKS } from '../js/ui/deck.js';
 import { SCORING } from '../js/engine/scoring.js';
 
-const MODES = [...Object.keys(SCORING), 'calle'];
-const base = readFileSync('css/base.css', 'utf8'), multi = readFileSync('css/multi.css', 'utf8'), app = readFileSync('js/app/dress.js', 'utf8');
+const MODES = [...Object.keys(SCORING), 'calle', 'solitario'];
+const base = readFileSync('css/base.css', 'utf8'), multi = readFileSync('css/multi.css', 'utf8'), solo = readFileSync('css/solitario.css', 'utf8'), app = readFileSync('js/app/dress.js', 'utf8');
 const colors = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+): (#\w{6})\b/g)].map((m) => [m[1], m[2]]));
 const ruleOf = (css, mode) => css.match(new RegExp(`^\\[data-scoring="${mode}"\\] \\{([^}]*)\\}`, 'm'))[1];
 const root = Object.assign({}, ...[...base.matchAll(/^:root \{([^}]*)\}/gm)].map((m) => colors(m[1])));
 const FELT = ['felt-0', 'felt-1', 'felt-2', 'felt-3', 'bg', 'felt-5', 'bg-light', 'felt-7', 'felt-8', 'accent', 'muted', 'tint'];
-const own = Object.fromEntries(MODES.map((mode) => [mode, mode === 'clasica' ? root : colors(ruleOf(mode === 'calle' ? multi : base, mode))]));
+const own = Object.fromEntries(MODES.map((mode) => [mode, mode === 'clasica' ? root : colors(ruleOf({ calle: multi, solitario: solo }[mode] ?? base, mode))]));
 
 const linear = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4));
 const light = (hex) => { const [r, g, b] = linear(hex); return .2126 * r + .7152 * g + .0722 * b; };
@@ -37,14 +37,14 @@ test('el paño depende sólo del modo: ni el nivel ni la ciudad lo cambian', () 
   for (const file of readdirSync('css')) assert.doesNotMatch(readFileSync(`css/${file}`, 'utf8'), /data-(level|tone)/, file);
 });
 
-test('los cinco paños y sus reversos se distinguen entre sí', () => {
+test('los seis paños y sus reversos se distinguen entre sí', () => {
   for (const [i, a] of MODES.entries()) for (const b of MODES.slice(i + 1)) {
     assert.ok(apart(own[a]['felt-7'], own[b]['felt-7']) > .065, `${a} y ${b}: ${apart(own[a]['felt-7'], own[b]['felt-7']).toFixed(3)}`);
     assert.ok(apart(BACKS[a], BACKS[b]) > .065, `reversos de ${a} y ${b}`);
   }
 });
 
-test('en los cinco se leen los textos, el dorado de lo que se puede tocar, el rojo de aviso y la estrella del modo', () => {
+test('en los seis se leen los textos, el dorado de lo que se puede tocar, el rojo de aviso y la estrella del modo', () => {
   for (const mode of MODES) for (const felt of ['felt-1', 'bg', 'bg-light']) for (const [name, ink] of Object.entries({ texto: root.text, 'texto suave': own[mode].muted, dorado: root.gold, aviso: root.alert, estrella: own[mode].star })) {
     const c = contrast(ink, own[mode][felt]);
     assert.ok(c >= (felt === 'bg-light' ? 4.5 : 6.5), `${mode}: ${name} sobre ${felt}, ${c.toFixed(1)}`);

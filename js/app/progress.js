@@ -14,9 +14,12 @@ import { cleanGuests } from './guests.js';
 import { listChallenges, medalStars, readFacts } from './medals.js';
 import { cleanPlays, readPlays } from './plays.js';
 import { cleanStars, totalStars } from './stars.js';
+import { countSolo } from '../modes/solitario/feats.js';
+import { openGame } from '../modes/solitario/game.js';
+import { cleanSolo, readSolo } from '../modes/solitario/save.js';
 import { cleanLetters } from '../letters/engine.js';
 import { cleanVisit } from '../tessa/visit.js';
-import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, KEYS, LETTERS, PLAYS, STAR_KEYS, VISIT } from './storage.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, KEYS, LETTERS, PLAYS, SOLO, SOLO_GAME, STAR_KEYS, VISIT } from './storage.js';
 
 export const APP = 'carioca';
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -78,6 +81,8 @@ function cleanPart(key, value) {
   if (key === LETTERS) return isMap(value) ? cleanLetters(value) : undefined;
   if (key === VISIT) return isMap(value) ? cleanVisit(value) : undefined;
   if (key === CLAIMS) return isMap(value) ? cleanClaims(value) : undefined;
+  if (key === SOLO) return isMap(value) ? cleanSolo(value) : undefined;
+  if (key === SOLO_GAME) return openGame(value) ? value : undefined;
   return isMap(value) ? value : undefined;
 }
 
@@ -93,7 +98,7 @@ export function unpack(box, version) {
 }
 
 /** ¿Ya hay algo que valga la pena guardar en línea? Los ajustes solos no. */
-export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length) || readPlays(data[PLAYS]).games > 0;
+export const hasPlayed = (data) => [...Object.keys(GAME_KEYS), ...Object.keys(STAR_KEYS), 'carioca.logros', 'carioca.historial'].some((key) => isMap(data[key]) ? Object.keys(data[key]).length > 0 : !!data[key]?.length) || readPlays(data[PLAYS]).games > 0 || readSolo(data[SOLO]).won > 0 || !!data[SOLO_GAME];
 
 /** Cómo va alguien, en pocas palabras: { name, avatar, stars, lines, games, since, time, timed, played }. name es '' si no se ha puesto uno; los cinco últimos son los de plays.js. */
 export function describeProgress(data) {
@@ -101,12 +106,12 @@ export function describeProgress(data) {
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));
   const tour = Object.keys(GAME_KEYS).find((key) => SCORING[GAME_KEYS[key]].league), now = ongoing(openSave(GAME_KEYS[tour], data[tour]));
   const facts = { stars, feats, deeds: data[DEEDS], plays: data[PLAYS] }, medals = listChallenges(readFacts(facts), fillClaims(cleanClaims(data[CLAIMS]), facts).ganadas);
-  const { name } = data['carioca.ajustes'] ?? {};
+  const { name } = data['carioca.ajustes'] ?? {}, solo = readSolo(data[SOLO]).won;
   return {
     name: typeof name === 'string' && name !== 'Tú' ? name.trim().slice(0, 20) : '',
     avatar: getAvatar(data['carioca.ajustes']?.avatar).id,
-    stars: totalStars(stars, feats) + medalStars(medals),
-    lines: [now ? `Tour: fecha ${now.date}, ${now.city}${now.date > 1 ? `, va ${now.place}º` : ''}` : 'Sin tour en curso', `Torneo: ${countFeats(feats)} de ${TOTAL_FEATS} logros`],
+    stars: totalStars(stars, feats) + medalStars(medals) + countSolo(data[SOLO]),
+    lines: [now ? `Tour: fecha ${now.date}, ${now.city}${now.date > 1 ? `, va ${now.place}º` : ''}` : 'Sin tour en curso', `Torneo: ${countFeats(feats)} de ${TOTAL_FEATS} logros`, ...(solo ? [`Solitario: ${solo} ${solo === 1 ? 'ganado' : 'ganados'}`] : [])],
     ...readPlays(data[PLAYS]),
   };
 }

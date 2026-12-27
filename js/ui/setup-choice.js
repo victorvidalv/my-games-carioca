@@ -7,10 +7,10 @@ import { formatOf, TALLIES } from '../engine/scoring.js';
 const MARK = { clasico: 'scores', copa: 'cup' };
 const levels = Object.keys(LEVELS);
 /** Cuántas barras se encienden dice cuánto cuesta. */
-const bars = (level) => h('i.bars', { 'aria-hidden': 'true' }, levels.map((_, i) => h('b', { class: i <= levels.indexOf(level) ? 'on' : '' })));
+export const bars = (level) => h('i.bars', { 'aria-hidden': 'true' }, levels.map((_, i) => h('b', { class: i <= levels.indexOf(level) ? 'on' : '' })));
 
 /** Botones de los que uno queda marcado. options: [{ id, body }]. */
-function choice(cls, label, value, options, pick, disabled) {
+export function choice(cls, label, value, options, pick, disabled) {
   const group = h(`div.${cls}`, { role: 'group', 'aria-label': label }, options.map(({ id, body }) => h('button', {
     type: 'button', disabled, 'aria-pressed': String(id === value),
     on: { click: (e) => { for (const b of group.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); pick(id); } },

@@ -20,9 +20,18 @@ test('el juego no conoce el modo en línea: sólo main.js se lo entrega a la app
   assert.deepEqual(breaks(inside('js/'), inside('server/')), []);
 });
 
+test('el Solitario es una pieza aparte: el juego sólo lee lo que deja guardado, sus reglas no saben de pantallas y nada de la mesa de Carioca entra en él', () => {
+  const SOLO = 'js/modes/solitario/', saved = ['js/app/merge.js', 'js/app/progress.js'];
+  assert.deepEqual([...new Set(uses.filter((x) => x.file.startsWith('js/') && !x.file.startsWith(SOLO) && x.to.startsWith(SOLO)).map((x) => x.file))].sort(), [...saved, 'js/main.js']);
+  assert.deepEqual(breaks((f) => saved.includes(f), inside(`${SOLO}ui/`, `${SOLO}index.js`)), []);
+  assert.deepEqual(breaks((f) => f.startsWith(SOLO) && !f.startsWith(`${SOLO}ui/`) && f !== `${SOLO}index.js`, (f) => !f.startsWith(SOLO) && !f.startsWith('js/engine/') || f.startsWith(`${SOLO}ui/`)), []);
+  assert.deepEqual(breaks(inside(SOLO), (f) => /^js\/(ai|talk|pairs|tessa|letters)\/|^js\/app\/table|^js\/engine\/(?!cards|rng)/.test(f)), []);
+  for (const f of files.filter((x) => x.startsWith(SOLO) && !x.startsWith(`${SOLO}ui/`))) assert.ok(!/localStorage|document\.|Date\.now/.test(readFileSync(f, 'utf8')), f);
+});
+
 test('ningún modo conoce a otro', () => {
   const modes = readdirSync('js/modes').filter((x) => !x.endsWith('.js'));
-  assert.deepEqual(modes.toSorted(), ['individual', 'online', 'parejas', 'torneo', 'tour']);
+  assert.deepEqual(modes.toSorted(), ['individual', 'online', 'parejas', 'solitario', 'torneo', 'tour']);
   for (const mode of modes) assert.deepEqual(breaks(inside(`js/modes/${mode}/`), (f) => inside(...modes.filter((x) => x !== mode).map((x) => `js/modes/${x}/`))(f)), [], mode);
 });
 

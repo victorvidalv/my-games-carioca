@@ -1,0 +1,83 @@
+/* El Solitario: su pestaña, su paño burdeo y su mesa. Lo de la mesa parte siempre con .soli. */
+
+/* Seis pestañas: Solitario es la quinta y Online, la última */
+.segmented:has(label:nth-child(6) :checked) { --i: 5; }
+.scoring label:nth-child(5) { --go: #ffb98a; } .scoring label:nth-child(5) .icon { color: #ffb98a; } .scoring label:nth-child(5) .icon path { fill: currentColor; } .scoring label:nth-child(5) :checked + span .icon { color: #a3283c; }
+.scoring label:nth-child(6) { --go: #ff93cd; } .scoring label:nth-child(6) .icon { color: #ff93cd; } .scoring label:nth-child(6) :checked + span .icon { color: #b32a78; }
+.menu > .scoring:has(label:nth-child(6)) { width: min(1060px, 100%); }
+@media (max-width: 1000px) { .scoring:has(label:nth-child(6)) span { gap: 5px; } .scoring:has(label:nth-child(6)) strong { font-size: 15px; } .scoring:has(label:nth-child(6)) .icon { width: 20px; height: 20px; } }
+/* En el teléfono, el ícono arriba y el nombre abajo, para que quepan los seis */
+@media (max-width: 700px) { .scoring:has(label:nth-child(6)) span { grid-auto-flow: row; gap: 2px; min-height: 54px; } .scoring:has(label:nth-child(6)) strong { font-size: 12.5px; } .scoring:has(label:nth-child(6)) .going { position: absolute; top: 7px; right: calc(50% - 20px); } }
+@media (max-width: 385px) { .scoring:has(label:nth-child(6)) strong { font-size: 12px; letter-spacing: -.01em; } }
+
+/* El paño burdeo, con la luz de una lámpara */
+[data-scoring="solitario"] { --star: #ffb98a; --star-glow: #ff9a5c99; --star-next: #ffd6b8; --cup-ink: #a34a1c;
+  --felt-0: #15070b; --felt-1: #1f0b11; --felt-2: #31131b; --felt-3: #3d1822; --bg: #4b1f2a; --felt-5: #5a2532; --bg-light: #6d303e; --felt-7: #7f3a49; --felt-8: #a04c5c; --accent: #7a2536; --muted: #e0c5ca; --tint: #f0dde0; }
+[data-scoring="solitario"] .go { --go-1: #ffdcc2; --go-2: #ffae7a; --go-3: #a8562a; }
+.go .resume > .icon { width: 34px; height: 34px; margin-left: 10px; opacity: .75; }
+
+/* ── La mesa ── */
+.soli { --pad: clamp(10px, 1.6vw, 22px); position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; touch-action: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: radial-gradient(ellipse 70% 60% at 50% 30%, color-mix(in srgb, var(--felt-8) 62%, transparent), transparent), radial-gradient(ellipse at 50% 45%, transparent 50%, color-mix(in srgb, var(--felt-0) 66%, transparent)),
+    repeating-linear-gradient(45deg, #ffffff06 0 1px, transparent 1px 22px), repeating-linear-gradient(-45deg, #ffffff06 0 1px, transparent 1px 22px), var(--felt-5); }
+.soli-top { flex: none; display: grid; grid-template-columns: 52px 1fr auto 1fr 52px; align-items: center; gap: 12px; min-height: 68px; padding: 6px var(--pad); } .soli-top .round-btn { width: 52px; height: 52px; } .soli-top .round-btn .icon { width: 25px; height: 25px; }
+.soli-title { justify-self: start; line-height: 1.15; } .soli-title b { display: block; font: 700 22px/1.15 var(--serif); } .soli-title small { font-size: 17px; color: var(--muted); }
+.soli-meter { grid-column: 3; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; } .soli-top > :last-child { grid-column: 5; }
+.soli-stat { display: flex; align-items: center; gap: 7px; min-width: 88px; height: 46px; padding: 0 17px 0 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-0) 42%, transparent); } .soli-stat b { font-size: 21px; } .soli-stat small { font-size: 16px; color: var(--muted); } .soli-stat .icon { width: 20px; height: 20px; color: var(--star); }
+/* Lo que queda, en Movimientos limitados y Contrarreloj: grande, y con una barra que se vacía */
+.soli-left { position: relative; overflow: hidden; display: flex; align-items: center; gap: 9px; height: 54px; min-width: 160px; padding: 0 20px 4px 15px; border-radius: 17px; background: color-mix(in srgb, var(--felt-0) 60%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--star) 50%, transparent); }
+.soli-left::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: var(--star); transform-origin: 0 50%; transform: scaleX(var(--part)); transition: transform .3s linear; }
+.soli-left b { font: 700 32px/1 var(--serif); } .soli-left small { font-size: 17px; color: var(--muted); } .soli-left .icon { color: var(--star); }
+.soli-left.low { background: #7c1220; box-shadow: inset 0 0 0 2px #ffb3a3; } .soli-left.low::after { background: #ffb3a3; } .soli-left.low :is(.icon, small) { color: #ffd9d0; } .soli-left.low b { animation: soli-beat 1s infinite; } @keyframes soli-beat { 50% { transform: scale(1.07); } }
+
+.soli-board { flex: 1; min-height: 0; padding: clamp(6px, 1.4vh, 16px) var(--pad) 4px; } .soli-felt { position: relative; height: 100%; }
+.soli-slot, .soli-aim, .scard { position: absolute; left: 0; top: 0; width: var(--sw); height: var(--sh); border-radius: calc(var(--sw) * .062); }
+.soli-slot { display: grid; place-content: center; font-size: calc(var(--sw) * .5); line-height: 1; color: #ffffff33; background: color-mix(in srgb, var(--felt-0) 26%, transparent); box-shadow: inset 0 0 0 2px #ffffff21, inset 0 3px 12px #0004; } .soli-slot.s { cursor: pointer; color: #ffffff66; } .soli-slot.s.spent span { visibility: hidden; } .soli-slot.c { box-shadow: inset 0 0 0 2px #ffffff17; }
+.scard { cursor: pointer; will-change: transform; transition: transform var(--ms, 260ms) cubic-bezier(.22, .8, .28, 1); touch-action: none; }
+.still .scard { transition: none; } .scard.held { transition: none; cursor: grabbing; }
+.tilt { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px #0007; transition: scale .16s, box-shadow .16s; } .flat .tilt { box-shadow: none; } .held .tilt { scale: 1.045; box-shadow: 0 14px 26px #0009; }
+.tilt img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; } .tilt .front, .up .back { visibility: hidden; } .up .front { visibility: inherit; }
+.scard:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.soli-aim { z-index: 390; pointer-events: none; box-shadow: 0 0 0 4px var(--star), 0 0 26px 4px var(--star-glow); }
+.hinted .tilt, .soli-slot.hinted { box-shadow: 0 0 0 4px var(--star), 0 0 26px 6px var(--star-glow); animation: soli-hint 1s 3 alternate ease-in-out; } @keyframes soli-hint { from { box-shadow: 0 0 0 2px var(--star), 0 0 8px 0 var(--star-glow); } }
+.home-in .tilt { animation: soli-home .55s ease-out; } @keyframes soli-home { 25% { box-shadow: 0 0 0 3px #fff2c9, 0 0 34px 10px var(--star-glow); transform: scale(1.06); } }
+.cascade { position: fixed; inset: 0; z-index: 600; width: 100vw; height: 100dvh; cursor: pointer; }
+
+.soli-bar { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 5px var(--pad) 9px; } .soli-bar > .btn { min-width: 156px; min-height: 58px; font-size: 20px; border-radius: 17px; } .soli-bar > .btn .icon { width: 25px; height: 25px; }
+.soli-note { display: grid; justify-items: center; min-height: 48px; align-content: center; text-align: center; }
+.soli-dare { display: flex; align-items: center; gap: 9px; font-size: 18px; line-height: 1.25; color: var(--tint); text-wrap: balance; } .soli-dare .icon { width: 20px; height: 20px; color: var(--star); } .soli-dare.met { color: #ffe3cd; } .soli-dare.met .icon { stroke-width: 3; } .soli-dare.lost span { opacity: .6; text-decoration: line-through; } .soli-dare.lost .icon { color: var(--muted); }
+.soli-says { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 7px 20px; border-radius: 16px; background: color-mix(in srgb, var(--felt-0) 55%, transparent); font-size: 20px; font-weight: 600; line-height: 1.25; text-wrap: balance; animation: soli-in .25s ease-out; } .soli-says:has(.btn) { padding-right: 7px; } @keyframes soli-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ── Las ventanas ── */
+.soli-ask .tallies { grid-template-columns: repeat(3, minmax(0, 1fr)); } .soli-ask .tallies button { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 5px; text-align: center; padding: 14px 10px; } .soli-ask .tallies .icon { width: 30px; height: 30px; } .soli-ask .tallies strong { font-size: 18px; line-height: 1.15; } .soli-ask .tallies small { font-size: 15px; line-height: 1.25; } .soli-ask { width: min(720px, 94vw) !important; }
+.dlg-options .soli-about { min-height: 3em !important; align-content: center; gap: 3px; } .soli-about b { color: var(--star); font-weight: 600; }
+.soli-choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; } .soli-choices .btn { flex: 1 1 200px; } .soli-choices .solid { flex-basis: 100%; }
+.dlg-options.soli-won { overflow: hidden; } .soli-won h2 { font-size: 36px; color: #fff2c9; } .dlg-options:is(.soli-won, .soli-more, .soli-out) p { min-height: 0; } .soli-won > p:first-of-type { color: var(--muted); } .soli-won .confetti { z-index: 0; opacity: .4; } .soli-won > :not(.confetti) { position: relative; z-index: 1; }
+.soli-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.soli-facts li { display: grid; justify-items: center; align-content: center; gap: 3px; padding: 13px 8px; border-radius: 18px; background: #0000002e; } .soli-facts b { font: 700 31px/1 var(--serif); font-variant-numeric: tabular-nums; } .soli-facts small { font-size: 15px; line-height: 1.2; color: var(--muted); } .soli-facts .icon { color: var(--star); } .soli-facts .beat { background: linear-gradient(#ffd7663d, #ffd76617); box-shadow: inset 0 0 0 2px var(--gold); } .beat small { color: var(--gold); font-weight: 700; }
+.dlg-options p.soli-dare { display: block; } p.soli-dare > .icon { vertical-align: -4px; } .dlg-options .soli-dare > .icon { margin-right: 7px; } .soli-won .won-stars { justify-content: center; display: flex; flex-wrap: wrap; } .soli-near { color: var(--muted); }
+.soli-how { margin: 0; padding: 14px 18px; border-radius: 18px; background: #0000002e; display: grid; gap: 9px; list-style: none; text-align: left; font-size: 16px; line-height: 1.35; } .soli-more { width: min(540px, 94vw) !important; }
+
+.soli-all { width: min(1000px, 95vw) !important; } .soli-records { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px; min-height: 0; overflow: auto; touch-action: pan-y; text-align: left; } .soli-records section { display: grid; gap: 14px; align-content: start; }
+.soli-records .soli-facts { text-align: center; gap: 8px; } .soli-records .soli-facts li { padding: 11px 4px; } .soli-records .soli-facts b { font-size: 25px; }
+.soli-best { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 7px; font-variant-numeric: tabular-nums; } .soli-best thead th { padding-bottom: 2px; font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--muted); vertical-align: bottom; } .soli-best thead th { padding-inline: 0; text-align: center; } .soli-best thead th:first-child { width: 27%; font: 700 21px/1.1 var(--serif); color: var(--text); text-align: left; } .soli-best thead .icon { display: block; margin: 0 auto 4px; color: var(--star); }
+.soli-best tbody :is(th, td) { height: 58px; padding: 4px 8px; background: #0000002b; text-align: center; } .soli-best tbody th { padding-left: 16px; border-radius: 15px 0 0 15px; text-align: left; font-size: 17px; } .soli-best td:last-child { border-radius: 0 15px 15px 0; } .soli-best td b { display: block; font-size: 19px; } .soli-best td small { font-size: 14px; color: var(--muted); } .soli-best td span { color: var(--muted); }
+.soli-records h3 { display: flex; justify-content: space-between; align-items: center; font: 700 21px/1.1 var(--serif); } .soli-records h3 .star-count { font-family: var(--sans); } .soli-records .feats ul { height: auto; grid-auto-rows: minmax(48px, auto); gap: 6px; } .soli-records .feat { padding: 4px 12px; gap: 0 12px; } .soli-records .feat strong { font-size: 16px; } .soli-records .feat small { font-size: 14px; } .soli-records .feat > b { font-size: 18px; } .soli-records .feat-star .icon { width: 25px; height: 25px; } .soli-records .feat-dots i { width: 12px; height: 12px; } .soli-records .feat-dots .level-dot { width: 23px; height: 23px; font-size: 12px; } .feat .feat-bar { min-width: 60px; }
+
+/* ── De pie y teléfono ── */
+@media (max-width: 820px) { .soli-records { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .soli { --pad: 7px; } .soli-top { grid-template-columns: 44px auto 1fr 44px; gap: 8px; min-height: 54px; } .soli-title { grid-column: 2; } .soli-title b { display: none; } .soli-title small { font-size: 16px; font-weight: 600; color: var(--text); } .soli-meter { justify-self: end; gap: 6px; } .soli-top > :last-child { grid-column: 4; } .soli-top .round-btn { width: 44px; height: 44px; }
+  .soli-stat { min-width: 0; height: 36px; padding: 0 11px 0 8px; gap: 5px; } .soli-stat b { font-size: 18px; } .soli-stat small { font-size: 14px; } .soli-stat .icon { width: 17px; height: 17px; } .soli-left { min-width: 0; height: 42px; padding: 0 12px 4px 9px; gap: 6px; border-radius: 14px; } .soli-left b { font-size: 23px; } .soli-left small { font-size: 14px; } .soli-left .icon { width: 19px; height: 19px; }
+  .soli-bar { gap: 8px; min-height: 62px; } .soli-bar > .btn { min-width: 0; padding: 0 12px; flex-direction: column; gap: 1px; font-size: 14px; min-height: 58px; } .soli-dare { font-size: 15px; gap: 6px; line-height: 1.2; } .soli-dare .icon { width: 17px; height: 17px; } .soli-says { font-size: 16px; padding: 6px 12px; gap: 8px; line-height: 1.2; } .soli-says .btn { padding: 0 12px; }
+  .soli-ask .tallies { grid-template-columns: minmax(0, 1fr); gap: 7px; } .soli-ask .tallies button { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; gap: 0 12px; padding: 9px 14px; } .soli-ask .tallies .icon { grid-row: 1 / 3; } .soli-ask .tallies small { grid-column: 2; } .soli-ask .levels { gap: 7px; } .soli-ask .levels button { min-height: 76px; } .soli-ask .levels strong { font-size: 16px; }
+  .soli-won h2 { font-size: 30px; } .soli-best thead span { display: none; } .soli-best tbody th { font-size: 15px; padding-left: 11px; } .soli-best tbody td { padding-inline: 2px; white-space: nowrap; } .soli-records .soli-facts b { font-size: 21px; white-space: nowrap; } .soli-records .soli-facts small { font-size: 13px; }
+}
+/* ── Teléfono acostado ── */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .soli-top { min-height: 44px; padding-block: 2px; } .soli-title { display: flex; gap: 9px; align-items: baseline; white-space: nowrap; } .soli-title b { font-size: 17px; } .soli-top .round-btn { width: 40px; height: 40px; } .soli-stat { height: 36px; } .soli-stat b { font-size: 18px; } .soli-left { height: 40px; } .soli-left b { font-size: 22px; }
+  .soli-board { padding-block: 3px 0; } .soli-bar { min-height: 44px; padding-block: 3px; } .soli-bar > .btn { min-height: 42px; min-width: 124px; font-size: 17px; border-radius: 13px; } .soli-note { min-height: 38px; } .soli-dare { font-size: 16px; } .soli-says { font-size: 16px; padding: 4px 14px; } .soli-says .btn { min-height: 34px; }
+  .soli-ask h2, .soli-ask h3 { display: none; } .soli-ask .tallies button { padding: 8px; gap: 2px; } .soli-ask .tallies .icon { width: 22px; height: 22px; } .soli-ask .tallies strong { font-size: 16px; } .soli-ask .tallies small { font-size: 13px; } .dlg-options .soli-about { min-height: 0 !important; } .dlg-options[open]:is(.soli-won, .soli-more, .soli-out) { gap: 7px; } .soli-won h2 { font-size: 24px; } .soli-facts li { padding: 6px; } .soli-facts b { font-size: 23px; } .soli-how { font-size: 14px; padding: 8px 14px; gap: 4px; } .soli-choices .solid { flex-basis: 200px; } .soli-choices { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .scard, .tilt { transition: none; } .soli-left.low b, .hinted .tilt { animation: none; } }
