@@ -40,7 +40,7 @@
 .star-count { flex: none; display: flex; align-items: center; gap: 6px; font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .star-count b { color: var(--text); font-size: 23px; } .star-count .icon { width: 23px; height: 23px; color: var(--star); } .star-count .icon path { fill: currentColor; }
 .roster-head .star-count { padding: 7px 15px 7px 11px; border-radius: 99px; background: color-mix(in srgb, var(--felt-0) 45%, transparent); }
 .setup .opener { background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff1f; }
-.duo { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.duo { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .duo .profile .avatar { --size: 48px; }
 
 /* Los puestos de la mesa llenan el alto que haya */
 .chairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .setup .chairs { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); padding: 3px; }
@@ -71,7 +71,7 @@
   .foot { grid-column: 1 / -1; height: 34px; margin: 0; } .version { font-size: 14px; } .gear { width: 44px; height: 44px; } .gear .icon { width: 21px; height: 21px; }
   .setup { --in: 10px; flex: 1 0 372px; gap: 10px; border-radius: 24px; } .setup > section { gap: 8px; }
   .roster-head { min-height: 56px; } .setup h2 { font-size: 21px; } .roster-head div p { margin-top: 2px; font-size: 14px; line-height: 1.15; } .star-count { font-size: 15px; gap: 4px; } .star-count b { font-size: 18px; } .star-count .icon { width: 18px; height: 18px; } .roster-head .star-count { padding: 5px 10px 5px 8px; }
-  .duo { gap: 8px; } .duo .opener { flex-direction: column; justify-content: center; gap: 3px; min-height: 68px; padding: 6px 4px; font-size: 14px; border-radius: 16px; } .duo .opener::after { content: none; } .duo .opener strong { flex: none; max-width: 100%; text-align: center; } .duo :is(.avatar, .disc) { --size: 34px; }
+  .duo { gap: 8px; } .duo .opener { flex-direction: column; justify-content: center; gap: 3px; min-height: 68px; padding: 6px 4px; font-size: 14px; border-radius: 16px; } .duo .opener::after { content: none; } .duo .opener strong { flex: none; max-width: 100%; text-align: center; } .duo :is(.avatar, .disc, .crest) { --size: 34px; } .level .badge { right: 6px; top: -7px; min-width: 23px; height: 23px; font-size: 14px; }
   .chairs { gap: 8px; } .setup .chair strong { font-size: 18px; } .setup .chair:not(.free) strong { left: 10px; bottom: 32px; } .setup .chair .stars { left: 8px; bottom: 9px; gap: 1px; } .setup .chair .stars .icon { width: 19px; height: 19px; } .setup .change { width: 28px; height: 28px; right: 6px; top: 6px; } .setup .change .icon { width: 16px; height: 16px; }
   .setup .chairs.halves { gap: 10px; } .setup .chairs.two { gap: 7px; } .setup .pair-up h3 { font-size: 15px; margin-bottom: 4px; } .setup .halves .chair { border-radius: 15px; } .setup .halves .chair:not(.free) strong { left: 7px; right: 3px; bottom: 27px; font-size: 15px; } .setup .halves .chair .stars { left: 5px; bottom: 8px; gap: 0; } .setup .halves .chair .stars .icon { width: 16px; height: 16px; }
   .setup .feats, .setup .feats ul { gap: 6px; } .setup .to-table { min-height: 48px; padding: 0 12px; border-radius: 14px; font-size: 16px; } .setup .to-table small { font-size: 13px; white-space: nowrap; }
@@ -87,6 +87,6 @@
   .chairs { gap: 9px; } .setup .chair strong { font-size: 18px; } .setup .chair:not(.free) strong { left: 10px; bottom: 29px; } .setup .chair .stars { left: 8px; bottom: 7px; } .setup .chair .stars .icon { width: 18px; height: 18px; } .setup .change { width: 26px; height: 26px; right: 6px; top: 6px; } .setup .change .icon { width: 15px; height: 15px; }
   .setup .chairs.halves { gap: 10px; } .setup .chairs.two { gap: 7px; } .setup .pair-up h3 { margin-bottom: 3px; font-size: 13px; } .setup .halves .chair:not(.free) strong { left: 8px; bottom: 24px; font-size: 15px; } .setup .halves .chair .stars { left: 6px; gap: 0; } .setup .halves .chair .stars .icon { width: 15px; height: 15px; }
   .setup .feats, .setup .feats ul { gap: 4px; } .setup .to-table { min-height: 34px; padding: 0 12px; border-radius: 12px; font-size: 15px; } .setup .to-table small { font-size: 12px; } .setup .to-table :is(strong, small) { white-space: nowrap; } .setup .to-table > span:not(.faces) { display: flex; align-items: baseline; gap: 10px; }
-  .duo { gap: 8px; } .duo .opener { min-height: 42px; padding: 0 8px; gap: 7px; font-size: 15px; border-radius: 14px; } .duo :is(.avatar, .disc) { --size: 30px; }
+  .duo { gap: 8px; } .duo .opener { min-height: 42px; padding: 0 8px; gap: 7px; font-size: 15px; border-radius: 14px; } .duo :is(.avatar, .disc, .crest) { --size: 30px; }
   .join { gap: 7px; } .digits { flex: 0 0 36px; min-height: 0; } .digits b { border-radius: 9px; font-size: 22px; } .pad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .pad > span { display: none; } .pad button { min-height: 32px; font-size: 21px; border-radius: 10px; }
 }

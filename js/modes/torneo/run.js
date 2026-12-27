@@ -17,7 +17,7 @@ import { beat, isClassic } from './words.js';
 export class TournamentRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data o null), meet(id) al conocer al rival que toca, duel(game) al terminar uno, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, exit(guardado), again() }
+   * on: { save(data o null), meet(id) al conocer al rival que toca, duel(game) al terminar uno, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again() }
    */
   constructor(root, tournament, me, on) { Object.assign(this, { root, t: tournament, me, on, table: null }); }
 
@@ -85,7 +85,7 @@ export class TournamentRun {
       stake: stake.length ? `Logros en juego: ${stake.join(' y ')}` : null,
       title: after ? `¡Pasaste a ${STAGES[f].at}!` : STAGES[f].name,
       line: `Te toca con ${rival}${isClassic(t) ? `. Son ${STAGES[f].rounds.length} rondas y gana quien suma menos puntos` : `, al mejor de ${STAGES[f].rounds.length} rondas`}`,
-      actions: [{ label: `Jugar contra ${rival}`, main: true, go: () => this.#duel() }, home],
+      actions: [{ label: `Jugar contra ${rival}`, main: true, go: async () => { await this.on.celebrate(); this.#duel(); } }, home],
     });
     if (after) play('settle');
     announce(`torneo-fase-${f}`, duelLines(`fase-${f}`, cupTally(t)));

@@ -7,7 +7,7 @@ import { forward } from './playlist.js';
 import { savedSongs, songData } from './library.js';
 
 let ctx = null, mix = null, player = null;
-let prefs = { music: null, at: 0, paused: true, queue: 'todos', round: null, volume: .5 };
+let prefs = { music: null, at: 0, paused: true, queue: 'todos', round: null, open: null, volume: .5 };
 const listeners = new Set();
 const RETRY_MS = 10000;
 const SCENE_GAIN = .5;
@@ -20,9 +20,9 @@ function apply() {
   else player.play(getTheme(prefs.music));
 }
 
-/** at: desde qué segundo parte el primer tema. queue y round: qué suena al terminar cada uno (playlist.js). */
-export function setAudio({ music, at, paused, queue, round, volume }) {
-  prefs = { music, at, paused, queue, round, volume };
+/** at: desde qué segundo parte el primer tema. queue, round y open: qué suena al terminar cada uno (playlist.js). */
+export function setAudio({ music, at, paused, queue, round, open, volume }) {
+  prefs = { music, at, paused, queue, round, open, volume };
   apply();
 }
 

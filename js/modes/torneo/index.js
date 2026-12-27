@@ -17,6 +17,7 @@ function open(desk, { tournament, game, ui }) {
     meet: (id) => saveMet([id, ...loadMet().filter((x) => x !== id)]),
     stake: () => desk.trophies.atStake(level, tally),
     reach: (n, final) => desk.trophies.duels(level, n, final),
+    celebrate: desk.celebrate,
     exit: (saved) => desk.exit(saved && 'Torneo guardado'),
     again: async () => { await desk.clear(); torneo.begin(desk); },
   }), game, ui);
