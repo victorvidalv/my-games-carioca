@@ -38,8 +38,20 @@ export const choose = (s, id, random = Math.random) => put(s, id, heardBy(s), ra
 /** El siguiente. can: qué temas se pueden tocar; sin internet, sólo los guardados. Los que no, siguen pendientes. */
 export function forward(s, { can = () => true, random = Math.random } = {}) {
   const ok = (id) => id !== s.music && can(id), group = groupOf(s);
-  const id = leftOf(s, group, random).find(ok) ?? deal(group, heardBy(s), random).find(ok) ?? deal(ALL, heardBy(s), random).find(ok);
-  return id ? choose(s, id, random) : null;
+  // Si faltan descargas, barajar una vez los disponibles y conservar esa
+  // vuelta junto a los pendientes. Al recuperar la red tienen prioridad.
+  for (const key of new Set([group, ALL])) {
+    const pending = leftOf(s, key, random);
+    const ready = pending.find(ok);
+    if (ready) return choose(s, ready, random);
+    const available = deal(key, heardBy(s), random).filter(can);
+    const id = available.find(ok);
+    if (!id) continue;
+    const patch = choose(s, id, random);
+    patch.round.left[key] = [...new Set([...pending, ...available])].filter(x => x !== id);
+    return patch;
+  }
+  return null;
 }
 
 /** El anterior que sonó. El actual queda primero en la fila, para volver a él. */

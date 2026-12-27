@@ -45,23 +45,33 @@ function change(patch) {
   apply();
   listeners.forEach((fn) => fn(patch));
 }
-/** Sin internet y con un tema que todavía no se guarda: sigue con el próximo que sí esté. Si no hay ninguno, insiste. */
-async function skipMissing() {
+/** Sin internet y con un tema que todavía no se guarda: sigue con el próximo que sí esté. Si no hay ninguno, repite el que terminó o insiste. */
+async function skipMissing(ended = false) {
   const from = prefs.music, saved = await savedSongs();
-  if (prefs.music !== from) return; // mientras tanto se eligió otro
+  if (prefs.music !== from || prefs.paused) return; // mientras tanto se eligió otro
   const patch = forward(prefs, { can: (id) => saved.includes(id) });
   if (patch) change(patch);
+  else if (ended && saved.includes(from)) player.play(getTheme(from), 0);
   else setTimeout(apply, RETRY_MS);
 }
+const offline = () => navigator.onLine === false;
+let kept = null; // los temas guardados, mirados al quedar sin internet
 let plan = null; // lo que viene se decide una vez: el tema que se prepara tiene que ser el que después suena
+/** Lo que cambia al pasar al siguiente. Sin internet, sólo entre los guardados: null si no hay otro. */
 function upNext() {
-  const { music, queue, round } = prefs;
-  if (plan?.music !== music || plan.queue !== queue || plan.round !== round) plan = { music, queue, round, patch: forward(prefs) };
+  const { music, queue, round } = prefs, only = offline() ? kept : null;
+  if (plan?.music !== music || plan.queue !== queue || plan.round !== round || plan.only !== only) {
+    plan = { music, queue, round, only, patch: forward(prefs, only ? { can: (id) => only.includes(id) } : {}) };
+  }
   return plan.patch;
 }
 /** El que sigue se descarga mientras suena el actual, para que no haya que esperarlo. */
-function fetchNext() {
-  if (prefs.queue !== 'tema') songData(getTheme(upNext().music)).catch(() => { /* se verá cuando le toque */ });
+async function fetchNext() {
+  if (prefs.queue === 'tema') return;
+  try {
+    if (offline()) kept = await savedSongs();
+    else await songData(getTheme(upNext().music));
+  } catch { /* se verá cuando le toque */ }
 }
 
 export function play(name, options) {
@@ -162,8 +172,8 @@ function unlock() {
         load: songData,
         loop: () => prefs.queue === 'tema',
         onStart: fetchNext,
-        next: () => getTheme(upNext().music),
-        onEnd: () => change(upNext()),
+        next: () => getTheme(upNext()?.music),
+        onEnd: () => (offline() && !(kept && upNext()) ? skipMissing(true) : change(upNext())),
         onMissing: skipMissing,
       });
       player.cue(getTheme(prefs.music), prefs.at); // sigue donde quedó la última vez
@@ -176,5 +186,6 @@ function unlock() {
 if (typeof document !== 'undefined') {
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
   addEventListener('online', apply); // si la música esperaba conexión, parte sola
+  addEventListener('offline', fetchNext);
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend().catch(() => {}) : comeBack(); });
 }

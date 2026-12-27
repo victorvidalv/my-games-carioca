@@ -12,9 +12,13 @@ const go = (s, patch) => { assert.ok(patch); return Object.assign(s, structuredC
 const listen = (s, count, random) => Array.from({ length: count }, (_, i) => (i ? go(s, forward(s, { random })) : s).music);
 const seeds = (fn) => { for (let seed = 1; seed <= 60; seed++) fn(createRng(seed), seed); };
 
-test('suenan los cincuenta antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
+test('suenan los 64 antes de repetir, vuelta tras vuelta, y lo recién oído no abre la siguiente', () => seeds((random) => {
   const heard = listen(open({}, random), 4 * ALL.length, random);
-  for (let i = 0; i < 4 * ALL.length; i += ALL.length) assert.deepEqual(heard.slice(i, i + ALL.length).sort(), [...ALL].sort());
+  for (let i = 0; i < heard.length; i += ALL.length) {
+    const cycle = heard.slice(i, i + ALL.length);
+    if (i) assert.notDeepEqual(cycle, heard.slice(i - ALL.length, i));
+    assert.deepEqual(cycle.sort(), [...ALL].sort());
+  }
   heard.forEach((id, i) => assert.ok(!heard.slice(Math.max(0, i - 8), i).includes(id), `${id} volvió demasiado pronto`));
 }));
 
@@ -25,7 +29,7 @@ test('es al azar: cambian el primer tema y el orden', () => {
   assert.equal(orders.size, 60);
 });
 
-test('cada estilo se escucha entero antes de repetir, incluso el de ocho temas', () => seeds((random) => {
+test('cada estilo se escucha entero antes de repetir, incluso el de diez temas', () => seeds((random) => {
   for (const style of Object.keys(STYLES)) {
     const ids = ALL.filter(id => styleOf(id) === style), n = ids.length;
     const s = open({ music: ids[0], queue: 'estilo', round: { left: {}, past: [] } }, random);
@@ -112,3 +116,32 @@ test('una balada retirada pasa a acústica sin perder la selección por estilo',
   assert.ok(!s.round.left.todos.includes(s.music));
   assert.equal(styleOf(forward(s).music), 'acustica');
 });
+
+test('las dos novedades por estilo se incorporan a las listas en curso de la versión 1.68', () => {
+  const groups = Object.keys(STYLES).map(style => ALL.filter(id => styleOf(id) === style));
+  const known = groups.flatMap(ids => ids.slice(0, -2));
+  assert.equal(known.length, 50);
+  for (const ids of groups) {
+    const style = styleOf(ids[0]);
+    const left = { todos: [ids[1]], [style]: [ids[1]] };
+    const s = open({ music: ids[0], known, queue: 'estilo', round: { left, past: [] } }, createRng(17));
+    assert.deepEqual(s.round.left[style].sort(), [ids[1], ...ids.slice(-2)].sort());
+    assert.deepEqual(s.round.left.todos.sort(), [ids[1], ...groups.flatMap(g => g.slice(-2))].sort());
+  }
+});
+
+test('con solo parte de la música descargada, se agota cada vuelta sin repetir', () => seeds(random => {
+  const saved = ALL.slice(0, 6), can = id => saved.includes(id);
+  let s = open({ music: saved[0], known: ALL }, random);
+  for (let i = 0; i < 4; i++) {
+    const cycle = [s.music];
+    for (let k = 1; k < saved.length; k++) {
+      go(s, forward(s, { can, random }));
+      cycle.push(s.music);
+      s = open(s, random);
+    }
+    assert.deepEqual(cycle.sort(), [...saved].sort());
+    go(s, forward(s, { can, random }));
+  }
+  assert.ok(!can(forward(s, { random }).music));
+}));
