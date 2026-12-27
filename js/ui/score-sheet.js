@@ -12,7 +12,7 @@ export const YOU = { name: 'tú', leads: 'Vas ganando', won: 'Ganaste la partida
 export const someone = (name) => ({ name, leads: `${name} va ganando`, won: `${name} ganó la partida`, alike: 'empata', has: 'tiene', got: 'ganó', with: `con ${name}` });
 
 /** table: las filas de la clasificación, la primera adelante. say(fila): cómo se habla de ella. */
-export function whoLeads(table, say, over) {
+function whoLeads(table, say, over) {
   const firsts = table.filter((x) => x.place === 1), [first, second] = table, main = (x) => (x.cup === null ? count(x.total) : count(x.cup));
   if (firsts.length > 1) return [h('b', {}, over ? 'Empate' : 'Van empatados'), firsts.length < table.length && `: ${new Intl.ListFormat('es').format(firsts.map((x) => say(x).name))}`, `, con ${main(first)}`];
   const a = say(first), b = say(second), lead = h('b', {}, over ? a.won : a.leads);
@@ -25,17 +25,17 @@ export function whoLeads(table, say, over) {
 export function scoreSheet(state, table, { say, of = (x) => [x.player], hands = null }) {
   const { players, scores, rounds, phase } = state, last = scores.length - 1, over = phase === 'gameEnd', isCup = table[0].cup !== null, pairs = of(table[0]).length > 1;
   const cells = table.flatMap(of), first = (x) => last >= 0 && x.place === 1, edge = (i) => (pairs && i === of(table[0]).length ? 'edge' : '');
-  const team = (label, cls, value) => h('tr', { class: cls }, h('th', {}, label), table.map((x, i) => h('td', { colspan: pairs ? of(x).length : null, class: `${first(x) ? 'best' : ''} ${pairs && i ? 'edge' : ''}` }, value(x))));
+  const line = (label, cls, value) => h('tr', { class: cls }, h('th', {}, label), table.map((x, i) => h('td', { colspan: pairs ? of(x).length : null, class: `${first(x) ? 'best' : ''} ${pairs && i ? 'edge' : ''}` }, value(x))));
   const won = table.some((x) => evened(x, table));
   return h('div', {},
     h('p.leads', {}, last < 0 ? 'Todavía no termina ninguna ronda' : whoLeads(table, say, over)),
-    h('div.scroll', {}, h('table.scores', { class: pairs ? 'by-team' : '' },
+    h('div.scroll', {}, h('table.scores', { class: pairs ? 'by-two' : '' },
       h('thead', {},
         h('tr', {}, h('td'), table.map((x, i) => h('th', { colspan: pairs ? of(x).length : null, class: `${pairs && i ? 'edge' : ''}` },
           h('div.col', {}, last >= 0 && h('b.place', {}, `${x.place}º`), pairs ? h('strong', {}, x.title) : [avatar(players[x.player]), h('strong', {}, players[x.player].name)])))),
-        team(isCup ? 'Puntaje' : 'Total', 'main', (x) => [first(x) && icon('crown'), isCup ? cup(x.cup) : String(x.total)]),
-        isCup && team('Cartas', 'also', (x) => h('span', { class: tied(x, table) ? 'breaks' : '' }, String(x.total))),
-        won && team('Rondas ganadas', 'also', (x) => h('span', { class: evened(x, table) ? 'breaks' : '' }, String(x.won))),
+        line(isCup ? 'Puntaje' : 'Total', 'main', (x) => [first(x) && icon('crown'), isCup ? cup(x.cup) : String(x.total)]),
+        isCup && line('Cartas', 'also', (x) => h('span', { class: tied(x, table) ? 'breaks' : '' }, String(x.total))),
+        won && line('Rondas ganadas', 'also', (x) => h('span', { class: evened(x, table) ? 'breaks' : '' }, String(x.won))),
         pairs && h('tr.each', {}, h('th', {}, 'Ronda'), cells.map((p, i) => h('th', { class: edge(i) }, avatar(players[p]), h('span', {}, players[p].name))))),
       h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' }, h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')),
         cells.map((p, i) => h('td', { class: `${scores[r]?.[p] === 0 ? 'zero' : ''} ${edge(i)}` }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))))),

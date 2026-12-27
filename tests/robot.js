@@ -65,10 +65,10 @@ export async function run(seconds = 20, mode = 'clasica', tally = null) {
   return log;
 }
 
-/** Aprieta el ojo de su pareja y lo suelta: se tienen que ver sus cartas, y sólo mientras tanto. */
+/** Mira las cartas de su pareja con un toque y vuelve con otro, cada vez de una de las tres maneras: se tienen que ver las suyas, y sólo mientras tanto. */
 function peek(s) {
-  $('.peek').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+  $('.peek').click();
   const seen = $$('.twin .card').length;
-  dispatchEvent(new PointerEvent('pointerup'));
-  if (seen !== s.hands[2].length || $('.twin')) throw new Error(`Con el ojo se ven ${seen} cartas y tiene ${s.hands[2].length}`);
+  [$('.peek'), $('.to-mine'), $('.table')][Math.floor(Math.random() * 3)].click();
+  if (seen !== s.hands[2].length || $('.twin')) throw new Error(`De su pareja se ven ${seen} cartas y tiene ${s.hands[2].length}`);
 }

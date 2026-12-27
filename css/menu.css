@@ -63,10 +63,13 @@ dialog.rivals { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 /* A qué juega, en una palabra: sobrio, porque el color y el dorado ya dicen otras cosas */
 .rival > small { position: absolute; z-index: 1; left: 9px; bottom: 58px; padding: 2px 10px 3px; border-radius: 99px; background: color-mix(in srgb, var(--felt-0) 72%, transparent); font-size: 15px; font-weight: 600; line-height: 1.25; } .rival.shut > small { display: none; }
 @media (max-width: 560px), (max-height: 500px) { .rival > small { left: 11px; bottom: 25px; padding: 0; background: none; font-size: 13px; text-shadow: 0 1px 3px #000; } .rival strong { bottom: 39px; } .rival .stars { bottom: 7px; } .rival .stars .icon { width: 15px; height: 15px; } .rival::after { inset-block-start: 38%; } }
-@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .rival img { left: 70%; } .rival .mastery { left: 7px; top: 5px; width: 25px; height: 25px; } .rival .mastery .icon { width: 16px; height: 16px; } }
-.rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; white-space: nowrap; }
-.rival:disabled { cursor: default; } .rival:disabled img { filter: grayscale(.8) brightness(.55); } .rival:disabled { background: var(--felt-2); box-shadow: 0 0 0 2px #ffffff26; } .rival:is(:disabled, .there) em { display: block; } .rival.there em { top: 7px; transform: translateX(-50%); padding: 3px 10px; font-size: 14px; color: var(--star); }
-.rival.current { box-shadow: 0 0 0 3px var(--star), 0 0 0 7px #fff, 0 10px 24px #0008; }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .rival img { left: 70%; } .rival-grid .rival > em { inset: auto auto 24px 11px; transform: none; padding: 0 7px; font-size: 12px; } .rival em .icon { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; } .rival:is(.there, .current) > small { visibility: hidden; } .rival .mastery { left: 7px; top: 5px; width: 25px; height: 25px; } .rival .mastery .icon { width: 16px; height: 16px; } }
+.rival em { display: none; position: absolute; z-index: 1; left: 50%; top: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, var(--felt-1) 88%, transparent); font-size: 15px; font-style: normal; font-weight: 600; line-height: 1.25; white-space: nowrap; } .rival em .icon { width: 17px; height: 17px; margin-right: 5px; vertical-align: -3px; stroke-width: 3; }
+@media (min-height: 501px) { .rival:is(.there, .current) :is(.mastery, .new) { top: 42px; } }
+@media (max-width: 560px) { .rival:is(.there, .current) :is(.mastery, .new) { display: none; } }
+/* El marco es de uno solo: quien está elegido ahora. Los demás, sin marco; quien ya está sentado lo dice arriba */
+.rival-grid .rival:not(.current, .shut, .visitor) { box-shadow: 0 0 0 1px #ffffff2e, 0 6px 16px #0006; } .rival:disabled { cursor: default; } .rival:is(.there, .current) em { display: block; }
+.rival-grid .rival.current { box-shadow: 0 0 0 4px var(--star), 0 10px 24px #0008; } .rival.current em { background: var(--star); color: #1c1a14; font-weight: 700; }
 /* Por descubrir: sólo la silueta y las estrellas que pide */
 .rivals header div { flex: 1; min-width: 0; } .rivals header p { margin-top: 3px; font-size: 16px; line-height: 1.25; color: var(--muted); }
 .rival.shut { background: radial-gradient(circle at 50% 34%, var(--felt-8), var(--felt-2) 80%); box-shadow: inset 0 0 0 1.5px #ffffff26; } .rival.shut img { filter: brightness(0); opacity: .5; } .rival.shut em { display: none; } .rival.shut::after { inset: 40% 0 0; }
@@ -120,5 +123,5 @@ div.you { display: grid; grid-template: auto 1fr / 200px minmax(0, 1fr); gap: 16
 .play-stats { display: grid; gap: 4px; } .play-stats dl { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; margin: 0; } .play-stats dl div { padding: 7px 6px 8px; border-radius: 14px; text-align: center; background: #0000002e; } .play-stats dt { font-size: 15px; line-height: 1.25; color: var(--muted); } .play-stats dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; } .play-stats small { font-size: 15px; color: var(--muted); }
 .players .play-stats { grid-column: 1 / -1; text-align: center; } .players .play-stats small { font-size: 15px; }
 @media (max-width: 560px) { .play-stats dl { gap: 5px; } .play-stats dl div { padding: 6px 3px 7px; } .play-stats dd { font-size: 16px; } }
-.cloud-more { display: flex; flex-wrap: wrap; justify-content: center; }
+.cloud-more { display: flex; flex-wrap: wrap; justify-content: center; } .cloud-more.quit { margin-top: -6px; } .quit .cloud-link { font-size: 15px; opacity: .75; text-decoration: none; }
 .cloud-link { min-height: 44px; padding: 0 14px; color: var(--muted); font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }

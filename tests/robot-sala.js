@@ -43,11 +43,11 @@ export async function run(seconds = 60) {
   return log;
 }
 
-/** Aprieta el botón del compañero, si está, y lo suelta: cuántas cartas se vieron, o -1 si se quedaron a la vista. */
+/** Toca el botón del compañero, si está, y lo vuelve a tocar: cuántas cartas se vieron, o -1 si se quedaron a la vista. */
 function peek() {
-  $('.peek')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+  $('.peek')?.click();
   const n = $$('.twin .card').length;
-  dispatchEvent(new PointerEvent('pointerup'));
+  if (n) $('.peek').click();
   return $('.twin') ? -1 : n;
 }
 

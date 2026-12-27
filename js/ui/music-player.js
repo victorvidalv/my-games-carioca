@@ -9,6 +9,7 @@ import { onSong, seekSong, songTime } from '../audio/index.js';
 
 const QUEUE = { todos: 'Todos al azar', estilo: 'Este estilo', tema: 'Repetir tema' };
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const games = (n) => (n === 1 ? '1 partida' : `${n} partidas`);
 const colorOf = (id) => STYLES[getTheme(id).style].color;
 
 /** onPick recibe lo que cambia en los ajustes: el tema (playlist.js), { paused }, { queue } o { volume }. next: cuántas partidas faltan para que se abra otro, o null. */
@@ -52,22 +53,22 @@ export function musicButton(settings, onPick, next = null) {
       tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.style === style)));
       list.setAttribute('aria-label', STYLES[style].name);
       list.style.setProperty('--accent', STYLES[style].color);
-      const isOpen = (t) => settings.open.includes(t.id), all = THEMES.filter((t) => t.style === style), tracks = [...all.filter(isOpen), ...all.filter((t) => !isOpen(t))];
+      const all = THEMES.filter((t) => t.style === style), tracks = all.filter((t) => settings.open.includes(t.id)), shut = all.length - tracks.length;
       list.replaceChildren(...tracks.map((t, i) => h('button.track', {
-        type: 'button', 'data-song': t.id, disabled: !isOpen(t), 'aria-label': !isOpen(t) && `${t.name}, por abrir`,
+        type: 'button', 'data-song': t.id,
         on: { click: () => {
           if (settings.music === t.id) pick({ paused: !settings.paused });
           else sing(choose(settings, t.id));
         } },
-      }, h('span.track-no', {}, isOpen(t) ? String(i + 1).padStart(2, '0') : icon('lock')),
-      h('span.track-info', {}, h('strong', {}, t.name), h('small', {}, t.kind)), h('time', {}, clock(t.seconds)))));
+      }, h('span.track-no'),
+      h('span.track-info', {}, h('strong', {}, t.name), h('small', {}, t.kind)), h('time', {}, clock(t.seconds)))),
+      ...(shut ? [h('p.to-come', {}, h('strong', {}, `${shut === 1 ? '1 canción' : `${shut} canciones`} de ${STYLES[style].name} por abrir`), next && h('small', {}, `La próxima canción llega en ${games(next)}`))] : []));
       list.scrollTop = 0;
       highlight();
     }
     function highlight() {
-      for (const [i, row] of [...list.children].entries()) {
+      for (const [i, row] of [...list.querySelectorAll('.track')].entries()) {
         const active = row.dataset.song === settings.music;
-        if (row.disabled) continue;
         row.setAttribute('aria-current', String(active));
         if (active) row.setAttribute('aria-label', `${settings.paused ? 'Tocar' : 'Pausar'} ${getTheme(settings.music).name}`);
         else row.removeAttribute('aria-label');
@@ -77,7 +78,7 @@ export function musicButton(settings, onPick, next = null) {
     }
     const player = h('div.player', {}, h('i.disc'), h('div.now', {}, genre, title, kind),
       h('div.controls', {}, step('previous', 'Tema anterior', previous), toggle, step('next', 'Tema siguiente', () => sing(forward(settings)))),
-      h('div.line', {}, now, bar, total), h('div.line', {}, icon('quiet'), volume, icon('loud')));
+      h('div.line', {}, now, bar, total), h('div.line.volume', {}, icon('quiet'), volume, icon('loud')));
 
     function tick() {
       if (dragging) return;
@@ -117,7 +118,7 @@ export function musicButton(settings, onPick, next = null) {
     const dlg = optionDialog('Música', button, player, styles,
       segmented('queue', 'Al terminar un tema', settings.queue, Object.entries(QUEUE).map(([id, name]) => ({ id, body: h('strong', {}, name) })), (queue) => pick({ queue })));
     dlg.classList.add('music');
-    dlg.querySelector('h2').append(h('small', {}, next ? `${settings.open.length} de ${THEMES.length} canciones · otra en ${next === 1 ? '1 partida' : `${next} partidas`}` : `${THEMES.length} canciones`));
+    dlg.querySelector('h2').append(h('small', {}, next ? `${settings.open.length} de ${THEMES.length} canciones · otra en ${games(next)}` : `${THEMES.length} canciones`));
     show();
     const timer = setInterval(tick, 500), stop = onSong(show);
     dlg.addEventListener('close', () => { clearInterval(timer); stop(); });

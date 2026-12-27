@@ -33,7 +33,7 @@ function roundList({ goal, state: { players, scores, rounds } }, pending = false
 }
 
 /** Con qué se quedó cada uno en la mano. */
-const leftovers = ({ players, hands, result }) => h('div.leftovers', {}, players.map((p, i) => hands[i].length > 0 && h('div', {}, avatar(p),
+const leftovers = ({ players, hands, result }) => h('div.leftovers', {}, players.map((p, i) => hands[i].length > 0 && h('div', {}, avatar(p), h('span', {}, i ? 'Le quedaron' : 'Te quedaron'),
   h('div.left-cards', {}, sortCards(hands[i]).map((c) => picture(c))), !result.closed && h('b', {}, `${result.points[i]} pts`))));
 
 /** Se resuelve al seguir: a la ronda siguiente o, si el duelo terminó, al cuadro. */

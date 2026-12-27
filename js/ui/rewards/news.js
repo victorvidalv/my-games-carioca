@@ -40,7 +40,7 @@ export function noteOf({ rivals, waits, progress }, nextSong) {
 
 function peopleHero(people) {
   const all = people.map(({ mode, id }) => ({ ...getCharacter(id, mode), art: portrait(id, mode) })), [one] = all;
-  if (all.length === 1) return h('div.hero', { style: `--c:${one.color}` }, h('img', { src: one.art, alt: '' }), h('div', {}, h('p.eyebrow', {}, '¡Nuevo personaje!'), h('h2', {}, one.name), h('p', {}, 'Su estilo: ', h('b', {}, STYLES[one.plays].name))));
+  if (all.length === 1) return h('div.hero', { style: `--c:${one.color}` }, h('img', { src: one.art, alt: '' }), h('div', {}, h('p.eyebrow', {}, '¡Nuevo personaje!'), h('h2', {}, one.name), h('p', {}, 'Su estilo: «', h('b', {}, STYLES[one.plays].name), '»')));
   return h('div.hero.many', {}, h('p.eyebrow', {}, `¡${all.length} personajes nuevos!`), h('ul.newcomers', {}, all.map((c) => h('li', { style: `--c:${c.color}` }, h('img', { src: c.art, alt: '' }), h('strong', {}, c.name)))));
 }
 
@@ -79,7 +79,7 @@ export function showNews({ prize, progress, rivals, waits }, { nextSong, setting
     const ring = stars && crest(before), title = up ? `¡Subiste al nivel ${after.level}!` : gained ? (gained === 1 ? '¡Una estrella más!' : `¡${gained} estrellas más!`) : `Nivel ${after?.level}`;
     const line = after?.to ? `${after.left === 1 ? 'Falta 1 estrella' : `Faltan ${after.left} estrellas`} para el nivel ${after.level + 1}` : 'Estás en el nivel más alto';
     const extra = [
-      prizes > 0 && h('p.gift-line', {}, icon('gift'), h('span', {}, prizes === 1 ? 'Tienes un premio por abrir en Logros' : `Tienes ${prizes} premios por abrir en Logros`)),
+      prizes > 0 && h('p.gift-line', {}, icon('gift'), h('span', {}, prizes === 1 ? 'Tienes un premio por abrir en Premios' : `Tienes ${prizes} premios por abrir en Premios`)),
       next && h('p', {}, icon(next.icon), h('span', {}, next.text)),
     ];
     const dlg = h('dialog.progress', { 'aria-label': 'Lo que ganaste' }, hero,

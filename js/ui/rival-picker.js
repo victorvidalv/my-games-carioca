@@ -77,8 +77,8 @@ export function rivalPicker() {
       CHARACTERS.forEach((c, i) => {
         const at = seated.indexOf(c.id), there = at >= 0 && at !== seat;
         tiles[i].disabled = locked(c.id) || (there && !swap);
-        tiles[i].classList.toggle('there', there && !!swap);
-        tiles[i].querySelector('em').textContent = (there && swap?.(at)) || 'En la mesa';
+        tiles[i].classList.toggle('there', there);
+        tiles[i].querySelector('em').replaceChildren(...(at === seat ? [icon('check'), 'Elegido'] : [(there && swap?.(at)) || 'En la mesa']));
         tiles[i].classList.toggle('current', at === seat);
       });
       // Siempre queda al menos un rival.
