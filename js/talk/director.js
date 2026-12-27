@@ -14,8 +14,8 @@ export const CADENCE = {
   between: 350,    // entre una frase y su respuesta
   exchange: 70000, // descanso entre dos conversaciones
 };
-/** Lo que se ve un globo, en ms: el doble de lo que se demora en leerse, más o menos. */
-export const lasts = (text) => 1400 + text.length * 55;
+/** Lo que se ve un globo, en ms: el doble de lo que se demora en leerse, más o menos. voice: los ms que dura, si además se oye: nadie habla antes de que termine. */
+export const lasts = (text, voice = 0) => Math.max(1400 + text.length * 55, voice);
 
 export class Director {
   said = []; // { at, to, seat, text, … } ya en pantalla
@@ -47,7 +47,7 @@ export class Director {
 
   /** Pone lo que espera en fila desde el momento at. */
   #line(at) {
-    for (const x of this.waiting) { x.at = at; x.to = at + lasts(x.text); at = x.to + this.c.between; }
+    for (const x of this.waiting) { x.at = at; x.to = at + lasts(x.text, x.ms); at = x.to + this.c.between; }
   }
 
   /** Luisa habla hasta ese momento: se le cede la palabra y lo que esperaba se acomoda, si todavía viene al caso. */

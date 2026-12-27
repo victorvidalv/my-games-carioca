@@ -25,7 +25,7 @@ export const MATES = [
   { id: 'helloMate', family: 'start', weight: 84, max: 1, when: { on: 'start', round: 1, withYou: true } },
   { id: 'helloTeams', family: 'start', weight: 70, max: 1, when: { on: 'start', round: 1 } },
   { id: 'ourLead', family: 'start', weight: 82, max: 1, when: { on: 'start', round: [2, 99], lastRound: false, ourLead: true, withYou: true } },
-  { id: 'mateDown', family: 'yourDown', weight: 118, max: 3, when: { on: 'laidDown', actor: 'you', withYou: true } },
+  { id: 'mateDown', family: 'yourDown', weight: 118, max: 3, when: { on: 'laidDown', actor: 'you', meDown: false, withYou: true } }, // muchos dicen que ahora van ellos
   { id: 'mateOne', family: 'low', weight: 84, when: { on: 'discarded', actor: 'you', left: 1, waits: 1, withYou: true } },
   { id: 'mateWon', family: 'end', weight: 97, max: 3, when: { on: 'roundEnd', won: 'you', withYou: true } },
   { id: 'iWonMate', family: 'end', weight: 90, when: { on: 'roundEnd', won: 'me', withYou: true } },

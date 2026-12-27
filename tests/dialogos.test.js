@@ -8,7 +8,8 @@ import { SCENES } from '../js/talk/scenes.js';
 import { BASE, VOICES } from '../js/talk/voices/index.js';
 import { allPhrases, cleanMemory, MAX_LENGTH, pick } from '../js/talk/phrases.js';
 import { MATES } from '../js/pairs/talk.js';
-import { PAIR_SCENES } from '../js/modes/parejas/talk.js';
+import { MOODS } from '../js/modes/parejas/talk/replies.js';
+import { PAIR_SCENES, scenes as PAIR_TALK } from '../js/modes/parejas/talk/index.js';
 import { CHARACTERS, rosterOf } from '../js/app/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
@@ -37,14 +38,15 @@ test('lo que va entre llaves siempre se puede llenar en esa escena', () => {
       assert.ok(known, `${id}: «${t}»`);
     }
   };
-  for (const x of EVERY) {
-    check(x.id, x.lines, x.when);
+  for (const x of [...EVERY, ...PAIR_TALK]) {
+    check(x.id, x.lines ?? [], x.when);
     for (const a of x.answers ?? []) check(x.id, a.lines, x.when, true);
     if (x.also) { assert.ok(scene[x.also], x.id); check(x.id, scene[x.also].lines ?? [], x.when); }
-    if (!CHATS.includes(x)) assert.ok(x.lines.some((t) => !/\{(tu|dos|quien)\}/.test(t)), `${x.id} necesita una frase sin nombre`);
+    if (x.lines && !CHATS.includes(x)) assert.ok(x.lines.some((t) => !/\{(tu|dos|quien)\}/.test(t)), `${x.id} necesita una frase sin nombre`);
   }
   for (const [who, lines] of [...Object.entries(BASE), ...Object.values(VOICES).flatMap((m) => [...Object.entries(m.cast), ['cualquiera', { lines: m.common }], ['cualquiera', { lines: m.cup ?? {} }]])].map(([k, v]) => [k, v.lines])) {
     for (const [id, list] of Object.entries(lines)) {
+      if (MOODS.includes(id)) { check(id, list, {}, true); continue; } // sirven para contestar en muchas escenas
       const reply = id.endsWith(':re'), x = scene[id.replace(':re', '')];
       assert.ok(x && (!reply || x.answers), `${who}: no hay escena ${id}`);
       check(id, list, x.when, reply);
@@ -87,7 +89,7 @@ test('en el Torneo se juega de a dos: ninguna frase de sus voces supone más gen
 });
 
 test('quien habla de una manera muy suya (la mima, el que rima, la cavernícola, el autómata) sólo dice lo suyo, aunque se queden sin nada que decir', () => {
-  const alone = Object.entries(VOICES).flatMap(([mode, { cast }]) => Object.keys(cast).filter((id) => cast[id].only).map((id) => [mode, id]));
+  const alone = WHOLE.map((mode) => [mode, VOICES[mode]]).flatMap(([mode, { cast }]) => Object.keys(cast).filter((id) => cast[id].only).map((id) => [mode, id]));
   assert.ok(alone.length);
   for (const [mode, id] of alone) {
     const { lines } = VOICES[mode].cast[id], own = new Set([...Object.values(lines), ...(VOICES[mode].chats ?? []).flatMap((x) => [...(x.as === id ? [x.lines] : []), ...x.answers.filter((a) => a.as === id).map((a) => a.lines)])].flat());
@@ -102,8 +104,10 @@ test('quien habla de una manera muy suya (la mima, el que rima, la cavernícola,
 });
 
 test('una memoria dañada o vieja no rompe nada', () => {
-  for (const bad of [null, 5, 'x', {}, ['no existe', 3, null]]) assert.deepEqual(cleanMemory(bad), []);
-  assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 'vieja', 'Veamos…']), ['Mmm…', 'Veamos…']);
+  for (const bad of [null, 5, 'x', {}, [3, null, {}]]) assert.deepEqual(cleanMemory(bad), []);
+  assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 3, 'Veamos…']), ['Mmm…', 'Veamos…']);
+  assert.equal(cleanMemory(Array.from({ length: 50000 }, (_, i) => `vieja ${i}`)).at(-1), 'vieja 49999');
+  assert.ok(cleanMemory(Array.from({ length: 50000 }, (_, i) => `vieja ${i}`)).length < 15000, 'no crece para siempre');
 });
 
 test('primero salen las que nunca se han dicho; cuando se acaban, las que llevan más tiempo calladas, y si no han descansado se calla', () => {

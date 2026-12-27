@@ -4,6 +4,7 @@ import { VOICES, BASE } from './voices/index.js';
 
 export const MAX_LENGTH = 36;
 const REST = 120; // frases distintas que tienen que pasar antes de volver a oír una: unas cuatro partidas
+const KEPT = 12000; // todas las frases del juego y algo más
 const NEAR = 8;   // entre las últimas, tampoco dos que partan igual
 const OWN = .8;   // si hay algo propio que decir, casi siempre se prefiere a lo que diría cualquiera
 
@@ -24,11 +25,11 @@ const inVoice = (v) => Object.values(v.lines ?? {}).flat();
 export const allPhrases = ({ scenes = SCENES, base = BASE, voices = VOICES } = {}) => [...scenes.flatMap(inScene), ...Object.values(base).flatMap(inVoice),
   ...Object.values(voices).flatMap((m) => [...Object.values(m.common ?? {}).flat(), ...Object.values(m.cup ?? {}).flat(), ...(m.chats ?? []).flatMap(inScene), ...Object.values(m.cast).flatMap(inVoice)])];
 
-/** Lo guardado puede traer frases que ya no existen: quedan sólo las vigentes, de la más antigua a la más reciente. from: { scenes, base, voices }, si no son las del juego. */
-export function cleanMemory(saved, from) {
-  const valid = new Set(allPhrases(from));
-  return Array.isArray(saved) ? [...new Set(saved)].filter((t) => valid.has(t)) : [];
-}
+/**
+ * Lo guardado, de la más antigua a la más reciente, sin nada roto ni repetido. Lo que no es de la mesa que se abre se conserva igual: es de otro modo, y al volver a él
+ * tiene que saberse que ya se oyó. Las que ya no existen no estorban, y el tope impide que se junten para siempre.
+ */
+export const cleanMemory = (saved) => (Array.isArray(saved) ? [...new Set(saved)].filter((t) => typeof t === 'string').slice(-KEPT) : []);
 
 /**
  * pools: { own, common, ownWide, commonWide }: lo propio de quien habla y lo de cualquiera, para esta escena y para la más general que la contiene.

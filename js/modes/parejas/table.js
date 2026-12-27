@@ -6,7 +6,7 @@ import { play } from '../../audio/index.js';
 import { playWith, ready } from '../../pairs/ai/index.js';
 import { mateOf } from '../../pairs/teams.js';
 import { TEAM } from '../../pairs/ui/index.js';
-import { pairTalk } from './talk.js';
+import { pairTalk } from './talk/index.js';
 import { pairDownLines, pairEndLines, pairPointLines, pairRoundLines } from './voice.js';
 
 const MATE = mateOf(ME);

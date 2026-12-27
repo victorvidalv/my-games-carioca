@@ -1,17 +1,12 @@
-// Parejas: la persona y una CPU contra otras dos, sin conexión. Que la mesa pregunte lo que tiene que preguntar, que lo que se dice sea cierto y que lo ganado y lo guardado sigan valiendo.
+// Parejas: la persona y una CPU contra otras dos, sin conexión. Que la mesa pregunte lo que tiene que preguntar y que lo ganado y lo guardado sigan valiendo. Lo que se conversa está en parejas-habla.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { follow, playMatch } from './partida.js';
+import { pairPlay, playMatch } from './partida.js';
 import { Dialogue } from '../js/talk/dialogue.js';
-import { MAX_LENGTH, allPhrases, cleanMemory } from '../js/talk/phrases.js';
-import { SCENES } from '../js/talk/scenes.js';
-import { VOICES } from '../js/talk/voices/index.js';
 import { recall } from '../js/talk/past.js';
-import { PAIR_SCENES, pairTalk } from '../js/modes/parejas/talk.js';
+import { pairTalk } from '../js/modes/parejas/talk/index.js';
 import { OCCASIONS, pairDownLines, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
-import { MATES } from '../js/pairs/talk.js';
-import { mateOf, mates, sidesOf } from '../js/pairs/teams.js';
-import { playWith, ready } from '../js/pairs/ai/index.js';
+import { mateOf, sidesOf } from '../js/pairs/teams.js';
 import { getCharacter, rosterOf } from '../js/app/characters.js';
 import { addGame, cleanHistory, readGame } from '../js/app/history.js';
 import { openSave, setupIn, summary } from '../js/app/saves.js';
@@ -22,18 +17,8 @@ import { Game } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS, getRound } from '../js/engine/rules.js';
 
-const MODE = 'torneo', MATE = mateOf(0), ROSTER = rosterOf(MODE), BOTH = [...MATES, ...PAIR_SCENES];
+const MODE = 'torneo', MATE = mateOf(0), ROSTER = rosterOf(MODE);
 const castAt = (g) => [0, 7, 13].map((k) => ROSTER[(g + k) % ROSTER.length]);
-/** Lo mismo que hace la mesa (js/modes/parejas/table.js), con una persona que a veces dice que no. */
-const pairPlay = (seed, asked = []) => {
-  const rng = createRng(seed);
-  return (p, game, cpus, tell) => {
-    const view = game.view(p), mate = game.state.hands[mateOf(p)], person = p === MATE, plan = person ? ready(cpus[p], view, mate) : null, told = plan ? rng() < .5 : null;
-    if (plan) asked.push({ told, plan, view });
-    if (told === false) tell({ type: 'waited' });
-    return playWith(cpus[p], view, mate, { told, person });
-  };
-};
 const setup = (g, more = {}) => ({ cast: castAt(g), scoring: MODE, tally: g % 2 ? 'clasico' : 'copa', seed: 7000 + g, choose: pairPlay(g), ...more });
 
 // ── La mesa ──
@@ -54,60 +39,6 @@ test('las partidas llegan al final con cualquiera de los dos puntajes; la pareja
     assert.equal(plan.groups.length, view.needs.length);
     assert.ok(plan.left >= 0 && plan.groups.flat().every((c) => view.hand.includes(c)));
   }
-});
-
-// ── Lo que se dicen ──
-
-const lines = (id) => [VOICES.parejas.common, ...Object.values(VOICES.parejas.cast).map((v) => v.lines)].flatMap((l) => l[id] ?? []);
-test('cada uno de a bordo tiene qué decirle a su pareja, y sus frases caben, no se repiten y se pueden decir', () => {
-  assert.deepEqual(Object.keys(VOICES.parejas.cast).sort(), [...ROSTER].sort());
-  const ids = new Set(BOTH.map((x) => x.id)), all = [];
-  for (const l of [VOICES.parejas.common, ...Object.values(VOICES.parejas.cast).map((v) => v.lines)]) for (const [id, list] of Object.entries(l)) { assert.ok(ids.has(id), id); all.push(...list); }
-  assert.ok(all.length > 200, `${all.length} frases`);
-  assert.deepEqual(all.filter((t, i) => all.indexOf(t) !== i || t.length > MAX_LENGTH), []);
-  for (const [id, v] of Object.entries(VOICES.parejas.cast)) for (const x of ['helloMate', 'mateDown', 'mateWon', 'iWonMate', 'waited']) assert.ok(v.lines[x]?.length, `${id}: ${x}`);
-  for (const { id } of BOTH) {
-    // Quien no ha puesto su nombre no oye las que lo llevan.
-    assert.ok(lines(id).some((t) => !t.includes('{')) || id === 'palWon', `${id} necesita una frase sin nombre`);
-    for (const t of lines(id)) for (const [, key] of t.matchAll(/\{(\w+)\}/g)) assert.ok(key === 'tu' || (key === 'otro' && id === 'palWon'), t);
-  }
-  // Se recuerdan entre partidas aunque en medio se juegue en otro modo, igual que las demás.
-  assert.deepEqual(cleanMemory(all), all.slice(-cleanMemory(all).length));
-  assert.ok(all.every((t) => allPhrases().includes(t)));
-});
-
-test('lo que se dice de a dos es cierto: quién es la pareja de quién, quién cerró y quién va ganando', () => {
-  const heard = {}, talks = [];
-  const team = (s, a, b) => mates(a, b) || a === b, won = (s) => s.result.winner;
-  const TRUE = {
-    helloMate: (s, x, e) => e.type === 'start' && !s.scores.length && x.seat === MATE, helloTeams: (s, x, e) => e.type === 'start' && !s.scores.length,
-    ourLead: (s, x, e) => e.type === 'start' && x.seat === MATE && sidesOf(s)[0].players.includes(0) && sidesOf(s)[1].place > 1,
-    mateDown: (s, x, e) => e.type === 'laidDown' && e.player === 0 && x.seat === MATE, mateOne: (s, x, e) => e.type === 'discarded' && e.player === 0 && s.hands[0].length === 1 && x.seat === MATE,
-    mateWon: (s, x) => won(s) === 0 && x.seat === MATE, iWonMate: (s, x) => won(s) === MATE && x.seat === MATE, palWon: (s, x) => x.seat !== MATE && x.about === won(s) && team(s, x.seat, won(s)) && won(s) !== x.seat,
-    waited: (s, x, e) => e.type === 'waited' && x.seat === MATE,
-    // Lo que sólo se le dice a un rival, o de un rival.
-    ...Object.fromEntries(['youDown', 'youOpen', 'youDownBefore', 'youWon', 'youWonAgain', 'youOne', 'youUnload', 'heardWin', 'heardLoss', 'pastBeatMe', 'pastIWon'].map((id) => [id, (s, x) => x.seat !== MATE])),
-    heWon: (s, x) => !team(s, x.about, x.seat), heOne: (s, x) => !team(s, x.about, x.seat), soClose: (s, x) => !team(s, won(s), x.seat),
-  };
-  for (let g = 0; g < 54; g++) {
-    const d = new Dialogue({ rng: createRng(g), today: () => new Date(2026, 0, 6, 15), ...pairTalk() });
-    let last = null, n = 0;
-    follow(d, setup(g, { slow: true }), (e, s) => {
-      for (const x of [...d.director.waiting, ...d.said.slice(n)]) {
-        if (x === last || x.checked) continue;
-        x.checked = true;
-        assert.ok(!['heFedYou', 'youLead', 'iLead', 'heLeads', 'even', 'againMate', 'foeMate', 'exMate'].includes(x.scene), x.scene);
-        if (TRUE[x.scene] && !x.re) assert.ok(TRUE[x.scene](s, x, e), `${x.scene}: «${x.text}»`);
-      }
-      n = d.said.length;
-    });
-    for (const x of d.said) { heard[x.scene] = (heard[x.scene] ?? 0) + 1; assert.ok(!/[{}]|undefined|null/.test(x.text), x.text); if (setup(g).tally === 'clasico') assert.ok(!Object.values(VOICES.torneo.cup).flat().includes(x.line), x.line); }
-    talks.push(d.said.length);
-  }
-  if (process.env.VER) console.log(heard);
-  for (const id of ['helloMate', 'helloTeams', 'mateDown', 'mateWon', 'iWonMate', 'palWon', 'waited', 'ourLead']) assert.ok(heard[id], `nunca salió ${id}`);
-  const often = talks.reduce((a, b) => a + b) / talks.length;
-  assert.ok(often > 8 && often < 45, `${often} globos por partida: se conversa sin molestar`);
 });
 
 const results = (state) => { const sides = sidesOf(state); return state.players.map((_, player) => ({ ...sides.find((x) => x.players.includes(player)), player })); };
@@ -195,10 +126,4 @@ test('en Parejas nunca queda un puesto vacío, y lo elegido en la Copa se conser
   assert.deepEqual([level, tally], ['experto', 'copa']);
   assert.ok(cast.every((id) => free.includes(id)), 'sólo entran los que ya están abiertos');
   assert.equal(seated([null, null, null], MODE, {}, { [MODE]: [] }).filter(Boolean).length, 3);
-});
-
-test('las escenas de siempre siguen estando, menos las que de a dos no serían ciertas', () => {
-  const { scenes } = pairTalk(), ids = scenes.map((x) => x.id);
-  assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(SCENES.map((x) => x.id).filter((id) => !ids.includes(id)).sort(), ['heFedYou', 'heLeads', 'iLead', 'youLead']);
 });
