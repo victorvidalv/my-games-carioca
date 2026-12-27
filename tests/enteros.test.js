@@ -11,3 +11,13 @@ test('los archivos del juego están enteros', () => {
     if (f.endsWith('.css')) assert.equal(text.split('{').length, text.split('}').length, `${f} tiene una llave de más o de menos`);
   }
 });
+
+test('el nombre de una ventana no lo usa otro elemento: su estilo le caería encima', () => {
+  // Así quedó tapado «Volver» en la clasificación del Tour y en el cuadro del Torneo: se llamaban igual que el botón para mirar las cartas de la pareja.
+  // Una pantalla (section) sí puede compartirlo a propósito, como la clasificación.
+  const uses = readdirSync('js', { recursive: true }).filter((f) => f.endsWith('.js')).flatMap((f) => [...readFileSync(`js/${f}`, 'utf8').matchAll(/\bh\(\s*[`'"]([a-z]\w*)((?:\.[a-z][\w-]*)+)/g)]
+    .flatMap(([, tag, names]) => names.slice(1).split('.').map((name) => ({ f, tag, name }))));
+  const windows = new Set(uses.filter((x) => x.tag === 'dialog').map((x) => x.name));
+  assert.ok(windows.size > 10);
+  assert.deepEqual(uses.filter((x) => windows.has(x.name) && !['dialog', 'section'].includes(x.tag)).map((x) => `${x.f}: ${x.tag}.${x.name}`), []);
+});

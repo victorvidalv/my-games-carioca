@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-97cf9baceb4a';
+const VERSION = 'carioca-e7459c72e139';
 const FILES = {
   'index.html': ['875ae866f9', 1843],
   'manifest.webmanifest': ['0c4d2901c9', 581],
@@ -11,7 +11,7 @@ const FILES = {
   'css/decks.css': ['039c8825c7', 4662],
   'css/guests.css': ['a891534c45', 4237],
   'css/home.css': ['7462e32a01', 17348],
-  'css/league.css': ['9627193251', 13644],
+  'css/league.css': ['7d4679ca41', 13656],
   'css/letters.css': ['0d78bf0459', 11972],
   'css/menu.css': ['553e8fb5ad', 24700],
   'css/multi.css': ['69fee418ec', 12202],
@@ -20,7 +20,7 @@ const FILES = {
   'css/rewards.css': ['1a55a0f02e', 23825],
   'css/table.css': ['18bc38f927', 40438],
   'css/tour.css': ['5c03ce4b8d', 13467],
-  'css/tournament.css': ['87f87a1018', 15944],
+  'css/tournament.css': ['5180bae4f2', 15952],
   'fonts/caveat.woff2': ['13e5c1ea99', 50424],
   'js/ai/clues.js': ['9b452a01bd', 5212],
   'js/ai/cpu.js': ['11bd26c64a', 3428],
@@ -54,7 +54,7 @@ const FILES = {
   'js/app/plays.js': ['19d6b4f836', 3673],
   'js/app/progress.js': ['9af70cb732', 8026],
   'js/app/record.js': ['f996191443', 2322],
-  'js/app/release.js': ['b1c1c68e95', 124],
+  'js/app/release.js': ['ce8b696ed9', 124],
   'js/app/rewards.js': ['accc895a88', 4200],
   'js/app/save-code.js': ['a2d73a1baf', 902],
   'js/app/saves.js': ['42e8eb405e', 2538],
@@ -128,7 +128,7 @@ const FILES = {
   'js/modes/torneo/run.js': ['dbf6a9b149', 5300],
   'js/modes/torneo/save.js': ['542b7acc0c', 1944],
   'js/modes/torneo/table.js': ['249b41ec0c', 2801],
-  'js/modes/torneo/ui/bracket.js': ['d1bee0e6b4', 6853],
+  'js/modes/torneo/ui/bracket.js': ['8641a68ddc', 6855],
   'js/modes/torneo/ui/duel-end.js': ['5849621ff7', 4622],
   'js/modes/torneo/ui/duel-scores.js': ['211faf23e5', 874],
   'js/modes/torneo/ui/points-end.js': ['9f96e1960a', 1657],
@@ -140,7 +140,7 @@ const FILES = {
   'js/modes/tour/ui/atlas.js': ['0edcce07c6', 3744],
   'js/modes/tour/ui/cheer.js': ['bfdf886de3', 1404],
   'js/modes/tour/ui/coach-talk.js': ['d531f78f66', 3353],
-  'js/modes/tour/ui/league.js': ['8ca141d18d', 9568],
+  'js/modes/tour/ui/league.js': ['954e043bf1', 9570],
   'js/modes/tour/ui/postcard.js': ['e8db278c31', 1276],
   'js/modes/tour/ui/route.js': ['fe113dc131', 6993],
   'js/modes/tour/ui/tessa.js': ['8bf0f223ce', 3326],

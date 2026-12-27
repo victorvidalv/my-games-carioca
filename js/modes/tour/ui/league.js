@@ -113,7 +113,7 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
 /** La clasificación sobre el inicio. */
 export function peekLeague(l, me) {
   const title = isOver(l) ? 'Clasificación final' : 'Clasificación';
-  const dlg = h('dialog.peek.league', { 'aria-label': title },
+  const dlg = h('dialog.glance.league', { 'aria-label': title },
     h('header', {}, h('h2', {}, title), h('p', {}, `${kind(l)} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
     leagueTable(l, me, { moves: true }),
     h('p.about-date', {}, 'Primero suma 3 puntos y segundo, 1. Si empatan, va antes quien ganó más fechas.'),

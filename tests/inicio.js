@@ -1,5 +1,5 @@
 // Los cinco inicios en un navegador, con lo que dejaron guardado las versiones anteriores:  node tests/inicio.js [carpeta para las imágenes]
-// Revisa que en cada tamaño todo quepa, que nada cambie de lugar al pasar de un modo a otro, que nada quede encima de otra cosa ni sea muy chico para el dedo, y que lo que estaba a medias se pueda seguir.
+// Revisa que en cada tamaño todo quepa, que nada cambie de lugar al pasar de un modo a otro, que nada quede encima de otra cosa ni sea muy chico para el dedo, que lo que estaba a medias se pueda seguir, y que cada ventana se cierre con su botón, también las que se abren desde la mesa.
 // Necesita Playwright (NODE_PATH=$(npm root -g)). No es parte de `npm test`.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -82,6 +82,45 @@ await Promise.all(Object.entries(saves).filter(([save]) => save !== 'nada').map(
     await context.close();
   }
 }));
+// Cada ventana se abre y se cierra apretando de verdad, en el lugar donde está el botón: si algo lo tapa, aunque no se vea, se nota aquí.
+const CLOSE = /^(Volver|Volver a la mesa|Listo|Cancelar|Cerrar)$/;
+/** Abre con ese botón y cierra lo que haya abierto. Devuelve si abrió algo. */
+async function openAndShut(page, opener, where) {
+  const name = (await opener.getAttribute('aria-label') ?? await opener.innerText()).split('\n')[0], press = (x) => x.click({ timeout: 2500 }).then(() => true, () => false), shown = page.locator('dialog[open]');
+  if (!await press(opener)) { fail(where, `no se puede apretar «${name}»`); return false; }
+  await page.waitForTimeout(150);
+  if (!await shown.count()) return false;
+  seen++;
+  const title = await shown.last().getAttribute('aria-label'), buttons = await shown.last().locator('button:visible').all();
+  const labels = await Promise.all(buttons.map(async (b) => (await b.getAttribute('aria-label') ?? await b.innerText()).trim())), at = labels.findIndex((x) => CLOSE.test(x));
+  if (at < 0) fail(where, `«${title}» no tiene con qué cerrarse`);
+  else if (!await press(buttons[at])) fail(where, `«${labels[at]}» no se puede apretar en «${title}»: algo lo tapa`);
+  await page.waitForTimeout(150);
+  if (await shown.count()) { fail(where, `«${title}» no se cierra`); await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); }
+  return true;
+}
+const newest = Object.keys(saves).at(-1);
+await Promise.all(['computador', 'ipad', 'ipad-de-pie', 'telefono', 'telefono-acostado'].flatMap((size) => TABS.map(async (tab, i) => {
+  const { context, page, errors } = await open(SIZES[size], saves[newest]);
+  await page.locator('.scoring label').nth(i).click();
+  await page.waitForTimeout(100);
+  const openers = page.locator('.menu :is(.gear, .opener, .chair, .go .btn:not(.resume)):visible:enabled');
+  for (let k = 0, n = await openers.count(); k < n; k++) if (!await openAndShut(page, openers.nth(k), `${size}, ${tab}:`)) fail(size, tab, `el botón ${k + 1} no abre nada`);
+  if (await page.locator('.go .resume').count()) {
+    await page.locator('.go .resume').click();
+    await page.waitForTimeout(500);
+    // Un duelo a medias abre la mesa; en el torneo, los puntajes llevan además al cuadro.
+    if (await page.locator('.table button.round').count()) {
+      await openAndShut(page, page.locator('button.round'), `${size}, mesa de ${tab}:`);
+      if (tab === 'eliminatoria') {
+        await page.locator('button.round').click();
+        if (!await openAndShut(page, page.locator('dialog[open] button', { hasText: /cuadro/i }), `${size}, mesa de ${tab}:`)) fail(size, 'el torneo no muestra su cuadro');
+      }
+    }
+  }
+  for (const e of errors) fail(size, tab, e);
+  await context.close();
+})));
 await browser.close();
 site.close();
 console.log(bad ? `${bad} problemas en ${seen} pantallas` : `✓ ${seen} pantallas`);
