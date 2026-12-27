@@ -6,6 +6,9 @@ import { play } from '../../audio/index.js';
 import { playWith, ready } from '../../pairs/ai/index.js';
 import { mateOf } from '../../pairs/teams.js';
 import { TEAM } from '../../pairs/ui/index.js';
+import { partnerEnd } from '../../tessa/partner.js';
+import { TESSA_ID } from '../../tessa/index.js';
+import { tessaVoice } from '../../tessa/ui/talk.js';
 import { pairTalk } from './talk/index.js';
 import { pairDownLines, pairEndLines, pairPointLines, pairRoundLines } from './voice.js';
 
@@ -13,7 +16,7 @@ const MATE = mateOf(ME);
 
 export class PairsTable extends TableController {
   constructor(root, game, opts) {
-    super(root, game, opts, { scores: () => TEAM.showScores(game), talk: { dialogue: pairTalk() } });
+    super(root, game, opts, { scores: () => TEAM.showScores(game), talk: { dialogue: pairTalk(), voices: { [TESSA_ID]: tessaVoice } } });
     this.question = null; // lo que preguntó la pareja, mientras se espera la respuesta
     this.peek = TEAM.peek({ model: () => this.model, say: (text) => this.say(text), closed: () => { if (this.alive) this.render(); } });
     this.ask = TEAM.ask({ answer: (yes) => this.#answer(yes) });
@@ -75,5 +78,8 @@ export class PairsTable extends TableController {
   roundLines() { const { rounds, roundIndex: i } = this.s; return pairRoundLines(rounds[i], i + 1, rounds.length); }
   downLines(player) { return pairDownLines(this.ours(player)); }
   pointLines(mine) { return pairPointLines(mine); }
-  endLines(how, { stars, tiebreak }) { return pairEndLines(how, { stars, tiebreak }); }
+  endLines(how, { stars, tiebreak }) {
+    if (this.s.players[MATE].character === TESSA_ID) return partnerEnd(how);
+    return pairEndLines(how, { stars, tiebreak });
+  }
 }

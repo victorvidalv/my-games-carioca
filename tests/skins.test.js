@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { AVATARS, CHARACTERS, getAvatar, getCharacter, guestsOf, headshot, nameRivals, portrait, rosterOf, showMode } from '../js/app/characters.js';
-import { INVITED, SKINS } from '../js/app/skins.js';
+import { INVITED, SKINS, VISITORS } from '../js/app/skins.js';
 import { cleanStars } from '../js/app/stars.js';
 import { createRng } from '../js/engine/rng.js';
 import { SCORING } from '../js/engine/scoring.js';
@@ -26,7 +26,8 @@ test('cada modo tiene a sus 18 rivales y a sus invitados, y ningún nombre se re
 });
 
 test('cada rival tiene busto e ícono propios en su modo, sin imágenes de más', () => {
-  const files = LOOKS.flatMap((mode) => cast(mode).flatMap((id) => [portrait(id, mode), headshot(id, mode)]));
+  const all = LOOKS.flatMap((mode) => [...cast(mode), ...Object.keys(VISITORS[mode] ?? {})].map((id) => [id, mode]));
+  const files = all.flatMap((who) => [portrait(...who), headshot(...who)]);
   assert.equal(new Set(files).size, files.length);
   for (const f of files) assert.ok(existsSync(f), f);
   const found = readdirSync('img/characters', { recursive: true }).filter((f) => f.endsWith('.webp'));

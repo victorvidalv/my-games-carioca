@@ -3,13 +3,15 @@
 //   Lo demás: si cambió en un solo lado, queda ese. Si cambió en los dos, de una partida queda la que va más adelante, y del resto, lo de este equipo.
 // Para saber qué cambió se guarda una huella de cada parte de la última vez que quedaron iguales (sumsOf).
 import { byDuel, byLeague } from '../engine/scoring.js';
-import { oldClaims, openPeople } from './claims.js';
+import { cleanClaims, fillClaims, joinClaims, oldClaims, openPeople } from './claims.js';
 import { cleanFeats, cleanReach } from './feats.js';
-import { joinDeeds } from './deeds.js';
+import { joinDeeds, readDeeds } from './deeds.js';
 import { joinGuests, openGuests } from './guests.js';
 import { joinPlays } from './plays.js';
-import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
+import { cleanStars } from './stars.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, LETTERS, PLAYS, STAR_KEYS, VISIT } from './storage.js';
 import { joinLetters } from '../letters/engine.js';
+import { joinVisits } from '../tessa/visit.js';
 
 const SETTINGS = 'carioca.ajustes', FEATS = 'carioca.logros', KEPT = 'carioca.abiertos';
 const REACH = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), TOUR = Object.keys(GAME_KEYS).find((key) => byLeague(GAME_KEYS[key]));
@@ -42,7 +44,10 @@ const joinFeats = (a, b) => ({
 
 // Un lado sin actualizar no trae lo que todavía no se anotaba en su versión: se deduce de lo que sí trae, igual que al abrir el juego ahí. all: ese lado, en partes.
 /** Los premios que ya había abierto: no se le vuelven a regalar los mazos ni a anunciar los personajes que ya tenía. */
-const claimsOf = (all) => ({ personajes: openPeople(all.get(KEPT), all.get(GUESTS)), ...(all.get(CLAIMS) ?? oldClaims(all.get(KEPT)?.mazos)) });
+const claimsOf = (all) => {
+  const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([key]) => key !== REACH).map(([key, id]) => [id, cleanStars(all.get(key), id)]));
+  return fillClaims({ personajes: openPeople(all.get(KEPT), all.get(GUESTS)), ...cleanClaims(all.get(CLAIMS), oldClaims(all.get(KEPT)?.mazos)) }, { stars, feats: cleanFeats(all.get(FEATS), cleanReach(all.get(REACH))), deeds: all.get(DEEDS), plays: all.get(PLAYS) });
+};
 /** Cuánto había jugado del Torneo y del Tour. */
 const guestsOf = (all) => { const reach = cleanReach(all.get(REACH)); return openGuests(all.get(GUESTS), { feats: cleanFeats(all.get(FEATS), reach), reach, league: all.get(TOUR)?.league }); };
 
@@ -68,15 +73,16 @@ export function mergeProgress(mine, theirs, sums) {
   for (const part of new Set([...a.keys(), ...b.keys()])) {
     const [x, y] = [a.get(part), b.get(part)];
     let value;
-    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
+    const adds = [KEPT, CLAIMS, PLAYS, GUESTS, DEEDS, FEATS, LETTERS, VISIT].includes(part) || Object.hasOwn(STAR_KEYS, part); // lo que sólo se suma
     if (now(part, a) === now(part, b)) value = x;
-    else if (part === CLAIMS) value = each(claimsOf(a), claimsOf(b), union);
+    else if (part === CLAIMS) value = joinClaims(claimsOf(a), claimsOf(b), readDeeds(joinDeeds(a.get(DEEDS), b.get(DEEDS))).games);
     else if (part === GUESTS) value = joinGuests(guestsOf(a), guestsOf(b));
     else if (adds && (x === undefined || y === undefined)) value = x ?? y;
     else if (part === KEPT) value = each(x, y, union);
     else if (part === PLAYS) value = joinPlays(x, y);
     else if (part === DEEDS) value = joinDeeds(x, y);
     else if (part === LETTERS) value = joinLetters(x, y);
+    else if (part === VISIT) value = joinVisits(x, y);
     else if (part === REACH) value = most(cleanReach(x), cleanReach(y));
     else if (part === FEATS) value = joinFeats(cleanFeats(x, cleanReach(a.get(REACH))), cleanFeats(y, cleanReach(b.get(REACH))));
     else if (adds) value = each(x, y, union);

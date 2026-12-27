@@ -8,13 +8,15 @@ import { getAvatar, getCharacter } from './characters.js';
 import { cleanFeats, cleanReach, countFeats, TOTAL_FEATS } from './feats.js';
 import { openSave } from './saves.js';
 import { ongoing } from '../modes/tour/save.js';
-import { cleanClaims } from './claims.js';
+import { cleanClaims, fillClaims } from './claims.js';
 import { cleanDeeds } from './deeds.js';
 import { cleanGuests } from './guests.js';
+import { listChallenges, medalStars, readFacts } from './medals.js';
 import { cleanPlays, readPlays } from './plays.js';
 import { cleanStars, totalStars } from './stars.js';
 import { cleanLetters } from '../letters/engine.js';
-import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, KEYS, LETTERS, PLAYS, STAR_KEYS } from './storage.js';
+import { cleanVisit } from '../tessa/visit.js';
+import { CLAIMS, DEEDS, GAME_KEYS, GUESTS, KEYS, LETTERS, PLAYS, STAR_KEYS, VISIT } from './storage.js';
 
 export const APP = 'carioca';
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -74,6 +76,7 @@ function cleanPart(key, value) {
   if (key === PLAYS) return isMap(value) ? cleanPlays(value) : undefined;
   if (key === DEEDS) return isMap(value) ? cleanDeeds(value) : undefined;
   if (key === LETTERS) return isMap(value) ? cleanLetters(value) : undefined;
+  if (key === VISIT) return isMap(value) ? cleanVisit(value) : undefined;
   if (key === CLAIMS) return isMap(value) ? cleanClaims(value) : undefined;
   return isMap(value) ? value : undefined;
 }
@@ -97,11 +100,12 @@ export function describeProgress(data) {
   const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([, id]) => !byDuel(id)).map(([key, id]) => [id, cleanStars(data[key], id)]));
   const duel = Object.keys(STAR_KEYS).find((key) => byDuel(STAR_KEYS[key])), feats = cleanFeats(data['carioca.logros'], cleanReach(data[duel]));
   const tour = Object.keys(GAME_KEYS).find((key) => SCORING[GAME_KEYS[key]].league), now = ongoing(openSave(GAME_KEYS[tour], data[tour]));
+  const facts = { stars, feats, deeds: data[DEEDS], plays: data[PLAYS] }, medals = listChallenges(readFacts(facts), fillClaims(cleanClaims(data[CLAIMS]), facts).ganadas);
   const { name } = data['carioca.ajustes'] ?? {};
   return {
     name: typeof name === 'string' && name !== 'Tú' ? name.trim().slice(0, 20) : '',
     avatar: getAvatar(data['carioca.ajustes']?.avatar).id,
-    stars: totalStars(stars, feats),
+    stars: totalStars(stars, feats) + medalStars(medals),
     lines: [now ? `Tour: fecha ${now.date}, ${now.city}${now.date > 1 ? `, va ${now.place}º` : ''}` : 'Sin tour en curso', `Torneo: ${countFeats(feats)} de ${TOTAL_FEATS} logros`],
     ...readPlays(data[PLAYS]),
   };

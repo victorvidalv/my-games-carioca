@@ -37,7 +37,7 @@ test('son seis por modo, todos con su oficio, y sólo ellos se cierran: los de s
 test('se abren de a uno, jugando, y cada aviso sale una vez', () => {
   for (const mode of MODES) {
     let g = none; const told = [];
-    for (let n = 1; n <= 40; n++) {
+    for (let n = 1; n <= 90; n++) {
       const left = nextGuest(g, mode), next = addPlayed(g, mode, n % 3 ? 'IPAD' : 'FONO'), now = open(next, mode).filter((id) => !open(g, mode).includes(id));
       assert.equal(playedIn(next, mode), n);
       assert.equal(now.length, left === 1 ? 1 : 0);
@@ -48,7 +48,7 @@ test('se abren de a uno, jugando, y cada aviso sale una vez', () => {
     assert.deepEqual([nextGuest(g, mode), guestHint(g, mode)], [null, null]);
     assert.deepEqual(open(g, MODES.find((m) => m !== mode)), [], 'cada modo cuenta lo suyo');
   }
-  assert.deepEqual([guestHint(none, TORNEO), guestHint(after(1, TORNEO), TORNEO), guestHint(after(2, TOUR), TOUR), guestHint(none, 'clasica')], ['1 torneo más para otro rival', '2 torneos más para otro rival', '1 fecha más para otro rival', null]);
+  assert.deepEqual([guestHint(none, TORNEO), guestHint(after(1, TORNEO), TORNEO), guestHint(after(2, TOUR), TOUR), guestHint(none, 'clasica')], ['1 torneo más para otro rival', '3 torneos más para otro rival', '1 fecha más para otro rival', null]);
 });
 
 test('quien ya venía jugando encuentra abiertos los que le tocan', () => {
@@ -75,7 +75,7 @@ test('el recién abierto toca en el primer duelo del torneo siguiente, y el sort
 });
 
 test('en el tour tocan todos los recién abiertos, en las primeras fechas y de a uno; ni favoritos ni débiles', () => {
-  const g = after(30, TOUR), { ids, debuts } = poolOf(TOUR, g);
+  const g = after(90, TOUR), { ids, debuts } = poolOf(TOUR, g);
   assert.equal(debuts.length, 6);
   for (let seed = 1; seed <= 200; seed++) for (const n of [0, 1, 3, 6]) for (const champion of [null, 'ruby', 'ernest']) {
     const late = debuts.slice(0, n), l = league.createLeague({ ids, debuts: late, level: 'normal', seed, champion }), known = late.filter((id) => id !== champion);

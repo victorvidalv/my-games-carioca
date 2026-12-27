@@ -106,8 +106,8 @@ await Promise.all(['computador', 'ipad', 'ipad-de-pie', 'telefono', 'telefono-ac
   await page.waitForTimeout(100);
   const openers = page.locator('.menu :is(.gear, .opener, .chair, .go .btn:not(.resume)):visible:enabled');
   for (let k = 0, n = await openers.count(); k < n; k++) if (!await openAndShut(page, openers.nth(k), `${size}, ${tab}:`)) fail(size, tab, `el botón ${k + 1} no abre nada`);
-  if (await page.locator('.go .resume').count()) {
-    await page.locator('.go .resume').click();
+  if (await page.locator('.go:not([hidden]) .resume').count()) {
+    await page.locator('.go:not([hidden]) .resume').click();
     await page.waitForTimeout(500);
     // Un duelo a medias abre la mesa; en el torneo, los puntajes llevan además al cuadro.
     if (await page.locator('.table button.round').count()) {

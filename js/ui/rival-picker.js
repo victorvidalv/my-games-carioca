@@ -19,6 +19,8 @@ export function rivalPicker() {
   const done = (choice) => { const go = settle; settle = null; dlg.close(); go?.(choice); };
   const tiles = CHARACTERS.map((c) => h('button.rival', { type: 'button', on: { click: () => done(c.id) } },
     h('img', { alt: '' }), h('strong'), h('small'), h('em', {}, 'En la mesa')));
+  /** Quien está de visita va al final, sin candado ni estrellas, en un lugar que se nota. */
+  const guest = h('button.rival.visitor', { type: 'button', hidden: true }, h('img', { alt: '' }), h('strong'), h('span.today', {}, 'Sólo hoy'));
   const tileOf = (id) => tiles[CHARACTERS.findIndex((c) => c.id === id)];
   let stars, scoring, kept;
   const locked = (id) => !isOpen(id, scoring, stars, kept);
@@ -26,7 +28,7 @@ export function rivalPicker() {
   const paint = (mode, won, was, fresh = []) => {
     [scoring, stars, kept] = [mode, won, was];
     const road = ROAD[mode], order = [...road.filter((id) => !locked(id)), ...road.filter(locked)], next = nextIn(mode, stars, kept);
-    grid.replaceChildren(...order.map(tileOf));
+    grid.replaceChildren(...order.map(tileOf), guest);
     for (const id of order) {
       const c = getCharacter(id), tile = tileOf(id), [img, name, plays] = tile.children, shut = locked(id);
       tile.style.setProperty('--c', c.color);
@@ -55,13 +57,23 @@ export function rivalPicker() {
   return {
     element: dlg,
     paint,
-    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. what: 'rival' o 'pareja'. free: si el puesto puede quedar vacío. swap(puesto): qué es quien ya está sentado ahí, si se le puede cambiar el puesto; si no, no se puede elegir. */
-    ask(cast, index, { what = 'rival', free = true, swap = null } = {}) {
+    /** Resuelve con el personaje, null (nadie) o undefined si se cierra sin elegir. what: 'rival' o 'pareja'. free: si el puesto puede quedar vacío. swap(puesto): qué es quien ya está sentado ahí, si se le puede cambiar el puesto; si no, no se puede elegir. visitor: quién está de visita, si se le puede elegir para este puesto. */
+    ask(cast, index, { what = 'rival', free = true, swap = null, visitor = null } = {}) {
       [seated, seat] = [cast, index];
       title.textContent = what === 'pareja' ? 'Elige tu pareja' : 'Elige un rival';
       hint.textContent = swap ? 'Gana estrellas venciendo a los rivales y abre más parejas y rivales' : 'Gana estrellas venciéndolos y abre a los demás';
       dlg.setAttribute('aria-label', title.textContent);
       nobody.hidden = !free;
+      guest.hidden = !visitor;
+      grid.classList.toggle('visited', !!visitor);
+      if (visitor) {
+        const c = getCharacter(visitor), [img, name] = guest.children;
+        img.src = portrait(visitor);
+        name.textContent = c.name;
+        guest.style.setProperty('--c', c.color);
+        guest.classList.toggle('current', seated[seat] === visitor);
+        guest.onclick = () => done(visitor);
+      }
       CHARACTERS.forEach((c, i) => {
         const at = seated.indexOf(c.id), there = at >= 0 && at !== seat;
         tiles[i].disabled = locked(c.id) || (there && !swap);
