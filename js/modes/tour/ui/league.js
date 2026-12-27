@@ -18,16 +18,17 @@ const PAST = 3; // fechas anteriores que se muestran de cada uno
 const personOf = (id, me) => (id === ME ? me : { character: id, name: getCharacter(id).name });
 /** El fondo es la ciudad de esa fecha. */
 const view = (date) => ({ style: `--city:url(../img/tour/${CITIES[date].id}.webp)` });
-const PLACES = ['primer', 'segundo', 'tercer'];
+const PLACES = ['Primer', 'Segundo', 'Tercer'];
+const AROUND = 7; // quienes se ven de la tabla junto a la persona; los demás, en su ventana
 /** Lugar en una mesa: 1º suma tres, 2º suma uno. */
 const medal = (place) => h('i.medal-place', { class: `m${place}`, 'aria-hidden': 'true' }, `${place}º`);
 const joined = (names) => new Intl.ListFormat('es').format(names);
 
-/** La tabla con los 33. moves: también cuántos lugares subió o bajó cada uno en la última fecha. La fila de la persona queda siempre a la vista. */
-function leagueTable(l, me, { moves = false } = {}) {
-  const n = dateOf(l), table = standings(l), was = moves && n > 1 ? new Map(standings(l, n - 1).map((r) => [r.id, r.place])) : null;
+/** La tabla con los 33. moves: también cuántos lugares subió o bajó cada uno en la última fecha. near: sólo quienes van cerca de la persona, y sin sus fechas anteriores. */
+function leagueTable(l, me, { moves = false, near = false } = {}) {
+  const n = dateOf(l), all = standings(l), from = Math.max(0, Math.min(all.length - AROUND, all.findIndex((r) => r.id === ME) - (AROUND >> 1))), table = near ? all.slice(from, from + AROUND) : all, was = moves && n > 1 ? new Map(standings(l, n - 1).map((r) => [r.id, r.place])) : null;
   const next = isOver(l) ? [] : rivalsOf(l);
-  return h('div.league-table', {},
+  return h('div.league-table', { class: near ? 'near' : '' },
     h('div.league-head', { 'aria-hidden': 'true' }, h('span', {}, 'Lugar'), h('span', {}, 'Jugador'), h('span.recent', {}, 'Últimas'), h('span', {}, 'Ganadas'), h('span', {}, 'Puntos')),
     h('ol', { tabindex: '0', 'aria-label': 'Clasificación' }, table.map((r) => {
       const p = personOf(r.id, me), up = was ? was.get(r.id) - r.place : 0;
@@ -55,21 +56,51 @@ function show(root, screen) {
 }
 
 const stars = (done) => done.length > 0 && h('p.won-stars', {}, h('b', {}, done.length > 1 ? 'Logros completos' : 'Logro completo'), done.map(({ name }) => h('span', {}, icon('star'), name)));
-/** Al terminar una fecha: cómo salieron los demás encuentros y cómo queda la tabla. done: logros recién completados. */
+/** Una mesa de la fecha: los tres, del primero al último. */
+const encounter = (t, me, own = false) => h('li', { class: own ? 'own' : '', 'aria-label': t.map((x) => `${x.place}º ${personOf(x.id, me).name}`).join(', ') }, t.map((x) => {
+  const p = personOf(x.id, me);
+  return h('div', { class: x.place === 1 ? 'winner' : '' }, h('span.pic', {}, avatar(p), medal(x.place)), h('strong', {}, p.name));
+}));
+/** Cuánto subió o bajó, dicho. */
+function climb(l, place) {
+  const n = dateOf(l), up = n > 1 ? standings(l, n - 1).find((r) => r.id === ME).place - place : null, by = Math.abs(up) === 1 ? 'un lugar' : `${Math.abs(up)} lugares`;
+  return up === null ? '' : up > 0 ? `, subiste ${by}` : up < 0 ? `, bajaste ${by}` : ', el mismo lugar de antes';
+}
+/** Quién va primero y a cuánto está. */
+function leaders(table, me) {
+  const mine = table.find((r) => r.id === ME), tops = table.filter((r) => r.place === 1 && r !== mine), names = joined(tops.map((r) => personOf(r.id, me).name)), gap = table[0].points - mine.points;
+  if (mine.place === 1) { const next = table.find((r) => r.id !== ME), more = mine.points - next.points; return tops.length ? 'Compartes el primer lugar' : more ? `Vas en primer lugar, con ${count(more)} más que ${personOf(next.id, me).name}` : 'Vas en primer lugar por tus fechas ganadas'; }
+  const who = tops.length > 2 ? `Hay ${tops.length} en primer lugar` : `${names} ${tops.length > 1 ? 'van en primer lugar' : 'va en primer lugar'}`;
+  return gap ? `${who}, a ${count(gap)} de ti` : `${who}, con tus mismos puntos`;
+}
+
+/** Al terminar una fecha: cómo le fue a la persona y cómo queda. Las otras mesas y la tabla entera se abren aparte. done: logros recién completados. */
 export function showResults(root, { league: l, me, done = [], actions }) {
-  const date = dateOf(l) - 1, [mine, ...others] = tablesOf(l, date), { place, points } = mine.find((x) => x.id === ME);
-  const box = (t, own = false) => h('li', { class: own ? 'own' : '', 'aria-label': t.map((x) => `${x.place}º ${personOf(x.id, me).name}`).join(', ') }, t.map((x) => {
-    const p = personOf(x.id, me);
-    return h('div', { class: x.place === 1 ? 'winner' : '' }, h('span.pic', {}, avatar(p), medal(x.place)), h('strong', {}, p.name));
-  }));
+  const date = dateOf(l) - 1, [mine, ...others] = tablesOf(l, date), { place, points } = mine.find((x) => x.id === ME), table = standings(l), at = table.find((r) => r.id === ME).place;
+  const more = (label, go) => h('button.btn.soft.more', { type: 'button', on: { click: go } }, label);
   const screen = h('section.tournament.league.in-city', view(date),
     h('header', {}, h('h1', { role: 'status' }, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, 'Resultados'), stars(done)),
     h('div.league-body', {},
-      h('section.encounters', {}, h('h2', {}, 'Los encuentros', h('small', {}, `Tu ${PLACES[place - 1]} lugar suma ${points}`)), h('ul', {}, box(mine, true), others.map((t) => box(t)))),
-      h('section', {}, h('h2', {}, isOver(l) ? 'Clasificación final' : 'Clasificación', !isOver(l) && h('small', {}, date === DATES - 2 ? 'Queda 1 fecha' : `Quedan ${DATES - date - 1} fechas`)), leagueTable(l, me, { moves: true }))),
+      h('section.encounters.my-table', {}, h('h2', {}, 'Tu mesa'), h('ul', {}, encounter(mine, me, true)),
+        h('div.how-it-went', {}, h('p', {}, h('b', {}, `${PLACES[place - 1]} lugar`), points ? ` suma ${count(points)}` : ' no suma puntos'),
+          h('p.climb', {}, h('b', {}, `${at}º`), h('span', {}, `de ${table.length}${climb(l, at)}`)), !isOver(l) && h('p', {}, leaders(table, me)), more(`Ver las otras ${others.length} mesas`, () => peekTables(l, me, others)))),
+      h('section', {}, h('h2', {}, isOver(l) ? 'Clasificación final' : 'Clasificación', !isOver(l) && h('small', {}, date === DATES - 2 ? 'Queda 1 fecha' : `Quedan ${DATES - date - 1} fechas`)), leagueTable(l, me, { moves: true, near: true }), more(`Ver los ${table.length}`, () => peekLeague(l, me)))),
     actionRow(actions));
   show(root, screen);
   centerMe(screen);
+}
+
+/** Cómo salieron las demás mesas de la última fecha. */
+function peekTables(l, me, tables) {
+  const date = dateOf(l) - 1, title = 'Las otras mesas';
+  glance(title, h('header', {}, h('h2', {}, title), h('p', {}, `Fecha ${date + 1} · ${CITIES[date].name}`)), h('section.encounters', {}, h('ul', {}, tables.map((t) => encounter(t, me)))));
+}
+function glance(title, ...parts) {
+  const dlg = h('dialog.glance.league', { 'aria-label': title }, parts, h('form', { method: 'dialog' }, h('button.btn.solid.big', { autofocus: true }, 'Volver')));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
 }
 
 /** El final del tour: el podio de los tres primeros, los logros y la tabla. */
@@ -107,19 +138,13 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
   show(root, h('section.tournament.league.in-city.next-match', view(date),
     h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · ${kind(l)}`), track(l)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
-    actionRow([{ label: 'Continuar', main: true, go }, { label: 'Oír a Tessa', face: look('hola', CITIES[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
+    actionRow([{ label: `Jugar en ${CITIES[date].name}`, main: true, go }, { label: 'Oír a Tessa', face: look('hola', CITIES[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
 }
 
 /** La clasificación sobre el inicio. */
 export function peekLeague(l, me) {
   const title = isOver(l) ? 'Clasificación final' : 'Clasificación';
-  const dlg = h('dialog.glance.league', { 'aria-label': title },
-    h('header', {}, h('h2', {}, title), h('p', {}, `${kind(l)} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
+  centerMe(glance(title, h('header', {}, h('h2', {}, title), h('p', {}, `${kind(l)} · ${dateOf(l)} de ${DATES} fechas jugadas`), track(l)),
     leagueTable(l, me, { moves: true }),
-    h('p.about-date', {}, 'Primero suma 3 puntos y segundo, 1. Si empatan, va antes quien ganó más fechas.'),
-    h('form', { method: 'dialog' }, h('button.btn.solid.big', { autofocus: true }, 'Volver')));
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-  centerMe(dlg);
+    h('p.about-date', {}, 'Primero suma 3 puntos y segundo, 1. Si empatan, va antes quien ganó más fechas.')));
 }
