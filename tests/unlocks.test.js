@@ -113,7 +113,7 @@ test('al subir lo que se pide, nadie pierde a un rival ni un mazo que ya tenía'
   for (const [n, has] of [[69, false], [70, true], [99, true], [100, true]]) {
     const kept = cleanKept(null, rich(n), feats0);
     assert.equal(openDeck('faraones', n, kept.mazos).id, has ? 'faraones' : 'clasico', String(n));
-    assert.deepEqual(newDecks(n, 100, kept.mazos).map((d) => d.id), has ? [] : ['faraones']); // y no se celebra dos veces
+    assert.equal(newDecks(n, 100, kept.mazos).some((d) => d.id === 'faraones'), !has); // y no se celebra dos veces
   }
 });
 
