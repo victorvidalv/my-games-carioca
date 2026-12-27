@@ -78,7 +78,7 @@ export class App {
     extra?.attach({
       root,
       me: () => this.#me(),
-      /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring, level }. */
+      /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring }. */
       take: (screen, look) => { if (this.table !== screen) this.table?.destroy(); this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
       menu: () => { this.inExtra = true; this.showMenu(); },
       playing: (state) => this.record.playing(state),

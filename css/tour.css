@@ -40,12 +40,6 @@
 .cheer.by-side { --tall: 70px; --from: 40px; flex-direction: column; justify-content: end; } .cheer.by-side img { flex: 0 1 var(--tall); min-height: 48px; max-width: 100%; object-fit: contain; object-position: 50% 100%; } .cheer.by-side p { padding: 5px 9px 6px; border-radius: 11px; font-size: 15px; margin-bottom: -4px; }
 .cheer.by-felt { --tall: 64px; --from: 40px; align-items: end; } .cheer.by-felt p { white-space: nowrap; margin-right: -6px; }
 
-/* El tono de cada ciudad (ui/tone.js): la claridad de estos colores es la del modo en css/base.css; sólo cambian el matiz y cuánto color llevan. */
-[data-scoring][data-level][data-tone] {
-  --felt-0: oklch(.178 calc(var(--tc) * .3) var(--th)); --felt-1: oklch(.207 calc(var(--tc) * .34) var(--th)); --felt-2: oklch(.258 calc(var(--tc) * .45) var(--th)); --felt-3: oklch(.286 calc(var(--tc) * .53) var(--th));
-  --bg: oklch(.317 calc(var(--tc) * .62) var(--th)); --felt-5: oklch(.358 calc(var(--tc) * .7) var(--th)); --bg-light: oklch(.42 calc(var(--tc) * .8) var(--th)); --felt-7: oklch(.455 calc(var(--tc) * .88) var(--th)); --felt-8: oklch(.531 var(--tc) var(--th));
-  --accent: oklch(.41 calc(var(--tc) * .8) var(--th)); --muted: oklch(.835 calc(var(--tc) * .3) var(--th)); --tint: oklch(.91 calc(var(--tc) * .2) var(--th));
-}
 .round small b { font-weight: 600; color: var(--star); } .round small b::after { content: " ·"; font-weight: 400; } .round small i { font-style: normal; } @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .round small b + span i { display: none; } }
 dialog.finale.in-city { background: linear-gradient(#0b1018a6, #0b101873 45%, #0b1018e0), var(--city) 50% 30% / cover, var(--bg); } .finale.in-city :is(h2, .finale-head p, .finale-last) { text-shadow: 0 2px 10px #000c; }
 

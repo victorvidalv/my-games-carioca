@@ -58,16 +58,10 @@ function joker(figure) {
   return twoWay(corner) + (figure ?? jokerArt());
 }
 
-/** Tinta del reverso: la del paño de cada nivel, más viva para que el mazo se distinga de la mesa. */
-export const BACKS = {
-  clasica: { facil: '#1f5a96', normal: '#0f6b45', dificil: '#6d3a88', experto: '#a62b36' },
-  torneo: { facil: '#0b7480', normal: '#66701a', dificil: '#444aa3', experto: '#955115' },
-  invertido: { facil: '#48637d', normal: '#775844', dificil: '#80507a', experto: '#a32a58' },
-  eliminatoria: { facil: '#025086', normal: '#21459d', dificil: '#3e3d9c', experto: '#533596' },
-  calle: { facil: '#1f7386', normal: '#8c3b78', dificil: '#5a469c', experto: '#a3324c' },
-};
-let inkOfBack = BACKS.clasica.normal;
-export const setBack = (level, scoring) => { inkOfBack = BACKS[scoring]?.[level] ?? BACKS.clasica.normal; };
+/** Tinta del reverso: la del paño de cada modo, más viva para que el mazo se distinga de la mesa. */
+export const BACKS = { clasica: '#0f6b45', torneo: '#037287', eliminatoria: '#21459d', invertido: '#924f26', calle: '#8c3b78' };
+let inkOfBack = BACKS.clasica;
+export const setBack = (scoring) => { inkOfBack = BACKS[scoring] ?? BACKS.clasica; };
 
 function back(c) {
   const w = '#fffaf0';
