@@ -33,7 +33,7 @@ export class Multi {
   }
 
   get tab() { return { id: MODE, icon: 'signal', name: 'Online', going: !!this.saved.seat }; }
-  get look() { return { scoring: MODE, level: this.room?.setup.level ?? 'normal' }; }
+  get look() { return { scoring: MODE }; }
 
   /** app: { root, me(), take(pantalla, look), menu(), playing(partida) cada vez que cambia, finished() al terminar una }. */
   attach(app) {
