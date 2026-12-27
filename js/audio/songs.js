@@ -34,7 +34,7 @@ export const THEMES = [
   { id: 'suerte', style: 'blues', name: 'Buena suerte', kind: 'Saxo y guitarra', seconds: 98, bytes: 1219112, v: '9d644c0ef7' },
   { id: 'puente', style: 'blues', name: 'El puente', kind: 'Guitarra slide y acústica', seconds: 104.3, bytes: 1281680, v: '7b47d2b3be' },
   { id: 'domingo', style: 'acustica', name: 'Domingo', kind: 'Piano y palmas', seconds: 98, bytes: 1202843, v: '5341168c01' },
-  { id: 'semilla', style: 'acustica', name: 'Semilla', kind: 'Ukelele y piano', seconds: 98, bytes: 1213091, v: 'd363c4b215' },
+  { id: 'semilla', style: 'acustica', name: 'Semilla', kind: 'Ukelele y piano', seconds: 84.5, bytes: 1046882, v: 'ce6694b94c' },
   { id: 'ronda', style: 'acustica', name: 'La ronda', kind: 'Guitarras y cajón', seconds: 98, bytes: 1222614, v: '652737b524' },
   { id: 'dalia', style: 'acustica', name: 'Dalia', kind: 'Mandolina y cuerdas', seconds: 98, bytes: 1207124, v: '25878a715b' },
   { id: 'parasol', style: 'acustica', name: 'Parasol', kind: 'Flauta y guitarra', seconds: 98, bytes: 1229839, v: '32ff34e082' },
