@@ -36,10 +36,9 @@ function open(desk, game, ui) {
   desk.wear({ cast: castOf(desk, others), level: others[0].level, tally: tallyOf(state) });
   playGame(desk, PairsTable, game, {
     ui, mark: { pairs: true },
-    award: () => {
+    award: (down) => {
       const sides = sidesOf(state), of = (player) => sides.find((x) => x.players.includes(player)), seats = state.players.map((_, player) => ({ ...of(player), player }));
-      desk.ended(state, seats, MATE);
-      return desk.trophies.win(ID, state, seats.map((x) => x.place)); // la pareja queda en el mismo lugar que la persona, así que las estrellas son de los rivales
+      return { said: desk.ended(state, seats, { mate: MATE, own: { down } }), stars: desk.trophies.win(ID, state, seats.map((x) => x.place)) }; // la pareja queda en el mismo lugar que la persona, así que las estrellas son de los rivales
     },
     again: () => open(desk, again(desk, game)),
   });
@@ -50,7 +49,7 @@ function openOld(desk, game, ui) {
   desk.wear({ level: game.state.players[1].level });
   playGame(desk, TableController, game, {
     ui,
-    award: () => { desk.ended(game.state, game.ranking); return desk.trophies.win(ID, game.state, game.places); },
+    award: () => ({ said: desk.ended(game.state, game.ranking), stars: desk.trophies.win(ID, game.state, game.places) }),
     again: () => parejas.begin(desk),
   });
 }

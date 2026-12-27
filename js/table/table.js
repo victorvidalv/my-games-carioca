@@ -22,7 +22,7 @@ const SLOW_MS = 30000; // turno de la persona sin jugar: alguien comenta, una ve
 
 export class TableController extends TableBase {
   /**
-   * opts: ui (el orden del atril) y a quién avisar: onSave(datos o null), onFinish() al terminar → estrellas ganadas, onExit(guardado), onRematch().
+   * opts: ui (el orden del atril) y a quién avisar: onSave(datos o null), onFinish(downs) al terminar, con en cuántas rondas se bajó la persona, o null si no se sabe → { stars: las que ganó, said: algo bueno de cómo jugó, o null }, onExit(guardado), onRematch().
    * scores(): abre los puntajes. talk: lo que la conversación tiene que saber de este modo (talker.js).
    */
   constructor(root, game, opts, { scores = () => showScores(game), talk = {} } = {}) {
@@ -51,7 +51,7 @@ export class TableController extends TableBase {
   get outcome() { return outcomeOf(this.game.ranking, ME); }
   showRound() { return showRoundEnd(this.game, play); }
   /** El final de la partida → 'rematch' o lo que sea para salir. */
-  showFinale(stars, onReveal) { return showFinale(this.game, stars, onReveal); }
+  showFinale(stars, onReveal, said) { return showFinale(this.game, stars, onReveal, { said }); }
   /** Empieza a jugar la CPU de turno. */
   cheer() {}
   /** Ya jugaron todas las que tocaban. */
@@ -78,6 +78,9 @@ export class TableController extends TableBase {
   carryOn() { this.runCpus(); }
   apply(action) { return this.game.dispatch(ME, action); }
   turnOver() { clearTimeout(this.slowTimer); }
+
+  /** En cuántas rondas se bajó la persona, o null si no se anotó desde la primera. */
+  get downs() { const { downs } = this.ui; return downs?.length === this.s.rounds.length ? downs.filter(Boolean).length : null; }
 
   get isCup() { return this.game.ranking[0].cup !== null; }
 
@@ -153,6 +156,7 @@ export class TableController extends TableBase {
     this.finishing = true;
     clearTimeout(this.slowTimer);
     const over = this.s.phase === 'gameEnd', { winner } = this.s.result, mine = over && this.closesWithRound ? this.outcome.won : this.ours(winner);
+    if (this.ui.downs) this.ui.downs[this.s.roundIndex] = this.down;
     this.commit();
     if (!over || this.closesWithRound) play(mine ? 'win' : 'lose');
     await wait(500);
@@ -178,9 +182,9 @@ export class TableController extends TableBase {
   /** Terminó la partida: el podio y qué hacer después. */
   async finale() {
     this.talker.stop();
-    const stars = this.opts.onFinish();
+    const { stars, said } = this.opts.onFinish(this.downs);
     this.opts.onSave(null);
-    const choice = await this.showFinale(stars, () => this.celebrate(stars.length));
+    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said);
     hushVoice();
     if (this.alive) (choice === 'rematch' ? this.opts.onRematch : this.opts.onExit)();
   }

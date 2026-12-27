@@ -1,6 +1,6 @@
 // Lo que se guarda en el equipo: leer y escribir cada cosa. Qué es cada una y cómo se junta entre equipos está en su ficha (parts.js).
 import { INDIVIDUAL } from '../engine/names.js';
-import { CHEERS, CLAIMS, DEEDS, FEATS, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MET, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
+import { CHEERS, CLAIMS, DEEDS, ENCOUNTERS, FEATS, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
 import { newCode } from './save-code.js';
 
 /** El diario de lo que se juega, que espera aquí hasta poder enviarse (journal.js). Es lo único que se puede perder: si falta espacio, se suelta para que quepa el avance. */
@@ -63,6 +63,11 @@ export const loadDeeds = () => read(DEEDS, null);
 export const saveDeeds = (deeds) => write(DEEDS, deeds);
 export const loadClaims = () => read(CLAIMS, null);
 export const saveClaims = (claims) => write(CLAIMS, claims);
+/** Las últimas partidas de cada tipo, para comparar a la persona consigo misma (marks.js), y cuántas ha jugado con cada rival (encounters.js). */
+export const loadMarks = () => read(MARKS, null);
+export const saveMarks = (marks) => write(MARKS, marks);
+export const loadEncounters = () => read(ENCOUNTERS, null);
+export const saveEncounters = (encounters) => write(ENCOUNTERS, encounters);
 
 export const loadJournal = () => read(JOURNAL, null);
 export const saveJournal = (journal) => write(JOURNAL, journal);

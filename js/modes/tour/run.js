@@ -35,7 +35,7 @@ const say = (cue) => { hushVoice(); if (cue) exclaim(cue); };
 export class LeagueRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data), match(game) al terminar una partida, date(tour) → logros que se completaron, celebrate() lo que se abrió con esa fecha, debut(ids) para presentar a los rivales que tocan por primera vez, exit(guardado), again(tour) }
+   * on: { save(data), match(game, downs) al terminar una partida → algo bueno de cómo jugó, o null, best() el mejor lugar en que ha terminado un tour de ese nivel, 0 si ninguno, date(tour) → logros que se completaron, celebrate() lo que se abrió con esa fecha, debut(ids) para presentar a los rivales que tocan por primera vez, exit(guardado), again(tour) }
    */
   constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null, done: [] }); }
 
@@ -88,12 +88,14 @@ export class LeagueRun {
       ui,
       date: dateOf(this.l) + 1, season: seasonOf(this.l), city: CITIES[dateOf(this.l)],
       onSave: (data) => { if (!settled) this.#save(data); },
-      onFinish: () => {
+      onFinish: (downs) => {
         settled = true;
         this.l = settle(this.l, { places: game.places, marks: game.ranking.sort((a, b) => a.player - b.player).map((x) => x.cup ?? x.total) });
+        if (isOver(this.l)) this.l = { ...this.l, was: this.on.best() }; // antes de anotar éste
         this.done = this.on.date(this.l);
-        this.on.match(game);
+        const said = this.on.match(game, downs);
         this.#save({ step: 'review' });
+        return { said };
       },
       onDone: () => { this.table.destroy(); this.table = null; this.#review(); },
       onExit: () => this.on.exit(true),

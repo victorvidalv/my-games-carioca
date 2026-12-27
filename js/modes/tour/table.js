@@ -45,8 +45,8 @@ export class TourTable extends TableController {
   /** El podio en la ciudad; después siguen los resultados de la fecha. */
   async finale() {
     this.talker.stop();
-    this.opts.onFinish();
-    await showFinale(this.game, [], () => this.celebrate(0), { city: this.opts.city, points: POINTS[this.game.places[ME] - 1] });
+    const { said } = this.opts.onFinish(this.downs);
+    await showFinale(this.game, [], () => this.celebrate(0), { said, league: { city: this.opts.city, points: POINTS[this.game.places[ME] - 1] } });
     hushVoice();
     if (this.alive) this.opts.onDone();
   }

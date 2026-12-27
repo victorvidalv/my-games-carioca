@@ -15,8 +15,10 @@ import { cleanSolo, joinSolo, readSolo } from '../modes/solitario/save.js';
 import { APART } from '../people/skins.js';
 import { cleanClaims, fillClaims, joinClaims, oldClaims, openPeople } from '../rewards/claims.js';
 import { cleanDeeds, joinDeeds, readDeeds } from '../rewards/deeds.js';
+import { cleanEncounters, joinEncounters } from '../rewards/encounters.js';
 import { cleanFeats, cleanReach } from '../rewards/feats.js';
 import { cleanGuests, joinGuests, openGuests } from '../rewards/guests.js';
+import { cleanMarks, joinMarks } from '../rewards/marks.js';
 import { cleanPlays, joinPlays, readPlays } from '../rewards/plays.js';
 import { cleanStars } from '../rewards/stars.js';
 import { cleanVisit, joinVisits } from '../tessa/visit.js';
@@ -28,7 +30,7 @@ import { cleanGame } from './sound.js';
 const keyOf = (name, mode) => (mode === INDIVIDUAL ? name : `${name}.${mode}`);
 export const gameKey = (mode) => keyOf('carioca.partida', mode), starsKey = (mode) => keyOf('carioca.estrellas', mode);
 export const SETTINGS = 'carioca.ajustes', LAST_VOICE = 'carioca.voz', CHEERS = 'carioca.tessa', KEPT = 'carioca.abiertos', PHRASES = 'carioca.frases', HISTORY = 'carioca.historial', MET = 'carioca.enfrentados',
-  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios',
+  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
   SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`);
 const MODES = Object.keys(SCORING);
 /** Dónde queda la partida a medias y dónde las estrellas de cada modo: { clave: modo }. Online guarda estrellas, pero no partidas: ésas están en el servidor. */
@@ -104,6 +106,9 @@ export const PARTS = {
   // Partidas terminadas y ganadas, y los premios ya abiertos.
   [DEEDS]: { clean: mapWith(cleanDeeds), join: joinDeeds },
   [CLAIMS]: { clean: mapWith(cleanClaims), join: (a, b, A, B) => joinClaims(claimsOf(A), claimsOf(B), readDeeds(joinDeeds(A.get(DEEDS), B.get(DEEDS))).games), alone: true },
+  // Cómo le ha ido en las últimas de cada tipo, y cuántas veces ha jugado con cada rival.
+  [MARKS]: { clean: mapWith(cleanMarks), join: joinMarks },
+  [ENCOUNTERS]: { clean: mapWith(cleanEncounters), join: joinEncounters },
   // El Solitario: lo ganado, la partida a medias y la del día.
   [SOLO]: { clean: mapWith(cleanSolo), join: joinSolo, played: (value) => readSolo(value).won > 0 },
   [SOLO_GAME]: { clean: (value) => (openGame(value) ? value : undefined), pick: (a, b) => ((b?.made ?? 0) > (a?.made ?? 0) ? b : a), played: Boolean },

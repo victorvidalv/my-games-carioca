@@ -265,11 +265,16 @@ dialog:is(.finale, .round-end) { width: 100vw; height: 100dvh; max-width: none; 
 .plinth b { font: 700 clamp(24px, calc(var(--u) * 5), 40px)/1 var(--serif); color: #f7dd8f; } .plinth strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 700 clamp(16px, 2.2vw, 22px)/1.2 var(--serif); } .plinth span { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .won-stars { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; } .won-stars b { margin-right: 4px; color: var(--star); } .won-stars span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--star) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--star); font-size: 17px; font-weight: 600; } .won-stars .icon { width: 19px; height: 19px; color: var(--star); } .shown .won-stars span { animation: panel-in .5s .5s var(--spring) both; }
 .finale-last { font-size: 16px; color: var(--tint); }
+/* Algo bueno que hizo la persona, comparada con ella misma */
+p.own-mark { display: inline-flex; align-items: center; justify-self: center; gap: 9px; padding: 7px 18px 7px 12px; border-radius: 99px; background: #0000003d; box-shadow: inset 0 0 0 1.5px #ffffff33; color: var(--text); font-size: 17px; text-shadow: none; } .own-mark b { font-weight: 600; } .own-mark .icon { flex: none; width: 21px; height: 21px; }
+.finale .own-mark { opacity: 0; transform: translateY(10px); transition: opacity .35s .7s, transform .5s .7s var(--spring); } .finale.shown .own-mark { opacity: 1; transform: none; }
 .finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .finale-actions .solid { min-width: 190px; }
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .confetti i { position: absolute; top: -50px; font-style: normal; font-size: var(--s); line-height: 1; opacity: 0; animation: confetti var(--t) var(--d) linear 2; } .confetti .red { color: #ff8d80; } .confetti .white { color: #fff; } .confetti .gold { color: #f0c75e; }
 @keyframes podium-in { from { opacity: 0; transform: translateY(70px); } }
 @keyframes confetti { 0% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 106vh) rotate(var(--r)); } }
 @media (max-width: 700px) { .finale-actions .btn { flex: 1 1 40%; } .finale-actions .solid { flex-basis: 100%; } .plinth span { font-size: 15px; } }
+@media (max-width: 560px) { p.own-mark { gap: 7px; padding: 6px 12px 6px 9px; font-size: 15px; text-wrap: balance; } .own-mark .icon { width: 18px; height: 18px; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .finale:not(.team-finale) { --u: .8vh; padding-block: 8px; gap: 4px; } .finale:not(.team-finale) .finale-head { min-height: 0; } .finale:not(.team-finale) h2 { font-size: 26px; } .finale:not(.team-finale) .finale-head p:not(.won-stars) { display: inline-block; margin: 2px 6px 0; font-size: 15px; } .league-points { padding: 1px 12px; } .league-points b { font-size: 17px; } .finale:not(.team-finale) .finale-last:not(.own-mark) { display: none; } .finale:not(.team-finale) .own-mark { padding-block: 3px; font-size: 15px; } }
 
 /* Cierre de ronda: el ganador a un lado y la cuenta al otro */
 .round-end .confetti i { animation-iteration-count: 1; }

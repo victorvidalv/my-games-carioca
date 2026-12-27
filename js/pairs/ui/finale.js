@@ -1,6 +1,7 @@
 // El final por equipos: un podio de dos, cada uno con sus dos jugadores. Mismo estilo que js/ui/finale.js.
 import { h } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
+import { ownMark } from '../../ui/own-mark.js';
 import { confetti, REVEAL_MS, wonStars } from '../../ui/finale.js';
 import { cup } from '../../ui/points.js';
 import { getRound } from '../../engine/rules.js';
@@ -15,8 +16,8 @@ const step = (side, players, tiebreak) => h('li', { class: `p${side.place}`, sty
   h('div.bust', {}, side.place === 1 && icon('crown'), h('div.dupla', {}, side.players.map((i) => h('img', { src: portrait(players[i].character), alt: '' })))),
   h('div.plinth', {}, h('b', {}, `${side.place}º`), h('strong', {}, teamName(players, side.players)), side.cup !== null && cup(side.cup), h('span', { class: tiebreak ? 'breaks' : '' }, `${side.total} pts`)));
 
-/** stars: estrellas recién ganadas, si las hay. Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
-export function showFinale(game, onReveal, stars = []) {
+/** stars: estrellas recién ganadas, si las hay. said: algo bueno de cómo jugó la persona (rewards/marks.js). Devuelve 'rematch' o 'home'. onReveal se llama cuando aparece el primer lugar. */
+export function showFinale(game, onReveal, stars = [], said = null) {
   const { players, rounds, scores } = game.state, sides = sidesOf(game.state), { title, line } = verdict(players, sides), { won, tiebreak } = outcome(sides);
   const closer = scores.at(-1).indexOf(0), last = `Última ronda, ${getRound(rounds.at(-1)).name.toLowerCase()}: ${closer < 0 ? 'nadie cerró' : closer ? `cerró ${players[closer].name}` : 'cerraste tú'}`;
   return new Promise((resolve) => {
@@ -25,7 +26,7 @@ export function showFinale(game, onReveal, stars = []) {
     const dlg = h('dialog.finale.team-finale', { 'aria-label': title, class: `${won ? 'won' : ''} ${calm.matches ? 'shown' : ''}` },
       h('div.finale-head', {}, h('h2', {}, title), h('p', {}, line), wonStars(stars)),
       h('ol.podium', {}, sides.toSorted((a, b) => isOurs(b) - isOurs(a)).map((x) => step(x, players, tiebreak))), // el propio, siempre a la izquierda
-      h('p.finale-last', {}, last),
+      ownMark(said, '.finale-last') || h('p.finale-last', {}, last),
       h('div.finale-actions', {},
         h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick('rematch') } }, 'Revancha'),
         h('button.btn.soft.big', { type: 'button', on: { click: () => showFinalScores(game) } }, icon('scores'), 'Ver puntajes'),

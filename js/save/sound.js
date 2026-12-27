@@ -32,6 +32,7 @@ export function cleanGame(mode, data) {
   if (!isMap(data) || !openSave(mode, data)) return undefined;
   const { league: l } = data;
   if (l && !((l.heard === undefined || texts(l.heard)) && (l.before === undefined || isMap(l.before)) && (l.tours === undefined || isCount(l.tours)))) return undefined;
+  if ([l, data.tournament].some((x) => x && x.was !== undefined && !isCount(x.was))) return undefined;
   if (data.state !== undefined && !isSound(data.state)) {
     if (!l && !data.tournament) return undefined;
     const { state, ui, ...rest } = data; // la fecha o el duelo parten de nuevo

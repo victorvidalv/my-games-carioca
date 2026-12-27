@@ -4,6 +4,7 @@ import { h } from '../../../ui/dom.js';
 import { icon } from '../../../ui/icons.js';
 import { avatar } from '../../../ui/card-view.js';
 import { count, versus } from '../../../ui/points.js';
+import { ownMark } from '../../../ui/own-mark.js';
 import { confetti } from '../../../ui/finale.js';
 import { STAGES } from '../../../engine/rules.js';
 import { ME, SIZE, championOf, isOver, myDuel, stageOf, winnerOf } from '../../../engine/tournament.js';
@@ -61,12 +62,12 @@ function bracketBoard(t, me, fresh = null) {
   return board;
 }
 
-/** Pantalla del cuadro. actions: [{ label, go, icon, main }]. gained: logros que avanzaron con este torneo (gains): primero los que se completaron, después cuánto llevan los otros. stake: los que se juegan en la final. */
+/** Pantalla del cuadro. actions: [{ label, go, icon, main }]. gained: logros que avanzaron con este torneo (gains): primero los que se completaron, después cuánto llevan los otros. stake: los que se juegan en la final. said: si llegó más lejos que nunca. */
 const gainList = (kind, title, list, chip) => list.length > 0 && h(`p.won-stars${kind}`, {}, h('b', {}, title), list.map(chip));
-export function showBracket(root, { tournament, me, fresh, title, line, gained = [], stake, celebrate, actions }) {
+export function showBracket(root, { tournament, me, fresh, title, line, said, gained = [], stake, celebrate, actions }) {
   const done = gained.filter((x) => x.done), going = gained.filter((x) => !x.done);
   const screen = h('section.tournament', { class: celebrate ? 'celebrates' : '' },
-    h('header', {}, h('h1', { role: 'status' }, title), h('p', {}, line),
+    h('header', {}, h('h1', { role: 'status' }, title), h('p', {}, line), ownMark(said),
       stake && h('p.stake', {}, icon('star'), stake),
       gainList('', done.length > 1 ? 'Logros completos' : 'Logro completo', done, ({ name }) => h('span', {}, icon('star'), name)),
       gainList('.advances', 'Avanzas en', going, ({ name, have, goal }) => h('span.so-far', {}, name, h('b', {}, `${have}/${goal}`)))),
