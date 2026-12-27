@@ -9,7 +9,7 @@ import { byDuel, byLeague, SCORING } from '../js/engine/scoring.js';
 import { cleanKept, keepOpen } from '../js/app/kept.js';
 import { nextRivals } from '../js/modes/online/rivals.js';
 import { FIRST, MODE as ONLINE, RIVALS } from '../js/modes/online/cast.js';
-import { DECKS, isOpen as deckOpen, newDecks, openDeck } from '../js/app/decks.js';
+import { DECKS, isOpen as deckOpen, openDeck } from '../js/app/decks.js';
 import { LEVELS } from '../js/ai/levels.js';
 
 // Los modos con puestos que elegir en el inicio, y Online, donde los elige quien organiza la sala.
@@ -117,7 +117,6 @@ test('al subir lo que se pide, nadie pierde a un rival ni un mazo que ya tenía'
   for (const [n, has] of [[69, false], [70, true], [99, true], [100, true]]) {
     const kept = cleanKept(null, rich(n), feats0);
     assert.equal(openDeck('faraones', n, kept.mazos).id, has ? 'faraones' : 'clasico', String(n));
-    assert.deepEqual(newDecks(n, 100, kept.mazos).map((d) => d.id), has ? [] : ['faraones']); // y no se celebra dos veces
   }
 });
 

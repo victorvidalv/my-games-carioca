@@ -1,5 +1,5 @@
 /* Los rivales que se abren jugando: la colección y la presentación (js/ui/guests.js). */
-.guests { color: var(--text); }
+.guests { color: var(--text); } .rewards .guests { margin-top: 24px; padding: 0 2px; }
 .guests header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .guests h3 { font: 700 24px/1.2 var(--serif); } .guests header b { color: var(--star); font-size: 20px; }
 .guests .how { margin: 2px 0 12px; color: var(--muted); }
 .guests ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }

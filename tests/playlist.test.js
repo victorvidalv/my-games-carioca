@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THEMES, STYLES, getTheme } from '../js/audio/songs.js';
-import { back, choose, cleanMusic, forward } from '../js/audio/playlist.js';
+import { back, choose, cleanMusic, forward, openMore } from '../js/audio/playlist.js';
 import { createRng } from '../js/engine/rng.js';
 
 const ALL = THEMES.map((t) => t.id);
@@ -144,4 +144,21 @@ test('con solo parte de la música descargada, se agota cada vuelta sin repetir'
     go(s, forward(s, { can, random }));
   }
   assert.ok(!can(forward(s, { random }).music));
+}));
+
+test('suenan sólo las canciones abiertas, y una recién abierta entra en la vuelta que va', () => seeds((random) => {
+  const five = ALL.slice(0, 5), s = open({ open: five }, random), first = listen(s, 3, random);
+  assert.ok(first.every((id) => five.includes(id)));
+  go(s, openMore(s, [...five, ALL[20]], random));
+  const rest = listen(s, 4, random).slice(1); // faltaban dos de las cinco, y la nueva
+  assert.deepEqual(rest.sort(), [...five.filter((id) => !first.includes(id)), ALL[20]].sort());
+}));
+
+test('con los ajustes de cuando estaban todas, la que sonaba cede a una de las abiertas y la vuelta no se traba', () => seeds((random) => {
+  const five = ALL.slice(0, 5), old = open({}, random);
+  listen(old, 9, random);
+  const s = open({ ...old, open: five }, random);
+  assert.ok(five.includes(s.music));
+  const heard = listen(s, 20, random);
+  assert.ok(heard.every((id, i) => five.includes(id) && id !== heard[i - 1]));
 }));

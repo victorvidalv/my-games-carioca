@@ -1,22 +1,20 @@
-// Todo lo que se gana jugando: estrellas, logros y lo que se abre con ellos, rivales y mazos. Lo guarda y recuerda lo que falta mostrar o celebrar.
+// Lo que se gana jugando: estrellas, logros y lo que se abre con ellos, rivales y mazos. Lo guarda y recuerda lo que falta mostrar o celebrar. El nivel, las medallas y las canciones están en rewards.js.
 import { ME, isOver, standings } from '../engine/league.js';
 import { byDuel, SCORING } from '../engine/scoring.js';
 import { getCharacter, portrait } from './characters.js';
-import { newDecks } from './decks.js';
 import { addDate, addOnline, addReach, addWin, atStake, cleanFeats, cleanReach, gains, leagueGains, onlineGains } from './feats.js';
 import { addPlayed, addSeen, hasPlayed, listGuests, NEEDS, openedBetween, openGuests } from './guests.js';
 import { cleanKept, keepOpen } from './kept.js';
 import { addStars, cleanStars, newStars, totalStars } from './stars.js';
 import { loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadStars, saveFeats, saveGuests, saveKept, saveStars, STAR_KEYS } from './storage.js';
 import { openedBy } from './unlocks.js';
-import { deckPair } from '../ui/deck-picker.js';
 import { h } from '../ui/dom.js';
 
 const DUEL = Object.keys(SCORING).find(byDuel), LEAGUE = Object.keys(SCORING).find((id) => SCORING[id].league);
 
 export class Trophies {
   fresh = []; // estrellas ganadas y rivales abiertos que el inicio todavía no muestra
-  prizes = []; // lo que se abrió con ellas y falta celebrar (ui/prizes.js)
+  prizes = []; // los personajes que se abrieron con ellas y falta celebrar (ui/prizes.js); los mazos se abren en la pantalla de premios
 
   constructor() {
     this.stars = Object.fromEntries(Object.values(STAR_KEYS).filter((id) => !byDuel(id)).map((id) => [id, cleanStars(loadStars(id), id)]));
@@ -47,11 +45,12 @@ export class Trophies {
     if (!listGuests(this.guests, mode).some((x) => x.id === id && x.fresh)) return false;
     this.guests = addSeen(this.guests, id);
     saveGuests(this.guests);
+    this.prizes = this.prizes.filter((p) => p.id !== id); // se presenta ahí mismo: no hace falta avisar que llegó
     return true;
   }
   #welcome(ids, mode) {
     const next = mode === LEAGUE ? 'tour' : 'torneo';
-    this.prizes.push(...ids.map((id) => ({ tag: 'Nuevo personaje', many: 'Nuevos personajes', why: `Lo ganaste jugando. Te espera en tu próximo ${next}`, ...getCharacter(id, mode), art: h('img', { src: portrait(id, mode), alt: '' }) })));
+    this.prizes.push(...ids.map((id) => ({ tag: 'Nuevo personaje', many: 'Nuevos personajes', why: `Lo ganaste jugando. Te espera en tu próximo ${next}`, ...getCharacter(id, mode), get art() { return h('img', { src: portrait(id, mode), alt: '' }); } })));
   }
 
   /** Estrellas de todos los modos. */
@@ -61,11 +60,11 @@ export class Trophies {
   win(id, state, places) {
     const won = newStars(this.stars[id], state, places, id);
     if (!won.length) return won;
-    const sum = this.total, before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after, this.kept);
+    const before = this.stars[id], after = this.stars[id] = addStars(before, won), opened = openedBy(id, before, after, this.kept);
     this.fresh.push(...won.map((w) => ({ ...w, scoring: id })), ...opened.map((rival) => ({ scoring: id, opened: rival })));
     this.prizes.push(...opened.map((rival) => ({ tag: 'Nuevo personaje', many: 'Nuevos personajes', ...getCharacter(rival, id), art: h('img', { src: portrait(rival, id), alt: '' }) })));
     saveStars(id, after);
-    this.#openDecks(sum);
+    this.#keep();
     return won;
   }
 
@@ -91,17 +90,16 @@ export class Trophies {
   atStake(level, tally) { return atStake(this.feats, level, tally); }
 
   #feat(id, after, changes) {
-    const sum = this.total, before = this.feats, moved = changes(before, after);
+    const before = this.feats, moved = changes(before, after);
     this.feats = after;
     saveFeats(after);
     this.fresh.push(...moved.map((x) => ({ feat: x.id, lit: x.lit, scoring: id })));
-    this.#openDecks(sum);
+    this.#keep();
     return moved;
   }
 
-  /** Mazos que se abrieron desde que había esa cantidad de estrellas. Con eso queda anotado todo lo nuevo. */
-  #openDecks(before) {
-    this.prizes.push(...newDecks(before, this.total, this.kept.mazos).map(({ id, name, color }) => ({ tag: 'Nuevo mazo', many: 'Nuevos mazos', name, color, art: h('div.prize-deck', {}, deckPair(id)) })));
+  /** Anota lo que quedó abierto, rivales y mazos. */
+  #keep() {
     this.kept = keepOpen(this.kept, this.stars, this.feats);
     saveKept(this.kept);
   }
