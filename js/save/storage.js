@@ -1,6 +1,6 @@
 // Lo que se guarda en el equipo: leer y escribir cada cosa. Qué es cada una y cómo se junta entre equipos está en su ficha (parts.js).
 import { INDIVIDUAL } from '../engine/names.js';
-import { CHEERS, CLAIMS, DEEDS, ENCOUNTERS, FEATS, FRIEND, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
+import { CALL, CHEERS, CLAIMS, DEEDS, ENCOUNTERS, FEATS, FRIEND, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
 import { newCode } from './save-code.js';
 
 /** El diario de lo que se juega, que espera aquí hasta poder enviarse (journal.js). Es lo único que se puede perder: si falta espacio, se suelta para que quepa el avance. */
@@ -83,6 +83,10 @@ export const saveFriend = (friend) => write(FRIEND, friend);
 /** La visita de Tessa: hasta cuándo se avisó, si se la eligió y cuándo se jugó con ella (js/tessa/visit.js). */
 export const loadVisit = () => read(VISIT, null);
 export const saveVisit = (visit) => write(VISIT, visit);
+
+/** Los martes a la distancia (js/tessa/call.js). La partida va con loadGame, en su propio lugar. */
+export const loadCall = () => read(CALL, null);
+export const saveCall = (call) => write(CALL, call);
 
 /** El Solitario: ganados, récords y por qué reparto va (js/modes/solitario/save.js), y la partida a medias; la del día, aparte. */
 export const loadSolo = () => read(SOLO, null);

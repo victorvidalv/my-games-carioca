@@ -3,7 +3,7 @@
 //     since    el primer día en que el juego supo que ya viene · told: el último en que se dio un aviso · sat: el sábado en que se la eligió de pareja · played: el último en que se jugó con ella · bye: el sábado en que ya se despidió
 const DAY = 864e5, SATURDAY = 6, SUNDAY = 0;
 export const FROM = 8, TO = 23;
-const LATE = 6; // hasta esa hora del domingo, para quien no se ha acostado sigue siendo sábado en la noche
+export const LATE = 6; // hasta esa hora del domingo, para quien no se ha acostado sigue siendo sábado en la noche
 const PARTS = ['since', 'told', 'sat', 'played', 'bye'];
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isDay = (x) => Number.isSafeInteger(x) && x > 0;

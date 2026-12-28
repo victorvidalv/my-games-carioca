@@ -77,10 +77,11 @@ export class Dialogue {
     for (let seat = 0; seat < s.players.length; seat++) for (const you of this.people.includes(seat) ? [] : yous) {
       const voice = this.#voice(s, seat), id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
       const mine = this.said.filter((x) => x.seat === seat);
-      if (mine.length >= (voice.most ?? Infinity) || t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0)) continue;
+      const tired = mine.length >= (voice.most ?? Infinity) || t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0);
       const seen = { ...this.memory.seenBy(seat, f, you), ...now, ...before, ...race };
       for (const scene of [...this.scenes, ...chats]) {
         const family = scene.family ?? scene.id;
+        if (tired && !scene.always) continue; // lo que tiene que contarse no espera su descanso
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
         if ((this.times[scene.id] ?? 0) >= (scene.max ?? MAX) || (scene.familyMax && (this.times[family] ?? 0) >= scene.familyMax)) continue;
         const score = scene.weight + (voice.own(scene.id).length ? OWN : 0) + voice.talk + (voice.likes[family] ?? 0) + this.rng() * LUCK

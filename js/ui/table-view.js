@@ -25,7 +25,7 @@ function whatDid({ history, downTurn }, player) {
 const dots = () => h('span.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
 /** Algo más que decir de quien juega ahí, si su fila lo trae. */
-const tagOf = (row) => row.tag && h('span.tag', {}, row.tag);
+const tagOf = (row) => row.tag && h('span.tag', { class: row.far ? 'far' : '' }, row.tag);
 
 export class TableView {
   constructor(root, on) {

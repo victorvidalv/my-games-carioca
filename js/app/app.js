@@ -2,6 +2,8 @@
 import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
+import { tuesdayCall } from '../modes/parejas/call.js';
+import { LEVEL as CALL_LEVEL } from '../modes/parejas/far.js';
 import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
 import { peekLeague } from '../modes/tour/ui/league.js';
 import { cleanCast, getAvatar, getCharacter } from '../people/characters.js';
@@ -16,11 +18,13 @@ import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, inPairs, keepSetup, openSetups, seated, setupOf } from '../save/setups.js';
-import { loadGame, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit } from '../save/storage.js';
+import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit } from '../save/storage.js';
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
+import { Call } from '../tessa/call.js';
 import { CITIES } from '../tessa/cities.js';
 import { Visit } from '../tessa/index.js';
+import { showCall } from '../tessa/ui/call.js';
 import { farewellLine } from '../tessa/ui/friend.js';
 import { watcher } from '../tessa/ui/watch.js';
 import { exclaim } from '../table/announcer.js';
@@ -56,6 +60,7 @@ const DEFAULTS = {
 
 const CHECK_MS = 20000; // cada cuánto se mira la hora en el inicio
 const PAIRS = Object.keys(SCORING).find(inPairs);
+const CALL = 'martes'; // el lugar de la partida de los martes, aparte de la de Parejas
 
 export class App {
   /**
@@ -85,6 +90,7 @@ export class App {
     /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
+    this.call = new Call({ load: loadCall, save: saveCall, started, busy: () => this.visit.here, since: () => this.visit.since, game: () => loadGame(`${PAIRS}-${CALL}`) });
     this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
     this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
@@ -94,7 +100,7 @@ export class App {
     onSong((patch) => saveSettings(Object.assign(st, patch)));
     // El iPad puede cerrar la app en segundo plano: al abrirla, la música sigue donde iba.
     // Se quedó abierta de un día para otro, o llegó la hora de que Tessa venga o se vaya.
-    const onTime = () => { if (!document.hidden && !this.table && (!this.open || this.open.tab.stays) && !this.celebrating && !document.querySelector('dialog[open]') && this.visit.notice) this.showMenu(); };
+    const onTime = () => { if (!document.hidden && !this.table && (!this.open || this.open.tab.stays) && !this.celebrating && !document.querySelector('dialog[open]') && (this.notice || this.shown !== this.#tessaNow)) this.showMenu(); };
     document.addEventListener('visibilitychange', onTime);
     setInterval(onTime, CHECK_MS);
     const leave = () => { st.at = songTime().at; saveSettings(st); };
@@ -175,6 +181,8 @@ export class App {
       letters: this.letters,
       company: this.company,
       visit: this.visit,
+      call: this.call,
+      onCall: () => this.#playCall(),
       onLetters: () => this.#showLetters(),
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),
@@ -185,15 +193,22 @@ export class App {
       extras: { list: this.extras.map((x) => ({ tab: x.tab, door: x.door() })), open: this.open?.tab.id ?? null, onOpen: (id) => { this.#turnTo(this.extras.find((x) => x.tab.id === id) ?? null); wear(); } },
     });
     trophies.fresh = [];
+    this.shown = this.#tessaNow;
     if (!calm) this.#greet().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
   }
+
+  /** Lo que Tessa tiene que decir en el inicio, o null: lo de su visita y, si no, lo de su llamada. */
+  get notice() { return this.visit.notice ?? this.call.notice; }
+  /** Cómo se la ve en el inicio: si cambia con la hora, se dibuja de nuevo. */
+  get #tessaNow() { return `${this.visit.here} ${this.call.open}`; }
 
   /** Lo que se muestra encima del inicio. Al abrir el juego, una sola cosa: si Tessa tiene algo que decir, lo suyo, y lo ganado espera a la próxima. Después de una partida, lo ganado va primero, y sólo su despedida no espera. */
   async #greet() {
     const { opening } = this;
     this.opening = false;
-    if (!(opening && this.visit.notice) && await this.#celebrate(true) && this.visit.notice !== 'bye') return;
-    if (!this.table && this.visit.notice) await this.#tessa(this.visit.notice);
+    if (!(opening && this.notice) && await this.#celebrate(true) && !['bye', 'over'].includes(this.notice)) return;
+    if (this.table || !this.notice) return;
+    if (this.visit.notice) await this.#tessa(this.visit.notice); else await this.#tessaCalls(this.call.notice);
   }
   /** Tessa avisa que está en la ciudad, se despide o, el domingo, cuenta cómo llegó. */
   async #tessa(what) {
@@ -205,6 +220,24 @@ export class App {
     if (what === 'today') this.record.note('visit', go ? 'play' : 'later');
     noticeVoice(go ? 'go' : what);
     if (go) this.#playWithTessa();
+  }
+  /** Los martes: invita a jugar a la distancia, recuerda la que quedó a medias o se despide. */
+  async #tessaCalls(what) {
+    const { call } = this;
+    this.celebrating = true;
+    if (what === 'ask') call.ask();
+    const go = await showCall(what, call);
+    call.told(what);
+    this.celebrating = false;
+    if (what === 'ask') this.record.note('call', go ? 'play' : 'later');
+    if (go) this.#playCall(); else this.showMenu(true);
+  }
+  #playCall() {
+    const desk = this.#desk(PAIRS, { slot: CALL, level: CALL_LEVEL }), { call } = this;
+    dress({ ...this.settings, scoring: PAIRS });
+    if (call.open !== 'back') return tuesdayCall.begin(desk, call);
+    call.told('back');
+    tuesdayCall.resume(desk, call, openSave(PAIRS, loadGame(`${PAIRS}-${CALL}`)) ?? {});
   }
   /** Directo a Parejas, con ella sentada. */
   #playWithTessa() {
@@ -256,9 +289,9 @@ export class App {
     begin(desk, saved);
   }
 
-  /** Lo que la app le presta a un modo mientras se juega. */
-  #desk(mode) {
-    const { root, settings: s, trophies, rewards, record, visit, company } = this;
+  /** Lo que la app le presta a un modo mientras se juega. slot: si su partida se guarda en otro lugar que la de siempre; level: si no es el elegido. */
+  #desk(mode, { slot, level } = {}) {
+    const { root, trophies, rewards, record, visit, company } = this, s = slot ? { ...this.settings, ...setupOf(this.settings, mode), level } : this.settings, place = slot ? `${mode}-${slot}` : mode;
     return {
       root, settings: s, trophies, visit, company,
       me: () => this.#me(),
@@ -277,12 +310,14 @@ export class App {
       /** Antes de empezar otra cosa sin pasar por el inicio: celebra lo que se abrió y saca lo que había. */
       clear: async () => { await this.#celebrate(); this.table?.destroy(); },
       save: (data) => {
-        if (!data) return clearGame(mode);
+        if (!data) return clearGame(place);
         const { state } = data;
-        if (!state) return saveGame(mode, data);
-        record.playing(mode, state, { known: () => loadGame(mode)?.play, facts: () => ({ tally: s.tally, level: s.level, ...legOf(data), ...tableFacts(state) }) });
-        saveGame(mode, { ...data, play: record.play });
+        if (!state) return saveGame(place, data);
+        record.playing(mode, state, { slot, known: () => loadGame(place)?.play, facts: () => ({ tally: s.tally, level: s.level, ...legOf(data), ...tableFacts(state) }) });
+        saveGame(place, { ...data, play: record.play });
       },
+      /** Se deja lo que había a medias. */
+      leave: () => { record.left(mode, slot); clearGame(place); },
       /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. own y lo que devuelve: record.js, ended. */
       ended: (state, table, { mate = null, own = null } = {}) => {
         const won = table.every(({ player, place }) => (player === 0 || player === mate ? place === 1 : place > 1));

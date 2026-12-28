@@ -23,6 +23,8 @@ export class Visit {
   stay(playing) { this.#staying = playing && this.here; }
   /** Cuántos días faltan para que pase, 0 si es hoy; null si todavía no se la conoce. */
   get days() { return this.from.started() ? daysUntil(this.from.now()) : null; }
+  /** Desde qué día se la conoce, o 0. */
+  get since() { return this.#saved.since ?? 0; }
   /** El aviso que toca (visit.js), o null. */
   get notice() {
     if (!this.from.started()) return null;

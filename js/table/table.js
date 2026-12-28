@@ -28,7 +28,11 @@ export class TableController extends TableBase {
   constructor(root, game, opts, { scores = () => showScores(game), talk = {} } = {}) {
     super(root, game, opts.ui, {
       scores,
-      exit: () => { if (this.s.phase === 'gameEnd') return; this.save(); this.opts.onExit(true); }, // terminada, falta sólo mostrar el final
+      exit: async () => {
+        if (this.s.phase === 'gameEnd') return; // terminada, falta sólo mostrar el final
+        this.save();
+        if (await this.mayExit() && this.alive && this.s.phase !== 'gameEnd') this.opts.onExit(true);
+      },
     });
     this.opts = opts;
     this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level, Math.random, getCharacter(p.character, game.state.scoring)?.plays) : null));
@@ -52,6 +56,8 @@ export class TableController extends TableBase {
   showRound() { return showRoundEnd(this.game, play); }
   /** El final de la partida → 'rematch' o lo que sea para salir. */
   showFinale(stars, onReveal, said, tessa) { return showFinale(this.game, stars, onReveal, { said, tessa }); }
+  /** ¿Se puede salir así nomás? O una promesa, si hay que preguntar. */
+  mayExit() { return true; }
   /** Empieza a jugar la CPU de turno. */
   cheer() {}
   /** Ya jugaron todas las que tocaban. */
@@ -189,9 +195,11 @@ export class TableController extends TableBase {
     if (this.alive) (choice === 'rematch' ? this.opts.onRematch : this.opts.onExit)();
   }
 
+  sayEnd(how, lines) { announce(`final-${how}`, lines); }
+
   celebrate(stars) {
     const { won, how, tiebreak } = this.outcome;
     play(won ? 'finale' : 'lose');
-    announce(`final-${how}`, this.endLines(how, { stars, tiebreak }));
+    this.sayEnd(how, this.endLines(how, { stars, tiebreak }));
   }
 }

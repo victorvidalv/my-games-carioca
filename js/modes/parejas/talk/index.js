@@ -20,5 +20,5 @@ export const scenes = withReplies([...teamScenes(SCENES).map(notToMate).map(notT
 /** Con más cosas que decirse y más respuestas se hablaría más: se exige algo más para abrir la boca y las conversaciones se separan. Quedan tantos globos como antes (node tools/dialogos.js medir 120 parejas). */
 const PACE = { ...CADENCE, base: 68, exchange: 100000 };
 
-/** Cómo se conversa (talk/dialogue.js). */
-export const pairTalk = () => ({ scenes, memory: new PairsChronicle(), cast: 'parejas', cadence: PACE });
+/** Cómo se conversa (talk/dialogue.js). more: escenas que se suman; voices: el elenco, si no es el de siempre. */
+export const pairTalk = ({ more = [], ...how } = {}) => ({ scenes: [...more, ...scenes], memory: new PairsChronicle(), cast: 'parejas', cadence: PACE, ...how });

@@ -110,8 +110,8 @@ export function playScene(file) {
 let speech = 0, speaking = null, asked = 0; // turno de palabra: lo último que se pide reemplaza a lo anterior
 const LATE_MS = 1500; // si el audio tarda más que esto, ya no viene al caso
 
-/** Devuelve cuánto va a durar, en ms, o 0 si no sonó. */
-export async function playVoice(file) {
+/** Devuelve cuánto va a durar, en ms, o 0 si no sonó. far: quien habla está lejos, y se oye como por teléfono. */
+export async function playVoice(file, { far = false } = {}) {
   hushVoice();
   const mine = speech;
   asked = performance.now();
@@ -122,7 +122,7 @@ export async function playVoice(file) {
     if (mine !== speech || ctx.state !== 'running' || performance.now() - asked > LATE_MS) return 0;
     const node = ctx.createBufferSource(), t = ctx.currentTime;
     node.buffer = buffer;
-    node.connect(mix.voice);
+    node.connect(far ? mix.far : mix.voice);
     lower(.3, t, .08);
     node.onended = () => { if (speaking === node) endVoice(); };
     speaking = node;

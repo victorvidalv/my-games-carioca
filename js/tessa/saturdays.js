@@ -75,7 +75,7 @@ export const SATURDAYS = [
     tale: 'Escribí mi nombre en la arena. Vino una ola y le agregó otra ese. Ahora soy más larga.',
     next: 'Tijeras mandó saludos. Fue una burbuja, pero yo le entendí.',
     bye: 'He visto muchos mares, y ninguno me cuesta tanto dejar como esta mesa.',
-    home: 'Tijeras ya está en el mar. Se despidió con las dos pinzas.',
+    home: 'Tijeras ya está en el mar. Se despidió con las pinzas en alto.',
   },
   {
     id: 'gala', wear: 'gala',
