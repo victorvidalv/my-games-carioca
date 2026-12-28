@@ -32,7 +32,7 @@
   const GROUPS = {
     'Quién acompaña en la mesa': [
       { name: 'El final de una partida que ganas', note: 'Toca «Evento del día» y juega tu último turno: en el podio se despide un rival', clock: [MON, 19], ends: 'ruleta', main: true, set: event('ruleta', MON, 1, ['daisy', 'grace']) },
-      { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y termina la ronda: se despide quien ganó', clock: [THU, 19], ends: 'pierde', mode: 'clasica', set: { marcas: null } },
+      { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y termina la ronda: se despide quien ganó', clock: [THU, 19], ends: 'pierde', mode: 'clasica', compania: { note: THU }, set: { marcas: null } },
       { name: 'Para tomarse su tiempo', note: 'Toca «Continuar» y espera medio minuto sin jugar: nadie apura', clock: [TUE, 19], ends: 'gana', mode: 'clasica' },
       { name: 'Una partida del Tour', note: 'Para leer a los rivales, antes y durante la partida', clock: [TUE, 19], ends: 'rivales', mode: 'invertido' },
     ],
