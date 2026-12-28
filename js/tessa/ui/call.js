@@ -9,14 +9,14 @@ import { showsFor } from './talk.js';
 
 const say = (line) => playVoice(line.file, { far: true });
 /** Desde dónde habla y qué hora es allá. */
-const from = (call) => h('span.from-far', {}, h('i.signal', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b')), call.trip.place, call.hour && h('small', {}, call.hour));
+const from = (call, clock = true) => h('span.from-far', {}, h('i.signal', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b')), call.trip.place, clock && call.hour && h('small', {}, call.hour));
 
 /** Una ventana suya. go y close: los dos botones, o uno. Resuelve true con el primero. */
 function open(call, { title, text, note, mood, go, close, kind = '' }) {
   return new Promise((resolve) => {
     let yes = false;
     const button = (label, cls, onClick) => h('button.btn.big', { type: 'button', class: cls, autofocus: cls === 'solid', on: { click: onClick } }, label);
-    const dlg = h('dialog.visit-notice.far', { 'aria-label': title, class: kind },
+    const dlg = h('dialog.visit-notice.on-call', { 'aria-label': title, class: kind },
       h('div.visit-art', {}, h('img', { src: look(mood), alt: '' }), from(call)),
       h('div.visit-words', {}, h('h2', {}, title), h('p', {}, text), note && h('p.far-note', {}, note),
         h('div.visit-actions', {}, go && button(go, 'solid', () => { yes = true; dlg.close(); }), button(close, go ? 'soft' : 'solid', () => dlg.close()))));
@@ -43,7 +43,7 @@ export function callBar(call, onPlay) {
   const { open: what } = call;
   if (!what) return null;
   const text = what === 'back' ? 'Quedamos a la mitad. ¿Seguimos?' : 'Sigo en línea un rato más, por si te animas.';
-  return h('button.tessa-hi.far', { type: 'button', 'aria-label': `Tessa, desde ${call.trip.place}: ${text}`, on: { click: onPlay } }, h('img', { src: pose('confio'), alt: '' }), h('span', {}, from(call), text));
+  return h('button.tessa-hi.far', { type: 'button', 'aria-label': `Tessa, desde ${call.trip.place}: ${text}`, on: { click: onPlay } }, h('img', { src: pose('confio'), alt: '' }), h('span', {}, from(call, false), text));
 }
 
 /** Su voz en la mesa (js/table/talker.js): lo de la llamada y lo de siempre, los dos oídos de lejos. parts(): lo de la llamada que le queda por decir. */
@@ -55,7 +55,7 @@ export const farVoice = (call) => ({
     if (part) call.say(part);
     say(line);
     if ($('dialog.round-end[open]')) return false;
-    showCheer({ text, face: pose(line.pose ?? 'confio'), ms: showsFor(text), from: from(call) });
+    showCheer({ text, face: pose(line.pose ?? 'confio'), ms: showsFor(text), from: from(call, false) });
     return true;
   },
   hush: hideCheer,
