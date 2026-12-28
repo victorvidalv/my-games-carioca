@@ -28,7 +28,7 @@ import { Visit } from '../tessa/index.js';
 import { showCall } from '../tessa/ui/call.js';
 import { farewellLine } from '../tessa/ui/friend.js';
 import { watcher } from '../tessa/ui/watch.js';
-import { isEarly } from '../week/calendar.js';
+import { isEarly, POST } from '../week/calendar.js';
 import { Events, modeOf } from '../week/events.js';
 import { Past } from '../week/history.js';
 import { beginEvent, doorOf, resumeEvent } from '../week/index.js';
@@ -103,7 +103,7 @@ export class App {
       load: loadEvents, save: saveEvents, going: (id) => loadGame(`${modeOf(id)}-${id}`)?.event,
       others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' || this.call.notice === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
     });
-    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
+    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, post: POST, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
     this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.

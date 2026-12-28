@@ -4,9 +4,10 @@ import { DATES, createLeague, dateOf, rivalsOf, settle as settleDate } from '../
 import { Game } from '../../js/engine/game.js';
 import { CLASSIC, INDIVIDUAL, MODERN, PAIRS, TOUR, TOURNAMENT } from '../../js/engine/names.js';
 import { createRng } from '../../js/engine/rng.js';
-import { GAME_ROUNDS, getRound, STAGES } from '../../js/engine/rules.js';
+import { GAME_ROUNDS, getRound, roundsIn, STAGES } from '../../js/engine/rules.js';
 import { createTournament, myDuel, settle as settleDuel, stageOf } from '../../js/engine/tournament.js';
 import { newCall } from '../../js/modes/parejas/far.js';
+import { newGran } from '../../js/week/gran/rules.js';
 import { newWheel } from '../../js/week/ruleta/rules.js';
 import { newTrios } from '../../js/week/trios/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
@@ -58,7 +59,7 @@ function eventGame(make, ending) {
       game.dispatch(s.turn, move);
     }
     const { scores, rounds } = game.state;
-    if (!near || game.state.result.winner !== 0 || scores[last][0] !== 0 || (ending && drawn !== 'drawStock') || (!ending && new Set(scores.slice(0, last).map((row) => row.indexOf(0))).size < Math.min(3, last))) continue;
+    if (!near || game.state.result.winner !== 0 || (rounds.length < GAME_ROUNDS.length && game.state.players.length === 2 && !game.winners.includes(0)) || scores[last][0] !== 0 || (ending && drawn !== 'drawStock') || (!ending && new Set(scores.slice(0, last).map((row) => row.indexOf(0))).size < Math.min(3, last))) continue;
     const ui = { order: [], slots: getRound(rounds[last]).needs.map(() => []), downs: [], round: last, spun: last };
     return { event: 0, state: JSON.parse(near), ...(ending && { ui }) };
   }
@@ -91,7 +92,15 @@ export function endings(save) {
   const far = gameKey(`${PAIRS}-llamada`);
   const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], seed }), stairs = (seed) => newTrios({ me: seat, cast: ['oliver', 'vivian'], seed });
   const event = (id, make, ending) => ({ [gameKey(`${INDIVIDUAL}-${id}`)]: eventGame(make, ending) });
+  /** El Gran Torneo en esa fase, en el último turno antes de ganar el duelo. */
+  const cup = (stage) => {
+    let t = newGran({ ids: poolOf(TOURNAMENT).ids, seed: 11 });
+    for (let f = 0; f < stage; f++) t = settleDuel(t, 9 + f * 8, 41 + f * 13);
+    const { rival } = myDuel(t), duel = (seed) => Game.create({ players: [{ ...ME }, { name: getCharacter(rival, TOURNAMENT).name, cpu: true, level: t.level, character: rival }], rounds: [...roundsIn(STAGES[stage], CLASSIC)], scoring: TOURNAMENT, tally: CLASSIC, seed });
+    return { [gameKey(`${TOURNAMENT}-gran`)]: { tournament: t, ...eventGame(duel, true) } };
+  };
   return {
+    duelo: cup(0), copa: cup(STAGES.length - 1),
     giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), trios: event('trios', stairs, true), cuatro: event('trios', stairs, false),
     lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     pierde: single(LOSING, { points: 330, closed: 1 }),

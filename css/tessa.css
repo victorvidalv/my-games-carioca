@@ -26,7 +26,7 @@ dialog.visit-notice { padding: 0; width: min(760px, 94vw); overflow: hidden; } d
 
 /* Como compañía (ui/friend.js): su saludo, en el lugar del lema; su conversación, que se abre sólo al tocarla; y en el podio */
 .motto:has(+ .tessa-hi) { display: none; }
-.tessa-hi { display: flex; align-items: flex-end; gap: 4px; max-width: 350px; margin: 2px 0 12px; text-align: left; } .tessa-hi:active { transform: scale(.98); }
+.tessa-hi { display: flex; align-items: flex-end; gap: 4px; max-width: 350px; margin: 2px 0 12px; text-align: left; } button.tessa-hi:active { transform: scale(.98); }
 .tessa-hi img { flex: none; height: 88px; width: auto; filter: drop-shadow(0 4px 7px #0007); animation: hi-in .5s .15s var(--spring) backwards; } @keyframes hi-in { from { opacity: 0; transform: translateY(18px); } }
 .tessa-hi span { position: relative; align-self: center; padding: 10px 14px 11px; border-radius: 15px; background: #fffdf4; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: pretty; box-shadow: 0 4px 14px #0006; }
 .tessa-hi.quiet span { padding: 6px 13px 7px; background: #0000003d; color: var(--text); font-size: 16px; box-shadow: none; }

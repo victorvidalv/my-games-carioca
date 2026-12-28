@@ -5,14 +5,14 @@ import { LETTERS, RECALL } from './story.js';
 export const named = (text, name) => (name ? text.replaceAll('{tu}', name)
   : text.replace(/,? \{tu\}(?=[.,:;!?])/g, '').replace(/\{tu\}, ([¿¡]?)(.)/g, (_, mark, c) => mark + c.toUpperCase()));
 
-/** Lo que se lee: { hello, back: su reacción o '', story: [párrafos], recall: el recuerdo o '', after: lo que agrega al tiro si se le contestó la última carta, also: quiénes firman con ella, o '' }. read: lo guardado (engine.js); cityOf(id): el nombre de una ciudad del Tour. */
-export function compose(i, read, name, cityOf) {
+/** Lo que se lee: { hello, back: su reacción o '', story: [párrafos], recall: el recuerdo o '', after: lo que agrega al tiro si se le contestó la última carta, also: quiénes firman con ella, o '' }. read: lo guardado (engine.js); cityOf(id): el nombre de una ciudad del Tour. day: el día en que llega la siguiente, que Tessa nombra al final. */
+export function compose(i, read, name, cityOf, day) {
   const letter = LETTERS[i], own = read[i] ?? {}, say = (text) => named(text, name), replyTo = (n) => LETTERS[n].replies.find((r) => r.id === read[n]?.reply)?.back;
   const { kind, city, n } = own.recall ?? {}, lines = Object.hasOwn(RECALL, kind) ? RECALL[kind] : null, where = city ? cityOf(city) : '';
   return {
     hello: name ? `Querida ${name}:` : 'Querida amiga:',
     back: i ? say(replyTo(i - 1) ?? LETTERS[i - 1].silence) : '',
-    story: letter.text.map(say),
+    story: letter.text.map((x) => say(x).replace('{dia}', day)),
     recall: lines && (where || !city) ? say(lines[i % lines.length]).replace('{ciudad}', where).replace('{n}', { 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco' }[n] ?? String(n)) : '',
     after: i === LETTERS.length - 1 && replyTo(i) ? `P. D.: ${say(replyTo(i))}` : '',
     also: letter.with ? `y ${letter.with}` : '',

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { answer, cleanLetters, joinLetters, mailbox, mend, openNext, recallOf, WAIT } from '../js/letters/engine.js';
+import { answer, cleanLetters, joinLetters, mailbox, mend, openNext, recallOf } from '../js/letters/engine.js';
 import { compose, named } from '../js/letters/compose.js';
 import { Letters } from '../js/letters/index.js';
 import { LETTERS, RECALL } from '../js/letters/story.js';
@@ -10,18 +10,26 @@ import { CITIES } from '../js/tessa/cities.js';
 import { openSave } from '../js/save/saves.js';
 import { GAME_KEYS } from '../js/save/parts.js';
 import { MODE as LEAGUE, tripOf } from '../js/modes/tour/save.js';
+import { MAIL, POST } from '../js/week/calendar.js';
 
-const at = (day, hour = 12) => new Date(2027, 0, day, hour).getTime(), total = LETTERS.length, cityOf = (id) => CITIES.find((c) => c.id === id)?.name ?? '';
-const none = { read: [] }, mail = (letters, day, hour, started = true) => mailbox(letters, { started, total, now: at(day, hour) });
+// Enero de 2027, con la hora de Chile: el 1 es viernes, el 5 martes, el 8 viernes. DAYS: los días de correo que siguen.
+const DAYS = Array.from({ length: 200 }, (_, i) => i + 1).filter((d) => MAIL.includes((d + 4) % 7));
+const at = (day, hour = 12) => Date.UTC(2027, 0, day, hour + 3), total = LETTERS.length, cityOf = (id) => CITIES.find((c) => c.id === id)?.name ?? '';
+const none = { read: [] }, mail = (letters, day, hour, started = true) => mailbox(letters, { started, total, now: at(day, hour), came: POST.came });
 const cities = CITIES.map((c) => c.id), trip = (...form) => ({ id: 'a', form, cities, place: null });
 
-test('la primera llega al terminar la primera ciudad, y cada una de las otras, tres días después de abrir la anterior', () => {
-  assert.equal(WAIT, 3);
+test('la primera llega al terminar la primera ciudad, y cada una de las otras, el martes o el viernes después de abrir la anterior', () => {
+  assert.deepEqual([MAIL, DAYS.slice(0, 4)], [[2, 5], [1, 5, 8, 12]]);
   assert.deepEqual(mail(none, 1, 12, false), { read: 0, waiting: 0 });
   assert.deepEqual(mail(none, 1), { read: 0, waiting: 1 });
   const one = openNext(none, null, at(1, 23));
-  assert.deepEqual([1, 2, 3, 4].map((d) => mail(one, d, d < 4 ? 23 : 0).waiting), [0, 0, 0, 1], 'temprano el tercer día, aunque la otra se abriera de noche');
-  assert.equal(mail(one, 4, 12, false).waiting, 1, 'empezar un tour nuevo no corta la correspondencia');
+  assert.deepEqual([1, 2, 3, 4, 5].map((d) => mail(one, d, d < 5 ? 23 : 0).waiting), [0, 0, 0, 0, 1], 'temprano el martes, aunque la otra se abriera el viernes de noche');
+  // El día en que se abrió una y el día en que llega la otra: nunca el mismo, y siempre un martes o un viernes.
+  for (const [opened, next] of [[2, 5], [4, 5], [5, 8], [6, 8], [7, 8], [8, 12]]) {
+    const box = openNext(none, null, at(opened, 23));
+    assert.deepEqual([mail(box, next - 1, 23).waiting, mail(box, next, 0).waiting], [0, 1], `la del ${opened}`);
+  }
+  assert.equal(mail(one, 5, 12, false).waiting, 1, 'empezar un tour nuevo no corta la correspondencia');
 });
 
 test('si no se abre, no llega otra: un mes sin jugar no junta varias ni pierde ninguna', () => {
@@ -33,16 +41,17 @@ test('si no se abre, no llega otra: un mes sin jugar no junta varias ni pierde n
 
 test('leídas todas el buzón queda en cero; si después se escriben más, llegan', () => {
   let all = none;
-  for (let i = 0; i < total; i++) { assert.deepEqual(mail(all, 1 + i * 3), { read: i, waiting: 1 }); all = openNext(all, null, at(1 + i * 3)); }
+  for (let i = 0; i < total; i++) { assert.deepEqual(mail(all, DAYS[i]), { read: i, waiting: 1 }); all = openNext(all, null, at(DAYS[i])); }
   assert.deepEqual(mail(all, 200), { read: total, waiting: 0 });
-  assert.equal(mailbox(all, { started: true, total: total + 1, now: at(200) }).waiting, 1);
+  assert.equal(mailbox(all, { started: true, total: total + 1, now: at(200), came: POST.came }).waiting, 1);
 });
 
 test('quien ya había leído las primeras quince recibe la dieciséis, y Tessa reacciona a lo que le contestó', () => {
-  let box = { read: Array.from({ length: 15 }, (_, i) => ({ at: at(1 + i * 3), reply: LETTERS[i].replies[2].id })) }, now = at(45);
-  const before = JSON.stringify(box), letters = new Letters({ load: () => box, save: (x) => { box = JSON.parse(JSON.stringify(x)); }, name: () => 'Ana', started: () => true, trip: () => null, cityOf, now: () => now });
-  assert.equal(letters.open(), null, 'todavía no pasan los tres días');
-  now = at(46);
+  let box = { read: Array.from({ length: 15 }, (_, i) => ({ at: at(1 + i * 3), reply: LETTERS[i].replies[2].id })) }, now = at(43); // leídas cada tres días, como llegaban antes
+  const before = JSON.stringify(box), letters = new Letters({ load: () => box, save: (x) => { box = JSON.parse(JSON.stringify(x)); }, name: () => 'Ana', started: () => true, trip: () => null, cityOf, post: POST, now: () => now });
+  assert.equal(letters.open(), null, 'la última se abrió el 43, un viernes');
+  now = at(46); assert.equal(letters.open(), null, 'al tercer día ya no: es lunes');
+  now = at(47);
   assert.equal(letters.open(), 15);
   assert.equal(JSON.stringify({ read: box.read.slice(0, 15) }), before, 'lo contestado queda igual');
   assert.equal(letters.read(15).back, named(LETTERS[14].replies[2].back, 'Ana'));
@@ -51,7 +60,8 @@ test('quien ya había leído las primeras quince recibe la dieciséis, y Tessa r
 test('cambiar la fecha del equipo no deja la próxima carta esperando años', () => {
   const ahead = openNext(none, null, at(300));
   assert.deepEqual([7, 8].map((d) => mail(mend(ahead, at(5)), d).waiting), [0, 1]);
-  assert.equal(mend(ahead, at(300, 1)), ahead, 'el mismo día no se toca');
+  const later = openNext(none, null, at(300, 2));
+  assert.equal(mend(later, at(300, 1)), later, 'el mismo día no se toca');
   assert.equal(mend(none, at(1)), none);
 });
 
@@ -72,7 +82,7 @@ test('el recuerdo es de lo jugado desde la carta anterior, y sólo si se jugó',
 
 test('se contesta sólo la última, se puede cambiar de idea y Tessa reacciona en la siguiente', () => {
   let box = null, now = at(1);
-  const letters = new Letters({ load: () => box, save: (x) => { box = JSON.parse(JSON.stringify(x)); }, name: () => 'Ana', started: () => true, trip: () => trip(1), cityOf, now: () => now });
+  const letters = new Letters({ load: () => box, save: (x) => { box = JSON.parse(JSON.stringify(x)); }, name: () => 'Ana', started: () => true, trip: () => trip(1), cityOf, post: POST, now: () => now });
   assert.equal(letters.begun, true);
   assert.equal(letters.open(), 0);
   assert.equal(letters.open(), null, 'no hay otra ese día');
@@ -80,14 +90,17 @@ test('se contesta sólo la última, se puede cambiar de idea y Tessa reacciona e
   assert.ok(letters.read(0).recall.includes('París'));
   letters.answer('sobre'); letters.answer('mano');
   assert.equal(letters.read(0).reply.id, 'mano');
-  now = at(4);
+  assert.match(letters.read(0).story.at(-1), /El martes/, 'la abrió un viernes');
+  now = at(5);
   assert.equal(letters.open(), 1);
+  assert.match(letters.read(0).story.at(-1), /El martes/, 'y eso no cambia al releerla');
+  assert.match(letters.read(1).story.at(-1), /el viernes/i);
   assert.equal(letters.read(0).replies, null);
   assert.equal(letters.read(1).back, LETTERS[0].replies[2].back);
   assert.equal(letters.read(1).recall, '', 'no se jugó nada nuevo');
   assert.deepEqual(answer(box, 'gusto').read[1].reply, 'gusto');
   assert.ok(!('reply' in answer(answer(box, 'gusto'), null).read[1]));
-  now = at(7); letters.open();
+  now = at(8); letters.open();
   assert.equal(letters.read(2).back, LETTERS[1].silence);
 });
 
@@ -103,8 +116,8 @@ test('al juntar dos equipos, una carta leída no vuelve a ser nueva, en cualquie
 test('de lo guardado se salva lo que se entiende', () => {
   for (const bad of [null, undefined, 7, 'x', [], {}, { read: 4 }, { read: [null] }, { read: [{ at: 'ayer' }] }]) assert.deepEqual(cleanLetters(bad), none);
   assert.deepEqual(cleanLetters({ read: [{ at: 5, reply: '<b>', trip: { id: 'a' }, recall: { kind: 'gano', city: 'paris', n: -1 } }, { at: 0 }, { at: 9 }] }), { read: [{ at: 5, recall: { kind: 'gano', city: 'paris' } }] });
-  assert.equal(compose(0, [{ at: 5, recall: { kind: 'constructor' } }], 'Ana', cityOf).recall, '');
-  assert.equal(compose(0, [{ at: 5, recall: { kind: 'gano', city: 'atlantida' } }], 'Ana', cityOf).recall, '', 'una ciudad que ya no existe');
+  assert.equal(compose(0, [{ at: 5, recall: { kind: 'constructor' } }], 'Ana', cityOf, 'martes').recall, '');
+  assert.equal(compose(0, [{ at: 5, recall: { kind: 'gano', city: 'atlantida' } }], 'Ana', cityOf, 'martes').recall, '', 'una ciudad que ya no existe');
 });
 
 test('quien ya venía avanzado en el Tour también recibe la primera, con cualquier avance anterior', () => {
@@ -134,7 +147,7 @@ test('los textos: cada carta completa y breve, con nombre o sin él', () => {
   const lines = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.map((r) => r.back)]), ...Object.values(RECALL).flat()].filter(Boolean);
   assert.equal(new Set(lines).size, lines.length, 'ninguna frase se repite');
   for (const line of lines) for (const name of ['Ana María', '']) {
-    const out = named(line, name);
+    const out = named(line, name).replace('{dia}', 'martes');
     assert.ok(!/\{tu\}|undefined|\s[,.;:]|,[.!?]|^\s|\s$| {2}|—/.test(out), out);
     assert.match(out, /^[«¿¡A-ZÁÉÍÓÚÑ{]/, out);
   }
@@ -143,7 +156,8 @@ test('los textos: cada carta completa y breve, con nombre o sin él', () => {
 test('ninguna carta dice que es la última, y la que va al final no promete un día', () => {
   const all = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.flatMap((r) => [r.say, r.back])]), ...Object.values(RECALL).flat()];
   assert.deepEqual(all.filter((x) => /última carta|esta es la última|el fin(al)? de|(^|[.!?»] )fin\.|despid[eo]|adiós|hasta siempre/i.test(x)), []);
-  for (const [i, x] of LETTERS.entries()) assert.equal(/en tres días/i.test(x.text.at(-1)), i < total - 1, x.id);
+  for (const [i, x] of LETTERS.entries()) assert.equal(x.text.at(-1).includes('{dia}'), i < total - 1, x.id);
+  assert.deepEqual(all.filter((x) => /(en|cada) (dos|tres|cuatro) días/i.test(x)), [], 'el día lo pone quien arma la carta: entre un martes y un viernes no siempre hay lo mismo');
 });
 
 test('la pantalla y el buzón no dicen cuántas cartas son ni cuándo llega la próxima', () => {
