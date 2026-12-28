@@ -6,6 +6,7 @@ import { cleanClaims, fillClaims, openPeople } from '../rewards/claims.js';
 import { addPlayed, addSeen, hasPlayed, listGuests, openGuests } from '../rewards/guests.js';
 import { cleanKept, keepOpen } from '../rewards/kept.js';
 import { listChallenges, medalStars, readFacts, wonMedals } from '../rewards/medals.js';
+import { bridge, steadyStars } from '../rewards/steady.js';
 import { addStars, cleanStars, newStars, totalStars } from '../rewards/stars.js';
 import { STAR_KEYS } from '../save/parts.js';
 import { loadClaims, loadDeeds, loadDevice, loadFeats, loadGame, loadGuests, loadKept, loadPlays, loadStars, saveClaims, saveFeats, saveGuests, saveKept, saveStars } from '../save/storage.js';
@@ -23,6 +24,7 @@ export class Trophies {
     this.reach = cleanReach(loadStars(DUEL)); // en el torneo, hasta dónde se llegó en cada nivel
     this.feats = cleanFeats(loadFeats(), this.reach); // y lo que se ha ganado, para los logros
     const kept = loadKept(), counted = loadGuests();
+    this.ajuste = cleanClaims(loadClaims()).ajuste ?? bridge(kept?.mazos, this.games); // lo que se le suma por el cambio de los mazos: se ve antes de abrirle otro
     this.kept = cleanKept(kept, this.stars, this.total); // lo que ya se abrió no se vuelve a cerrar
     saveKept(this.kept);
     this.guests = this.#readGuests();
@@ -54,11 +56,13 @@ export class Trophies {
   }
 
   /** Con qué se calculan los desafíos (medals.js). */
-  get facts() { return { stars: this.stars, feats: this.feats, deeds: loadDeeds(), plays: loadPlays(), days: this.days() }; }
+  get facts() { return { stars: this.stars, feats: this.feats, deeds: loadDeeds(), plays: loadPlays(), days: this.days(), ajuste: this.ajuste }; }
+  /** Partidas terminadas, en todos los modos. */
+  get games() { return readFacts(this.facts).played; }
   /** Los desafíos largos, con sus medallas. */
   get challenges() { const { facts } = this; return listChallenges(readFacts(facts), fillClaims(cleanClaims(loadClaims()), facts).ganadas); }
-  /** Estrellas de todos los modos, con las que dan las medallas y las de los modos aparte: abren los mazos y suben el nivel. */
-  get total() { return totalStars(this.stars, this.feats) + medalStars(this.challenges) + this.apart(); }
+  /** Estrellas de todos los modos, con las que dan las medallas, las de seguir jugando y las de los modos aparte: abren los mazos y suben el nivel. */
+  get total() { return totalStars(this.stars, this.feats) + medalStars(this.challenges) + steadyStars(this.games) + this.ajuste + this.apart(); }
 
   /** Las estrellas nuevas de una partida terminada del modo id. places: el lugar de cada puesto. Las devuelve para celebrarlas. */
   win(id, state, places) {

@@ -7,6 +7,7 @@ import { getTheme, STYLES as MUSIC } from '../../audio/songs.js';
 import { STYLES } from '../../ai/styles.js';
 import { getCharacter, portrait } from '../../people/characters.js';
 import { levelOf } from '../../rewards/level.js';
+import { EVERY } from '../../rewards/steady.js';
 import { byLeague } from '../../engine/scoring.js';
 import { crest } from './crest.js';
 import { giftArt, lastMedal } from './art.js';
@@ -27,12 +28,17 @@ const coming = (rivals) => {
 /** El desafío que quedó más cerca de su medalla. */
 const near = (moved) => { const [x] = moved.toSorted((a, b) => b.challenge.have / b.challenge.goal - a.challenge.have / a.challenge.goal); return x && { icon: x.challenge.icon, text: `${x.challenge.name}: ${x.challenge.have} de ${x.challenge.goal}` }; };
 
+/** Una estrella por seguir jugando, la que llegó y la que falta poco para que llegue. */
+const steady = { icon: 'star', text: `Una estrella más, por terminar ${EVERY} partidas` }, almost = { icon: 'star', text: 'Con 1 partida más ganas una estrella' };
+
 const SOON = 3; // desde cuántas partidas antes se anuncia una canción
-/** Lo que se dice cuando no hay nada que celebrar; null si no hay de qué avisar. news: app/rewards.js, celebration. nextSong: cuántas partidas faltan. */
-export function noteOf({ rivals, waits, progress }, nextSong) {
+/** Lo que se dice cuando no hay nada que celebrar; null si no hay de qué avisar. news: app/rewards.js, celebration. nextSong y nextStar: cuántas partidas faltan. */
+export function noteOf({ rivals, waits, progress }, { nextSong, nextStar }) {
+  if (progress?.steady) return steady;
   if (rivals.length) return coming(rivals);
   if (waits) return later(waits);
   if (nextSong && nextSong <= SOON) return soon(nextSong);
+  if (nextStar === 1) return almost;
   return near(progress?.moved ?? []) ?? (nextSong ? soon(nextSong) : null);
 }
 

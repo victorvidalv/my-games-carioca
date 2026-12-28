@@ -19,8 +19,10 @@ import { cleanEncounters, joinEncounters } from '../rewards/encounters.js';
 import { cleanFeats, cleanReach } from '../rewards/feats.js';
 import { cleanGuests, joinGuests, openGuests } from '../rewards/guests.js';
 import { cleanMarks, joinMarks } from '../rewards/marks.js';
+import { readFacts } from '../rewards/medals.js';
 import { cleanPlays, joinPlays, readPlays } from '../rewards/plays.js';
 import { cleanStars } from '../rewards/stars.js';
+import { bridge } from '../rewards/steady.js';
 import { cleanCall, joinCalls } from '../tessa/call.js';
 import { cleanFriend, joinFriends } from '../tessa/friend.js';
 import { cleanVisit, joinVisits } from '../tessa/visit.js';
@@ -67,7 +69,8 @@ const joinFeats = (a, b) => ({
 /** Los premios que ya había abierto: no se le vuelven a regalar los mazos ni a anunciar los personajes que ya tenía. */
 const claimsOf = (all) => {
   const stars = Object.fromEntries(Object.entries(STAR_KEYS).filter(([key]) => key !== REACH).map(([key, id]) => [id, cleanStars(all.get(key), id)]));
-  return fillClaims({ personajes: openPeople(all.get(KEPT), all.get(GUESTS)), ...cleanClaims(all.get(CLAIMS), oldClaims(all.get(KEPT)?.mazos)) }, { stars, feats: featsOf(all), deeds: all.get(DEEDS), plays: all.get(PLAYS) });
+  const facts = { stars, feats: featsOf(all), deeds: all.get(DEEDS), plays: all.get(PLAYS) }, ajuste = bridge(all.get(KEPT)?.mazos, readFacts(facts).played);
+  return fillClaims({ personajes: openPeople(all.get(KEPT), all.get(GUESTS)), ...cleanClaims(all.get(CLAIMS), oldClaims(all.get(KEPT)?.mazos)) }, { ...facts, ajuste });
 };
 /** Cuánto había jugado del Torneo y del Tour. */
 const guestsOf = (all) => openGuests(all.get(GUESTS), { feats: featsOf(all), reach: reachOf(all), league: all.get(TOUR_GAME)?.league });

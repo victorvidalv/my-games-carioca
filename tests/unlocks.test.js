@@ -127,11 +127,11 @@ test('quien parte con las reglas nuevas no hereda las de antes', () => {
   kept = cleanKept(JSON.parse(JSON.stringify(kept)), stars, totalOf(stars));
   assert.equal(open('clasica', stars.clasica, kept).length, FREE);
   assert.equal(nextIn('clasica', stars.clasica, kept), 1);
-  const at = (n) => keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', n - 72) }, totalOf({ ...stars, clasica: some('clasica', 72), torneo: some('torneo', n - 72) })).mazos;
-  assert.ok(!at(129).includes(DECKS.at(-1).id));
-  assert.ok(at(130).includes(DECKS.at(-1).id));
+  const at = (n) => { const all = { ...stars, clasica: some('clasica', 72), torneo: some('torneo', 72), calle: some('calle', n - 144) }; return keepOpen(kept, all, totalOf(all)).mazos; };
+  assert.ok(!at(204).includes(DECKS.at(-1).id));
+  assert.ok(at(205).includes(DECKS.at(-1).id));
   assert.ok(!deckOpen(DECKS.at(-1), 70));
-  assert.ok(keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', 57) }, 129 + featStars(cleanFeats({ wins: { facil: 5 } }, {}))).mazos.includes('faraones')); // la del torneo también suma
+  assert.ok(keepOpen(kept, { ...stars, clasica: some('clasica', 72), torneo: some('torneo', 72) }, 204 + featStars(cleanFeats({ wins: { facil: 5 } }, {}))).mazos.includes('faraones')); // la del torneo también suma
 });
 
 test('lo anotado dañado no rompe nada ni abre lo que no existe', () => {
