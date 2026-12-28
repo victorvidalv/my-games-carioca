@@ -70,7 +70,7 @@ test('con voz propia, a cada rival se le reconoce: casi todo momento frecuente t
   const DUEL = [...OFTEN.filter((x) => !['hello', 'heDown', 'heWon', 'stuck'].includes(x)), 'helloDuel', 'helloStage', 'helloFinal', 'duelWon', 'duelLost'];
   for (const mode of WHOLE) {
     const often = mode === 'eliminatoria' ? DUEL : OFTEN, seats = mode === 'eliminatoria' ? [0] : [0, 6, 12];
-    const roster = rosterOf(mode), own = Object.fromEntries(roster.map((id) => [id, [BASE[id] ?? { lines: {} }, VOICES[mode].cast[id]].map((v) => v.lines)]));
+    const roster = rosterOf(mode), own = Object.fromEntries(roster.map((id) => [id, [(!VOICES[mode].apart && BASE[id]) || { lines: {} }, VOICES[mode].cast[id]].map((v) => v.lines)]));
     for (const id of roster) assert.deepEqual(often.filter((x) => !own[id].some((l) => l[x]?.length)), [], `${mode}: ${id}`);
     let said = 0, his = 0;
     for (let g = 0; g < roster.length; g++) {

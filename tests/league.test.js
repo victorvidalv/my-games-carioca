@@ -228,18 +228,18 @@ test('lo que dicen antes de cada fecha es cierto, corto y no se repite en todo e
         if (seed % 2 === 0) assert.ok(!line.includes('{tu}'));
         said.push(line); seen.add(scene);
         const f = facts(at, id), table = standings(at), r = table.find((x) => x.id === id), me = table.find((x) => x.id === ME), only = (re, ok) => { if (re.test(line)) assert.ok(ok, `${text} (fecha ${d + 1}, ${r.place}º con ${r.points}, tú ${me.place}º con ${me.points})`); };
-        only(/última fecha|quince fechas para llegar|el tour termine|descansar|una más y el tour/i, d === DATES - 1);
-        only(/voy en la punta|es mía$|llego arriba/i, r.place === 1);
-        only(/vas primero|vas en la punta|la punta te queda/i, me.place === 1);
+        only(/última fecha|quince (fechas para llegar|ciudades)|el tour termin|hasta aquí para ganar|termina el tour|mi mejor partida|descansar|una más y el tour/i, d === DATES - 1);
+        only(/voy en (la punta|primer lugar)|voy primero|quiero seguir primero|es mía$/i, r.place === 1);
+        only(/vas primero|vas en (la punta|primer lugar)/i, me.place === 1);
         only(/mismos puntos|vamos iguales|empatados/i, r.points === me.points);
         only(/si gano hoy, te alcanzo/i, r.points + 3 >= me.points + 1 && r.points < me.points);
-        only(/una mesa de alcanzarme/i, me.points + 3 >= r.points + 1 && me.points < r.points);
-        only(/llevo \{n\} seguidas|\{n\} al hilo\. ¿/i, f.run >= 3 && r.form.slice(-f.run).every((p) => p === 1));
-        only(/llevas \{n\} seguidas|tus \{n\}/i, f.meRun >= 3 && me.form.slice(-f.meRun).every((p) => p === 1));
-        only(/sin ganar|no gano/i, f.dry >= 4 && r.form.slice(-f.dry).every((p) => p > 1));
-        only(/vengo de ganar y/i, r.form.at(-1) === 1);
-        only(/quedar al final/i, r.form.at(-1) === 3);
-        only(/desde (acá )?abajo|vengo de abajo/i, r.place > 20);
+        only(/si ganas hoy, me alcanzas/i, me.points + 3 >= r.points + 1 && me.points < r.points);
+        only(/llevo \{n\} seguidas|gané \{n\} seguidas/i, f.run >= 3 && r.form.slice(-f.run).every((p) => p === 1));
+        only(/llevas \{n\} seguidas|ganaste \{n\}|tus \{n\}/i, f.meRun >= 3 && me.form.slice(-f.meRun).every((p) => p === 1));
+        only(/sin ganar|no gano|no he ganado/i, f.dry >= 4 && r.form.slice(-f.dry).every((p) => p > 1));
+        only(/vengo de ganar y|gané (la otra|una y)/i, r.form.at(-1) === 1);
+        only(/qued(ar|é) al final|perdí la otra/i, r.form.at(-1) === 3);
+        only(/desde aquí solo|voy (muy )?atrás|de los últimos/i, r.place > 20);
       }
     }
     assert.equal(new Set(said).size, said.length, 'ninguna se repite');

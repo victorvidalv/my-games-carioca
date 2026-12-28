@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-81e765dd7357';
+const VERSION = 'carioca-2bbc029c768e';
 const FILES = {
   'index.html': ['5a20803fb4', 1939],
   'manifest.webmanifest': ['e5d8f5b719', 586],
@@ -40,7 +40,7 @@ const FILES = {
   'js/app/dress.js': ['63b39f3b2d', 892],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/record.js': ['8ff2e1d214', 6388],
-  'js/app/release.js': ['8e8c594d26', 124],
+  'js/app/release.js': ['c17e7e2d0b', 124],
   'js/app/rewards.js': ['80b2f037e7', 9510],
   'js/app/stopwatch.js': ['b0b8225585', 1834],
   'js/app/trophies.js': ['57b97fd3ef', 7430],
@@ -173,12 +173,12 @@ const FILES = {
   'js/people/voices/individual.js': ['403832471b', 71934],
   'js/people/voices/invitados.js': ['7034767fc1', 45462],
   'js/people/voices/leyendas-torneo.js': ['2a68e49df4', 21256],
-  'js/people/voices/leyendas-tour.js': ['ec4b635ede', 23407],
+  'js/people/voices/leyendas-tour.js': ['6e4cf8f67e', 25530],
   'js/people/voices/parejas-base.js': ['e454da1057', 76544],
   'js/people/voices/parejas.js': ['19d95f7310', 32675],
   'js/people/voices/torneo.js': ['c5253ec3e3', 54440],
-  'js/people/voices/tour.js': ['98effb905c', 78873],
-  'js/people/voices/viajeros.js': ['2fa1376136', 51566],
+  'js/people/voices/tour.js': ['bcb1d6e17c', 81043],
+  'js/people/voices/viajeros.js': ['6179b50dc5', 55910],
   'js/rewards/claims.js': ['91f825e884', 4259],
   'js/rewards/decks.js': ['f2ee010dcf', 1740],
   'js/rewards/deeds.js': ['8c08dc589b', 2305],
@@ -213,13 +213,13 @@ const FILES = {
   'js/table/table.js': ['861e93d72b', 9250],
   'js/table/talker.js': ['659cfa17cc', 2438],
   'js/talk/chronicle.js': ['49cc458985', 6405],
-  'js/talk/dialogue.js': ['76e2deb929', 10208],
+  'js/talk/dialogue.js': ['08fd003743', 10302],
   'js/talk/director.js': ['4a95d48cc2', 4245],
   'js/talk/memory.js': ['a51493718c', 1567],
   'js/talk/past.js': ['72e8cda117', 2802],
   'js/talk/phrases.js': ['133944698a', 4951],
-  'js/talk/preview.js': ['d5d6bca9b1', 9626],
-  'js/talk/scenes.js': ['7552b29bce', 56376],
+  'js/talk/preview.js': ['278bbe79b1', 9970],
+  'js/talk/scenes.js': ['c5f9b0082a', 57084],
   'js/talk/season.js': ['c26bc38de0', 1947],
   'js/tessa/cheer.js': ['e8c9a1299a', 5516],
   'js/tessa/cities.js': ['ec4412a1d8', 16443],
