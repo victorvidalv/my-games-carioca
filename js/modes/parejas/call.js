@@ -1,5 +1,5 @@
-// La partida de los martes: Parejas con Tessa de compañera, a la distancia. Dos rivales al azar en Difícil, una revancha con los mismos y nada más; salir de la mesa la termina.
-// Qué martes es, cuánto queda y qué dice lo lleva js/tessa/call.js; aquí está sólo la mesa, y sus reglas en far.js. Es una pieza suelta: sin ella, Parejas sigue igual.
+// La partida a la distancia de cada semana: Parejas con Tessa de compañera. Dos rivales al azar en Difícil, una revancha con los mismos y nada más; salir de la mesa la termina.
+// Desde dónde llama, cuánto queda y qué dice lo lleva js/tessa/call.js; aquí está sólo la mesa, y sus reglas en far.js. Es una pieza suelta: sin ella, Parejas sigue igual.
 import { Cpu } from '../../ai/cpu.js';
 import { PAIRS } from '../../engine/names.js';
 import { mateOf, sidesOf } from '../../pairs/teams.js';
@@ -20,7 +20,7 @@ class CallTable extends PairsTable {
     this.call = opts.call;
     this.cpus[MATE] = new Cpu(BEST.level, Math.random, BEST.plays);
   }
-  get standings() { return super.standings.map((x) => (x.player === MATE ? { ...x, tag: `En ${this.call.tuesday.place}`, far: true } : x)); }
+  get standings() { return super.standings.map((x) => (x.player === MATE ? { ...x, tag: `En ${this.call.trip.place}`, far: true } : x)); }
   mayExit() { return askHangUp(this.call); }
   showFinale(stars, onReveal, said) {
     const { how } = this.outcome;
@@ -32,7 +32,7 @@ class CallTable extends PairsTable {
 }
 
 function open(desk, call, game, ui) {
-  const { state } = game, mark = { pairs: true, call: call.tuesday.day };
+  const { state } = game, mark = { pairs: true, call: call.trip.day };
   desk.show(new CallTable(desk.root, game, {
     ui, call,
     onSave: (data) => desk.save(data && { ...data, ...mark }),
@@ -46,7 +46,7 @@ function open(desk, call, game, ui) {
   }));
 }
 
-export const tuesdayCall = {
+export const farCall = {
   begin(desk, call) {
     const foes = pickFoes(desk.trophies.stars[PAIRS], desk.trophies.kept, call.foes);
     call.begin(foes);

@@ -3,27 +3,37 @@
 <head>
   <meta charset="utf-8">
   <title>Prueba de Carioca</title>
-  <meta name="claude:search" content="Copia de prueba de Carioca, un juego de cartas chileno en español. Se juega con un avance inventado, para probar cómo acompaña Tessa en el inicio, al terminar una partida y en el solitario. Mesa de cartas verde, personajes ilustrados y voces.">
+  <meta name="claude:search" content="Copia de prueba de Carioca, un juego de cartas chileno en español. Se juega completo, con un avance inventado y un reloj que se puede mover, para ver cómo acompaña Tessa los sábados, en su llamada de la semana y los demás días.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="juego.css">
 </head>
 <body>
   <main id="app"></main>
-  <section id="puerta" aria-label="Qué probar">
+  <section id="puerta" aria-label="En qué momento entrar">
     <div class="puerta-caja">
       <img data-src="img/characters/torneo/tessa.webp" alt="">
       <div>
-        <h1>¿Qué quieres probar?</h1>
-        <p>Es una muestra de cómo te acompañaría Tessa. Tu partida de verdad no se toca.</p>
-        <div class="puerta-dias"></div>
-        <p class="puerta-nota">Versión {{version}}, sin publicar. Trae cinco canciones, y Online no funciona aquí. <button type="button" id="de-cero">Borrar lo jugado en la prueba</button></p>
+        <h1>¿Qué momento quieres ver?</h1>
+        <p>Es el juego completo, con un avance inventado. Adentro, a la derecha, está el reloj: ahí cambias el día y la hora cuando quieras. Tu partida de verdad no se toca.</p>
+        <div class="puerta-grupos"></div>
+        <p class="puerta-nota">Versión {{version}}, sin publicar. Aquí no funcionan Online ni el avance en línea, y trae cinco canciones. Las frases nuevas de Tessa se leen, pero todavía no se oyen.</p>
       </div>
     </div>
   </section>
-  <button type="button" id="otro-dia" hidden>Volver a elegir</button>
+  <details id="reloj" hidden>
+    <summary title="Cambiar el día y la hora"></summary>
+    <div class="reloj-caja">
+      <div class="reloj-saltos"></div>
+      <div class="reloj-fila"><input type="date" aria-label="Día"><input type="time" aria-label="Hora"><button type="button" class="reloj-ir">Ir</button></div>
+      <button type="button" class="reloj-abrir">Cerrar el juego y volver a abrirlo</button>
+      <button type="button" class="reloj-puerta">Elegir otro momento</button>
+      <p>Hora de Chile. Con una mesa abierta, el cambio se nota al volver al inicio.</p>
+    </div>
+  </details>
   <script>
 /* {{datos}} */
 /* {{puente}} */
+/* {{reloj}} */
 /* {{puerta}} */
   </script>
 </body>

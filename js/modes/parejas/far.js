@@ -1,4 +1,4 @@
-// Las reglas de la partida de los martes: quiénes juegan, con qué nivel y qué dice Tessa en la mesa. No conoce la pantalla; la mesa está en call.js.
+// Las reglas de la partida a la distancia: quiénes juegan, con qué nivel y qué dice Tessa en la mesa. No conoce la pantalla; la mesa está en call.js.
 import { Game } from '../../engine/game.js';
 import { PAIRS } from '../../engine/names.js';
 import { newSeed } from '../../engine/rng.js';
@@ -27,7 +27,7 @@ export const callScenes = (call) => Object.entries(WHEN).map(([part, when]) => (
   get lines() { const { lines } = call; return lines[part] && !(part === 'later' && lines.tale) ? [lines[part].text] : []; },
 }));
 
-/** Dos de los que ya se conocen, distintos de los del martes pasado si alcanza. */
+/** Dos de los que ya se conocen, distintos de los de la semana pasada si alcanza. */
 export function pickFoes(stars, kept, last, rng = Math.random) {
   const known = ROAD[PAIRS].filter((id) => isOpen(id, PAIRS, stars, kept)).map((id) => [last.includes(id) ? 1 : 0, rng(), id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return known.slice(0, 2).map((x) => x[2]);

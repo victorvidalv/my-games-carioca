@@ -1,14 +1,15 @@
-// Los martes a la distancia, en pantalla: la invitación, la despedida, la pregunta antes de cortar, su lugar en el inicio y su voz en la mesa. Cuándo va cada cosa lo dice ../call.js.
+// La llamada, en pantalla: la invitación, la despedida, la pregunta antes de cortar, su lugar en el inicio y su voz en la mesa. Cuándo va cada cosa lo dice ../call.js.
 import { playVoice } from '../../audio/index.js';
 import { $, h } from '../../ui/dom.js';
 import { partnerLine } from '../partner.js';
 import { look, pose } from '../poses.js';
+import { DAY_NAME } from '../trips.js';
 import { hideCheer, showCheer } from './cheer.js';
 import { showsFor } from './talk.js';
 
 const say = (line) => playVoice(line.file, { far: true });
 /** Desde dónde habla y qué hora es allá. */
-const from = (call) => h('span.from-far', {}, h('i.signal', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b')), call.tuesday.place, call.hour && h('small', {}, call.hour));
+const from = (call) => h('span.from-far', {}, h('i.signal', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b')), call.trip.place, call.hour && h('small', {}, call.hour));
 
 /** Una ventana suya. go y close: los dos botones, o uno. Resuelve true con el primero. */
 function open(call, { title, text, note, mood, go, close, kind = '' }) {
@@ -27,22 +28,22 @@ function open(call, { title, text, note, mood, go, close, kind = '' }) {
 
 /** what: lo que toca (../call.js, notice). Resuelve true si se quiere jugar ahora. */
 export function showCall(what, call) {
-  if (what === 'ask') return open(call, { title: 'Te escribe Tessa', text: call.tuesday.invite, note: 'Una partida de equipo, contra dos rivales en Difícil.', mood: 'hola', go: '¡Sí, juguemos!', close: 'Ahora no' });
+  if (what === 'ask') return open(call, { title: 'Te escribe Tessa', text: call.trip.invite, note: 'Una partida de equipo, contra dos rivales en Difícil.', mood: 'hola', go: '¡Sí, juguemos!', close: 'Ahora no' });
   if (what === 'back') return open(call, { title: 'Tessa sigue en línea', text: 'Quedamos a la mitad. ¿Seguimos donde íbamos?', mood: 'animo', go: 'Seguir jugando', close: 'Más tarde' });
   const bye = call.line('bye');
   say(bye); // suena sólo si ya se había tocado la pantalla
-  return open(call, { title: 'Tessa se despide', text: bye.text, mood: 'despedida', close: '¡Hasta el martes, Tessa!' });
+  return open(call, { title: 'Tessa se despide', text: bye.text, mood: 'despedida', close: `¡Hasta el ${DAY_NAME}, Tessa!` });
 }
 
-/** Antes de salir de la mesa: si se sale, no hay más hasta el otro martes. Resuelve true si igual se quiere salir. */
-export const askHangUp = async (call) => !(await open(call, { title: '¿Terminamos por hoy?', text: 'Si sales ahora, la partida termina y Tessa se despide hasta el próximo martes.', mood: 'pulgar', go: 'Seguir jugando', close: 'Salir y despedirme', kind: 'hang-up' }));
+/** Antes de salir de la mesa: si se sale, no hay más hasta la otra semana. Resuelve true si igual se quiere salir. */
+export const askHangUp = async (call) => !(await open(call, { title: '¿Terminamos por hoy?', text: `Si sales ahora, la partida termina y Tessa se despide hasta el próximo ${DAY_NAME}.`, mood: 'pulgar', go: 'Seguir jugando', close: 'Salir y despedirme', kind: 'hang-up' }));
 
 /** En el inicio, donde va el lema. Está ahí por si se la quiere tocar: no se abre sola. null si no toca. */
 export function callBar(call, onPlay) {
   const { open: what } = call;
   if (!what) return null;
-  const text = what === 'back' ? 'Quedamos a la mitad. ¿Seguimos?' : 'Sigo aquí hasta las once, por si te animas.';
-  return h('button.tessa-hi.far', { type: 'button', 'aria-label': `Tessa, desde ${call.tuesday.place}: ${text}`, on: { click: onPlay } }, h('img', { src: pose('confio'), alt: '' }), h('span', {}, from(call), text));
+  const text = what === 'back' ? 'Quedamos a la mitad. ¿Seguimos?' : 'Sigo en línea un rato más, por si te animas.';
+  return h('button.tessa-hi.far', { type: 'button', 'aria-label': `Tessa, desde ${call.trip.place}: ${text}`, on: { click: onPlay } }, h('img', { src: pose('confio'), alt: '' }), h('span', {}, from(call), text));
 }
 
 /** Su voz en la mesa (js/table/talker.js): lo de la llamada y lo de siempre, los dos oídos de lejos. parts(): lo de la llamada que le queda por decir. */

@@ -2,7 +2,7 @@
 import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
-import { tuesdayCall } from '../modes/parejas/call.js';
+import { farCall } from '../modes/parejas/call.js';
 import { LEVEL as CALL_LEVEL } from '../modes/parejas/far.js';
 import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
 import { peekLeague } from '../modes/tour/ui/league.js';
@@ -60,7 +60,7 @@ const DEFAULTS = {
 
 const CHECK_MS = 20000; // cada cuánto se mira la hora en el inicio
 const PAIRS = Object.keys(SCORING).find(inPairs);
-const CALL = 'martes'; // el lugar de la partida de los martes, aparte de la de Parejas
+const CALL = 'llamada'; // el lugar de la partida a la distancia, aparte de la de Parejas
 
 export class App {
   /**
@@ -221,7 +221,7 @@ export class App {
     noticeVoice(go ? 'go' : what);
     if (go) this.#playWithTessa();
   }
-  /** Los martes: invita a jugar a la distancia, recuerda la que quedó a medias o se despide. */
+  /** La llamada de la semana: invita a jugar a la distancia, recuerda la que quedó a medias o se despide. */
   async #tessaCalls(what) {
     const { call } = this;
     this.celebrating = true;
@@ -235,9 +235,9 @@ export class App {
   #playCall() {
     const desk = this.#desk(PAIRS, { slot: CALL, level: CALL_LEVEL }), { call } = this;
     dress({ ...this.settings, scoring: PAIRS });
-    if (call.open !== 'back') return tuesdayCall.begin(desk, call);
+    if (call.open !== 'back') return farCall.begin(desk, call);
     call.told('back');
-    tuesdayCall.resume(desk, call, openSave(PAIRS, loadGame(`${PAIRS}-${CALL}`)) ?? {});
+    farCall.resume(desk, call, openSave(PAIRS, loadGame(`${PAIRS}-${CALL}`)) ?? {});
   }
   /** Directo a Parejas, con ella sentada. */
   #playWithTessa() {

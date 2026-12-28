@@ -2,10 +2,11 @@
 import { Cpu } from '../../js/ai/cpu.js';
 import { DATES, createLeague, dateOf, rivalsOf, settle as settleDate } from '../../js/engine/league.js';
 import { Game } from '../../js/engine/game.js';
-import { CLASSIC, INDIVIDUAL, MODERN, TOUR, TOURNAMENT } from '../../js/engine/names.js';
+import { CLASSIC, INDIVIDUAL, MODERN, PAIRS, TOUR, TOURNAMENT } from '../../js/engine/names.js';
 import { createRng } from '../../js/engine/rng.js';
 import { GAME_ROUNDS, STAGES } from '../../js/engine/rules.js';
 import { createTournament, myDuel, settle as settleDuel, stageOf } from '../../js/engine/tournament.js';
+import { newCall } from '../../js/modes/parejas/far.js';
 import { getCharacter } from '../../js/people/characters.js';
 import { poolOf } from '../../js/rewards/guests.js';
 import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
@@ -24,6 +25,22 @@ function nearEnd({ rivals, scoring, tally, rounds, scores }) {
       game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
     }
     if (near && game.state.result.winner > 0) return JSON.parse(near);
+  }
+  throw new Error('No salió ninguna partida así');
+}
+/** La partida a la distancia con Tessa. Al principio de una ronda (round), o en la última y a punto de ganar. */
+function farGame(round = null) {
+  for (let seed = 1; seed < 900; seed++) {
+    const { state: { players, rounds, scoring, tally } } = newCall({ me: { name: ME.name, character: ME.character }, foes: ['scarlett', 'vivian'], tally: CLASSIC });
+    const game = Game.create({ players, rounds, scoring, tally, seed }), rng = createRng(seed), cpus = players.map(() => new Cpu(LEVEL, rng));
+    let near = null;
+    while (game.state.phase !== 'gameEnd') {
+      const s = game.state;
+      if (round !== null && s.roundIndex === round && s.turn === 0 && s.phase === 'draw') return JSON.parse(JSON.stringify(s));
+      if (s.roundIndex === rounds.length - 1 && s.turn === 0 && s.phase === 'draw') near = JSON.stringify({ ...s, scores: WINNING.map((row) => [row[0], row[1], row[0] + 5, row[3]]) });
+      game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
+    }
+    if (near && game.state.result.winner === 2) return JSON.parse(near);
   }
   throw new Error('No salió ninguna partida así');
 }
@@ -51,7 +68,9 @@ export function endings(save) {
   const duel = nearEnd({ rivals: [myDuel(tournament).rival], scoring: TOURNAMENT, tally: MODERN, rounds: STAGES[stageOf(tournament)].rounds, scores: [[0, 34], [41, 0]] });
 
   const feats = save[FEATS];
+  const far = gameKey(`${PAIRS}-llamada`);
   return {
+    lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),
     tour: { [gameKey(TOUR)]: { league, state: date }, [FEATS]: { ...feats, league: { ...feats.league, dates: DATES, best: { ...feats.league.best, [LEVEL]: 21 } } }, [MARKS]: null },

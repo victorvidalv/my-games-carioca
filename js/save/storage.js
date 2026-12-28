@@ -84,7 +84,7 @@ export const saveFriend = (friend) => write(FRIEND, friend);
 export const loadVisit = () => read(VISIT, null);
 export const saveVisit = (visit) => write(VISIT, visit);
 
-/** Los martes a la distancia (js/tessa/call.js). La partida va con loadGame, en su propio lugar. */
+/** La llamada de la semana (js/tessa/call.js). La partida va con loadGame, en su propio lugar. */
 export const loadCall = () => read(CALL, null);
 export const saveCall = (call) => write(CALL, call);
 

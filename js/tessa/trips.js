@@ -1,9 +1,14 @@
-// Los martes de Tessa: anda de viaje y juega de pareja a la distancia, como en una llamada. Cada martes está en una de estas ciudades, que se turnan, y trae lo suyo: nada se repite hasta que pasan todos.
+// La llamada de Tessa: un día a la semana, anda de viaje y juega de pareja a la distancia. Cada vez está en una de estas ciudades, que se turnan, y trae lo suyo: nada se repite hasta que pasan todos.
 // Aquí sólo hay textos: cuándo va cada uno lo decide call.js.
+// {dia} es el nombre de CALL_DAY: si se cambia el día, se graban de nuevo las despedidas y nada más.
 //   id     no se cambia: queda guardado, y es el nombre de sus audios (voice/m-<id>-<parte>.m4a) · city: desde dónde (CITIES)
 //   invite el mensaje con que invita, escrito · hello: al partir, la llamada · tale: lo que le pasó ahí · later: cómo siguió, unas rondas después
 //   again  al empezar la revancha, si la hay · bye: la despedida, de vuelta en el inicio
 // Todo tiene que ser cierto a cualquier hora, en cualquier mes y como sea que haya terminado la partida; sin nombres ni género de quien juega, y sin culpar a su conexión: podría creer que el juego falla.
+/** Qué día de la semana llama: 0 el domingo, 6 el sábado. Se cambia sólo aquí. */
+export const CALL_DAY = 3;
+export const DAY_NAME = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][CALL_DAY];
+
 export const CITIES = {
   lisboa: { name: 'Lisboa', zone: 'Europe/Lisbon' },
   madrid: { name: 'Madrid', zone: 'Europe/Madrid' },
@@ -15,7 +20,7 @@ export const ROUTE = Object.keys(CITIES);
 /** Lo que se oye, en el orden en que pasa. */
 export const SPOKEN = ['hello', 'tale', 'later', 'again', 'bye'];
 
-export const TUESDAYS = [
+export const TRIPS = [
   {
     id: 'tranvia', city: 'lisboa',
     invite: 'Ando en Lisboa: viajo más rápido que mis postales. ¿Jugamos en equipo, tú allá y yo acá?',
@@ -23,7 +28,7 @@ export const TUESDAYS = [
     tale: 'Me subí al tranvía equivocado. Era tan lindo que me quedé.',
     later: '¿Sabes dónde me dejó el tranvía? Donde mismo me subí.',
     again: '¡Otra! Yo no corto hasta que tú digas.',
-    bye: 'Estuvo muy divertido. El próximo martes te escribo y coordinamos.',
+    bye: 'Estuvo muy divertido. El próximo {dia} te escribo y coordinamos.',
   },
   {
     id: 'cafe', city: 'madrid',
@@ -31,8 +36,8 @@ export const TUESDAYS = [
     hello: '¿Hola, hola? Conectada desde Madrid. ¡Qué gusto!',
     tale: 'Mmm… en Madrid me tomé un café muy rico.',
     later: 'Pedí otro café. Si juego muy rápido, ya sabes por qué.',
-    again: '¡Otra! Con tanto café, no duermo hasta el jueves.',
-    bye: 'Me divertí mucho contigo. El martes te escribo, a ver desde dónde.',
+    again: '¡Otra! Con tanto café, no duermo en toda la semana.',
+    bye: 'Me divertí mucho contigo. El {dia} te escribo, a ver desde dónde.',
   },
   {
     id: 'bus', city: 'londres',
@@ -41,7 +46,7 @@ export const TUESDAYS = [
     tale: 'En el bus me senté arriba, adelante. Sentí que manejaba yo.',
     later: 'Me acordé del bus: un señor me pidió que parara en la esquina.',
     again: '¡Vamos por otra! Londres me espera.',
-    bye: '¡Qué entretenido! El próximo martes te escribo para jugar de nuevo.',
+    bye: '¡Qué entretenido! El próximo {dia} te escribo para jugar de nuevo.',
   },
   {
     id: 'pan', city: 'paris',
@@ -50,7 +55,7 @@ export const TUESDAYS = [
     tale: 'Compré un pan larguísimo. Lo tengo sentado al lado.',
     later: 'Del pan queda la mitad. Fueron los nervios.',
     again: '¡Otra, otra! Todavía me queda pan.',
-    bye: 'Lo pasé muy bien contigo. El martes te escribo, palabra.',
+    bye: 'Lo pasé muy bien contigo. El {dia} te escribo, palabra.',
   },
   {
     id: 'pastel', city: 'lisboa',
@@ -59,7 +64,7 @@ export const TUESDAYS = [
     tale: 'Pedí un pastelito de crema. Después pedí cinco más, por cortesía.',
     later: 'Te guardé un pastelito. Bueno… te guardé la cajita.',
     again: '¡Otra partida! Y quizás, otro pastelito.',
-    bye: 'Qué partida más divertida. El martes te escribo y nos ponemos de acuerdo.',
+    bye: 'Qué partida más divertida. El {dia} te escribo y nos ponemos de acuerdo.',
   },
   {
     id: 'cuadro', city: 'madrid',
@@ -68,7 +73,7 @@ export const TUESDAYS = [
     tale: 'Fui a ver cuadros. La señora de un retrato no me quitó los ojos.',
     later: 'La del cuadro y yo nos miramos fijo. Pestañeé yo primero.',
     again: '¡Revancha! Yo ya estaba barajando.',
-    bye: 'Me encantó, me reí mucho. El próximo martes te escribo, esté donde esté.',
+    bye: 'Me encantó, me reí mucho. El próximo {dia} te escribo, esté donde esté.',
   },
   {
     id: 'te', city: 'londres',
@@ -77,7 +82,7 @@ export const TUESDAYS = [
     tale: 'Pedí té con leche para parecer de aquí. Me contestaron en español.',
     later: 'Ya aprendí: el té, despacito. Las cartas, también.',
     again: 'Una más. Se enfrió el té, pero yo no.',
-    bye: '¡Qué bien lo pasé! El martes te escribo y armamos otra.',
+    bye: '¡Qué bien lo pasé! El {dia} te escribo y armamos otra.',
   },
   {
     id: 'foto', city: 'paris',
@@ -86,7 +91,7 @@ export const TUESDAYS = [
     tale: 'Le saqué una foto a un señor con la torre. Salió su sombrero.',
     later: 'El señor de la foto me dio las gracias igual. Qué educado.',
     again: '¡Otra! Y sin fotos, que me desconcentro.',
-    bye: 'Me divertí tanto que se me pasó volando. El martes te escribo.',
+    bye: 'Me divertí tanto que se me pasó volando. El {dia} te escribo.',
   },
   {
     id: 'cuesta', city: 'lisboa',
@@ -95,7 +100,7 @@ export const TUESDAYS = [
     tale: 'Aquí todas las calles suben. Todavía no encuentro la que baja.',
     later: '¡Encontré la calle que baja! En el mapa, por ahora.',
     again: '¡Otra! Cualquier cosa antes que esa subida.',
-    bye: 'Fue un gusto, y muy entretenido. El martes te escribo y vemos cuándo.',
+    bye: 'Fue un gusto, y muy entretenido. El {dia} te escribo y vemos cuándo.',
   },
   {
     id: 'paloma', city: 'madrid',
@@ -104,7 +109,7 @@ export const TUESDAYS = [
     tale: 'Una paloma se paró en mi mesa, miró mis cartas y se fue.',
     later: 'Volvió la paloma. Creo que juega para los otros.',
     again: '¡Vamos de nuevo! La paloma se queda a mirar.',
-    bye: 'Qué rato más divertido. Guárdame el puesto, que el martes te escribo.',
+    bye: 'Qué rato más divertido. Guárdame el puesto, que el {dia} te escribo.',
   },
   {
     id: 'fila', city: 'londres',
@@ -113,7 +118,7 @@ export const TUESDAYS = [
     tale: 'Aquí hacen fila para todo. Hice una y no sé para qué era.',
     later: 'Ya supe para qué era la fila. Era para otra fila.',
     again: '¡Otra! Y sin hacer fila.',
-    bye: 'Me reí mucho contigo. El martes te escribo para la próxima.',
+    bye: 'Me reí mucho contigo. El {dia} te escribo para la próxima.',
   },
   {
     id: 'libro', city: 'paris',
@@ -122,7 +127,7 @@ export const TUESDAYS = [
     tale: 'Compré un libro en francés. Voy en la portada. Muy emocionante.',
     later: 'Entendí una palabra del libro. Hay un gato.',
     again: '¡Una más! El gato del libro puede esperar.',
-    bye: 'Estuvo entretenidísimo. El próximo martes te escribo, no se me olvida.',
+    bye: 'Estuvo entretenidísimo. El próximo {dia} te escribo, no se me olvida.',
   },
   {
     id: 'camisa', city: 'lisboa',
@@ -131,7 +136,7 @@ export const TUESDAYS = [
     tale: 'Hay ropa colgada de lado a lado de la calle. Saludé a una camisa.',
     later: 'La camisa me devolvió el saludo. Con la manga.',
     again: '¡Seguimos! De esta silla no me mueve nadie.',
-    bye: '¡Cómo me divertí! El martes te escribo, así que atención.',
+    bye: '¡Cómo me divertí! El {dia} te escribo, así que atención.',
   },
   {
     id: 'churros', city: 'madrid',
@@ -140,7 +145,7 @@ export const TUESDAYS = [
     tale: 'Pedí churros para dos. Estoy sola. Nadie hizo preguntas.',
     later: 'De los churros no queda ninguna prueba.',
     again: '¡Otra! Ya me limpié los dedos, por respeto a las cartas.',
-    bye: 'Contigo siempre me divierto. El próximo martes te escribo.',
+    bye: 'Contigo siempre me divierto. El próximo {dia} te escribo.',
   },
   {
     id: 'sombrero', city: 'londres',
@@ -149,7 +154,7 @@ export const TUESDAYS = [
     tale: 'Me probé un sombrero muy elegante. Caminé como si fuera mío.',
     later: 'El sombrero lo devolví. La caminata elegante me la quedé.',
     again: '¡Otra partida! Con la espalda bien derecha.',
-    bye: 'Estuvo buenísimo. El martes te escribo y jugamos otra.',
+    bye: 'Estuvo buenísimo. El {dia} te escribo y jugamos otra.',
   },
   {
     id: 'farol', city: 'paris',
@@ -158,7 +163,7 @@ export const TUESDAYS = [
     tale: 'Un músico tocaba en la esquina. Bailé con un farol.',
     later: 'El farol baila mal, pero no pisa.',
     again: '¡Otra! Esta también se baila.',
-    bye: 'Me voy con una sonrisa, de lo bien que lo pasé. El martes te escribo.',
+    bye: 'Me voy con una sonrisa, de lo bien que lo pasé. El {dia} te escribo.',
   },
 ];
 

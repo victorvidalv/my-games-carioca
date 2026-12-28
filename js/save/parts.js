@@ -33,7 +33,7 @@ const keyOf = (name, mode) => (mode === INDIVIDUAL ? name : `${name}.${mode}`);
 export const gameKey = (mode) => keyOf('carioca.partida', mode), starsKey = (mode) => keyOf('carioca.estrellas', mode);
 export const SETTINGS = 'carioca.ajustes', LAST_VOICE = 'carioca.voz', CHEERS = 'carioca.tessa', KEPT = 'carioca.abiertos', PHRASES = 'carioca.frases', HISTORY = 'carioca.historial', MET = 'carioca.enfrentados',
   FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', FRIEND = 'carioca.compania', CALL = 'carioca.llamada', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
-  SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`), CALL_GAME = gameKey(`${PAIRS}-martes`);
+  SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`), CALL_GAME = gameKey(`${PAIRS}-llamada`);
 const MODES = Object.keys(SCORING);
 /** Dónde queda la partida a medias y dónde las estrellas de cada modo: { clave: modo }. Online guarda estrellas, pero no partidas: ésas están en el servidor. */
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id])), STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [starsKey(id), id]));
@@ -106,7 +106,7 @@ export const PARTS = {
   [FRIEND]: { clean: mapWith(cleanFriend), join: joinFriends },
   [LETTERS]: { clean: mapWith(cleanLetters), join: joinLetters },
   [VISIT]: { clean: mapWith(cleanVisit), join: joinVisits },
-  // Los martes a la distancia, y su partida a medias, que es de Parejas y lleva de qué martes es (call).
+  // La llamada de la semana, y su partida a medias, que es de Parejas y lleva de qué día es (call).
   [CALL]: { clean: mapWith(cleanCall), join: joinCalls },
   [CALL_GAME]: { clean: (value) => (Number.isSafeInteger(value?.call) ? cleanGame(PAIRS, value) : undefined), pick: (a, b) => (a && b && a.call !== b.call ? (b.call > a.call ? b : a) : further(PAIRS)(a, b)), played: some },
   // Partidas terminadas y ganadas, y los premios ya abiertos.

@@ -7,10 +7,10 @@ import { readPlays } from '../rewards/plays.js';
 import { cleanHistory, readGame } from '../save/history.js';
 import { loadDeeds, loadDevice, loadEncounters, loadFriend, loadHistory, loadPlays, saveFriend } from '../save/storage.js';
 import { CITIES } from '../tessa/cities.js';
+import { isCallDay } from '../tessa/call.js';
 import { farewell, finished, noteFrom, storyOf, talk, tell, trustOf, welcome } from '../tessa/friend.js';
 import { clockAt } from '../tessa/visit.js';
 
-const CALLS = 4; // cuántos días faltan para el sábado el martes, que tiene su propio mensaje (js/tessa/call.js)
 const HOURS = 4; // lo que tiene que pasar para que vuelva a recibir, si el juego queda abierto
 const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
 const word = (n) => WORDS[n] ?? String(n);
@@ -67,7 +67,7 @@ export class Company {
   farewell({ won, place = won ? 1 : 0, seats = 0, closed = 0, rivals = [], winner = null, before = null, own = false }) {
     if (!this.from.started()) return null;
     const { f, names } = this.#facts(), saved = loadFriend(), facts = { ...f, won, place, seats, closed, before: !!before && rivals.includes(before.id), ...(!own && { slump: false, streak: 0 }) };
-    const { say, friend } = this.here ? farewell(saved, facts, { ...names, quien: won ? before?.name : winner, rondas: word(closed) }) : f.days > 0 && f.days < 6 && f.days !== CALLS ? noteFrom(saved, facts, names) : {};
+    const { say, friend } = this.here ? farewell(saved, facts, { ...names, quien: won ? before?.name : winner, rondas: word(closed) }) : f.days > 0 && f.days < 6 && !isCallDay(Date.now()) ? noteFrom(saved, facts, names) : {};
     if (!say) return null;
     saveFriend(friend);
     return { ...say, wear: this.wear };
