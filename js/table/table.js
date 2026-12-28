@@ -55,7 +55,12 @@ export class TableController extends TableBase {
   get outcome() { return outcomeOf(this.game.ranking, ME); }
   showRound() { return showRoundEnd(this.game, play); }
   /** El final de la partida → 'rematch' o lo que sea para salir. */
-  showFinale(stars, onReveal, said, tessa) { return showFinale(this.game, stars, onReveal, { said, tessa }); }
+  showFinale(stars, onReveal, said, tessa, bye) { return showFinale(this.game, stars, onReveal, { said, tessa, bye }); }
+  /** El rival que quedó más arriba, que es quien ganó si no fue la persona, le dice algo en el podio. En un empate, nadie. */
+  get goodbye() {
+    const { how } = this.outcome, rival = this.game.ranking.find((x) => !this.ours(x.player)).player;
+    return how === 'tie' ? null : this.talker.goodbye(this.s, rival, how === 'win');
+  }
   /** ¿Se puede salir así nomás? O una promesa, si hay que preguntar. */
   mayExit() { return true; }
   /** Empieza a jugar la CPU de turno. */
@@ -190,7 +195,7 @@ export class TableController extends TableBase {
     this.talker.stop();
     const { stars, said, tessa } = this.opts.onFinish(this.downs);
     this.opts.onSave(null);
-    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said, tessa);
+    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said, tessa, tessa ? null : this.goodbye);
     hushVoice();
     if (this.alive) (choice === 'rematch' ? this.opts.onRematch : this.opts.onExit)();
   }

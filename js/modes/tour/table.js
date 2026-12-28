@@ -28,7 +28,7 @@ export class TourTable extends withTessa(TableController, tessaSays) {
   async finale() {
     this.talker.stop();
     const { said } = this.opts.onFinish(this.downs);
-    await showFinale(this.game, [], () => this.celebrate(0), { said, league: { city: this.opts.city, points: POINTS[this.game.places[ME] - 1] } });
+    await showFinale(this.game, [], () => this.celebrate(0), { said, bye: this.goodbye, league: { city: this.opts.city, points: POINTS[this.game.places[ME] - 1] } });
     hushVoice();
     if (this.alive) this.opts.onDone();
   }

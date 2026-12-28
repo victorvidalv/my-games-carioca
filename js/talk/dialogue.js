@@ -60,6 +60,14 @@ export class Dialogue {
     return out;
   }
 
+  /** Lo último que le dice un rival a la persona, con la partida ya terminada. won: si la ganó ella. null si todo lo suyo se oyó hace poco: mejor callar que repetir. */
+  goodbye(s, seat, won) {
+    const id = won ? 'byeYouWon' : 'byeIWon', seen = { you: this.people[0], seats: {}, crowd: s.players.length > 2 };
+    const line = this.#line(id, this.scenes.find((x) => x.id === id), { seat, seen, voice: this.#voice(s, seat) }, s);
+    if (line) this.onUse(this.used = [...this.used.filter((u) => u !== line.line), line.line]);
+    return line && { player: s.players[seat], text: line.text, acts: line.acts };
+  }
+
   /** Cuándo hay que volver a mirar, o null si no hay nada esperando. */
   get nextAt() { return this.director.waiting[0]?.at ?? null; }
 

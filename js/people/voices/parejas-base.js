@@ -314,7 +314,7 @@ export default {
       iDownFedByYou: ['Usó su ingrediente, {tu}. Yo cociné'], heDownFedByMe: ['{otro}, ese plato era de mi mesa'], 'heDownFedByMe:re': ['Estaba en la carta, {otro}'], youStuck: ['Permítame retirarle eso, {tu}'],
       youSoClose: ['Le cerré la cocina en la cara'], fedHim: ['{tu}, le sirve usted a {otro} gratis'], 'downFedByMe:re': ['Exquisito servicio, {otro}'], 'fedMeAgain:re': ['A esta mesa nadie la atiende, {tu}'],
       'iWonAgain:re': ['La gula es fea, {otro}'], heWonAgain: ['{veces}, {otro}. Deje para el resto'], 'soClose:re': ['Se le cayó la bandeja, {otro}'], heLow: ['{otro} ya dobla la servilleta'],
-      slow: ['¿Le explico el menú, {tu}?'],
+      slow: ['¿Le explico el menú, {tu}?'], byeYouWon: ['Su victoria, {tu}. Invita la casa'], byeIWon: ['Ha sido un honor atenderle, {tu}'],
     } },
     // George: crupier. Voz de casino: anuncia, cobra y paga sin que se le mueva la visera. Todo es una apuesta.
     grace: { talk: 0, react: 700, likes: { end: 5, start: 2 }, lines: {

@@ -428,4 +428,10 @@ export const SCENES = [
       'Aquí te espero para la revancha'] },
   { id: 'duelWonFinal', family: 'end', weight: 134, also: 'duelWon', when: { on: 'roundEnd', champion: 'me', final: true },
     lines: ['El torneo se queda conmigo', 'Llegaste a la final. No es poco', 'Te faltó uno: yo'] },
+
+  // ── Terminó la partida, ya en el podio: alguien se despide (Dialogue.goodbye). Lo que es de un duelo, arriba ──
+  { id: 'byeYouWon', family: 'bye', weight: 0, when: { on: 'bye' },
+    lines: ['Bien ganada, {tu}', 'La próxima la peleo mejor', 'Qué buena partida, {tu}', 'Perder así da gusto', 'Hoy la mesa fue tuya, {tu}', 'Me quedo pensando en la revancha', 'Te la ganaste carta a carta', 'Esta la voy a recordar, {tu}'] },
+  { id: 'byeIWon', family: 'bye', weight: 0, when: { on: 'bye' },
+    lines: ['Qué gusto jugar contigo, {tu}', 'Gracias por la partida, {tu}', 'Otro día te toca a ti', 'La revancha, cuando quieras', 'Hoy me quisieron las cartas', 'Buena partida, {tu}. ¿Otra?', 'Lo mejor fue la compañía', 'Las cartas dan la vuelta, {tu}'] },
 ];

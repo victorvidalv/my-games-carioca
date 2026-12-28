@@ -10,5 +10,5 @@ export class EventTable extends TableController {
   get glory() { return null; }
   /** Mientras quede revancha Luisa no se despide; después, hasta la semana que viene. */
   endLines(how, more) { return how === 'tie' ? super.endLines(how, more) : eventLines(this.event, this.opts.more() ? how : `${how}-bye`); }
-  showFinale(stars, onReveal, said) { return showFinale(this.game, stars, onReveal, { said, again: this.opts.more(), title: this.outcome.how === 'win' ? this.glory : null }); }
+  showFinale(stars, onReveal, said, tessa, bye) { return showFinale(this.game, stars, onReveal, { said, bye, again: this.opts.more(), title: this.outcome.how === 'win' ? this.glory : null }); }
 }

@@ -1,6 +1,7 @@
 // Final de la partida: podio, celebración y qué hacer después.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { rivalBye } from './goodbye.js';
 import { ownMark } from './own-mark.js';
 import { showFinalScores } from './dialogs.js';
 import { count, cup, evened, shortRounds, spoken, tied, signed } from './points.js';
@@ -33,8 +34,8 @@ function step(row, players, table) {
     h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`), table.some((x) => evened(x, table)) && h('span', { class: evened(row, table) ? 'breaks' : '' }, shortRounds(row.won))));
 }
 
-/** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. said: algo bueno de cómo jugó la persona (rewards/marks.js); si no hay, se cuenta la última ronda. tessa: con qué se despide ella, { text, pose } o null. again: si se puede pedir la revancha. title: el título, si no es el de siempre. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
-export function showFinale(game, stars, onReveal, { league = null, said = null, tessa = null, again = true, title: own = null } = {}) {
+/** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. said: algo bueno de cómo jugó la persona (rewards/marks.js); si no hay, se cuenta la última ronda. tessa: con qué se despide ella, { text, pose } o null. bye: y si no está ella, con qué se despide un rival. again: si se puede pedir la revancha. title: el título, si no es el de siempre. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
+export function showFinale(game, stars, onReveal, { league = null, said = null, tessa = null, bye = null, again = true, title: own = null } = {}) {
   const { players, rounds, scores } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
@@ -68,8 +69,8 @@ export function showFinale(game, stars, onReveal, { league = null, said = null, 
         league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en el tour`),
         wonStars(stars)),
       h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players, table))),
-      ownMark(said, '.finale-last') || (!tessa && h('p.finale-last', {}, last)),
-      farewellLine(tessa),
+      ownMark(said, '.finale-last') || (!tessa && !bye && h('p.finale-last', {}, last)),
+      farewellLine(tessa) || rivalBye(bye),
       h('div.finale-actions', {},
         (league || again) && h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick(league ? 'next' : 'rematch') } }, league ? 'Ver resultados' : 'Revancha'),
         h('button.btn.soft.big', { type: 'button', on: { click: () => showFinalScores(game) } }, icon('scores'), 'Ver puntajes'),

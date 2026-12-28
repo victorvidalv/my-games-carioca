@@ -123,6 +123,18 @@ test('a quien piensa se le acompaña: nadie lo apura ni le dice que demora', () 
   assert.deepEqual(lines.filter((t) => /más (rápid|corto)|(?<!sin )apúr|bostez|abur|de una vez|segundos|minutos|se vence|dudando/i.test(t)), []);
 });
 
+test('en el podio se despide un rival: con lo suyo o con lo de todos, sin repetir lo de la vez pasada y sin nombre si no lo hay', () => {
+  const s = (id, scoring, name = 'Ana') => ({ players: [{ name }, { name: 'Rival', character: id }, { name: 'Grace', character: 'grace' }], scoring, rounds: ['2t'], roundIndex: 0, scores: [[0, 20, 30]] });
+  for (const { id } of CHARACTERS.slice(0, 18)) for (const won of [true, false]) {
+    let used = [];
+    const say = (name) => new Dialogue({ rng: createRng(used.length + 1), used, onUse: (u) => { used = u; } }).goodbye(s(id, 'clasica', name), 1, won), said = Array.from({ length: 5 }, () => say().text);
+    assert.equal(new Set(said).size, 5, `${id} se repite`);
+    assert.ok(!/\{|null/.test(said.join() + say('Tú').text));
+  }
+  // La mima no dice lo de nadie: si no tiene con qué, calla.
+  assert.equal(new Dialogue().goodbye(s('naomi', 'invertido'), 1, true), null);
+});
+
 test('una memoria dañada o vieja no rompe nada', () => {
   for (const bad of [null, 5, 'x', {}, [3, null, {}]]) assert.deepEqual(cleanMemory(bad), []);
   assert.deepEqual(cleanMemory(['Mmm…', 'Mmm…', 3, 'Veamos…']), ['Mmm…', 'Veamos…']);
@@ -221,7 +233,7 @@ function standings(s) {
 }
 
 test('todo lo que se dice es cierto en ese momento, en los cuatro modos', () => {
-  assert.deepEqual([...Object.keys(TRUE), ...REMEMBERED].sort(), SCENES.map((x) => x.id).sort(), 'cada escena tiene su comprobación');
+  assert.deepEqual([...Object.keys(TRUE), ...REMEMBERED].sort(), SCENES.filter((x) => x.when.on !== 'bye').map((x) => x.id).sort(), 'cada escena tiene su comprobación');
   const seen = {}, spoke = new Set(), named = new Set();
   for (let g = 0; g < 600; g++) {
     const setup = { ...(g % 5 ? mixed(g) : { ...COPA(g), stage: 0 }), slow: true, name: g % 7 ? 'Ana' : 'Tú' }, when = new Date(2026, 0, 1 + g, (g * 5) % 24, 30), checked = new Set();

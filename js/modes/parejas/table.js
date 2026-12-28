@@ -36,7 +36,7 @@ export class PairsTable extends TableController {
   get standings() { return TEAM.standings(this.game); }
   get outcome() { return TEAM.outcome(this.game); }
   showRound() { return TEAM.showRoundEnd(this.game, play); }
-  showFinale(stars, onReveal, said) { return TEAM.showFinale(this.game, onReveal, stars, said); }
+  showFinale(stars, onReveal, said, tessa, bye) { return TEAM.showFinale(this.game, onReveal, stars, said, { bye }); }
 
   /** Las cartas de la pareja, mientras se puedan mirar: en el turno propio. */
   get mateCards() { return this.myTurn ? { hand: this.s.hands[MATE] } : null; }
