@@ -19,8 +19,8 @@ export const WELCOME = [
   { id: 'noche', weight: 14, pose: 'respira', when: { hour: 'night' }, lines: ['Buenas noches, {tu}. Una partida tranquila cierra bien el día.', 'Buenas noches. A esta hora las cartas hablan más bajito.'] },
   { id: 'desvelo', weight: 30, pose: 'silencio', when: { hour: 'late' }, lines: ['¿Tampoco tienes sueño? Juguemos bajito.', 'A esta hora la mesa es toda nuestra. Shhh.'] },
   { id: 'perro', weight: 13, pose: 'ojos', when: { dog: true }, lines: ['Comodín se durmió sobre el mazo. Dale un minutito.', 'Comodín te estaba esperando. Movió la cola antes que yo.', 'Escondí el joker. Comodín lo está buscando.'] },
-  { id: 'conocidas', weight: 12, pose: 'confio', when: { trust: 3 }, lines: ['Con todo lo que hemos jugado, esta silla ya tiene mi forma.', 'Ya ni pregunto dónde sentarme. Al lado tuyo, como siempre.', 'Llegaste, {tu}. Ahora sí empieza la partida.'] },
-  { id: 'amigas', weight: 11, pose: 'bravo', when: { trust: 2 }, lines: ['Me estoy acostumbrando a esta mesa, {tu}. Eso es bueno.', 'Hoy traje mi propia taza. Señal de que me quedo.'] },
+  { id: 'cercania', weight: 12, pose: 'confio', when: { trust: 3 }, lines: ['Con todo lo que hemos jugado, esta silla ya tiene mi forma.', 'Ya ni pregunto dónde sentarme. Al lado tuyo, como siempre.', 'Llegaste, {tu}. Ahora sí empieza la partida.'] },
+  { id: 'costumbre', weight: 11, pose: 'bravo', when: { trust: 2 }, lines: ['Me estoy acostumbrando a esta mesa, {tu}. Eso es bueno.', 'Hoy traje mi propia taza. Señal de que me quedo.'] },
   { id: 'siempre', weight: 8, pose: 'confio', when: {}, lines: ['Aquí estoy, {tu}. ¿Por dónde partimos?', 'La mesa está lista. Tú eliges.', '¿A qué jugamos? Yo me acomodo.', 'Qué bueno verte. Ya estaba hablando sola.', 'Barajé tres veces. A la cuarta se me cayeron todas.', 'Elige tú, {tu}. Yo aplaudo donde sea.', 'Me puse los calcetines de la suerte. Por si acaso.', 'Mi gata votó por jugar. Yo también.', 'Traje galletas. Las migas no son mías.', 'Hoy tengo un buen presentimiento. Ayer también tenía.', 'Conté el mazo: está completo. Podemos partir.', 'Guardé el paraguas y saqué las cartas. Mucho mejor.', 'Hoy vengo de pura espectadora. Bueno, casi.', 'Juega a tu ritmo. De los nervios me encargo yo.'] },
 ];
 
@@ -46,11 +46,11 @@ export const TALKS = [
     { id: 'sueno', mood: 'abrazo', text: 'Con sueño', back: 'Entonces algo tranquilo. Yo bajo la voz.', later: '¿Descansaste? La otra vez andabas con sueño.' }] },
   { id: 'tomar', text: 'Voy a preparar algo caliente. ¿Qué te sirvo?', replies: [
     { id: 'te', text: 'Un té', back: 'Un té para ti, un café para mí. Y las cartas lejos de las tazas.', later: 'Te tengo listo el té. Las cartas, lejos de la taza.' },
-    { id: 'cafe', text: 'Un café', back: '¡Otra de las mías! Dos cafés, y cuidado con los nervios en la última ronda.', later: 'Dos cafés, como nos gusta. ¿Partimos?' },
+    { id: 'cafe', text: 'Un café', back: '¡Igual que yo! Dos cafés, y cuidado con los nervios en la última ronda.', later: 'Dos cafés, como nos gusta. ¿Partimos?' },
     { id: 'agua', text: 'Un vasito de agua', back: 'Agua, entonces. Es lo más sensato que se ha dicho en esta mesa.', later: 'Tu vasito de agua está servido. Yo voy por mi segundo café.' }] },
   { id: 'joker', text: 'Te sale un joker al empezar. ¿Qué cara pones?', replies: [
     { id: 'poker', text: 'Ninguna, ni pestañeo', back: 'Qué envidia. Yo sonrío tanto que se bajan todos.', later: 'Me acuerdo de tu cara de joker: ni un pestañeo. Estoy practicando.' },
-    { id: 'risa', text: 'Se me nota altiro', back: '¡A mí también! Tendríamos que jugar con lentes oscuros.', later: 'Traje lentes oscuros, por si a las dos nos sale un joker.' },
+    { id: 'risa', text: 'Se me nota altiro', back: '¡A mí también! Tendríamos que jugar con lentes oscuros.', later: 'Traje lentes oscuros, por si nos sale un joker.' },
     { id: 'susto', text: 'Me da miedo gastarlo mal', back: 'A mí me pasó una vez. El joker me perdonó.', later: 'Hoy, si sale un joker, ningún miedo. Yo cruzo los dedos.' }] },
   { id: 'musica', text: '¿Cartas con música o en silencio?', replies: [
     { id: 'musica', text: 'Con música', back: '¡Eso! Yo llevo el ritmo con el pie. Dime si molesta.', later: 'Hoy también con música, ¿cierto? Ya estoy moviendo el pie.' },
