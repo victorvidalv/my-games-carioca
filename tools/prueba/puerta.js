@@ -8,7 +8,8 @@
   // visita: lo que el juego tendría guardado ese día (js/tessa/visit.js)
   // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue
   const DAYS = [
-    { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y juega los últimos turnos', ends: 'pierde', mode: 'clasica', visita: told(0), main: true },
+    { name: 'Una partida del Tour', note: 'Para leer a los rivales, antes y durante la partida', ends: 'rivales', mode: 'invertido', visita: told(0), main: true },
+    { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y juega los últimos turnos', ends: 'pierde', mode: 'clasica', visita: told(0) },
     { name: 'El final de una partida que vas ganando', note: 'Igual, en Individual', ends: 'gana', mode: 'clasica', visita: told(0) },
     { name: 'El final del Tour', note: 'Los últimos turnos de la última fecha', ends: 'tour', mode: 'invertido', visita: told(0) },
     { name: 'La semifinal del Torneo', note: 'La primera vez que llegas tan lejos', ends: 'torneo', mode: 'eliminatoria', visita: told(0) },
