@@ -98,7 +98,7 @@ export class App {
     this.call = new Call({ load: loadCall, save: saveCall, started, busy: () => this.visit.here, since: () => this.visit.since, game: () => loadGame(`${PAIRS}-${CALL}`) });
     this.events = new Events({
       load: loadEvents, save: saveEvents, going: (id) => loadGame(`${EVENT_MODE}-${id}`)?.event,
-      others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
+      others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' || this.call.notice === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
     });
     this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
     this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
