@@ -7,6 +7,7 @@ import { BACKS, cardImage, FIGURES, setBack } from '../js/ui/deck.js';
 import { cardKey, createDeck } from '../js/engine/cards.js';
 import { cleanFeats } from '../js/rewards/feats.js';
 import { cleanStars, totalStars } from '../js/rewards/stars.js';
+import { steadyStars } from '../js/rewards/steady.js';
 import { CHARACTERS } from '../js/people/characters.js';
 import { LEVELS } from '../js/ai/levels.js';
 
@@ -19,7 +20,7 @@ test('son nueve mazos: el clásico viene abierto y los demás piden cada vez má
   DECKS.slice(1).forEach((d, i) => assert.ok(d.stars > DECKS[i].stars, d.id));
   const all = cleanStars(Object.fromEntries(CHARACTERS.map((c) => [c.id, LEVEL_IDS])));
   const most = totalStars({ clasica: all, torneo: all, invertido: all }, cleanFeats({ wins: { facil: 1, normal: 1, dificil: 1, experto: 3 }, pure: Object.fromEntries(LEVEL_IDS.map((l) => [l, 1])), sweeps: { facil: 1, normal: 1, dificil: 1, experto: 1 } }, {}));
-  assert.ok(DECKS.at(-1).stars <= most * 2 / 3, `${DECKS.at(-1).stars} de ${most}`);
+  assert.ok(DECKS.at(-1).stars - steadyStars(400) <= most * 2 / 3, `${DECKS.at(-1).stars} de ${most}, y las de seguir jugando`);
   assert.deepEqual(DECKS.slice(1).map((d) => d.id), SPECIAL);
 });
 
@@ -32,7 +33,7 @@ test('un mazo se abre justo al llegar a sus estrellas, vengan del modo que venga
   }
   assert.deepEqual(DECKS.filter((d) => d.stars && isOpen(d, 1000)).map((d) => d.id), SPECIAL);
   for (const odd of [undefined, null, 'otro', 7]) assert.equal(openDeck(odd, 1000).id, 'clasico');
-  const some = cleanStars({ vincent: LEVEL_IDS, ruby: LEVEL_IDS.slice(0, 2) }), one = cleanStars({ grace: LEVEL_IDS.slice(0, 1) });
+  const some = cleanStars({ vincent: LEVEL_IDS, ruby: LEVEL_IDS.slice(0, 2) }), one = cleanStars({ grace: LEVEL_IDS.slice(0, 3) });
   assert.equal(openDeck('caballeros', totalStars({ clasica: some, torneo: cleanStars(null), invertido: one }, cleanFeats({ wins: { facil: 5 } }, {}))).id, 'caballeros');
 });
 
@@ -49,7 +50,7 @@ test('cada mazo tiene sus figuras y su reverso; ninguno se repite', () => {
 });
 
 test('lo que pide cada mazo, y que subirlo no cierra los que ya se abrieron', () => {
-  assert.deepEqual(DECKS.map((d) => d.stars), [0, 8, 16, 28, 42, 60, 80, 105, 130]);
+  assert.deepEqual(DECKS.map((d) => d.stars), [0, 10, 20, 36, 56, 82, 112, 155, 205]);
   for (const id of ['caballeros', 'nordicos', 'samurai', 'faraones']) assert.equal(openDeck(id, 0, ['clasico', 'caballeros', 'nordicos', 'samurai', 'faraones']).id, id);
 });
 

@@ -4,7 +4,7 @@ import { DECKS, isOpen as deckOpen } from './decks.js';
 import { isOpen, ROAD } from './unlocks.js';
 
 // Lo que se pedía hasta la 1.34, cuando todavía no se anotaba.
-const OLD_NEEDS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 15], OLD_DECKS = { faraones: 70 };
+const OLD_NEEDS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 15], OLD_DECKS = { caballeros: 8, nordicos: 20, samurai: 40, faraones: 70 };
 
 /** Agrega a lo anotado lo que está abierto con estas estrellas. stars: las de cada modo. total: la suma de todo, con las de las medallas. */
 export function keepOpen(kept, stars, total, needs, deckStars = {}) {
