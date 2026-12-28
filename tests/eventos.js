@@ -1,10 +1,10 @@
 // Los minieventos de la semana en un navegador, de la portada al final, con el reloj en su día:  node tests/eventos.js
-// Falla si algo se cae, si la partida no llega al final, si se puede jugar dos veces, si al cerrar el juego antes de girar cambia lo que sale, o si se toca lo que ya estaba guardado.
+// Falla si algo se cae, si la partida no llega al final, si no hay una revancha, y sólo una, si al cerrar el juego antes de girar cambia lo que sale, o si se toca lo que ya estaba guardado.
 // Necesita Playwright (NODE_PATH=$(npm root -g)). No es parte de `npm test`.
 import { readFileSync } from 'node:fs';
 import { chromium, openSite } from './sitio.js';
 
-const DAYS = { ruleta: '2027-01-04T15:00:00Z', remontada: '2027-01-07T15:00:00Z' }, ROUNDS = { ruleta: 5, remontada: 8 }, SECONDS = 150;
+const DAYS = { ruleta: '2027-01-04T15:00:00Z', trios: '2027-01-07T15:00:00Z' }, ROUNDS = { ruleta: 5, trios: 3 }, SECONDS = 300;
 const SAVE = JSON.parse(readFileSync(new URL('./avances/1.95.json', import.meta.url), 'utf8'));
 const site = await openSite(), browser = await chromium.launch();
 let bad = 0;
@@ -24,7 +24,7 @@ await Promise.all(Object.entries(DAYS).map(async ([id, day]) => {
     await page.goto(site.url);
     await page.waitForSelector('.menu');
     if (await page.$('dialog[open]')) await page.locator('dialog[open] .btn').last().click();
-    const others = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('carioca.partida') && !/ruleta|remontada/.test(k)).sort().join('\n')), before = await others();
+    const others = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('carioca.partida') && !/ruleta|trios/.test(k)).sort().join('\n')), before = await others();
     await page.click('button.event', { force: true });
     await page.click('.event-door .btn.solid');
     await page.waitForFunction((k) => localStorage.getItem(k), key);
@@ -35,9 +35,11 @@ await Promise.all(Object.entries(DAYS).map(async ([id, day]) => {
     check(String(again.rounds) === String(rounds) && JSON.stringify(again.hands[0].map((c) => c.id).sort()) === JSON.stringify(hands[0].map((c) => c.id).sort()), id, 'al volver, cambió lo que salía');
     const log = await page.evaluate(async ([time, mode]) => (await import('/tests/robot.js')).run(time, mode), [SECONDS, `clasica-${id}`]);
     check(log.over, id, 'no llegó al final, o se puede jugar otra vez');
-    check((await read('carioca.eventos'))[id].step === 2, id, 'no quedó como jugado');
+    check((await read('carioca.eventos'))[id].step === 4, id, 'no quedó como jugado');
+    check(log.again === 1, id, 'revanchas:', log.again ?? 0);
     check(!(await read(key)), id, 'quedó una partida guardada');
     check(await others() === before, id, 'cambió una partida de otro modo');
+    check(Object.keys((await read('carioca.eventos.historia'))[id]).length === 2, id, 'la historia no tiene las dos partidas');
     if (id === 'ruleta') check(log.spins >= 1, id, 'la persona no giró nunca');
     console.log(id, ROUNDS[id], 'rondas', JSON.stringify(log), '·', await page.textContent('.event.coming'));
   } catch (e) { check(false, id, e.message.split('\n').slice(0, 8).join('\n')); }

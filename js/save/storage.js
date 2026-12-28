@@ -1,6 +1,6 @@
 // Lo que se guarda en el equipo: leer y escribir cada cosa. Qué es cada una y cómo se junta entre equipos está en su ficha (parts.js).
 import { INDIVIDUAL } from '../engine/names.js';
-import { CALL, CHEERS, CLAIMS, DEEDS, ENCOUNTERS, EVENTS, FEATS, FRIEND, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
+import { CALL, CHEERS, CLAIMS, DEEDS, ENCOUNTERS, EVENTS, FEATS, FRIEND, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PAST, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
 import { newCode } from './save-code.js';
 
 /** El diario de lo que se juega, que espera aquí hasta poder enviarse (journal.js). Es lo único que se puede perder: si falta espacio, se suelta para que quepa el avance. */
@@ -91,6 +91,8 @@ export const saveCall = (call) => write(CALL, call);
 /** Los eventos de la semana (js/week/events.js). Sus partidas van con loadGame, cada una en su lugar. */
 export const loadEvents = () => read(EVENTS, null);
 export const saveEvents = (events) => write(EVENTS, events);
+export const loadPast = () => read(PAST, null);
+export const savePast = (past) => write(PAST, past);
 
 /** El Solitario: ganados, récords y por qué reparto va (js/modes/solitario/save.js), y la partida a medias; la del día, aparte. */
 export const loadSolo = () => read(SOLO, null);

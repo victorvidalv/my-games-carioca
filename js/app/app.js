@@ -18,7 +18,7 @@ import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, inPairs, keepSetup, openSetups, seated, setupOf } from '../save/setups.js';
-import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit, loadEvents, saveEvents } from '../save/storage.js';
+import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit, loadEvents, saveEvents, loadPast, savePast } from '../save/storage.js';
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { Call } from '../tessa/call.js';
@@ -29,8 +29,9 @@ import { farewellLine } from '../tessa/ui/friend.js';
 import { watcher } from '../tessa/ui/watch.js';
 import { isEarly } from '../week/calendar.js';
 import { Events } from '../week/events.js';
-import { beginEvent, castOf, doorOf, resumeEvent } from '../week/index.js';
-import { MODE as EVENT_MODE } from '../week/cast.js';
+import { Past } from '../week/history.js';
+import { beginEvent, doorOf, resumeEvent } from '../week/index.js';
+import { LEVEL as EVENT_LEVEL, MODE as EVENT_MODE } from '../week/cast.js';
 import { showDoor } from '../week/ui/door.js';
 import { exclaim } from '../table/announcer.js';
 import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
@@ -96,6 +97,7 @@ export class App {
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
     this.call = new Call({ load: loadCall, save: saveCall, started, busy: () => this.visit.here, since: () => this.visit.since, game: () => loadGame(`${PAIRS}-${CALL}`) });
+    this.past = new Past({ load: loadPast, save: savePast });
     this.events = new Events({
       load: loadEvents, save: saveEvents, going: (id) => loadGame(`${EVENT_MODE}-${id}`)?.event,
       others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' || this.call.notice === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
@@ -237,31 +239,30 @@ export class App {
     const { call } = this;
     this.celebrating = true;
     if (what === 'ask') call.ask();
-    const go = await showCall(what, call);
+    const go = await showCall(what, call, what === 'ask' ? this.past.lines(CALL)[0] : null);
     call.told(what);
     this.celebrating = false;
     if (what === 'ask') this.record.note('call', go ? 'play' : 'later');
     if (go) this.#playCall(); else this.showMenu(true);
   }
   #playCall() {
-    const desk = this.#desk(PAIRS, { slot: CALL, level: CALL_LEVEL }), { call } = this;
+    const desk = this.#desk(PAIRS, { slot: CALL, level: CALL_LEVEL }), { call, past } = this;
     dress({ ...this.settings, scoring: PAIRS });
-    if (call.open !== 'back') return farCall.begin(desk, call);
+    if (call.open !== 'back') return farCall.begin(desk, call, past);
     call.told('back');
-    farCall.resume(desk, call, openSave(PAIRS, loadGame(`${PAIRS}-${CALL}`)) ?? {});
+    farCall.resume(desk, call, past, openSave(PAIRS, loadGame(`${PAIRS}-${CALL}`)) ?? {});
   }
   /** Se tocó el evento del día. Los de Tessa son suyos; un minievento muestra su puerta, o sigue donde iba. */
   async #playEvent(id, status) {
     if (id === 'llamada') return this.#playCall();
     if (id === 'visita') return this.#playWithTessa();
-    const { events } = this, desk = this.#desk(EVENT_MODE, { slot: id, level: this.settings.modes[EVENT_MODE].level }), play = () => dress({ ...this.settings, scoring: EVENT_MODE });
-    if (status === 'back') { play(); return resumeEvent(desk, events, id, openSave(EVENT_MODE, loadGame(`${EVENT_MODE}-${id}`)) ?? {}); }
-    castOf(events, id, this.trophies);
-    const go = await showDoor(id, doorOf(events, id), this.#me());
+    const { events, past } = this, parts = { desk: this.#desk(EVENT_MODE, { slot: id, level: EVENT_LEVEL }), events, past }, play = () => dress({ ...this.settings, scoring: EVENT_MODE });
+    if (status === 'back') { play(); return resumeEvent(parts, id, openSave(EVENT_MODE, loadGame(`${EVENT_MODE}-${id}`)) ?? {}); }
+    const go = await showDoor(id, doorOf(events, past, id, this.trophies));
     this.record.note('event', `${id}-${go ? 'play' : 'later'}`);
     if (!go) return;
     play();
-    beginEvent(desk, events, id);
+    beginEvent(parts, id);
   }
   /** Directo a Parejas, con ella sentada. */
   #playWithTessa() {

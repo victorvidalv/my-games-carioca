@@ -4,7 +4,7 @@ const DAY = 864e5, DAYS = 7;
 export const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /** Qué día de la semana va cada evento: 0 el domingo, 6 el sábado. Los nombres quedan guardados y no se cambian. */
-export const WEEK = { ruleta: 1, llamada: 3, remontada: 4, visita: 6 };
+export const WEEK = { ruleta: 1, llamada: 3, trios: 4, visita: 6 };
 
 /** De qué hora a qué hora está Tessa, y hasta cuándo sigue siendo el día anterior para quien no se ha acostado. */
 export const FROM = 8, TO = 23, LATE = 6;

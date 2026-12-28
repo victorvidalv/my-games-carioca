@@ -7,8 +7,8 @@ import { createRng } from '../../js/engine/rng.js';
 import { GAME_ROUNDS, getRound, STAGES } from '../../js/engine/rules.js';
 import { createTournament, myDuel, settle as settleDuel, stageOf } from '../../js/engine/tournament.js';
 import { newCall } from '../../js/modes/parejas/far.js';
-import { newComeback, tableOn } from '../../js/week/remontada/rules.js';
 import { newWheel } from '../../js/week/ruleta/rules.js';
+import { newTrios } from '../../js/week/trios/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
 import { poolOf } from '../../js/rewards/guests.js';
 import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
@@ -50,14 +50,15 @@ function farGame(round = null) {
 function eventGame(make, ending) {
   for (let seed = 1; seed < 900; seed++) {
     const game = make(seed), rng = createRng(seed), cpus = game.state.players.map(() => new Cpu(LEVEL, rng)), last = game.state.rounds.length - 1;
-    let near = null;
+    let near = null, drawn = null;
     while (game.state.phase !== 'gameEnd') {
       const s = game.state;
-      if (s.roundIndex === last && s.phase === 'draw' && (ending ? s.turn === 0 : !near)) near = JSON.stringify(s);
-      game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
+      const move = s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn));
+      if (s.roundIndex === last && s.phase === 'draw' && (ending ? s.turn === 0 : !near)) { near = JSON.stringify(s); drawn = move.type; }
+      game.dispatch(s.turn, move);
     }
     const { scores, rounds } = game.state;
-    if (!near || game.state.result.winner !== 0 || scores[last][0] !== 0 || (!ending && new Set(scores.slice(0, last).map((row) => row.indexOf(0))).size < 3)) continue;
+    if (!near || game.state.result.winner !== 0 || scores[last][0] !== 0 || (ending && drawn !== 'drawStock') || (!ending && new Set(scores.slice(0, last).map((row) => row.indexOf(0))).size < Math.min(3, last))) continue;
     const ui = { order: [], slots: getRound(rounds[last]).needs.map(() => []), downs: [], round: last, spun: last };
     return { event: 0, state: JSON.parse(near), ...(ending && { ui }) };
   }
@@ -88,10 +89,10 @@ export function endings(save) {
 
   const feats = save[FEATS];
   const far = gameKey(`${PAIRS}-llamada`);
-  const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], level: LEVEL, seed }), comeback = (seed) => newComeback({ me: seat, cast: ['oliver', 'vivian'], level: LEVEL, table: tableOn(0), seed });
+  const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], seed }), stairs = (seed) => newTrios({ me: seat, cast: ['oliver', 'vivian'], seed });
   const event = (id, make, ending) => ({ [gameKey(`${INDIVIDUAL}-${id}`)]: eventGame(make, ending) });
   return {
-    giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), remontada: event('remontada', comeback, true),
+    giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), trios: event('trios', stairs, true), cuatro: event('trios', stairs, false),
     lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),

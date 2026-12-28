@@ -18,7 +18,7 @@ Para instalarla como app debe servirse por HTTPS (o localhost). Sirve cualquier 
 | `js/people` | Quiénes juegan: los personajes, quién es cada uno en cada modo (`skins.js`), los avatares y lo que dice cada rival (`voices`). |
 | `js/talk` | Cuándo habla un rival y qué viene al caso. No conoce la pantalla ni el reloj: se los entregan. |
 | `js/tessa`, `js/letters` | Tessa: la coach del Tour, su visita de los sábados, su llamada de los miércoles y sus cartas. |
-| `js/week` | Los eventos de la semana: qué toca cada día y qué hora es en Chile (`calendar.js`; el día de cada uno se cambia sólo ahí), el botón del inicio y los minieventos, cada uno en su carpeta. |
+| `js/week` | Los eventos de la semana: qué toca cada día y qué hora es en Chile (`calendar.js`; el día de cada uno se cambia sólo ahí), el botón del inicio, lo ganado en cada uno (`history.js`) y los minieventos, cada uno en su carpeta. |
 | `js/table` | La mesa de Carioca y sus turnos, con lo que se dice en ella. Es la misma para todos los modos. |
 | `js/rewards` | Lo que se gana y lo que se abre: estrellas, logros, medallas, nivel, mazos, canciones y rivales. Sólo cuentas, sin pantallas. |
 | `js/save` | Lo que se guarda en el equipo y en línea. `parts.js` tiene una ficha por cosa: cómo se revisa y cómo se junta entre dos equipos. |

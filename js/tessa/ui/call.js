@@ -26,9 +26,9 @@ function open(call, { title, text, note, mood, go, close, kind = '' }) {
   });
 }
 
-/** what: lo que toca (../call.js, notice). Resuelve true si se quiere jugar ahora. */
-export function showCall(what, call) {
-  if (what === 'ask') return open(call, { title: 'Te escribe Tessa', text: call.trip.invite, note: 'Una partida de equipo, contra dos rivales en Difícil.', mood: 'hola', go: '¡Sí, juguemos!', close: 'Ahora no' });
+/** what: lo que toca (../call.js, notice). past: lo que han ganado así, o null. Resuelve true si se quiere jugar ahora. */
+export function showCall(what, call, past = null) {
+  if (what === 'ask') return open(call, { title: 'Te escribe Tessa', text: call.trip.invite, note: ['Una partida de equipo, contra dos rivales en Difícil.', past && ` ${past}.`], mood: 'hola', go: '¡Sí, juguemos!', close: 'Ahora no' });
   if (what === 'back') return open(call, { title: 'Tessa sigue en línea', text: 'Quedamos a la mitad. ¿Seguimos donde íbamos?', mood: 'animo', go: 'Seguir jugando', close: 'Más tarde' });
   const bye = call.line('bye');
   say(bye); // suena sólo si ya se había tocado la pantalla

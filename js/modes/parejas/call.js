@@ -31,26 +31,30 @@ class CallTable extends PairsTable {
   sayEnd(how, lines) { if (this.shout) shoutFar(this.shout); else super.sayEnd(how, lines); }
 }
 
-function open(desk, call, game, ui) {
+/** past: su historia (js/week/history.js). El puntaje no se compara: cada uno elige el formato. */
+function open(desk, call, past, game, ui) {
   const { state } = game, mark = { pairs: true, call: call.trip.day };
   desk.show(new CallTable(desk.root, game, {
     ui, call,
     onSave: (data) => desk.save(data && { ...data, ...mark }),
     onFinish: (down) => {
+      const { day } = call.trip, again = !call.rematch; // la que ya no tiene otra después
       call.ended();
       const sides = sidesOf(state), seats = state.players.map((_, player) => ({ ...sides.find((x) => x.players.includes(player)), player }));
-      return { said: desk.ended(state, seats, { mate: MATE, own: { down } }), stars: desk.trophies.win(PAIRS, state, seats.map((x) => x.place)) };
+      const own = desk.ended(state, seats, { mate: MATE, own: { down } });
+      const story = past.add('llamada', { day, again, won: TEAM.outcome(game).how === 'win', points: sides.find((x) => x.players.includes(0)).total });
+      return { said: story ?? own, stars: desk.trophies.win(PAIRS, state, seats.map((x) => x.place)) };
     },
     onExit: (early) => { call.hangUp(); if (early) desk.leave(); desk.exit(); },
-    onRematch: async () => { await desk.clear(); call.again(); open(desk, call, sameAgain(game)); },
+    onRematch: async () => { await desk.clear(); call.again(); open(desk, call, past, sameAgain(game)); },
   }));
 }
 
 export const farCall = {
-  begin(desk, call) {
+  begin(desk, call, past) {
     const foes = pickFoes(desk.trophies.stars[PAIRS], desk.trophies.kept, call.foes);
     call.begin(foes);
-    open(desk, call, newCall({ me: desk.me(), foes, tally: desk.settings.tally }));
+    open(desk, call, past, newCall({ me: desk.me(), foes, tally: desk.settings.tally }));
   },
-  resume: (desk, call, saved) => resumeGame(desk, saved, () => open(desk, call, saved.game, saved.ui)),
+  resume: (desk, call, past, saved) => resumeGame(desk, saved, () => open(desk, call, past, saved.game, saved.ui)),
 };

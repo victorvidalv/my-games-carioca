@@ -80,10 +80,12 @@ export class TableBase {
   announceRound() { return null; }
   /** ¿Se reparte antes de saber qué toca? Entonces se dice con las cartas ya en la mano. */
   get blind() { return false; }
+  /** Un dibujo para el letrero de la ronda, en vez del ejemplo de siempre; o null. */
+  get goalArt() { return null; }
   /** Dice qué toca en esta ronda. */
   async showGoal() {
     this.luisa(this.announceRound(), VOICE_MS.round);
-    await showRound({ round: this.game.round, label: this.label }, ROUND_MS);
+    await showRound({ round: this.game.round, label: this.label, art: this.goalArt }, ROUND_MS);
   }
 
   /** Apertura: letrero de lo que toca, barajar, repartir y dar vuelta la primera carta. Un toque cierra el letrero y otro salta el resto. */

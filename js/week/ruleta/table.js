@@ -1,13 +1,18 @@
 // La mesa de la ruleta: se reparte primero, y con las cartas en la mano se gira para saber qué toca. Lo demás es la mesa de siempre.
-import { showFinale } from '../../ui/finale.js';
 import { showScores } from '../../ui/dialogs.js';
-import { TableController } from '../../table/table.js';
+import { announce } from '../../table/announcer.js';
 import { play } from '../../audio/index.js';
+import { EventTable } from '../table.js';
+import { eventLines } from '../voice.js';
 import { spent, spinner } from './rules.js';
 import { clearWheel, showWheel } from './ui/stage.js';
 
-export class WheelTable extends TableController {
+const TURN_MS = 1800; // lo que tarda, más o menos, en decir quién gira
+
+export class WheelTable extends EventTable {
   constructor(root, game, opts) { super(root, game, opts, { scores: () => showScores(game, this.known) }); }
+  get event() { return 'ruleta'; }
+  get glory() { return '¡Ganaste en la ruleta!'; }
   get blind() { return true; }
   /** Cuántas rondas ya salieron. ui.spun: en cuál se giró por última vez. */
   get known() { return this.s.roundIndex + (this.ui.spun === this.s.roundIndex ? 1 : 0); }
@@ -19,10 +24,11 @@ export class WheelTable extends TableController {
   }
   get guide() { return this.dealt ? { text: 'La ruleta dice qué se juega' } : super.guide; }
   async showGoal() {
-    const { s } = this, by = spinner(s);
+    const { s } = this, by = spinner(s), first = !s.roundIndex, last = s.roundIndex === s.rounds.length - 1;
     this.dealt = true;
     this.render();
-    await showWheel({ target: s.rounds[s.roundIndex], spent: spent(s), players: s.players, by, label: this.label, first: !s.roundIndex, last: s.roundIndex === s.rounds.length - 1 }, play);
+    this.luisa(announce('ruleta', eventLines('ruleta', first && this.opts.again ? 'again' : last ? 'last' : by ? 'theirs' : 'turn')), TURN_MS);
+    await showWheel({ target: s.rounds[s.roundIndex], spent: spent(s), players: s.players, by, label: this.label, first, last }, play);
     if (!this.alive) return;
     this.dealt = false;
     this.ui.spun = s.roundIndex;
@@ -30,5 +36,4 @@ export class WheelTable extends TableController {
     await super.showGoal();
   }
   destroy() { clearWheel(); super.destroy(); }
-  showFinale(stars, onReveal, said) { return showFinale(this.game, stars, onReveal, { said, again: false }); }
 }

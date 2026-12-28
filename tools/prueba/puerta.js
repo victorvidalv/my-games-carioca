@@ -1,9 +1,11 @@
 // La puerta de la copia de prueba: en qué momento se entra. Cada uno parte de un avance inventado, con el reloj (reloj.js) puesto a esa hora; desde ahí se juega de verdad y la hora se puede mover.
 {
   const { at, set, paint, today, real, box, DAYS } = PRUEBA.clock, WEEK = 7, ENTER = 'prueba.entrar';
-  const week = new Date(today * 864e5).getUTCDay(), SAT = today + (6 - week + 7) % 7, CALL = today + (PRUEBA.callDay - week + 7) % 7, NAME = DAYS[PRUEBA.callDay], next = (n) => today + (n - week + 7) % 7, MON = next(PRUEBA.week.ruleta), THU = next(PRUEBA.week.remontada);
-  /** Un minievento en curso (js/week/events.js). step: 1 jugándose, 2 terminado. */
-  const event = (id, day, step, cast) => ({ eventos: { [id]: { day, step, cast } } });
+  const week = new Date(today * 864e5).getUTCDay(), SAT = today + (6 - week + 7) % 7, CALL = today + (PRUEBA.callDay - week + 7) % 7, NAME = DAYS[PRUEBA.callDay], next = (n) => today + (n - week + 7) % 7, MON = next(PRUEBA.week.ruleta), THU = next(PRUEBA.week.trios);
+  /** Un minievento en curso (js/week/events.js). step: 1 en la partida, 3 en la revancha, 4 terminado. Con algo de historia (history.js): lo jugado las semanas anteriores. */
+  const PAST = { ruleta: [[1, 96], [0, 131], [1, 74]], trios: [[1, 58], [0, 102], [1, 45]], llamada: [[1, 310], [1, 280]] };
+  const story = { 'eventos.historia': Object.fromEntries(Object.entries({ ruleta: MON, trios: THU, llamada: CALL }).map(([id, day]) => [id, Object.fromEntries(PAST[id].map((x, i) => [day - WEEK * (i + 1), x]))])) };
+  const event = (id, day, step, cast) => ({ ...story, eventos: { [id]: { day, step, cast } } });
   // visita, compania y llamada: lo que el juego tendría guardado ese día (js/tessa/visit.js, friend.js y call.js) · set: otras claves de lo guardado
   // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue · clock: qué día, contado de corrido, y a qué hora
   const beat = (id) => ({ you: 330, rounds: 8, scoring: 'clasica', rivals: [{ id, total: 200 }, { id: 'vivian', total: 240 }, { id: 'scarlett', total: 260 }] }); // una partida anterior que ganó ese rival
@@ -19,13 +21,15 @@
 
   const GROUPS = {
     'Los eventos de la semana': [
-      { name: 'Lunes: la ruleta', note: 'Toca «Evento del día», al lado del buzón', clock: [MON, 10], main: true },
+      { name: 'Lunes: la ruleta', note: 'Toca «Evento del día», al lado del buzón', clock: [MON, 10], main: true, set: story },
       { name: 'La ruleta: el último giro', note: 'Toca el botón y sigue', clock: [MON, 11], ends: 'giro', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
-      { name: 'La ruleta: a punto de ganar', note: 'Falta tu último turno', clock: [MON, 11], ends: 'ruleta', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
-      { name: 'Jueves: la remontada', note: 'Alguien se va y te deja su puesto', clock: [THU, 10], main: true },
-      { name: 'La remontada: a punto de ganar', note: 'Falta tu último turno', clock: [THU, 11], ends: 'remontada', set: event('remontada', THU, 1, ['oliver', 'vivian', 'daisy']) },
+      { name: 'La ruleta: a punto de ganar', note: 'Falta tu último turno: después viene la revancha', clock: [MON, 11], ends: 'ruleta', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'Jueves: torneo de tríos', note: 'Dos, tres y cuatro tríos', clock: [THU, 10], main: true, set: story },
+      { name: 'Los tríos: última ronda', note: 'Cuatro tríos, con quién cerró las otras dos', clock: [THU, 11], ends: 'cuatro', set: event('trios', THU, 1, ['oliver', 'vivian']) },
+      { name: 'Los tríos: a punto de ganar', note: 'Falta tu último turno', clock: [THU, 11], ends: 'trios', set: event('trios', THU, 1, ['oliver', 'vivian']) },
+      { name: 'Los tríos: a punto de ganar la revancha', note: 'Ya no hay más hasta la otra semana', clock: [THU, 12], ends: 'trios', set: event('trios', THU, 3, ['oliver', 'vivian']) },
       { name: 'Un día sin evento', note: 'Martes: en el mismo lugar se lee qué viene', clock: [MON + 1, 10] },
-      { name: 'Ya lo jugaste', note: 'Una sola vez: hasta la otra semana', clock: [MON, 15], small: true, set: event('ruleta', MON, 2, ['daisy', 'grace']) },
+      { name: 'Ya lo jugaste', note: 'Hasta la otra semana', clock: [MON, 15], small: true, set: event('ruleta', MON, 4, ['daisy', 'grace']) },
     ],
     'Los sábados, de visita': [
       { name: 'Sábado, 7:59', note: 'Falta un minuto: espera en el inicio y llega', clock: [SAT, 7, 59, 20] },
@@ -37,8 +41,8 @@
       ...[['perro', 'Viene con Comodín'], ['lluvia', 'Llega mojada'], ['playa', 'Vuelve de la playa'], ['gala', 'Llega de gala'], ['relato', 'Trae el megáfono'], ['magia', 'Aprendió magia']].map(([id, name]) => ({ name, small: true, clock: [SAT, 16], compania: upTo(id) })),
     ],
     [`Los ${NAME}, a la distancia`]: [
-      { name: 'Desde Lisboa', note: 'Te escribe para jugar en equipo', clock: [CALL, 10], main: true },
-      { name: 'A punto de ganar', note: '«Seguir jugando»: revancha o despedida', clock: [CALL, 20], ends: 'lejos', llamada: call('tranvia', 2) },
+      { name: 'Desde Lisboa', note: 'Te escribe para jugar en equipo', clock: [CALL, 10], main: true, set: story },
+      { name: 'A punto de ganar', note: '«Seguir jugando»: revancha o despedida', clock: [CALL, 20], ends: 'lejos', llamada: call('tranvia', 2), set: story },
       { name: 'A punto de terminar la revancha', note: 'Ya no hay más hasta la otra semana', clock: [CALL, 21], ends: 'lejos', llamada: call('cafe', 4, ['again']) },
       { name: 'Al día siguiente, con la partida a medias', note: 'El juego se cerró: sigue donde iba', clock: [CALL + 1, 10], ends: 'mitad', llamada: call('bus', 2, ['hello', 'tale']) },
       { name: 'Desde Madrid', small: true, clock: [CALL, 18], llamada: after('tranvia') },

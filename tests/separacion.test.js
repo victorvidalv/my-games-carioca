@@ -80,6 +80,22 @@ test('qué evento toca cada día se dice en un solo lugar, que no sabe de nada m
   for (const f of files.filter((x) => x.startsWith('js/') && x !== CALENDAR)) assert.ok(!/America\/Santiago/.test(readFileSync(f, 'utf8')), f);
 });
 
+test('cada minievento vive en su carpeta: no usa nada de otro, sus reglas y sus palabras no saben de pantallas, y de afuera sólo lo conocen las listas', () => {
+  const WEEK = 'js/week/', minis = readdirSync('js/week', { withFileTypes: true }).filter((x) => x.isDirectory() && x.name !== 'ui').map((x) => x.name), lists = ['index.js', 'events.js', 'ui/icons.js'].map((x) => WEEK + x);
+  assert.deepEqual(minis.toSorted(), ['ruleta', 'trios']);
+  for (const id of minis) {
+    const OWN = `${WEEK}${id}/`;
+    assert.deepEqual(breaks(inside(OWN), inside(...minis.filter((x) => x !== id).map((x) => `${WEEK}${x}/`), 'js/modes/', 'js/app/', 'js/save/', 'js/tessa/')), [], id);
+    assert.deepEqual(breaks((f) => f === `${OWN}words.js`, () => true), []);
+    assert.deepEqual(breaks((f) => f === `${OWN}rules.js`, (f) => !f.startsWith('js/engine/') && !['cast.js', 'closers.js'].includes(f.slice(WEEK.length))), []);
+    assert.deepEqual([...new Set(uses.filter((x) => !x.file.startsWith(OWN) && x.to.startsWith(OWN)).map((x) => x.file))].sort(), lists.toSorted(), id);
+  }
+  for (const f of ['events.js', 'history.js']) {
+    assert.deepEqual(breaks((x) => x === WEEK + f, (x) => x.includes('/ui/') || inside('js/ui/', 'js/table/', 'js/save/', 'js/app/')(x)), []);
+    assert.ok(!/localStorage|document\./.test(readFileSync(WEEK + f, 'utf8')), f);
+  }
+});
+
 test('lo de Tessa es una pieza aparte: cuándo viene no sabe de pantallas, guardado ni reloj, y sus frases no saben de nada', () => {
   const TESSA = 'js/tessa/', engine = ['visit.js', 'partner.js', 'poses.js'].map((x) => TESSA + x);
   assert.deepEqual(breaks((f) => engine.includes(f), (f) => f !== CALENDAR), []);

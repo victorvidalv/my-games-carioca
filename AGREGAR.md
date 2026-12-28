@@ -35,12 +35,18 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 
 ## Un evento de la semana
 
-Se juegan una sola vez en su día, con las reglas de siempre, y todo lo suyo vive en `js/week` y `css/week.css`.
+En su día se juega una partida y, si se quiere, una sola revancha, con las reglas de siempre. Cada evento es una pieza aparte: todo lo suyo está en su carpeta de `js/week` y en su css, y ninguno usa nada de otro. La más corta, para copiarla, es `js/week/trios`.
 
-1. Su día, en `WEEK` (`js/week/calendar.js`), y su nombre, en `EVENTS` (`js/week/events.js`) con `mini: true`. El nombre interno queda en lo guardado: después no se cambia.
-2. Su carpeta en `js/week`, con un `index.js` que da `Table`, `pick`, `create` y `door`. La más corta, para copiarla, es `js/week/remontada`. Se anota en `MINIS` (`js/week/index.js`).
-3. Su dibujo, en `js/week/ui/icons.js`.
-4. Se revisa con `node tests/eventos.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
+1. En su carpeta:
+   - `words.js`: su nombre, cómo se cuenta lo que ha ganado y lo que dice Luisa. Para cambiar una frase basta con esto.
+   - `rules.js`: quiénes juegan y qué rondas.
+   - `table.js`: su mesa, que parte de la de todos (`js/week/table.js`).
+   - `index.js`: da `Table`, `create` y `door`, el dibujo y la explicación de antes de jugar.
+   - `ui/icon.js`: su dibujo chico. Lo demás que se vea, también en `ui`.
+2. Se anota en tres listas: `EVENTS` (`js/week/events.js`), `MINIS` (`js/week/index.js`) y `DRAWN` (`js/week/ui/icons.js`). El nombre interno queda en lo guardado: después no se cambia.
+3. Su día, en `WEEK` (`js/week/calendar.js`), y su css, `css/week-….css`, en `index.html`.
+4. La revancha, la historia (`js/week/history.js`), lo guardado y el botón del inicio ya funcionan solos.
+5. Se revisa con `node tests/eventos.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
 
 ## Lo que no se cambia
 

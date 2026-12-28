@@ -1,17 +1,19 @@
-// Los minieventos de la semana (js/week): cuándo se pueden jugar, que sea una sola vez, qué se guarda y las reglas propias de cada uno.
+// Los minieventos de la semana (js/week): cuándo se pueden jugar, que sean una partida y una revancha, qué se guarda y las reglas propias de cada uno.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Cpu } from '../js/ai/cpu.js';
-import { totals } from '../js/engine/scoring.js';
 import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
-import { EVENTS as EVENTS_KEY, gameKey, PARTS, STAR_KEYS } from '../js/save/parts.js';
+import { EVENTS as EVENTS_KEY, gameKey, PARTS, PAST as PAST_KEY, STAR_KEYS } from '../js/save/parts.js';
 import { INDIVIDUAL } from '../js/engine/names.js';
 import { cleanKept } from '../js/rewards/kept.js';
 import { cleanStars } from '../js/rewards/stars.js';
 import { pickCast } from '../js/week/cast.js';
 import { cleanEvents, Events, joinEvents } from '../js/week/events.js';
-import { behind, LEFT, newComeback, tableOn } from '../js/week/remontada/rules.js';
+import { cleanPast, joinPast, Past } from '../js/week/history.js';
+import { newTrios, STEPS } from '../js/week/trios/rules.js';
+import { EVENT_LINES, introOf } from '../js/week/voice.js';
+import { DAY_NAMES, WEEK } from '../js/week/calendar.js';
 import { newWheel, SLICES, spent, spinner, TURNS } from '../js/week/ruleta/rules.js';
 
 const chile = (day, hour = 12) => Date.UTC(2027, 0, day, hour + 3); // el 4 de enero de 2027 es lunes
@@ -25,7 +27,7 @@ function player({ tessa = null } = {}) {
   return x;
 }
 
-test('un minievento se juega una sola vez en su día, y vuelve la semana siguiente', () => {
+test('un minievento se juega en su día, y vuelve la semana siguiente', () => {
   const p = player({ tessa: 'play' });
   assert.deepEqual(p.now(), ['ruleta', 'play', 'llamada']);
   p.events.cast('ruleta', () => ['daisy', 'grace']);
@@ -33,11 +35,31 @@ test('un minievento se juega una sola vez en su día, y vuelve la semana siguien
   p.play('ruleta');
   assert.equal(p.now()[1], 'back', 'si se cierra el juego, se sigue');
   p.end('ruleta');
-  assert.deepEqual(p.now(), ['ruleta', 'over', 'llamada']);
+  assert.deepEqual(p.now(), ['ruleta', 'over', 'llamada'], 'sin querer la revancha, en el inicio no insiste');
   p.ms = chile(5, 3);
   assert.equal(p.now()[1], 'over', 'de madrugada sigue siendo el mismo día');
   p.ms = chile(11);
   assert.equal(p.now()[1], 'play');
+});
+
+test('una revancha, sólo si se quiere, y nada más', () => {
+  const p = player({ tessa: 'play' });
+  p.play('ruleta');
+  assert.ok(!p.events.more('ruleta') && !p.events.isAgain('ruleta'));
+  p.end('ruleta');
+  assert.ok(p.events.more('ruleta'));
+  p.events.again('ruleta');
+  p.game.ruleta = p.events.row('ruleta').day;
+  assert.ok(p.events.isAgain('ruleta') && !p.events.more('ruleta'));
+  assert.equal(p.now()[1], 'back', 'cerrada a medias, también se sigue');
+  p.end('ruleta');
+  assert.ok(!p.events.more('ruleta') && !p.events.isAgain('ruleta'), 'una sola');
+  assert.deepEqual(p.now(), ['ruleta', 'over', 'llamada']);
+  p.ms = chile(7);
+  p.play('trios');
+  p.ms = chile(8);
+  p.end('trios');
+  assert.ok(!p.events.more('trios'), 'la revancha es de ese día');
 });
 
 test('la partida a medias se puede terminar al día siguiente, y no tapa el evento de ese día', () => {
@@ -46,18 +68,18 @@ test('la partida a medias se puede terminar al día siguiente, y no tapa el even
   p.ms = chile(5);
   assert.deepEqual(p.now(), ['ruleta', 'back', 'llamada']);
   p.ms = chile(6);
-  assert.deepEqual(p.now(), ['llamada', 'play', 'remontada']);
+  assert.deepEqual(p.now(), ['llamada', 'play', 'trios']);
   p.ms = chile(11);
   assert.deepEqual(p.now(), ['ruleta', 'play', 'llamada'], 'una semana después empieza otra');
 });
 
 test('sin conocer a Tessa, sus días no se anuncian', () => {
   const p = player();
-  assert.deepEqual(p.now(), ['ruleta', 'play', 'remontada']);
+  assert.deepEqual(p.now(), ['ruleta', 'play', 'trios']);
   p.ms = chile(6);
-  assert.deepEqual(p.now(), [null, null, 'remontada']);
+  assert.deepEqual(p.now(), [null, null, 'trios']);
   p.ms = chile(7);
-  assert.deepEqual(p.now(), ['remontada', 'play', 'ruleta']);
+  assert.deepEqual(p.now(), ['trios', 'play', 'ruleta']);
 });
 
 test('quiénes tocan se sortean una vez al día', () => {
@@ -66,9 +88,9 @@ test('quiénes tocan se sortean una vez al día', () => {
   assert.deepEqual(p.events.cast('ruleta', pick), ['0', 'antes ']);
   p.ms = chile(11);
   assert.deepEqual(p.events.cast('ruleta', pick), ['1', 'antes 0,antes ']);
-  const none = Object.fromEntries(Object.values(STAR_KEYS).map((id) => [id, cleanStars(undefined, id)])), won = { stars: none, kept: cleanKept(null, none, 0) }, first = pickCast(3, won);
-  assert.equal(new Set(first).size, 3);
-  assert.equal(pickCast(3, won, first).filter((id) => first.includes(id)).length, 0, 'la vez siguiente, otros');
+  const none = Object.fromEntries(Object.values(STAR_KEYS).map((id) => [id, cleanStars(undefined, id)])), won = { stars: none, kept: cleanKept(null, none, 0) }, first = pickCast(won);
+  assert.equal(new Set(first).size, 2);
+  assert.equal(pickCast(won, first).filter((id) => first.includes(id)).length, 0, 'la vez siguiente, otros');
 });
 
 test('lo jugado en un equipo ya está jugado en el otro, y da lo mismo en qué orden se junten', () => {
@@ -103,7 +125,7 @@ const me = { name: 'Ana', character: 'lentes' };
 
 test('la ruleta: cinco rondas de las de siempre, sin repetir, sorteadas al empezar', () => {
   assert.deepEqual([...SLICES].sort(), [...GAME_ROUNDS].sort());
-  const make = (seed) => newWheel({ me, cast: ['daisy', 'grace'], level: 'normal', seed }), seen = new Set();
+  const make = (seed) => newWheel({ me, cast: ['daisy', 'grace'], seed }), seen = new Set();
   for (let seed = 1; seed < 200; seed++) {
     const { rounds } = make(seed).state;
     assert.equal(new Set(rounds).size, TURNS);
@@ -119,16 +141,55 @@ test('la ruleta: cinco rondas de las de siempre, sin repetir, sorteadas al empez
   assert.equal(end.scores.length, TURNS);
 });
 
-test('la remontada: se parte último, a una distancia que se alcanza, y quedan tres rondas', () => {
-  for (let week = 0; week < 60; week++) {
-    const table = tableOn(week * 7 + 4), [mine, ...others] = totals(table, 3);
-    assert.ok(others.every((x) => x < mine), 'va al final');
-    assert.ok(behind(table) >= 35 && behind(table) <= 65);
-    assert.notDeepEqual(tableOn(week * 7 + 11), table, 'la otra semana es distinta');
+test('el torneo de tríos: dos, tres y cuatro, contra dos rivales', () => {
+  const { players, rounds } = newTrios({ me, cast: ['oliver', 'vivian'], seed: 4 }).state;
+  assert.deepEqual(rounds, STEPS);
+  assert.equal(players.length, 3);
+  assert.equal(playOut(newTrios({ me, cast: ['oliver', 'vivian'], seed: 4 })).scores.length, 3);
+});
+
+test('en los minieventos los rivales juegan siempre en Difícil', () => {
+  for (const make of [newWheel, newTrios]) assert.deepEqual(make({ me, cast: ['daisy', 'grace'], seed: 1 }).state.players.slice(1).map((p) => p.level), ['dificil', 'dificil']);
+});
+
+test('Luisa: cada semana lo presenta distinto, nombra bien el día y sólo habla de revancha si la hay', () => {
+  for (const id of ['ruleta', 'trios']) {
+    const seen = new Set(Array.from({ length: 5 }, (_, w) => introOf(id, 20815 + w * 7).text));
+    assert.equal(seen.size, 5, 'cinco semanas sin repetir');
+    assert.deepEqual(introOf(id, 20815), introOf(id, 20815));
   }
-  const table = tableOn(11), game = newComeback({ me, cast: ['oliver', 'vivian'], level: 'normal', table, seed: 4 });
-  assert.equal(game.state.rounds.length - game.state.roundIndex, LEFT);
-  const end = playOut(game);
-  assert.deepEqual(end.scores.slice(0, table.length), table);
-  assert.equal(end.scores.length, end.rounds.length);
+  for (const { text, file } of EVENT_LINES) {
+    if (!/-(again|win|lose)-\d/.test(file)) assert.doesNotMatch(text, /revancha/i);
+    if (/-(again|win|lose)-\d/.test(file)) assert.doesNotMatch(text, /próximo|otro|jueves|lunes/i, 'todavía no se despide');
+    const [, id] = file.match(/w-(\w+)-/), days = DAY_NAMES.filter((day) => new RegExp(day, 'i').test(text));
+    assert.ok(days.every((day) => day === DAY_NAMES[WEEK[id]]), text);
+  }
+  assert.equal(new Set(EVENT_LINES.map((x) => x.text)).size, EVENT_LINES.length);
+});
+
+test('la historia: cuenta lo ganado, dice sólo cosas buenas y ciertas, y calla si no hay ninguna', () => {
+  let saved = null;
+  const past = new Past({ load: () => saved, save: (x) => { saved = JSON.parse(JSON.stringify(x)); } }), said = (...x) => { const s = past.add(...x); return s && s.big + s.rest; };
+  assert.equal(past.lines('trios').join(), '');
+  assert.equal(said('trios', { day: 100, again: false, won: false, points: 90 }), null, 'perdió la primera: nada que contar');
+  assert.equal(past.lines('trios').join(), '');
+  assert.equal(said('trios', { day: 100, again: true, won: false, points: 70 }), 'Tu mejor puntaje, en 2 partidas: 70 puntos');
+  assert.equal(said('trios', { day: 107, again: false, won: true, points: 80 }), 'Tu primer torneo de tríos ganado');
+  assert.equal(past.lines('trios').join('. '), 'Ya ganaste un torneo de tríos. Tu mejor puntaje: 70 puntos');
+  assert.equal(said('trios', { day: 107, again: true, won: true, points: 1 }), 'Has ganado 2 torneos de tríos, y hoy hiciste tu mejor puntaje: 1');
+  assert.equal(said('trios', { day: 114, again: false, won: false, points: 200 }), 'Has ganado 2 torneos de tríos', 'perder no quita nada');
+  assert.equal(past.lines('trios').join('. '), 'Has ganado 2 torneos de tríos. Tu mejor puntaje: 1 punto');
+  assert.equal(past.lines('ruleta').join(), '', 'cada evento, lo suyo');
+  assert.equal(said('llamada', { day: 100, again: false, won: true, points: 300 }), 'Su primera partida ganada a la distancia');
+  assert.equal(said('llamada', { day: 100, again: true, won: false, points: 100 }), 'Ya ganaron una partida a la distancia', 'con Tessa el puntaje no se compara');
+});
+
+test('la historia de dos equipos se junta sin contar nada dos veces', () => {
+  const a = { ruleta: { 100: [1, 40], '100r': [0, 90] }, trios: { 103: [0, 50] } }, b = { ruleta: { 100: [0, 30], 107: [1, 20] } }, all = { ruleta: { 100: [1, 40], '100r': [0, 90], 107: [1, 20] }, trios: { 103: [0, 50] } };
+  assert.deepEqual(joinPast(a, b), all);
+  assert.deepEqual(joinPast(b, a), all);
+  assert.deepEqual(joinPast(all, a), all);
+  assert.deepEqual(joinPast(null, a), a, 'uno que viene de una versión anterior');
+  for (const bad of [null, 'x', [], { ruleta: 3 }, { ruleta: { x: [1, 2], 5: [2, 1], 6: [1], 7: [1, -1] } }, { otro: { 5: [1, 1] } }]) assert.deepEqual(cleanPast(bad), {});
+  assert.equal(PARTS[PAST_KEY].clean('x'), undefined);
 });
