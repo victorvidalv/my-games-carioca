@@ -184,9 +184,11 @@ test('la historia del Gran Torneo cuenta las copas y, mientras no haya, hasta d�
   assert.equal(said(100, 4), null, 'cayó en el primer duelo: nada que contar');
   assert.equal(past.lines('gran').join(), '');
   assert.equal(said(100, 2, true), 'Lo más lejos que has llegado: la semifinal');
-  assert.equal(past.lines('gran').join(), 'Lo más lejos: la semifinal');
-  assert.equal(said(107, 3), null, 'llegar antes no se dice');
-  assert.equal(said(107, 0, true), 'Tu primera copa del Gran Torneo');
+  assert.equal(past.lines('gran').join(), 'Tu mejor domingo: la semifinal');
+  assert.equal(said(107, 3), 'Tu mejor domingo: la semifinal', 'llegar antes no se dice: se recuerda lo mejor');
+  assert.equal(said(108, 4), 'Tu mejor domingo: la semifinal', 'tampoco caer en el primer duelo');
+  assert.equal(said(109, 1), 'Lo más lejos que has llegado: la gran final');
+  assert.equal(said(110, 0, true), 'Tu primera copa del Gran Torneo');
   assert.equal(past.wins('gran'), 1);
   assert.equal(past.lines('gran').join(), 'Ya ganaste una copa');
   assert.equal(said(114, 1), 'Ya ganaste una copa');

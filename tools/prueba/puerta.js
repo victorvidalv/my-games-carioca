@@ -5,6 +5,8 @@
   /** Un minievento en curso (js/week/events.js). step: 1 en la partida, 3 en la revancha, 4 terminado. Con algo de historia (history.js): lo jugado las semanas anteriores. */
   const PAST = { ruleta: [[1, 96], [0, 131], [1, 74]], trios: [[1, 58], [0, 102], [1, 45]], llamada: [[1, 310], [1, 280]], gran: [[0, 2], [1, 0], [0, 4]] };
   const story = { 'eventos.historia': Object.fromEntries(Object.entries({ ruleta: MON, trios: THU, llamada: CALL, gran: SUN }).map(([id, day]) => [id, Object.fromEntries(PAST[id].map((x, i) => [day - WEEK * (i + 1), x]))])) };
+  /** Dos domingos sin copa: una semifinal, y uno que terminó antes. */
+  const noCup = { 'eventos.historia': { gran: { [SUN - WEEK]: [0, 4], [SUN - 2 * WEEK]: [0, 2] } } };
   const event = (id, day, step, cast) => ({ ...story, eventos: { [id]: { day, step, cast } } });
   // visita, compania y llamada: lo que el juego tendría guardado ese día (js/tessa/visit.js, friend.js y call.js) · set: otras claves de lo guardado
   // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue · clock: qué día, contado de corrido, y a qué hora
@@ -48,6 +50,8 @@
       { name: 'Domingo: el Gran Torneo', note: 'Dieciséis jugadores, y una copa', clock: [SUN, 12], main: true, set: story },
       { name: 'Gran Torneo: a punto de pasar', note: 'Falta tu último turno: avanzas en el estadio', clock: [SUN, 13], ends: 'duelo', set: event('gran', SUN, 1, []) },
       { name: 'Gran Torneo: a punto de ganar la copa', note: 'El último turno de la gran final', clock: [SUN, 18], ends: 'copa', set: event('gran', SUN, 1, []) },
+      { name: 'Gran Torneo: todavía sin copa', note: 'La puerta recuerda tu mejor domingo', clock: [SUN, 12], set: noCup },
+      { name: 'Gran Torneo: a punto de quedar fuera', note: 'Cierras la ronda, pero el duelo es del rival', clock: [SUN, 14], ends: 'fuera', set: { ...event('gran', SUN, 1, []), ...noCup } },
       { name: 'Ya lo jugaste', note: 'Hasta la otra semana', clock: [MON, 15], small: true, set: event('ruleta', MON, 4, ['daisy', 'grace']) },
     ],
     'Los martes y viernes, las cartas': [
