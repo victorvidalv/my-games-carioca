@@ -92,12 +92,18 @@ export function noteFrom(saved, f, names, rng = Math.random) {
 
 // ── La conversación ──
 
-/** Al tocarla: lo que pregunta hoy, { id, text, replies }; si ya se le contestó, lo que cuenta, y después una frase corta: { text, friend }. */
+/** El audio de lo que dice con su voz un sábado. part: 'ask', 'tale', 'bye' o el id de la respuesta que se le dio. */
+export const voiceOf = (story, part) => `voice/s-${story.id}-${part}.m4a`;
+const LATER = TALKED.map((text, i) => ({ text, file: `voice/s-sigo-${i + 1}.m4a` }));
+/** Todo lo que se oye los sábados: [{ text, file }]. Los avisos llevan una exclamación suya (partner.js) y lo demás se lee. */
+export const SATURDAY_LINES = [...SATURDAYS.flatMap((s) => [['ask', s.ask.text], ...s.ask.replies.map((r) => [r.id, r.back]), ['tale', s.tale], ['bye', s.bye]].map(([part, text]) => ({ text, file: voiceOf(s, part) }))), ...LATER];
+
+/** Al tocarla: lo que pregunta hoy, { id, text, file, replies }, y cada respuesta con el audio de lo que ella contesta; si ya se le contestó, lo que cuenta, y después una frase corta: { text, file }. Siempre con friend. */
 export function talk(saved, f, rng = Math.random) {
   const friend = cleanFriend(saved), story = storyOf(friend, f.day, f);
-  if (friend.told[story.id]?.d !== f.day) return { id: story.id, text: story.ask.text, replies: story.ask.replies, friend };
-  if (friend.tale !== f.day) return { text: story.tale, friend: { ...friend, tale: f.day } };
-  return { text: TALKED[Math.floor(rng() * TALKED.length)], friend };
+  if (friend.told[story.id]?.d !== f.day) return { id: story.id, text: story.ask.text, file: voiceOf(story, 'ask'), replies: story.ask.replies.map((r) => ({ ...r, file: voiceOf(story, r.id) })), friend };
+  if (friend.tale !== f.day) return { text: story.tale, file: voiceOf(story, 'tale'), friend: { ...friend, tale: f.day } };
+  return { ...LATER[Math.floor(rng() * LATER.length)], friend };
 }
 /** Se le contestó. */
 export function tell(saved, id, reply, day, now) {

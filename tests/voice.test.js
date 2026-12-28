@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/tessa/voice.js';
 import { PARTNER } from '../js/tessa/partner.js';
+import { CALL_LINES } from '../js/tessa/call.js';
+import { SATURDAY_LINES } from '../js/tessa/friend.js';
 import { OCCASIONS, streetLines } from '../js/modes/online/voice.js';
 import { OCCASIONS as SOLO, linesOf as soloLines } from '../js/modes/solitario/voice.js';
 import { OCCASIONS as PAIRS, pairEndLines, pairLines, pairPointLines, pairRoundLines } from '../js/modes/parejas/voice.js';
@@ -53,13 +55,13 @@ test('en el multijugador, lo que abre la partida nombra su primera ronda', () =>
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER];
+  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER, ...SATURDAY_LINES, ...CALL_LINES];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
-  assert.equal(new Set(said.map((x) => `${x.file.startsWith('voice/y-')} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
+  assert.equal(new Set(said.map((x) => `${/^voice\/([ys]-|m-.*-)/.test(x.file)} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 6_000_000, `${total} bytes`);
+  assert.ok(total < 8_500_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {

@@ -15,6 +15,8 @@ import { mateOf, sidesOf } from '../js/pairs/teams.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { MAX_LENGTH } from '../js/talk/phrases.js';
 import { TESSA_ID, Visit } from '../js/tessa/index.js';
+import { CALL_LINES } from '../js/tessa/call.js';
+import { SATURDAY_LINES } from '../js/tessa/friend.js';
 import { noticeLines, PARTNER, partnerEnd, partnerLine, voice } from '../js/tessa/partner.js';
 import { POSES } from '../js/tessa/poses.js';
 import { showsFor } from '../js/tessa/ui/talk.js';
@@ -211,6 +213,11 @@ function play(g, cast, on, d = null) {
   };
   return follow(d ?? new Dialogue({ rng: createRng(g), ...pairTalk() }), { cast, scoring: 'torneo', tally: g % 2 ? 'clasico' : 'copa', seed: 100 + g, slow: true, choose }, on);
 }
+
+test('los sábados y las llamadas también se oyen: cada frase dura lo que toma decirla, y en la mesa se alcanza a oír mientras se ve', () => {
+  for (const { text, file } of [...SATURDAY_LINES, ...CALL_LINES]) { const pace = text.length / lasts(file) * 1000; assert.ok(pace > 8 && pace < 20, `${file}: ${pace.toFixed(1)} letras por segundo`); }
+  for (const { text, file } of CALL_LINES) assert.ok(lasts(file) + 100 < showsFor(text), `${file}: ${Math.round(lasts(file))} ms`);
+});
 
 test('jugando habla unas ocho veces por partida, nunca dos seguidas, sin repetirse, y todo lo que dice es suyo y cierto', () => {
   const own = new Set(Object.values(voice.lines).flat()), times = [], heard = new Set();
