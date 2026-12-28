@@ -204,7 +204,7 @@ export class App {
     const { rewards, settings } = this, news = rewards.celebration(home);
     if (!news) return false;
     const song = news.prize?.song, { nextSong } = rewards;
-    if (!news.big) { const note = noteOf(news, nextSong); if (note) homeNote(this.root, note); rewards.told(news); return true; }
+    if (!news.big) { const note = noteOf(news, rewards); if (note) homeNote(this.root, note); rewards.told(news); return true; }
     if (song) this.#music(openMore(settings, [...rewards.songs, song])); // entra a las que suenan: ahí mismo se puede escuchar
     this.celebrating = true;
     await showNews(news, { nextSong, settings, listen: (id) => this.#sing(id) });

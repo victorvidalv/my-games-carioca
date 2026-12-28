@@ -8,10 +8,14 @@ import { listGuests, NEEDS } from '../rewards/guests.js';
 import { levelOf } from '../rewards/level.js';
 import { TOTAL_MEDALS } from '../rewards/medals.js';
 import { FIRST, nextSong, openSongs } from '../rewards/songbook.js';
+import { nextSteady, steadyStars } from '../rewards/steady.js';
 import { countStars } from '../rewards/stars.js';
 import { loadClaims, loadDeeds, loadDevice, saveClaims, saveDeeds } from '../save/storage.js';
 import { ROAD as PEOPLE } from '../rewards/unlocks.js';
 import { ROAD as SONGS } from '../audio/songs.js';
+
+/** ¿Da para una ventana? Una estrella que llega sola, por seguir jugando, no: para ésa basta el aviso corto, salvo que suba el nivel. */
+const worth = ({ stars: { from, to }, steady, prizes }) => prizes > 0 || to - from > steady || levelOf(to).level > levelOf(from).level;
 
 export class Rewards {
   /** note(qué, cuál): lo que se anota en el diario cuando se abre algo (record.js). */
@@ -37,6 +41,8 @@ export class Rewards {
   }
   get level() { return levelOf(this.trophies.total); }
   get challenges() { return this.trophies.challenges; }
+  /** Cuántas partidas faltan para la próxima estrella por seguir jugando. */
+  get nextStar() { return nextSteady(this.trophies.games); }
 
   // ── Canciones ───────────────────────────────────────────────────────────
 
@@ -87,7 +93,7 @@ export class Rewards {
     const progress = this.#takeProgress(), rivals = home ? this.newRivals : [];
     if (!prize && !progress && !rivals.length) return null;
     const songs = this.newSongs.length - (prize?.song ? 1 : 0), people = prize?.people ? 0 : this.newPeople.length;
-    return { prize, progress, rivals, waits: songs > 0 ? 'song' : people ? 'people' : null, big: !!prize || (!!progress && (progress.stars.to > progress.stars.from || progress.prizes > 0)) };
+    return { prize, progress, rivals, waits: songs > 0 ? 'song' : people ? 'people' : null, big: !!prize || (!!progress && worth(progress)) };
   }
   /** Ya se le contó. */
   told({ prize, rivals, waits }) {
@@ -120,10 +126,10 @@ export class Rewards {
 
   // ── Lo que se avanzó ────────────────────────────────────────────────────
 
-  #now() { const { mazos, medallas } = this.waiting; return { games: this.deeds.games, stars: this.trophies.total, challenges: this.challenges, waiting: [...mazos, ...medallas] }; }
+  #now() { const { mazos, medallas } = this.waiting; return { games: this.deeds.games, stars: this.trophies.total, steady: steadyStars(this.trophies.games), challenges: this.challenges, waiting: [...mazos, ...medallas] }; }
   /**
    * Lo que cambió desde la última vez que se preguntó, si se terminó alguna partida o avanzó un desafío; si no, null:
-   * { stars: { from, to }, moved: [{ challenge, from, medal: la que se ganó o null }], prizes: premios nuevos por abrir }.
+   * { stars: { from, to }, steady: cuántas de ellas son por seguir jugando, moved: [{ challenge, from, medal: la que se ganó o null }], prizes: premios nuevos por abrir }.
    */
   #takeProgress() {
     const before = this.#seen, now = this.#seen = this.#now();
@@ -133,6 +139,6 @@ export class Rewards {
       return [{ challenge, from: challenge.won === was.won ? was.have : 0, medal: challenge.won > was.won ? challenge.medals[challenge.won - 1] : null }];
     });
     if (now.games === before.games && !moved.length) return null;
-    return { stars: { from: before.stars, to: now.stars }, moved, prizes: now.waiting.filter((id) => !before.waiting.includes(id)).length };
+    return { stars: { from: before.stars, to: now.stars }, steady: now.steady - before.steady, moved, prizes: now.waiting.filter((id) => !before.waiting.includes(id)).length };
   }
 }
