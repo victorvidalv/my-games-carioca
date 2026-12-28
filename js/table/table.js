@@ -124,11 +124,11 @@ export class TableController extends TableBase {
   }
 
   async playCpus() {
-    let announced = null;
+    let announced = null; // el turno, no quién: en un duelo la persona puede contestar antes de que termine este ciclo, y le toca al mismo rival
     while (this.alive && this.cpus[this.s.turn] && (this.s.phase === 'draw' || this.s.phase === 'play')) {
       const p = this.s.turn;
-      if (announced !== p) {
-        announced = p;
+      if (announced !== this.s.turnCount) {
+        announced = this.s.turnCount;
         this.notice = null;
         this.render();
         showTurn(this.s.players[p], SIGN_MS);

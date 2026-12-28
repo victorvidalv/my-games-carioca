@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-f0e9b00c530a';
+const VERSION = 'carioca-2a6d0befbaae';
 const FILES = {
   'index.html': ['5a20803fb4', 1939],
   'manifest.webmanifest': ['e5d8f5b719', 586],
@@ -19,7 +19,7 @@ const FILES = {
   'css/pairs.css': ['5f2738b70d', 9568],
   'css/rewards.css': ['cb707842b2', 28258],
   'css/solitario.css': ['2a84e02f5d', 19216],
-  'css/table.css': ['da70032a4a', 45360],
+  'css/table.css': ['fc429b857d', 45129],
   'css/tessa.css': ['b7593139e6', 3710],
   'css/tour.css': ['ae8301be08', 13471],
   'css/tournament.css': ['242bcdff2a', 16607],
@@ -40,7 +40,7 @@ const FILES = {
   'js/app/dress.js': ['63b39f3b2d', 892],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/record.js': ['8ff2e1d214', 6388],
-  'js/app/release.js': ['707d159b17', 124],
+  'js/app/release.js': ['673c2a82a3', 124],
   'js/app/rewards.js': ['95f671200c', 8949],
   'js/app/stopwatch.js': ['b0b8225585', 1834],
   'js/app/trophies.js': ['bbbe8f4c2e', 7017],
@@ -209,7 +209,7 @@ const FILES = {
   'js/save/storage.js': ['b717d5d4df', 9245],
   'js/table/announcer.js': ['a71f8d0a99', 1033],
   'js/table/table-base.js': ['c2cda2dd66', 23012],
-  'js/table/table.js': ['a59a3b393c', 9099],
+  'js/table/table.js': ['861e93d72b', 9250],
   'js/table/talker.js': ['659cfa17cc', 2438],
   'js/talk/chronicle.js': ['49cc458985', 6405],
   'js/talk/dialogue.js': ['76e2deb929', 10208],
@@ -275,7 +275,7 @@ const FILES = {
   'js/ui/speech.js': ['e777251bd9', 2496],
   'js/ui/table-view.js': ['bbe6d744cf', 15178],
   'js/ui/toast.js': ['70802af73f', 274],
-  'js/ui/turn-sign.js': ['90f9c00098', 1707],
+  'js/ui/turn-sign.js': ['aa536ab519', 1280],
   'icons/app-180.png': ['6f81069dfd', 24183],
   'icons/app-192.png': ['a12b475d0d', 27086],
   'icons/app-512.png': ['2604737396', 139829],

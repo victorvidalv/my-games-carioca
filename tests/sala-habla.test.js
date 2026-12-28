@@ -80,7 +80,7 @@ test('lo que dice de las dos personas es cierto', () => {
     const { spy } = play({ seed: 300 + g, rival: RIVALS[g % RIVALS.length], scoring: g % 2 ? 'torneo' : 'clasica' });
     for (const x of spy) {
       seen[x.scene] = (seen[x.scene] ?? 0) + 1;
-      const s = x.state, row = s.scores.at(-1), closer = row?.indexOf(0), name = (i) => s.players[i].name, who = (i) => x.text.toLowerCase().includes(name(i).toLowerCase());
+      const s = x.state, row = s.scores.at(-1), closer = row?.indexOf(0), name = (i) => s.players[i].name, who = (i) => new RegExp(`\\b${name(i)}\\b`, 'i').test(x.text); // entero: «ganando» no nombra a Ana
       const say = `«${x.text}» (${x.scene})`;
       if (x.scene === 'youWonHeStuck') assert.ok(closer < 2 && row[1 - closer] === Math.max(...row) && row[1 - closer] >= 70 && x.text.indexOf(name(closer)) < x.text.indexOf(name(1 - closer)), say);
       if (['youWon', 'youWonAgain', 'youWonFirst'].includes(x.scene)) assert.ok(closer < 2 && !who(1 - closer), say);
