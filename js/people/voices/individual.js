@@ -172,7 +172,7 @@ export default {
       iDownFedByYou: ['Eras el dato que me faltaba, {tu}'], heDownFedByMe: ['{otro}, el 50 % es mío'], 'heDownFedByMe:re': ['Redondeemos a cero, {otro}'], youStuck: ['Eso suma feo, {tu}. Ya lo sumé'],
       youSoClose: ['Diferencia de una carta, {tu}. Una'], fedHim: ['{tu}, subes el promedio de {otro}'], 'downFedByMe:re': ['Costo hundido, {otro}. Sigue'],
       'fedMeAgain:re': ['El reparto no es equitativo, {tu}'], 'iWonAgain:re': ['Pido un control de calidad, {otro}'], heWonAgain: ['{veces}, {otro}. Me rompes la tabla'],
-      'soClose:re': ['Faltó un decimal, {otro}'], heLow: ['{otro} se acerca a cero. Alerta'], slow: ['Llevas 40 segundos, {tu}. 41'], youDownLight: ['Reduciste un 80 % de golpe, {tu}'],
+      'soClose:re': ['Faltó un decimal, {otro}'], heLow: ['{otro} se acerca a cero. Alerta'], slow: ['Pensar sube tus opciones un 12 %'], youDownLight: ['Reduciste un 80 % de golpe, {tu}'],
     } },
     // Damian: galán de teleserie. Todo es pasión, traición y promesas; habla de espaldas y se vuelve en la última palabra.
     damian: { talk: -5, react: 900, likes: { yourDown: 3, end: 3 }, lines: {
@@ -196,7 +196,7 @@ export default {
       heDownFedByMe: ['¡{otro}, te lo di todo!'], 'heDownFedByMe:re': ['Lo nuestro fue bonito, {otro}'], youStuck: ['Cuánto dolor en esa mano, {tu}'], youSoClose: ['Llegué antes a la iglesia, {tu}'],
       fedHim: ['¿Qué tiene {otro} que no tenga yo?'], 'downFedByMe:re': ['Te usaron, {otro}. Como a mí'], 'fedMeAgain:re': ['¿Y a mí por qué me ignoras, {tu}?'],
       'iWonAgain:re': ['El poder te cambió, {otro}'], heWonAgain: ['{veces}, {otro}. ¿Quién te protege?'], 'soClose:re': ['El amor también es así, {otro}'], heLow: ['{otro} prepara su fuga. Lo sé'],
-      slow: ['Dilo de una vez, {tu}. Dilo'], youDownLight: ['¡Ya tienes las maletas hechas, {tu}!'],
+      slow: ['Qué mirada a esas cartas, {tu}'], youDownLight: ['¡Ya tienes las maletas hechas, {tu}!'],
     } },
     // Naomi: cara de póker. Lo niega todo, sobre todo lo que se le nota.
     naomi: { talk: -8, react: 1050, likes: { low: 4 }, lines: {
@@ -422,7 +422,7 @@ export default {
       iDownFedByYou: ['Te cito en la bibliografía, {tu}'], heDownFedByMe: ['{otro}, cita la fuente. Soy yo'], 'heDownFedByMe:re': ['Vas en los agradecimientos, {otro}'],
       youStuck: ['Mucha tarea acumulada, {tu}'], youSoClose: ['Entregué un minuto antes, {tu}'], fedHim: ['{tu}, no le soples a {otro}'], 'downFedByMe:re': ['Tomo dos, página diez, {otro}'],
       'fedMeAgain:re': ['¿Y al profesor, {tu}? Nada'], 'iWonAgain:re': ['Deja participar al resto, {otro}'], heWonAgain: ['{otro}, {veces}. Matrícula de honor'],
-      'soClose:re': ['Te faltó repasar, {otro}'], heLow: ['{otro} ya guarda los útiles'], slow: ['Quedan cinco minutos, {tu}'], youDownLight: ['Resumen excelente, {tu}. Muy breve'],
+      'soClose:re': ['Te faltó repasar, {otro}'], heLow: ['{otro} ya guarda los útiles'], slow: ['Revisa con calma, {tu}. Yo espero'], youDownLight: ['Resumen excelente, {tu}. Muy breve'],
     } },
     // Oliver: fanático de todo. Admira cada jugada, también la que lo hunde, y pide autógrafos.
     oliver: { talk: -1, react: 750, likes: { yourDown: 4, joker: 2 }, lines: {

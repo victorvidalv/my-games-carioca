@@ -17,6 +17,14 @@ const CROWD = new RegExp(`(?<!\\p{L})(${[
   'admir(en|arme)|estornuden|pestañeen|aplaudan|mírenme|tomen|esperen|saquen|besen|arrodíllense|recorten|abran|pónganse|sujeten|toquen|se r(ían|íen)|métanle|cierren|acérquense|devuelvan|suelten|griten|dónde dejan|intenten|comenten|levanten|señores|riéndose|ganarles',
   'se llevó|quién me sigue|se prendió|{tu} (va arriba|ya guarda)|frenar a {tu}|ojo con lo que toma|ojo, (a|que) {tu}|no le daría esa|dile a {tu}',
 ].join('|').replaceAll('{tu}', '\\{tu\\}')})(?!\\p{L})`, 'iu');
+// Quien trata de usted (usted, en su voz) no dice estas: tutean. Prefiere pecar de más: lo que se descarta es sólo de lo que diría cualquiera.
+const TUTEO = new RegExp(`(?<![\\p{L}{])(${[
+  'tú|te|ti|tus?|contigo|tuy[oa]s?|\\p{L}+[ai]ste(la|lo|s)?|\\p{L}+(abas|ías)',
+  'eres|estás|vas|vienes|tienes|puedes|quieres|sigues|traes|haces|ves|bajas|subes|botas|ganas|armas|mejoras|aflojas|llevas|juegas|sientes|cuentas|defiendes|escondes|sabes|vuelves|das|piensas|dices|pasas|debes|cuidas|asustas|dejas|crees|andas|cierras|alcanzas|prefieres|coleccionas|verás|tardaras|\\p{L}+rte',
+  'aflojes|disfrutes|celebra|quites|asustes|mires|rindas|quejes|botes|avises|arrepientas|confíes|celebres|digas|hables|apures|des|acuerdas',
+  'mira|bota|sigue|pasa|deja|cuida|disfruta|respira|aguanta|vuelve|levanta|oye|dime|guarda|anota|dale|presta|usa|avisa|habla|aprovecha|reparte|cierra|gana el torneo|ven para|tranqui',
+  'déjame|déjanos|cuéntame|dímelo|piénsal[oa]|tómate|bájate|enséñame|perdóname|créeme',
+].join('|')})(?!\\p{L})`, 'iu');
 const opening = (text) => text.toLowerCase().replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).slice(0, 2).join(' ');
 
 const inScene = (x) => [...(x.lines ?? []), ...(x.answers ?? []).flatMap((a) => a.lines)];
@@ -33,11 +41,11 @@ export const cleanMemory = (saved) => (Array.isArray(saved) ? [...new Set(saved)
 
 /**
  * pools: { own, common, ownWide, commonWide }: lo propio de quien habla y lo de cualquiera, para esta escena y para la más general que la contiene.
- * names: lo que se puede reemplazar entre llaves. null si todo lo que calza se oyó hace poco: mejor callar que repetir.
+ * usted: quien habla trata de usted. names: lo que se puede reemplazar entre llaves. null si todo lo que calza se oyó hace poco: mejor callar que repetir.
  */
-export function pick(pools, names, { used, crowd, rng }) {
+export function pick(pools, names, { used, crowd, usted = false, rng }) {
   // Una frase con un nombre o un número que no se sabe no se puede decir.
-  const usable = (list) => list.filter((t) => (crowd || !CROWD.test(t)) && [...t.matchAll(/\{(\w+)\}/g)].every((m) => names[m[1]]));
+  const usable = (list) => list.filter((t) => (crowd || !CROWD.test(t)) && !(usted && TUTEO.test(t)) && [...t.matchAll(/\{(\w+)\}/g)].every((m) => names[m[1]]));
   const near = new Set(used.slice(-NEAR).map(opening)), heard = new Set(used);
   const vary = (list) => { const other = list.filter((t) => !near.has(opening(t))); return other.length ? other : list; };
   const any = (list) => list[Math.floor(rng() * list.length)];

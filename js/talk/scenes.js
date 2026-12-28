@@ -26,7 +26,7 @@ export const SCENES = [
     lines: ['Uno de los dos se va hoy', 'Tú o yo, {tu}', 'De a dos se juega distinto', 'Aquí se queda uno, {tu}', 'De este duelo sale uno', 'Solo tú, yo y el mazo',
       'Sin nadie más a quien culpar', 'Que sea un duelo parejo', 'Un rival, una mesa, {tu}'] },
   { id: 'helloStage', family: 'start', weight: 66, max: 1, also: 'helloDuel', when: { on: 'start', round: 1, duel: true, final: false },
-    lines: ['Solo uno sigue en el torneo', 'Vengo a pasar de ronda', 'No vine a irme temprano', 'Dos rondas y sigo', 'Hoy no presto el paso'] },
+    lines: ['Solo uno sigue en el torneo', 'Vengo a pasar de ronda', 'No vine a irme temprano', 'Gano este duelo y sigo', 'Hoy no presto el paso'] },
   { id: 'helloFinal', family: 'start', weight: 69, max: 1, also: 'helloDuel', when: { on: 'start', round: 1, duel: true, final: true },
     lines: ['La final, {tu}. Nada menos', 'Uno de los dos se lo lleva todo', 'Llegar aquí ya costó bastante', 'Guardé lo mejor para la final'] },
   { id: 'pastBeatMe', family: 'start', weight: 68, max: 1, when: { on: 'start', round: 1, met: 'beatMe' },
@@ -351,7 +351,7 @@ export const SCENES = [
     lines: ['{otro} lleva {veces} vueltas igual', 'A {otro} se le trabó la última', '{otro}, ¿esa carta es de adorno?'],
     answers: [{ by: 'actor', lines: ['Es que le tengo cariño', 'Ríanse, ya van a ver', 'Ya va a salir. Ya va'] }] },
   { id: 'late', family: 'late', weight: 58, when: { on: 'turn', actor: 'you', late: [1, 99] },
-    lines: ['Solo faltas tú, {tu}', '¿Y tú, para cuándo?', 'Todos abajo menos tú', '¿Te dejamos arriba, {tu}?', 'Te estamos esperando', 'Falta tu bajada, {tu}', 'Ánimo, ya te sale',
+    lines: ['Solo faltas tú, {tu}', 'Te hago barra, {tu}', 'Todos abajo menos tú', '¿Te dejamos arriba, {tu}?', 'Te estamos esperando', 'Falta tu bajada, {tu}', 'Ánimo, ya te sale',
       'Te guardamos un espacio, {tu}', '¿Qué carta te falta?', 'Ya llegará la tuya', 'Tu silla sigue calentita', 'No te rindas, {tu}', 'La mesa te echa de menos',
       'Algo grande estás armando, ¿no?', 'Respira hondo, {tu}', 'Falta poco, seguro', 'El mazo te debe una buena', 'Nosotros aquí, tan tranquilos', '¿Nos cuentas qué esperas?',
       'Hay lugar en la mesa, {tu}', 'Esa mano ya pesa, ¿no?', 'Aún hay tiempo, {tu}'] },
@@ -364,7 +364,7 @@ export const SCENES = [
       'Las mismas, en otro orden', 'Otra vuelta al mismo mazo', 'Ya vimos todas estas cartas', 'Que el mazo descanse un poco', 'Las mismas cartas, otra ilusión',
       'Ese mazo ya nos conoce', 'Vuelta completa y nadie cierra'] },
   { id: 'slow', weight: 82, when: { on: 'slow' },
-    lines: ['Sin apuro, {tu}', 'Piénsalo con calma', 'Aquí te esperamos', '¿Sigues ahí?', 'Te toca, {tu}', 'El café se enfría, {tu}', 'Tómate tu tiempo', 'La mesa te espera, {tu}',
+    lines: ['Sin apuro, {tu}', 'Piénsalo con calma', 'Aquí te esperamos', 'Estoy bien, piensa nomás', 'Te toca, {tu}', 'El café se enfría, {tu}', 'Tómate tu tiempo', 'La mesa te espera, {tu}',
       'Tranqui, {tu}, no hay apuro', 'Piénsala bien', 'Yo también la pensaría'] },
 
   // ── Termina la ronda: se comenta sobre el resumen ──

@@ -130,7 +130,7 @@ export class Dialogue {
     const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos, fechas: seen.fechas > 1 ? WORDS[seen.fechas] : null };
     const general = (scene) => (voice.only ? [] : this.scenes.find((x) => x.id === scene)?.lines ?? []);
     const line = pick({ own: ids.flatMap(voice.own), common: [...lines, ...ids.flatMap(voice.common)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },
-      names, { used: [...this.used, ...taken], crowd: seen.crowd, rng: this.rng });
+      names, { used: [...this.used, ...taken], crowd: seen.crowd, usted: voice.usted, rng: this.rng });
     if (!line) return null;
     const text = fill(line, names);
     return { seat, line, acts: !!voice.acts, text, ms: this.spoken(s.players[seat].character, text), scene: id, about, re: asker ?? null };

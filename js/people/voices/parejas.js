@@ -82,11 +82,11 @@ const cast = {
   } },
   // Toby
   charlie: { lines: {
-    helloMate: ['¿Voy con usted? ¡Qué ascenso!', 'Yo llevo las maletas, {tu}'], helloTeams: ['¿Dos y dos? Ah, por eso las sillas'],
-    mateDown: ['¿Eso cuenta para mí también? ¡Bien!', '¡Subiste primero, {tu}! Ya voy'], mateOne: ['¿Una? ¿Le abro la puerta?'], mateWon: ['¿Ganamos? ¿Yo también? ¡Ganamos!', '¡Eso merece propina, {tu}!'],
-    iWonMate: ['¿Ve? Le dije que ayudaba. ¿Lo dije?'], palWon: ['¡{otro} y yo! ¡Quién lo diría!'], ourLead: ['¿Vamos ganando? No toco nada'],
+    helloMate: ['¿Voy contigo? ¡Qué ascenso!', 'Yo llevo las maletas, {tu}'], helloTeams: ['¿Dos y dos? Ah, por eso las sillas'],
+    mateDown: ['¿Eso cuenta para mí también? ¡Bien!', '¡Subiste primero, {tu}! Ya voy'], mateOne: ['¿Una? ¿Te abro la puerta?'], mateWon: ['¿Ganamos? ¿Yo también? ¡Ganamos!', '¡Eso merece propina, {tu}!'],
+    iWonMate: ['¿Ves? Te dije que ayudaba. ¿Lo dije?'], palWon: ['¡{otro} y yo! ¡Quién lo diría!'], ourLead: ['¿Vamos ganando? No toco nada'],
     waited: ['Espero en el pasillo, entonces'], againMate: ['¿Otra vez conmigo? ¿Seguro?'],
-    behind: ['¿Vamos abajo? ¿Llamo al ascensor?'], mateLate: ['Yo sujeto la puerta. Sin apuro'], iDownMate: ['¡Bajé! ¿Le guardo el puesto?'], iOneMate: ['¿Una? ¿Me queda una? ¡Una!'],
+    behind: ['¿Vamos abajo? ¿Llamo al ascensor?'], mateLate: ['Yo sujeto la puerta. Sin apuro'], iDownMate: ['¡Bajé! ¿Te guardo el puesto?'], iOneMate: ['¿Una? ¿Me queda una? ¡Una!'],
     foeWon: ['¿Ganaron ellos? ¿Se puede reclamar?'], mateStuck: ['Yo cargo la mitad. Soy botones'], sorryMate: ['¡Perdón! Traje maletas de más'],
     helloPal: ['{otro}, ¿mandas tú o mando yo?'], palDown: ['¡Qué bien, {otro}! ¿Ahora yo?'], palOne: ['¿Una, {otro}? ¡Corre, corre!'],
     palLead: ['¿Vamos ganando, {otro}? ¿De verdad?'], palBehind: ['{otro}, ¿vamos mal por mi culpa?'], palStuck: ['Yo te las cargo, {otro}'],

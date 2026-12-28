@@ -37,7 +37,7 @@ export const cast = {
     'heWon:re': ['Que descanse esa mano, {otro}'], stuck: ['{pts}. Pronóstico reservado', 'Fractura expuesta: {pts} puntos'], 'stuck:re': ['Reposo y líquidos, {otro}'], youStuck: ['Eso requiere puntos, {tu}. Más'],
     boast: ['Pronóstico: cierro yo'], 'boast:re': ['Fiebre alta, {otro}. Muy alta'], boastPaid: ['Pronóstico confirmado'], boastLost: ['Diagnóstico errado. Lo asumo'],
     nextRound: ['Que pase el siguiente', 'Esterilicen la mesa'], youLead: ['Tus signos vitales son excelentes'], iLead: ['Mis cifras están sanas'], last: ['Última cirugía del turno', 'De esta mesa nadie sale igual'],
-    slow: ['¿Sigues consciente, {tu}?'], youTake: ['Anoto el síntoma, {tu}'], iTookJoker: ['El remedio universal. Mío'], reshuffle: ['Cambio de sábanas'], pastBeatMe: ['La herida ya cerró, {tu}. Vuelvo'], pastIWon: ['¿Vienes a control, {tu}?'],
+    slow: ['Pulso firme, {tu}. Sin prisa'], youTake: ['Anoto el síntoma, {tu}'], iTookJoker: ['El remedio universal. Mío'], reshuffle: ['Cambio de sábanas'], pastBeatMe: ['La herida ya cerró, {tu}. Vuelvo'], pastIWon: ['¿Vienes a control, {tu}?'],
   } },
   // Maxwell: guitarrista punk. Todo a gritos y contra toda norma. Se ríe de perder, porque ganar es del sistema.
   maxwell: { talk: 1, react: 420, likes: { yourDown: 3, joker: 3 }, lines: {
@@ -55,7 +55,7 @@ export const cast = {
     'heWon:re': ['¡Traición a la causa! ¡Je!'], stuck: ['¡{pts} puntos! ¡Récord de ruido!', '¡{pts}! ¡Los tatúo en el brazo!'], 'stuck:re': ['¡Escríbele una canción, {otro}!'], youStuck: ['¡Eso sí es un desastre lindo!'],
     boast: ['¡Esta ronda la reviento!'], 'boast:re': ['¡Eso! ¡Grítalo más, {otro}!'], boastPaid: ['¡Reventada! ¡Como dije!'], boastLost: ['¡Las promesas son burguesas!'],
     nextRound: ['¡Otra! ¡Otra! ¡Otra!', '¡Lado B del disco!'], youLead: ['¡Derroquen a {tu}!'], iLead: ['¿Yo arriba? ¡Qué asco! ¡Je!'], last: ['¡Último tema! ¡A romperlo todo!', '¡Que los vecinos se quejen!'],
-    slow: ['¡Balada no, {tu}! ¡Rápido!'], youTake: ['¡Eso es piratería! ¡Me gusta!'], iTookJoker: ['¡El payaso toca la batería!'], reshuffle: ['¡Caos! ¡Mi parte favorita!'], pastBeatMe: ['¡Le puse tu nombre a un tema!'], pastIWon: ['¡Traje más ruido que antes, {tu}!'],
+    slow: ['¡Te hago un solo mientras, {tu}!'], youTake: ['¡Eso es piratería! ¡Me gusta!'], iTookJoker: ['¡El payaso toca la batería!'], reshuffle: ['¡Caos! ¡Mi parte favorita!'], pastBeatMe: ['¡Le puse tu nombre a un tema!'], pastIWon: ['¡Traje más ruido que antes, {tu}!'],
   } },
   // Constance: jueza. Todo lo dicta como sentencia, sin tutear más de lo justo. Severa también consigo misma.
   constance: { talk: -6, react: 900, likes: { gift: 3, end: 3 }, lines: {
@@ -73,7 +73,7 @@ export const cast = {
     'heWon:re': ['Que conste mi voto en contra'], stuck: ['{pts} puntos. Condena merecida', 'Me sentencio a {pts} puntos'], 'stuck:re': ['La pena es justa, {otro}'], youStuck: ['Pena máxima, {tu}. Lo lamento'],
     boast: ['Esta ronda ya tiene veredicto'], 'boast:re': ['Eso es prejuzgar, {otro}'], boastPaid: ['Tal como lo dictaminé'], boastLost: ['Me retracto públicamente'],
     nextRound: ['Siguiente caso', 'Que entre la próxima causa'], youLead: ['La balanza se inclina por {tu}'], iLead: ['La ley me favorece'], last: ['Última audiencia', 'Contra esta no hay apelación'],
-    slow: ['El plazo vence, {tu}'], youTake: ['Que se registre ese movimiento'], iTookJoker: ['Testigo sorpresa. Se admite'], reshuffle: ['Se anula y se baraja'], pastBeatMe: ['Reabro tu expediente, {tu}'], pastIWon: ['Reincidente, {tu}. Lo sabía'],
+    slow: ['Se concede prórroga, {tu}'], youTake: ['Que se registre ese movimiento'], iTookJoker: ['Testigo sorpresa. Se admite'], reshuffle: ['Se anula y se baraja'], pastBeatMe: ['Reabro tu expediente, {tu}'], pastIWon: ['Reincidente, {tu}. Lo sabía'],
   } },
   // Clive: taxista nocturno. Conversa sin parar: siempre subió alguien a su taxi que explica lo que está pasando.
   clive: { talk: 2, react: 520, likes: { taken: 3, gift: 3 }, lines: {
@@ -91,7 +91,7 @@ export const cast = {
     'heWon:re': ['Y eso que ibas en segunda'], stuck: ['{pts}. Multa, grúa y parte', '{pts} puntos. Ni en hora punta'], 'stuck:re': ['¿Quieres que te lleve, {otro}?'], youStuck: ['Se te subió todo el barrio, {tu}'],
     boast: ['A esta llego sin mapa'], 'boast:re': ['Eso dijo un cliente. Aún espera'], boastPaid: ['Sin mapa y sin frenos. ¡Ja!'], boastLost: ['Me perdí. Que no se sepa'],
     nextRound: ['¿Siguiente pasajero?', 'Pongo el taxímetro en cero'], youLead: ['Sigan a ese taxi: va {tu}'], iLead: ['Voy por la pista rápida'], last: ['Última carrera de la noche', 'Después de esta, a guardar'],
-    slow: ['El taxímetro corre, {tu}'], youTake: ['Buena esquina elegiste, {tu}'], iTookJoker: ['¡Subió alguien famoso!'], reshuffle: ['Desvío por obras'], pastBeatMe: ['Le conté de ti a medio mundo'], pastIWon: ['¡Mi cliente favorito volvió!'],
+    slow: ['Taxímetro apagado, {tu}. Piensa'], youTake: ['Buena esquina elegiste, {tu}'], iTookJoker: ['¡Subió alguien famoso!'], reshuffle: ['Desvío por obras'], pastBeatMe: ['Le conté de ti a medio mundo'], pastIWon: ['¡Mi cliente favorito volvió!'],
   } },
   // Phoebe: muralista callejera. Habla rápido y con cariño; todo lo ve en colores y siempre anda a punto de arrancar.
   phoebe: { talk: 0, react: 480, likes: { yourDown: 3, down: 3 }, lines: {
@@ -109,7 +109,7 @@ export const cast = {
     'heWon:re': ['¿Me firmas la polera, {otro}?'], stuck: ['{pts}. Se me cayó el tarro entero', '{pts} puntos de brocha gorda'], 'stuck:re': ['Es arte moderno, {otro}'], youStuck: ['Quedaste con pintura hasta el pelo'],
     boast: ['Esta ronda la pinto entera'], 'boast:re': ['Boceto grande, muro chico'], boastPaid: ['Pintada entera. Y sin gotear'], boastLost: ['Llovió sobre mi mural'],
     nextRound: ['Muro nuevo, latas nuevas', '¡Blanco otra vez! Me encanta'], youLead: ['{tu} se lleva toda la pared'], iLead: ['Mi firma va arriba de todas'], last: ['El último muro. Con todo', 'Esta la pinto con los dedos'],
-    slow: ['Se seca la pintura, {tu}'], youTake: ['¿Vas a combinar eso, {tu}?'], iTookJoker: ['¡Pintura con brillitos!'], reshuffle: ['Revuelvan bien los colores'], pastBeatMe: ['Tapé tu victoria con flores'], pastIWon: ['Mi mural de esa vez sigue ahí'],
+    slow: ['Mezclo otro color mientras, {tu}'], youTake: ['¿Vas a combinar eso, {tu}?'], iTookJoker: ['¡Pintura con brillitos!'], reshuffle: ['Revuelvan bien los colores'], pastBeatMe: ['Tapé tu victoria con flores'], pastIWon: ['Mi mural de esa vez sigue ahí'],
   } },
   // Barnaby: panadero. Enorme y tierno: consuela a quien pierde y lo mide todo en hornadas. Madruga, así que bosteza.
   barnaby: { talk: -2, react: 900, likes: { gift: 4, end: 2 }, lines: {
@@ -127,7 +127,7 @@ export const cast = {
     'heWon:re': ['Te aparto el pan más dorado'], stuck: ['{pts}. Se me hundió el bizcocho', '{pts} puntos. Puro carbón'], 'stuck:re': ['Eso se arregla con sopa, {otro}'], youStuck: ['Ven, {tu}. Te sirvo algo caliente'],
     boast: ['Esta me va a salir dorada'], 'boast:re': ['No abras el horno antes, {otro}'], boastPaid: ['Dorada y en su punto'], boastLost: ['Me pasé de sal. Perdón'],
     nextRound: ['Harina fresca para todos', 'Limpio el mesón y amasamos'], youLead: ['{tu} creció como buen pan'], iLead: ['Hoy me sube todo'], last: ['La última hornada del día', 'Raspo la olla y juego'],
-    slow: ['Se te enfría el pan, {tu}'], youTake: ['Buen ingrediente, {tu}'], iTookJoker: ['¡Azúcar glas! Mi debilidad'], reshuffle: ['Amasemos todo de nuevo'], pastBeatMe: ['Te horneé algo por ganarme, {tu}'], pastIWon: ['Sin rencor, {tu}: traje galletas'],
+    slow: ['Meto otra hornada mientras, {tu}'], youTake: ['Buen ingrediente, {tu}'], iTookJoker: ['¡Azúcar glas! Mi debilidad'], reshuffle: ['Amasemos todo de nuevo'], pastBeatMe: ['Te horneé algo por ganarme, {tu}'], pastIWon: ['Sin rencor, {tu}: traje galletas'],
   } },
   // Cordelia: primera bailarina. Disciplina de hierro y desdén elegante. Corrige la postura de todos, incluida la suya.
   cordelia: { talk: -5, react: 850, likes: { yourDown: 4, down: 2 }, lines: {
@@ -145,7 +145,7 @@ export const cast = {
     'heWon:re': ['Suerte de principiante no fue'], stuck: ['{pts}. Me pesaron las piernas', '{pts} puntos. Mil ensayos más'], 'stuck:re': ['Vuelve a la barra, {otro}'], youStuck: ['Cargaste demasiado, {tu}'],
     boast: ['Este solo es mío'], 'boast:re': ['Eso se demuestra bailando, {otro}'], boastPaid: ['Lo dije: solo de primera figura'], boastLost: ['Me equivoqué de coreografía'],
     nextRound: ['Desde el principio, por favor', 'Cambio de zapatillas'], youLead: ['El centro es tuyo, {tu}. Cuídalo'], iLead: ['Primera figura. Lo natural'], last: ['Último acto. Sin marcar', 'Bailo esta como si fuera sola'],
-    slow: ['La orquesta espera, {tu}'], youTake: ['Interesante paso, {tu}'], iTookJoker: ['Un bailarín inesperado'], reshuffle: ['Cambian la partitura'], pastBeatMe: ['Ensayé tu derrota, {tu}'], pastIWon: ['¿Practicaste ese final, {tu}?'],
+    slow: ['Estiro en la barra mientras, {tu}'], youTake: ['Interesante paso, {tu}'], iTookJoker: ['Un bailarín inesperado'], reshuffle: ['Cambian la partitura'], pastBeatMe: ['Ensayé tu derrota, {tu}'], pastIWon: ['¿Practicaste ese final, {tu}?'],
   } },
   // Nigel: rey de la música disco. Brilla, señala al techo y todo le parece una pista de baile. Optimista sin remedio.
   nigel: { talk: 1, react: 500, likes: { yourDown: 3, down: 3 }, lines: {
@@ -163,7 +163,7 @@ export const cast = {
     'heWon:re': ['¡Eso se celebra girando!'], stuck: ['¡{pts}! ¡Pisé mi propia solapa!', '{pts}. Eso no brilla nada'], 'stuck:re': ['¡Arriba, {otro}! ¡Suena la nuestra!'], youStuck: ['¡Con eso no se puede ni girar!'],
     boast: ['¡Esta la bailo de principio a fin!'], 'boast:re': ['¡Mucho brillo, poco paso, {otro}!'], boastPaid: ['¡Bailada entera, damas y señores!'], boastLost: ['Me resbalé. Con estilo, eso sí'],
     nextRound: ['¡Otro tema, maestro!', '¡Nadie deje la pista!'], youLead: ['¡Las luces van sobre {tu}!'], iLead: ['¡Voy primero en el ranking!'], last: ['¡El último baile! ¡Todos!', '¡Que no amanezca todavía!'],
-    slow: ['¡Se vacía la pista, {tu}!'], youTake: ['¡Buen gusto musical, {tu}!'], iTookJoker: ['¡Alguien trajo confeti!'], reshuffle: ['¡Mezcla en vivo!'], pastBeatMe: ['¡Mejoré mis pasos, {tu}!'], pastIWon: ['¡Mis zapatos aún humean, {tu}!'],
+    slow: ['¡Esta canción es larga, {tu}!'], youTake: ['¡Buen gusto musical, {tu}!'], iTookJoker: ['¡Alguien trajo confeti!'], reshuffle: ['¡Mezcla en vivo!'], pastBeatMe: ['¡Mejoré mis pasos, {tu}!'], pastIWon: ['¡Mis zapatos aún humean, {tu}!'],
   } },
   // Priscilla: editora de moda. Aburrida de todo, sentencia en tres palabras y nunca se saca los anteojos.
   priscilla: { talk: -6, react: 950, likes: { yourDown: 4, taken: 2 }, lines: {
@@ -181,7 +181,7 @@ export const cast = {
     'heWon:re': ['Envíame flores blancas, {otro}'], stuck: ['{pts}. Quemen esta colección', '{pts} puntos. Me queda grande'], 'stuck:re': ['Eso no lo arregla un sastre'], youStuck: ['Demasiados accesorios, {tu}'],
     boast: ['Esta edición es mía'], 'boast:re': ['La soberbia no combina, {otro}'], boastPaid: ['Impreso está'], boastLost: ['Errata. Culpen a la imprenta'],
     nextRound: ['Nueva temporada', 'Cambien el decorado'], youLead: ['{tu} se cree portada'], iLead: ['Arriba, donde hay buena luz'], last: ['El cierre del desfile', 'Última página. Que valga la pena'],
-    slow: ['Bostezo con guantes, {tu}'], youTake: ['¿Eso te vas a poner, {tu}?'], iTookJoker: ['Extravagante. Lo compro'], reshuffle: ['Que cambien el vestuario'], pastBeatMe: ['Omití tu triunfo en mi revista'], pastIWon: ['¿Con lo mismo de la otra vez?'],
+    slow: ['Lo pensado nunca pasa de moda'], youTake: ['¿Eso te vas a poner, {tu}?'], iTookJoker: ['Extravagante. Lo compro'], reshuffle: ['Que cambien el vestuario'], pastBeatMe: ['Omití tu triunfo en mi revista'], pastIWon: ['¿Con lo mismo de la otra vez?'],
   } },
   // Duncan: pescador de altura. Gruñe, desconfía y ve presagios. Bajo la barba hay cariño, pero que nadie lo diga.
   duncan: { talk: -6, react: 1100, likes: { gift: 3, late: 3 }, lines: {
@@ -199,7 +199,7 @@ export const cast = {
     'heWon:re': ['Mmf. Bien pescado, {otro}'], stuck: ['{pts}. Se hundió el bote', '{pts} puntos. Lo dijo la luna'], 'stuck:re': ['Achica el agua, {otro}'], youStuck: ['Naufragio, {tu}. Toma, un salvavidas'],
     boast: ['Mi rodilla dice que gano yo'], 'boast:re': ['Pescador que grita, no pesca'], boastPaid: ['La rodilla nunca miente'], boastLost: ['Rodilla traidora'],
     nextRound: ['Otra vez mar adentro', 'Achico el bote y sigo'], youLead: ['{tu} lleva el viento en popa'], iLead: ['Voy de capitán. No molesten'], last: ['Última salida. Sin chaleco', 'Con esta se vuelve o no se vuelve'],
-    slow: ['Se me duerme la carnada, {tu}'], youTake: ['Grr. Ya sé qué andas pescando'], iTookJoker: ['Un pez con sombrero. Lo tomo'], reshuffle: ['Mar revuelto'], pastBeatMe: ['Tu victoria me salió en la sopa'], pastIWon: ['¿Otra vez al agua fría, {tu}?'],
+    slow: ['Quien pesca sabe esperar, {tu}'], youTake: ['Grr. Ya sé qué andas pescando'], iTookJoker: ['Un pez con sombrero. Lo tomo'], reshuffle: ['Mar revuelto'], pastBeatMe: ['Tu victoria me salió en la sopa'], pastIWon: ['¿Otra vez al agua fría, {tu}?'],
   } },
   // Josephine: florista del mercado. Zalamera y copuchenta: a todos les tiene una flor y a todos les saca algo a cambio.
   josephine: { talk: 1, react: 560, likes: { gift: 4, taken: 2 }, lines: {
@@ -217,7 +217,7 @@ export const cast = {
     'heWon:re': ['¡Te vendo un ramo para celebrar!'], stuck: ['{pts}. Me cayó granizo', '¡{pts} puntos! ¡Pura espina!'], 'stuck:re': ['Eso es abono, {otro}. Ya crecerá'], youStuck: ['¡Ay, {tu}! Te llenaste de maleza'],
     boast: ['Esta florece, me lo dijo una rosa'], 'boast:re': ['Mucho aroma, poca flor, {otro}'], boastPaid: ['¡Las rosas no mienten!'], boastLost: ['Era una rosa mentirosa'],
     nextRound: ['¡Flores frescas, ronda fresca!', 'Cambio el agua y seguimos'], youLead: ['¡Miren cómo crece {tu}!'], iLead: ['¡Mi jardín es la envidia!'], last: ['¡Lo último que queda, caseritos!', 'Esta la juego con espinas'],
-    slow: ['Se me secan las rosas, {tu}'], youTake: ['¿Para quién es esa flor, {tu}?'], iTookJoker: ['¡Una orquídea! ¡Y botada!'], reshuffle: ['¡Se remueve la tierra!'], pastBeatMe: ['Me debes un ramo de disculpas'], pastIWon: ['¡Te guardé un cardo, {tu}!'],
+    slow: ['Te armo un ramito mientras, {tu}'], youTake: ['¿Para quién es esa flor, {tu}?'], iTookJoker: ['¡Una orquídea! ¡Y botada!'], reshuffle: ['¡Se remueve la tierra!'], pastBeatMe: ['Me debes un ramo de disculpas'], pastIWon: ['¡Te guardé un cardo, {tu}!'],
   } },
   // Wesley: arquero de fútbol. Vive cada carta como un penal. Se habla a sí mismo y ordena una defensa que no existe.
   wesley: { talk: -3, react: 600, likes: { taken: 4, yourDown: 2 }, lines: {
@@ -235,7 +235,7 @@ export const cast = {
     'heWon:re': ['Pido revisar la jugada'], stuck: ['{pts}. Goleada en contra', 'Me metieron {pts}. Me los merezco'], 'stuck:re': ['Se entrena más y ya, {otro}'], youStuck: ['Partido para el olvido, {tu}'],
     boast: ['Esta la atajo con los ojos cerrados'], 'boast:re': ['Los partidos se juegan, {otro}'], boastPaid: ['Avisé para qué lado iba'], boastLost: ['Me tiré para el otro lado'],
     nextRound: ['Segundo tiempo. Y tercero', 'Al centro de la cancha'], youLead: ['{tu} va en la punta. A presionar'], iLead: ['Ganando se defiende mejor'], last: ['Esto es una final, equipo', 'Definición a penales'],
-    slow: ['Eso ya es hacer tiempo, {tu}'], youTake: ['Te leí el tiro, {tu}'], iTookJoker: ['¡Fichaje estrella!'], reshuffle: ['Hidratación y volvemos'], pastBeatMe: ['Vi tu gol mil veces, {tu}'], pastIWon: ['¿Partido de vuelta, {tu}?'],
+    slow: ['Un penal se piensa, {tu}. Bien'], youTake: ['Te leí el tiro, {tu}'], iTookJoker: ['¡Fichaje estrella!'], reshuffle: ['Hidratación y volvemos'], pastBeatMe: ['Vi tu gol mil veces, {tu}'], pastIWon: ['¿Partido de vuelta, {tu}?'],
   } },
   // Matilda: alpinista. Calma de altura y pocas palabras. Paso a paso, y siempre con respeto por la montaña.
   matilda: { talk: -6, react: 1050, likes: { down: 4, late: 2 }, lines: {
@@ -253,7 +253,7 @@ export const cast = {
     'heWon:re': ['Disfruta la vista, {otro}'], stuck: ['{pts}. Me pilló la avalancha', '{pts} puntos de mochila'], 'stuck:re': ['Suelta peso antes, {otro}'], youStuck: ['Cargabas media montaña, {tu}'],
     boast: ['Mañana despejado. Subo'], 'boast:re': ['El cerro decide, {otro}. No tú'], boastPaid: ['El cielo cumplió. Yo también'], boastLost: ['Me equivoqué de cerro'],
     nextRound: ['Otra ladera', 'Reviso los nudos. Sigo'], youLead: ['{tu} abre la huella'], iLead: ['Desde aquí se ve todo pequeño'], last: ['El tramo final. Sin cuerda', 'Lo difícil es siempre lo último'],
-    slow: ['No te duermas en el frío, {tu}'], youTake: ['Buen punto de apoyo, {tu}'], iTookJoker: ['Un guía que conoce el camino'], reshuffle: ['Cambió el viento de la cumbre'], pastBeatMe: ['Volví por el cerro que me negaste'], pastIWon: ['Lindo verte en el refugio, {tu}'],
+    slow: ['Respira, {tu}. La cumbre espera'], youTake: ['Buen punto de apoyo, {tu}'], iTookJoker: ['Un guía que conoce el camino'], reshuffle: ['Cambió el viento de la cumbre'], pastBeatMe: ['Volví por el cerro que me negaste'], pastIWon: ['Lindo verte en el refugio, {tu}'],
   } },
 };
 

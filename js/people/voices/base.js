@@ -3,6 +3,7 @@
 //   talk   cuánto le gusta hablar: suma o resta al interés de lo que ve · react: ms que demora en reaccionar
 //   likes  de qué no se puede callar (familias de scenes.js) · lines: lo suyo, por escena; con ':re', cuando contesta
 //   only   (en el archivo de un modo) sólo usa sus frases de ese modo, nunca las de todos ni las de su oficio: si no tiene, calla · acts: no habla, actúa
+//   usted  (en el archivo de un modo) trata de usted: de lo que dice cualquiera, y de lo de su oficio, no usa lo que tutea (TUTEO, en js/talk/phrases.js)
 export const BASE = {
   vincent: { talk: -2, react: 900, likes: { gift: 4 }, lines: {
     think: ['Aquí hay gato encerrado…', 'Un caso difícil…', 'Sigamos el rastro…'], iDown: ['Caso cerrado', 'Todas las pistas encajan'],
