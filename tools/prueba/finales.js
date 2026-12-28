@@ -4,9 +4,11 @@ import { DATES, createLeague, dateOf, rivalsOf, settle as settleDate } from '../
 import { Game } from '../../js/engine/game.js';
 import { CLASSIC, INDIVIDUAL, MODERN, PAIRS, TOUR, TOURNAMENT } from '../../js/engine/names.js';
 import { createRng } from '../../js/engine/rng.js';
-import { GAME_ROUNDS, STAGES } from '../../js/engine/rules.js';
+import { GAME_ROUNDS, getRound, STAGES } from '../../js/engine/rules.js';
 import { createTournament, myDuel, settle as settleDuel, stageOf } from '../../js/engine/tournament.js';
 import { newCall } from '../../js/modes/parejas/far.js';
+import { newComeback, tableOn } from '../../js/week/remontada/rules.js';
+import { newWheel } from '../../js/week/ruleta/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
 import { poolOf } from '../../js/rewards/guests.js';
 import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
@@ -44,6 +46,23 @@ function farGame(round = null) {
   }
   throw new Error('No salió ninguna partida así');
 }
+/** Un minievento. make(semilla): la partida nueva. ending: en el último turno de la persona antes de ganar; si no, recién repartida la última ronda. */
+function eventGame(make, ending) {
+  for (let seed = 1; seed < 900; seed++) {
+    const game = make(seed), rng = createRng(seed), cpus = game.state.players.map(() => new Cpu(LEVEL, rng)), last = game.state.rounds.length - 1;
+    let near = null;
+    while (game.state.phase !== 'gameEnd') {
+      const s = game.state;
+      if (s.roundIndex === last && s.phase === 'draw' && (ending ? s.turn === 0 : !near)) near = JSON.stringify(s);
+      game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
+    }
+    const { scores, rounds } = game.state;
+    if (!near || game.state.result.winner !== 0 || scores[last][0] !== 0 || (!ending && new Set(scores.slice(0, last).map((row) => row.indexOf(0))).size < 3)) continue;
+    const ui = { order: [], slots: getRound(rounds[last]).needs.map(() => []), downs: [], round: last, spun: last };
+    return { event: 0, state: JSON.parse(near), ...(ending && { ui }) };
+  }
+  throw new Error('No salió ninguna partida así');
+}
 /** Diecinueve partidas anteriores parecidas entre sí. */
 const before = (mode, tally, size, { points, closed }) => ({ [`${mode}.${tally}.${size}`]: Array.from({ length: 19 }, (_, i) => [1e12 + i, points + (i * 37) % 90, null, closed, 5, 3, LEVEL]) });
 
@@ -69,7 +88,10 @@ export function endings(save) {
 
   const feats = save[FEATS];
   const far = gameKey(`${PAIRS}-llamada`);
+  const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], level: LEVEL, seed }), comeback = (seed) => newComeback({ me: seat, cast: ['oliver', 'vivian'], level: LEVEL, table: tableOn(0), seed });
+  const event = (id, make, ending) => ({ [gameKey(`${INDIVIDUAL}-${id}`)]: eventGame(make, ending) });
   return {
+    giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), remontada: event('remontada', comeback, true),
     lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),

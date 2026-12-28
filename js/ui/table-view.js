@@ -73,8 +73,8 @@ export class TableView {
 
   destroy() { this.resize.disconnect(); }
 
-  /** Etapas de la apertura: 'undealt' oculta manos y mazo; 'unflipped', la primera carta del pozo. */
-  stage(...names) { for (const n of ['undealt', 'unflipped']) this.root.classList.toggle(n, names.includes(n)); }
+  /** Etapas de la apertura: 'undealt' oculta manos y mazo; 'unflipped', la primera carta del pozo; 'secret', qué toca en la ronda. */
+  stage(...names) { for (const n of ['undealt', 'unflipped', 'secret']) this.root.classList.toggle(n, names.includes(n)); }
 
   /** Rectángulo en pantalla de 'stock', 'discard' o 'seat:n'. */
   rect(ref) {

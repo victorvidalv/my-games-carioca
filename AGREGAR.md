@@ -31,6 +31,15 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 3. Su color de mesa: en `css`, y el mismo en `js/app/dress.js`. El reverso de las cartas, en `js/ui/deck.js`.
 4. Sus rivales, si son otras personas: `js/people/skins.js` y su archivo en `js/people/voices`.
 
+## Un evento de la semana
+
+Se juegan una sola vez en su día, con las reglas de siempre, y todo lo suyo vive en `js/week` y `css/week.css`.
+
+1. Su día, en `WEEK` (`js/week/calendar.js`), y su nombre, en `EVENTS` (`js/week/events.js`) con `mini: true`. El nombre interno queda en lo guardado: después no se cambia.
+2. Su carpeta en `js/week`, con un `index.js` que da `Table`, `pick`, `create` y `door`. La más corta, para copiarla, es `js/week/remontada`. Se anota en `MINIS` (`js/week/index.js`).
+3. Su dibujo, en `js/week/ui/icons.js`.
+4. Se revisa con `node tests/eventos.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
+
 ## Lo que no se cambia
 
 - Los `id` de personajes, avatares, mazos, canciones, cartas y medallas, ni las claves de los modos: con ellos está guardado lo que cada persona ya ganó.

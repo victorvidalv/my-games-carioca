@@ -11,11 +11,11 @@ const VERSION = 1;
 export class Game {
   constructor(state) { this.state = state; }
 
-  /** tally: el formato (scoring.js); si no se dice, es el del modo. starter: quién comienza la primera ronda; después rota en orden de reloj. Contra la CPU parte la persona. */
-  static create({ players, rounds, scoring, tally, rules = {}, starter = 0, seed = Date.now() }) {
+  /** tally: el formato (scoring.js); si no se dice, es el del modo. starter: quién comienza la primera ronda; después rota en orden de reloj. Contra la CPU parte la persona. scores: las rondas que ya se jugaron, si se toma una partida a medio camino. */
+  static create({ players, rounds, scoring, tally, rules = {}, starter = 0, seed = Date.now(), scores = [] }) {
     if (players.length < 2 || players.length > 4) throw new Error('Se juega de 2 a 4 jugadores');
     if (byDuel(scoring) && players.length !== 2) throw new Error('Un duelo es de a dos');
-    if (!rounds.length || !rounds.every(getRound)) throw new Error('Rondas inválidas');
+    if (!rounds.length || !rounds.every(getRound) || scores.length >= rounds.length) throw new Error('Rondas inválidas');
     const rng = createRng(seed);
     const game = new Game({
       version: VERSION,
@@ -26,9 +26,9 @@ export class Game {
       ...(byDuel(scoring) && { jokers: [0, 0] }), // comodines que cada uno ha puesto en la mesa
       rules: { ...DEFAULT_RULES, ...rules },
       rng: rng.getState(),
-      roundIndex: 0,
+      roundIndex: scores.length,
       starter,
-      scores: [],
+      scores: scores.map((row) => [...row]),
     });
     game.#deal();
     return game;

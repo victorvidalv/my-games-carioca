@@ -19,6 +19,8 @@ export function clockAt(ms) {
   const day = (x ? Date.UTC(x.year, x.month - 1, x.day) : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / DAY;
   return { day, week: weekOf(day), hour: x ? x.hour % 24 : d.getHours() };
 }
+/** ¿Ya empezó el día, pero todavía no es la hora de Tessa? */
+export const isEarly = (ms) => { const { hour } = clockAt(ms); return hour >= LATE && hour < FROM; };
 export const dayOf = (ms) => clockAt(ms).day;
 const weekOf = (day) => new Date(day * DAY).getUTCDay();
 
@@ -27,5 +29,8 @@ const nightDay = (ms) => { const { day, hour } = clockAt(ms); return hour < LATE
 const on = (day) => Object.keys(WEEK).find((id) => WEEK[id] === weekOf(day)) ?? null;
 /** El evento de hoy: { id, day }, o null si hoy no hay. */
 export const eventAt = (ms) => { const day = nightDay(ms), id = on(day); return id && { id, day }; };
-/** El que sigue después de hoy: { id, day, days: cuántos faltan }. */
-export const nextEvent = (ms) => { const today = nightDay(ms), days = Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => on(today + n)); return { id: on(today + days), day: today + days, days }; };
+/** El que sigue después de hoy: { id, days: cuántos faltan }. ok(id): cuáles valen. */
+export function nextEvent(ms, ok = () => true) {
+  const today = nightDay(ms), days = Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => on(today + n) && ok(on(today + n)));
+  return { id: on(today + days), days };
+}

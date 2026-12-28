@@ -18,7 +18,7 @@ import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, inPairs, keepSetup, openSetups, seated, setupOf } from '../save/setups.js';
-import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit } from '../save/storage.js';
+import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit, loadEvents, saveEvents } from '../save/storage.js';
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { Call } from '../tessa/call.js';
@@ -27,6 +27,11 @@ import { Visit } from '../tessa/index.js';
 import { showCall } from '../tessa/ui/call.js';
 import { farewellLine } from '../tessa/ui/friend.js';
 import { watcher } from '../tessa/ui/watch.js';
+import { isEarly } from '../week/calendar.js';
+import { Events } from '../week/events.js';
+import { beginEvent, castOf, doorOf, resumeEvent } from '../week/index.js';
+import { MODE as EVENT_MODE } from '../week/cast.js';
+import { showDoor } from '../week/ui/door.js';
 import { exclaim } from '../table/announcer.js';
 import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
 import { renderMenu } from '../ui/menu.js';
@@ -91,6 +96,10 @@ export class App {
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
     this.call = new Call({ load: loadCall, save: saveCall, started, busy: () => this.visit.here, since: () => this.visit.since, game: () => loadGame(`${PAIRS}-${CALL}`) });
+    this.events = new Events({
+      load: loadEvents, save: saveEvents, going: (id) => loadGame(`${EVENT_MODE}-${id}`)?.event,
+      others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
+    });
     this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
     this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
@@ -183,6 +192,8 @@ export class App {
       visit: this.visit,
       call: this.call,
       onCall: () => this.#playCall(),
+      events: this.events,
+      onEvent: (id, status) => this.#playEvent(id, status),
       onLetters: () => this.#showLetters(),
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),
@@ -200,7 +211,7 @@ export class App {
   /** Lo que Tessa tiene que decir en el inicio, o null: lo de su visita y, si no, lo de su llamada. */
   get notice() { return this.visit.notice ?? this.call.notice; }
   /** Cómo se la ve en el inicio: si cambia con la hora, se dibuja de nuevo. */
-  get #tessaNow() { return `${this.visit.here} ${this.call.open}`; }
+  get #tessaNow() { return `${this.visit.here} ${this.call.open} ${JSON.stringify(this.events.now)}`; }
 
   /** Lo que se muestra encima del inicio. Al abrir el juego, una sola cosa: si Tessa tiene algo que decir, lo suyo, y lo ganado espera a la próxima. Después de una partida, lo ganado va primero, y sólo su despedida no espera. */
   async #greet() {
@@ -238,6 +249,19 @@ export class App {
     if (call.open !== 'back') return farCall.begin(desk, call);
     call.told('back');
     farCall.resume(desk, call, openSave(PAIRS, loadGame(`${PAIRS}-${CALL}`)) ?? {});
+  }
+  /** Se tocó el evento del día. Los de Tessa son suyos; un minievento muestra su puerta, o sigue donde iba. */
+  async #playEvent(id, status) {
+    if (id === 'llamada') return this.#playCall();
+    if (id === 'visita') return this.#playWithTessa();
+    const { events } = this, desk = this.#desk(EVENT_MODE, { slot: id, level: this.settings.modes[EVENT_MODE].level }), play = () => dress({ ...this.settings, scoring: EVENT_MODE });
+    if (status === 'back') { play(); return resumeEvent(desk, events, id, openSave(EVENT_MODE, loadGame(`${EVENT_MODE}-${id}`)) ?? {}); }
+    castOf(events, id, this.trophies);
+    const go = await showDoor(id, doorOf(events, id), this.#me());
+    this.record.note('event', `${id}-${go ? 'play' : 'later'}`);
+    if (!go) return;
+    play();
+    beginEvent(desk, events, id);
   }
   /** Directo a Parejas, con ella sentada. */
   #playWithTessa() {

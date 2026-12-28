@@ -113,6 +113,9 @@ export const FX = {
   turn: (c, o, t) => bell(c, o, t, 698.46, .06, .45),
   error: (c, o, t) => { tap(c, o, t, .4, 95); tap(c, o, t + .09, .3, 85); },
   win: (c, o, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(c, o, t + i * .1, f, .11, .8)),
+  /** La ruleta: cada clavo que pasa, y la casilla en que se queda. */
+  peg: (c, o, t, { hard = 1 } = {}) => { tap(c, o, t, .1 + .16 * hard, 420 - 90 * hard); },
+  landed: (c, o, t) => { tap(c, o, t, .4, 190); [587.33, 739.99, 880, 1174.66].forEach((f, i) => bell(c, o, t + .05 + i * .07, f, .085, .9)); },
   /** Contar cartas al cerrar la ronda: cada una suena un poco más arriba. */
   count: (c, o, t, { step = 0 } = {}) => { tap(c, o, t, .3, 170); bell(c, o, t, 440 * 2 ** (Math.min(step, 12) / 12), .03, .16); },
   settle: (c, o, t) => { slide(c, o, t, .3, .1); [523.25, 783.99].forEach((f, i) => bell(c, o, t + .1 + i * .09, f, .06, .6)); },

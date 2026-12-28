@@ -1,7 +1,9 @@
 // La puerta de la copia de prueba: en qué momento se entra. Cada uno parte de un avance inventado, con el reloj (reloj.js) puesto a esa hora; desde ahí se juega de verdad y la hora se puede mover.
 {
   const { at, set, paint, today, real, box, DAYS } = PRUEBA.clock, WEEK = 7, ENTER = 'prueba.entrar';
-  const week = new Date(today * 864e5).getUTCDay(), SAT = today + (6 - week + 7) % 7, CALL = today + (PRUEBA.callDay - week + 7) % 7, NAME = DAYS[PRUEBA.callDay];
+  const week = new Date(today * 864e5).getUTCDay(), SAT = today + (6 - week + 7) % 7, CALL = today + (PRUEBA.callDay - week + 7) % 7, NAME = DAYS[PRUEBA.callDay], next = (n) => today + (n - week + 7) % 7, MON = next(PRUEBA.week.ruleta), THU = next(PRUEBA.week.remontada);
+  /** Un minievento en curso (js/week/events.js). step: 1 jugándose, 2 terminado. */
+  const event = (id, day, step, cast) => ({ eventos: { [id]: { day, step, cast } } });
   // visita, compania y llamada: lo que el juego tendría guardado ese día (js/tessa/visit.js, friend.js y call.js) · set: otras claves de lo guardado
   // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue · clock: qué día, contado de corrido, y a qué hora
   const beat = (id) => ({ you: 330, rounds: 8, scoring: 'clasica', rivals: [{ id, total: 200 }, { id: 'vivian', total: 240 }, { id: 'scarlett', total: 260 }] }); // una partida anterior que ganó ese rival
@@ -16,6 +18,15 @@
   const after = (id) => ({ day: CALL - WEEK, step: 6, id, said: [], seen: { [id]: CALL - WEEK }, ends: {}, foes: [] });
 
   const GROUPS = {
+    'Los eventos de la semana': [
+      { name: 'Lunes: la ruleta', note: 'Toca «Evento del día», al lado del buzón', clock: [MON, 10], main: true },
+      { name: 'La ruleta: el último giro', note: 'Toca el botón y sigue', clock: [MON, 11], ends: 'giro', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'La ruleta: a punto de ganar', note: 'Falta tu último turno', clock: [MON, 11], ends: 'ruleta', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'Jueves: la remontada', note: 'Alguien se va y te deja su puesto', clock: [THU, 10], main: true },
+      { name: 'La remontada: a punto de ganar', note: 'Falta tu último turno', clock: [THU, 11], ends: 'remontada', set: event('remontada', THU, 1, ['oliver', 'vivian', 'daisy']) },
+      { name: 'Un día sin evento', note: 'Martes: en el mismo lugar se lee qué viene', clock: [MON + 1, 10] },
+      { name: 'Ya lo jugaste', note: 'Una sola vez: hasta la otra semana', clock: [MON, 15], small: true, set: event('ruleta', MON, 2, ['daisy', 'grace']) },
+    ],
     'Los sábados, de visita': [
       { name: 'Sábado, 7:59', note: 'Falta un minuto: espera en el inicio y llega', clock: [SAT, 7, 59, 20] },
       { name: 'El primer sábado', note: 'Está en tus mesas y conversa si la tocas', clock: [SAT, 10], main: true },
@@ -53,7 +64,7 @@
     const settings = JSON.parse(localStorage.getItem('carioca.ajustes') ?? '{}');
     localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, ...(mode && { scoring: mode }), apart: null }));
     localStorage.removeItem('carioca.partida');
-    for (const [key, value] of Object.entries(PRUEBA.ends[ends] ?? {})) if (value) localStorage.setItem(key, JSON.stringify(key.endsWith('-llamada') ? { ...value, call: CALL } : value)); else localStorage.removeItem(key);
+    for (const [key, value] of Object.entries(PRUEBA.ends[ends] ?? {})) if (value) localStorage.setItem(key, JSON.stringify(key.endsWith('-llamada') ? { ...value, call: CALL } : 'event' in value ? { ...value, event: Object.values(more.eventos)[0].day } : value)); else localStorage.removeItem(key);
     for (const [key, value] of Object.entries({ visita: { since: SAT - 90, ...visita }, compania, llamada, cartas: letters, ...more })) put(key, value);
     set(clock ? at(...clock) : real());
     open();

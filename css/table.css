@@ -212,7 +212,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 @keyframes think-ring { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 9px #ffffff3d; } }
 
 /* Apertura de ronda */
-.undealt :is(.count b, .rack-cards, .pile-stock), .unflipped :is(.top-card, .under) { visibility: hidden; }
+.undealt :is(.count b, .rack-cards, .pile-stock), .unflipped :is(.top-card, .under), .secret :is(.builder, .round strong) { visibility: hidden; }
 .round-sign { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--felt-0) 72%, transparent); cursor: pointer; animation: fade-in .25s both; }
 .round-sign.leaving { opacity: 0; transition: opacity .24s; } .leaving .round-panel { transform: scale(1.05); transition: transform .24s; }
 .round-panel { display: grid; justify-items: center; gap: clamp(16px, 3.4vh, 30px); width: min(720px, 100%); max-height: 100%; padding: clamp(24px, 5vh, 44px) 34px clamp(22px, 4.4vh, 38px); border-radius: 34px; text-align: center; background: radial-gradient(circle at 50% 30%, var(--felt-8), var(--felt-3) 82%); box-shadow: 0 0 0 2.5px var(--gold), 0 30px 70px #000b; animation: panel-in .5s var(--spring) both; }

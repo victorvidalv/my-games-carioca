@@ -14,6 +14,7 @@ import { RELEASE } from '../js/app/release.js';
 import { endings } from './prueba/finales.js';
 import { ROAD } from '../js/audio/songs.js';
 import { CALL_DAY } from '../js/tessa/trips.js';
+import { WEEK } from '../js/week/calendar.js';
 
 const out = process.argv[2];
 if (!out) { console.error('Falta la carpeta: node tools/prueba.js <carpeta>'); process.exit(1); }
@@ -71,6 +72,6 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
 }
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
-  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save), callDay: CALL_DAY })};`)
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save), callDay: CALL_DAY, week: WEEK })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);
