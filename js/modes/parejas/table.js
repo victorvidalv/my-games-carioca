@@ -15,8 +15,9 @@ import { pairDownLines, pairEndLines, pairPointLines, pairRoundLines } from './v
 const MATE = mateOf(ME);
 
 export class PairsTable extends TableController {
-  constructor(root, game, opts) {
-    super(root, game, opts, { scores: () => TEAM.showScores(game), talk: { dialogue: pairTalk(), voices: { [TESSA_ID]: tessaVoice } } });
+  /** talk: cómo se conversa, si no es como siempre (js/table/talker.js). */
+  constructor(root, game, opts, talk = { dialogue: pairTalk(), voices: { [TESSA_ID]: tessaVoice } }) {
+    super(root, game, opts, { scores: () => TEAM.showScores(game), talk });
     this.question = null; // lo que preguntó la pareja, mientras se espera la respuesta
     this.peek = TEAM.peek({ model: () => this.model, closed: () => { if (this.alive) this.render(); } });
     this.ask = TEAM.ask({ answer: (yes) => this.#answer(yes) });
@@ -35,7 +36,7 @@ export class PairsTable extends TableController {
   get standings() { return TEAM.standings(this.game); }
   get outcome() { return TEAM.outcome(this.game); }
   showRound() { return TEAM.showRoundEnd(this.game, play); }
-  showFinale(stars, onReveal, said) { return TEAM.showFinale(this.game, onReveal, stars, said); }
+  showFinale(stars, onReveal, said, tessa, bye) { return TEAM.showFinale(this.game, onReveal, stars, said, { bye }); }
 
   /** Las cartas de la pareja, mientras se puedan mirar: en el turno propio. */
   get mateCards() { return this.myTurn ? { hand: this.s.hands[MATE] } : null; }

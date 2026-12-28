@@ -45,5 +45,8 @@ export class Talker {
     if (at !== null) this.timer = setTimeout(() => this.#show(this.dialogue.tick(now())), Math.max(0, at - now()));
   }
 
+  /** Con la partida terminada y los globos callados: { player, text } de quien se despide, o null. */
+  goodbye(state, seat, won) { return this.dialogue.goodbye(state, seat, won); }
+
   stop() { clearTimeout(this.timer); this.voice = null; this.#hush(); }
 }

@@ -1,0 +1,23 @@
+// Tessa al lado de una mesa: se asoma mientras juega un rival, si pasó algo que lo merezca y nadie más está hablando. Cuándo, lo decide cheer.js.
+import { voiceBusy } from '../../audio/index.js';
+import { bubbled, canSpeak } from '../../ui/speech.js';
+import { cheerFor, faceFor } from '../cheer.js';
+import { pose } from '../poses.js';
+import { hideCheer, showCheer } from './cheer.js';
+
+const CHEER_MS = 2300; // lo que se ve: cabe en el turno de un rival
+
+/** La misma mesa, con ella mirando. opts.tessa: con qué ropa está (poses.js), o null si no está. voice: { exclaim, canExclaim } (table/announcer.js). skip: ocasiones que en esa mesa no serían ciertas. */
+export const withTessa = (Table, { exclaim, canExclaim }, skip = []) => class extends Table {
+  destroy() { hideCheer(); super.destroy(); }
+  cheer() {
+    const { tessa } = this.opts;
+    if (!tessa || voiceBusy() || !canSpeak() || bubbled()) return;
+    const memo = this.ui.tessa ??= { said: [], tried: [] }, now = cheerFor(this.s, memo, Math.random, canExclaim, skip), line = now && exclaim(now.id), face = line && faceFor(line.id, memo);
+    this.save();
+    if (!line) return;
+    showCheer({ text: line.text, face: pose(face, tessa), ms: CHEER_MS });
+    this.talker.luisa(line.voice.then((ms) => Math.max(ms, CHEER_MS)), CHEER_MS); // los globos esperan a que termine
+  }
+  cpusDone() { hideCheer(); }
+};

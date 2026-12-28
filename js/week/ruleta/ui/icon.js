@@ -1,0 +1,2 @@
+// Su dibujo chico, para el botón del inicio.
+export const ICON = `<svg viewBox="0 0 48 48" aria-hidden="true">${['#1f9a68', '#d14b58', '#3568b8', '#e0a63a', '#7650b4', '#1590a6', '#d2672f', '#a34386'].map((c, i) => `<path fill="${c}" transform="rotate(${i * 45} 24 24)" d="M24 24L16.500 5.900A19.600 19.600 0 0 1 31.500 5.900Z"/>`).join('')}<circle cx="24" cy="24" r="20.500" fill="none" stroke="#f0c75e" stroke-width="3.500"/><circle cx="24" cy="24" r="5.500" fill="#fffaf0"/></svg>`;

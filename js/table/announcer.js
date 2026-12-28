@@ -20,3 +20,5 @@ export function exclaim(occasion) {
   return { id: line.id, text: line.text, voice: playVoice(line.file) };
 }
 export const canExclaim = (occasion) => !!pickTessa(occasion, loadCheers());
+/** Lo que necesita para asomarse (js/tessa/ui/peek.js). */
+export const tessaSays = { exclaim, canExclaim };

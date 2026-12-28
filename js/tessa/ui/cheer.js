@@ -11,10 +11,10 @@ function spot() {
   return ['by-felt', `right:${innerWidth - right}px;bottom:${innerHeight - bottom}px`];
 }
 
-/** face: su imagen (tessa.js) · ms: cuánto se queda. */
-export function showCheer({ text, face, ms }) {
+/** face: su imagen (tessa.js) · ms: cuánto se queda · from: desde dónde habla, si está lejos. */
+export function showCheer({ text, face, ms, from = null }) {
   hideCheer();
-  const [place, style] = spot(), el = h('aside.cheer', { role: 'status', class: place, style: `${style};--ms:${ms}ms` }, h('p', {}, text), h('img', { src: face, alt: 'Tessa' }));
+  const [place, style] = spot(), el = h('aside.cheer', { role: 'status', class: `${place}${from ? ' far' : ''}`, style: `${style};--ms:${ms}ms` }, h('p', {}, from, text), h('img', { src: face, alt: 'Tessa' }));
   document.body.append(el);
   setTimeout(() => el.remove(), ms);
 }

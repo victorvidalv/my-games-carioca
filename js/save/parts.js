@@ -8,7 +8,7 @@
 //   alone: true     con join: se llama también si un solo lado lo trae, porque lo que falta en el otro se deduce
 //   played(valor)   ¿muestra que ya se jugó? Con eso se empieza a guardar en línea
 import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
-import { INDIVIDUAL, SOLITAIRE } from '../engine/names.js';
+import { INDIVIDUAL, PAIRS, SOLITAIRE } from '../engine/names.js';
 import { cleanLetters, joinLetters } from '../letters/engine.js';
 import { openGame } from '../modes/solitario/game.js';
 import { cleanSolo, joinSolo, readSolo } from '../modes/solitario/save.js';
@@ -23,7 +23,11 @@ import { readFacts } from '../rewards/medals.js';
 import { cleanPlays, joinPlays, readPlays } from '../rewards/plays.js';
 import { cleanStars } from '../rewards/stars.js';
 import { bridge } from '../rewards/steady.js';
+import { cleanCall, joinCalls } from '../tessa/call.js';
+import { cleanFriend, joinFriends } from '../tessa/friend.js';
 import { cleanVisit, joinVisits } from '../tessa/visit.js';
+import { cleanEvents, EVENTS as WEEKLY, joinEvents, modeOf } from '../week/events.js';
+import { cleanPast, joinPast } from '../week/history.js';
 import { isMap, texts } from './check.js';
 import { cleanGame } from './sound.js';
 
@@ -32,8 +36,8 @@ import { cleanGame } from './sound.js';
 const keyOf = (name, mode) => (mode === INDIVIDUAL ? name : `${name}.${mode}`);
 export const gameKey = (mode) => keyOf('carioca.partida', mode), starsKey = (mode) => keyOf('carioca.estrellas', mode);
 export const SETTINGS = 'carioca.ajustes', LAST_VOICE = 'carioca.voz', CHEERS = 'carioca.tessa', KEPT = 'carioca.abiertos', PHRASES = 'carioca.frases', HISTORY = 'carioca.historial', MET = 'carioca.enfrentados',
-  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
-  SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`);
+  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', FRIEND = 'carioca.compania', CALL = 'carioca.llamada', EVENTS = 'carioca.eventos', PAST = 'carioca.eventos.historia', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
+  SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`), CALL_GAME = gameKey(`${PAIRS}-llamada`);
 const MODES = Object.keys(SCORING);
 /** Dónde queda la partida a medias y dónde las estrellas de cada modo: { clave: modo }. Online guarda estrellas, pero no partidas: ésas están en el servidor. */
 export const GAME_KEYS = Object.fromEntries(MODES.map((id) => [gameKey(id), id])), STAR_KEYS = Object.fromEntries([...MODES, ...APART].map((id) => [starsKey(id), id]));
@@ -84,6 +88,8 @@ const further = (mode) => (a, b) => {
   const [x, y] = [progress(mode, a), progress(mode, b)], at = x.findIndex((n, i) => n !== y[i]);
   return at < 0 || x[at] > y[at] ? a : b;
 };
+/** La partida de un día: manda la más nueva y, si las dos son del mismo, la que va más adelante. key: dónde lleva el día. */
+const dated = (key, mode) => (a, b) => (a && b && a[key] !== b[key] ? (b[key] > a[key] ? b : a) : further(mode)(a, b));
 const newestDay = (a, b) => (!a || !b ? a ?? b : (b.day - a.day || b.made - a.made) > 0 ? b : a);
 
 // ── Las fichas ──────────────────────────────────────────────────────────
@@ -103,9 +109,17 @@ export const PARTS = {
   // Cuánto se ha jugado; de eso sale también qué rivales se abrieron.
   [PLAYS]: { clean: mapWith(cleanPlays), join: joinPlays, played: (value) => readPlays(value).games > 0 },
   [GUESTS]: { clean: mapWith(cleanGuests), join: (a, b, A, B) => joinGuests(guestsOf(A), guestsOf(B)), alone: true },
-  // Tessa: sus cartas y su visita.
+  // Tessa: lo que ha conversado, sus cartas y su visita.
+  [FRIEND]: { clean: mapWith(cleanFriend), join: joinFriends },
   [LETTERS]: { clean: mapWith(cleanLetters), join: joinLetters },
   [VISIT]: { clean: mapWith(cleanVisit), join: joinVisits },
+  // La llamada de la semana, y su partida a medias, que es de Parejas y lleva de qué día es (call).
+  [CALL]: { clean: mapWith(cleanCall), join: joinCalls },
+  [CALL_GAME]: { clean: (value) => (Number.isSafeInteger(value?.call) ? cleanGame(PAIRS, value) : undefined), pick: dated('call', PAIRS), played: some },
+  // Los minieventos de la semana, lo ganado en todos los eventos y la partida a medias de cada uno, que lleva de qué día es (event).
+  [EVENTS]: { clean: mapWith(cleanEvents), join: joinEvents },
+  [PAST]: { clean: mapWith(cleanPast), join: joinPast },
+  ...Object.fromEntries(Object.keys(WEEKLY).filter((id) => WEEKLY[id].mini).map((id) => [modeOf(id), id]).map(([mode, id]) => [gameKey(`${mode}-${id}`), { clean: (value) => (Number.isSafeInteger(value?.event) ? cleanGame(mode, value) : undefined), pick: dated('event', mode), played: some }])),
   // Partidas terminadas y ganadas, y los premios ya abiertos.
   [DEEDS]: { clean: mapWith(cleanDeeds), join: joinDeeds },
   [CLAIMS]: { clean: mapWith(cleanClaims), join: (a, b, A, B) => joinClaims(claimsOf(A), claimsOf(B), readDeeds(joinDeeds(A.get(DEEDS), B.get(DEEDS))).games), alone: true },

@@ -2,16 +2,20 @@
 import { CLASSIC } from '../../engine/names.js';
 import { roundsIn, STAGES } from '../../engine/rules.js';
 import { duelWinner, duelWins } from '../../engine/scoring.js';
-import { announce } from '../../table/announcer.js';
+import { announce, tessaSays } from '../../table/announcer.js';
 import { TableController } from '../../table/table.js';
+import { withTessa } from '../../tessa/ui/peek.js';
 import { duelPointLines, duelRoundLines, roundLines } from '../../audio/voice.js';
 import { versus } from '../../ui/points.js';
 import { play } from '../../audio/index.js';
 import { showDuelRound, showDuelScores } from './ui/duel-end.js';
 import { showPointsRound, showPointsScores } from './ui/points-end.js';
 
-export class DuelTable extends TableController {
-  /** opts: lo de siempre y stage, la fase; board(), abre el cuadro; onDone(), después de mirar cómo terminó. */
+// En un duelo no se sabe cuántas rondas van a ser, y el primer lugar no dice nada: sólo son dos.
+const NOT_HERE = ['ultima', 'mitad', 'primero', 'remontar'];
+
+export class DuelTable extends withTessa(TableController, tessaSays, NOT_HERE) {
+  /** opts: lo de siempre, con tessa (js/tessa/ui/peek.js), y stage, la fase; board(), abre el cuadro; onDone(), después de mirar cómo terminó. */
   constructor(root, game, opts) {
     super(root, game, opts, { scores: () => (game.byWins ? showDuelScores : showPointsScores)(game, opts.stage, opts.board), talk: { facts: { final: opts.stage === STAGES.length - 1 } } });
   }

@@ -38,7 +38,7 @@ await Promise.all(Object.entries(SIZES).map(async ([size, [width, height, fits]]
       const put = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       for (const [k, v] of Object.entries(all)) put(k, v);
       put('carioca.ajustes', { ...all['carioca.ajustes'], name: 'Carolina' });
-      put('carioca.cartas', { read: Array.from({ length: i + 1 }, (_, n) => ({ at: Date.now() - (i + 1 - n) * 3 * DAY, ...(n === i - 1 && { reply: long }), ...(n === i && { recall: { kind: 'varias', n: 3 } }) })) });
+      put('carioca.cartas', { read: Array.from({ length: i + 1 }, (_, n) => ({ at: Date.now() - (i + 1 - n) * 4 * DAY, ...(n === i - 1 && { reply: long }), ...(n === i && { recall: { kind: 'varias', n: 3 } }) })) });
     }, [saved, i, long, DAY]);
     await page.goto(url);
     await page.waitForSelector('.menu'); await page.waitForTimeout(200);

@@ -18,6 +18,6 @@ export function verdict(players, sides) {
   const title = how === 'tie' ? '¡Empate!' : how === 'win' ? '¡Ganó tu equipo!' : `Ganan ${others}`;
   const line = how === 'tie' ? `Los dos equipos terminan con ${cup ? `${count(first.cup)} y ${first.total} en cartas` : count(first.total)}`
     : tiebreak ? `Empate a ${signed(first.cup)}. ${how === 'win' ? 'Ganan ustedes' : 'Se la llevan'} por las cartas: ${first.total} contra ${count(second.total)}`
-      : how === 'win' ? `Le sacaron ${gap} de ventaja a ${others}` : `Tu equipo quedó a ${gap}`;
+      : how === 'win' ? `Les sacaron ${gap} de ventaja a ${others}` : `Tu equipo quedó a ${gap}`;
   return { title, line };
 }

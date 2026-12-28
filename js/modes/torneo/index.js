@@ -20,6 +20,8 @@ function open(desk, { tournament, game, ui }) {
     over: () => desk.trophies.played(MODE),
     debut: (id) => { if (desk.trophies.debut(id, MODE)) showDebut(id, MODE); },
     reach: (n, final) => desk.trophies.duels(level, n, final),
+    tessa: () => desk.company.wear,
+    farewell: (how) => desk.company.farewell(how),
     celebrate: desk.celebrate,
     exit: (saved) => desk.exit(saved && 'Torneo guardado'),
     again: async () => { await desk.clear(); torneo.begin(desk); },

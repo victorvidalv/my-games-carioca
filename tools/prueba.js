@@ -1,4 +1,4 @@
-// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: al abrir se elige un final (prueba/finales.js), qué día es, o ir directo al solitario del día, parte con un avance inventado y no habla con el servicio.
+// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: es el juego completo, con un avance inventado y un reloj que se puede mover (prueba/reloj.js); al abrir se elige en qué momento entrar (prueba/puerta.js), y no habla con el servicio.
 //   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
 // Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
 import { execFileSync } from 'node:child_process';
@@ -13,6 +13,8 @@ import { solve } from '../js/modes/solitario/solver.js';
 import { RELEASE } from '../js/app/release.js';
 import { endings } from './prueba/finales.js';
 import { ROAD } from '../js/audio/songs.js';
+import { CALL_DAY } from '../js/tessa/trips.js';
+import { WEEK } from '../js/week/calendar.js';
 
 const out = process.argv[2];
 if (!out) { console.error('Falta la carpeta: node tools/prueba.js <carpeta>'); process.exit(1); }
@@ -34,6 +36,7 @@ swap('save/server.js', "export const SERVER = 'https://prueba.invalid';\n");
 swap('app/updates.js', 'export const watchUpdates = () => ({ apply() {}, retry() {} });\n');
 swap('app/offline.js', 'export const currentInstall = () => null, onInstall = () => {}, retryInstall = () => {}, gameSaved = () => false, followInstall = () => {}, installStatus = () => null;\n');
 swap('audio/songs.js', read('js/audio/songs.js').replace(/^ {2}\{ id: '(\w+)'.*\n/gm, (line, id) => (SONGS.includes(id) ? line : '')));
+swap('tessa/notes.js', read('js/tessa/notes.js').replace(/ODDS = [.\d]+/, 'ODDS = 1')); // en la prueba, el mensaje de la semana llega siempre
 execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(work, 'js/main.js'), '--bundle', '--format=esm', '--charset=utf8', '--log-level=warning', `--outfile=${join(out, 'juego.js')}`], { stdio: 'inherit' });
 rmSync(work, { recursive: true });
 
@@ -69,6 +72,6 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
 }
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
-  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save) })};`)
-  .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save), callDay: CALL_DAY, week: WEEK })};`)
+  .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);

@@ -15,15 +15,19 @@ import { mateOf, sidesOf } from '../js/pairs/teams.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { MAX_LENGTH } from '../js/talk/phrases.js';
 import { TESSA_ID, Visit } from '../js/tessa/index.js';
+import { CALL_LINES } from '../js/tessa/call.js';
+import { SATURDAY_LINES } from '../js/tessa/friend.js';
 import { noticeLines, PARTNER, partnerEnd, partnerLine, voice } from '../js/tessa/partner.js';
 import { POSES } from '../js/tessa/poses.js';
 import { showsFor } from '../js/tessa/ui/talk.js';
-import { cleanVisit, dayOf, daysUntil, joinVisits, noticeFor } from '../js/tessa/visit.js';
+import { cleanVisit, daysUntil, isVisiting, joinVisits, noticeFor } from '../js/tessa/visit.js';
+import { dayOf } from '../js/week/calendar.js';
 import { TESSA, tessaLines } from '../js/tessa/voice.js';
 import { follow } from './partida.js';
 
 // 2027: el 2 de enero es sábado.
-const at = (day, hour = 12, minute = 0) => new Date(2027, 0, day, hour, minute).getTime(), SAT = 9, SUN = 10;
+// Todo en hora de Chile, que en enero va tres horas atrás de la de Londres.
+const at = (day, hour = 12, minute = 0) => Date.UTC(2027, 0, day, hour + 3, minute), SAT = 9, SUN = 10;
 /** La visita, con el día que se quiera. */
 function visiting(day, { started = true, saved = null } = {}) {
   const box = { now: at(day), started, saved };
@@ -34,7 +38,7 @@ function visiting(day, { started = true, saved = null } = {}) {
 
 // ── Cuándo ──
 
-test('viene los sábados, todo el día, y nunca antes de terminar la primera ciudad del Tour', () => {
+test('viene los sábados de 8 a 23, y nunca antes de terminar la primera ciudad del Tour', () => {
   for (let d = 1; d <= 31; d++) {
     const { visit } = visiting(d), saturday = new Date(2027, 0, d).getDay() === 6;
     assert.equal(visit.here, saturday, `día ${d}`);
@@ -44,37 +48,98 @@ test('viene los sábados, todo el día, y nunca antes de terminar la primera ciu
     const none = visiting(d, { started: false });
     assert.deepEqual([none.visit.here, none.visit.days, none.visit.notice, none.visit.seated, none.saved], [false, null, null, false, null]);
   }
-  for (const hour of [0, 23]) { const x = visiting(SAT); x.go(SAT, hour); assert.ok(x.visit.here); }
+  const x = visiting(SAT), when = (day, hour, minute = 0) => { x.now = at(day, hour, minute); return [x.visit.here, x.visit.days, x.visit.notice]; };
+  x.saved = { since: 20000 };
+  assert.deepEqual(when(SAT, 0), [false, 0, null]);
+  assert.deepEqual(when(SAT, 7, 59), [false, 0, null]);
+  assert.deepEqual(when(SAT, 8), [true, 0, 'today']);
+  assert.deepEqual(when(SAT, 22, 59), [true, 0, 'today']);
+  assert.deepEqual(when(SAT, 23), [false, 7, null], 'quien recién abre a esa hora no la vio: no hay de qué despedirse');
+  assert.deepEqual(when(SUN, 10), [false, 6, 'missed']);
 });
 
-test('el sábado avisa una vez; el domingo da las gracias o dice que será para la próxima', () => {
+test('el viernes, y sólo el viernes, avisa que mañana viene; y sólo a quien ya la conoce', () => {
+  const x = visiting(1), eve = (day, hour) => { x.now = at(day, hour); return x.visit.eve; }, saturday = Date.UTC(2027, 0, SAT) / 864e5;
+  for (let d = 1; d <= 31; d++) assert.equal(eve(d, 12) !== null, new Date(2027, 0, d).getDay() === 5, `día ${d}`);
+  assert.deepEqual([[SAT - 2, 23], [SAT - 1, 5], [SAT - 1, 6], [SAT - 1, 23], [SAT, 5], [SAT, 6], [SAT, 8]].map(([d, h]) => eve(d, h)), [null, null, saturday, saturday, saturday, null, null], 'el día parte y termina a las 6, como los eventos');
+  x.started = false;
+  assert.equal(eve(SAT - 1, 12), null);
+});
+
+test('la hora es la de Chile, en invierno y en verano, esté donde esté el equipo', () => {
+  assert.ok(isVisiting(Date.UTC(2027, 0, SAT, 11)) && !isVisiting(Date.UTC(2027, 0, SAT, 10, 59)), 'enero: tres horas');
+  assert.ok(isVisiting(Date.UTC(2027, 0, SUN, 1, 59)) && !isVisiting(Date.UTC(2027, 0, SUN, 2)), 'en Londres ya es domingo y allá sigue siendo sábado');
+  assert.ok(isVisiting(Date.UTC(2027, 6, 10, 12)) && !isVisiting(Date.UTC(2027, 6, 10, 11, 59)), 'julio: cuatro');
+  // El sábado en que se atrasa el reloj y el que se adelanta: siguen siendo quince horas
+  for (const [m, d] of [[3, 3], [8, 4]]) { let hours = 0; for (let k = 0; k < 72; k++) if (isVisiting(Date.UTC(2027, m, d - 1, k))) hours++; assert.equal(hours, 15, `${d}/${m + 1}`); }
+});
+
+test('el sábado avisa una vez; a las 23 se despide una vez, y el domingo cuenta cómo llegó', () => {
   const x = visiting(4); // un lunes
   assert.equal(x.visit.notice, null);
   x.go(SAT, 9);
   assert.equal(x.visit.notice, 'today');
   assert.equal(x.visit.notice, 'today', 'mientras no se muestre, sigue pendiente');
-  x.visit.told();
+  x.visit.told('today');
+  assert.equal(x.visit.notice, null);
+  x.visit.played();
+  x.go(SAT, 23);
+  assert.equal(x.visit.notice, 'bye');
+  x.visit.told('bye');
+  assert.equal(x.visit.notice, null);
+  x.go(SUN, 2);
   assert.equal(x.visit.notice, null);
   x.go(SUN);
-  assert.equal(x.visit.notice, 'missed');
-  x.visit.told();
+  assert.equal(x.visit.notice, 'home', 'ya se despidieron: no se despide otra vez');
+  x.visit.told('home');
   assert.equal(x.visit.notice, null);
   x.go(SUN + 1);
   assert.equal(x.visit.notice, null);
-  x.go(SAT + 7);
-  x.visit.told();
+});
+
+test('si no se alcanzó a despedir: esa misma noche todavía lo hace; el domingo manda el abrazo o, si no se jugó, será para la próxima', () => {
+  const met = () => { const x = visiting(SAT); x.visit.notice; x.visit.told('today'); return x; }, y = met();
+  y.go(SUN, 1);
+  assert.equal(y.visit.notice, 'bye');
+  y.visit.told('bye');
+  assert.equal(y.saved.bye, dayOf(at(SAT)), 'queda anotado el sábado, aunque ya sea domingo');
+  const z = met();
+  z.visit.played();
+  z.go(SUN, 7);
+  assert.equal(z.visit.notice, 'thanks');
+  const w = met();
+  w.go(SUN, 7);
+  assert.equal(w.visit.notice, 'missed');
+  z.go(SUN + 7, 10);
+  assert.equal(z.visit.notice, 'missed', 'lo de la semana pasada no cuenta');
+});
+
+test('si a las 23 se está jugando, espera hasta que se vuelva al inicio', () => {
+  const x = visiting(SAT);
+  x.visit.told('today');
+  x.visit.seat(true);
+  x.visit.stay(true);
+  x.go(SAT, 23);
+  assert.ok(x.visit.here && x.visit.seated);
+  x.go(SUN, 1);
+  assert.ok(x.visit.here && x.visit.seated, 'también pasada la medianoche');
+  x.visit.stay(true); // la revancha, sin pasar por el inicio
   x.visit.played();
-  x.go(SUN + 7, 2);
-  assert.equal(x.visit.notice, null, 'de madrugada todavía es la noche del sábado');
-  x.go(SUN + 7, 10);
-  assert.equal(x.visit.notice, 'thanks');
-  x.go(SUN + 14, 10);
-  assert.equal(x.visit.notice, 'missed', 'lo de la semana pasada no cuenta');
+  assert.equal(x.saved.played, dayOf(at(SAT)));
+  x.visit.stay(false);
+  assert.ok(!x.visit.here && !x.visit.seated);
+  assert.equal(x.visit.notice, 'bye');
+  x.visit.stay(true); // y si después se sigue jugando, ya no está
+  assert.ok(!x.visit.here);
+  const late = visiting(SAT); // el viernes en la noche se empezó una partida que siguió hasta el sábado: no aparece en la mitad
+  late.go(SAT - 1, 23); late.visit.stay(true); late.go(SAT, 0);
+  assert.ok(!late.visit.here);
 });
 
 test('quien la conoce recién hoy no se la perdió ayer, y si un domingo no se abre el juego, no llega nada atrasado', () => {
   assert.equal(visiting(SUN).visit.notice, null);
   assert.equal(noticeFor({ since: dayOf(at(SAT)) }, at(SUN)), 'missed');
+  assert.equal(noticeFor({ since: 20000, told: dayOf(at(SAT)), played: dayOf(at(SAT)) }, at(SUN)), 'thanks', 'lo que dejó guardado la 1.96, que no conocía la despedida');
   const x = visiting(SAT);
   x.visit.played();
   x.go(SUN + 1);
@@ -156,6 +221,11 @@ function play(g, cast, on, d = null) {
   };
   return follow(d ?? new Dialogue({ rng: createRng(g), ...pairTalk() }), { cast, scoring: 'torneo', tally: g % 2 ? 'clasico' : 'copa', seed: 100 + g, slow: true, choose }, on);
 }
+
+test('los sábados y las llamadas también se oyen: cada frase dura lo que toma decirla, y en la mesa se alcanza a oír mientras se ve', () => {
+  for (const { text, file } of [...SATURDAY_LINES, ...CALL_LINES]) { const pace = text.length / lasts(file) * 1000; assert.ok(pace > 8 && pace < 20, `${file}: ${pace.toFixed(1)} letras por segundo`); }
+  for (const { text, file } of CALL_LINES) assert.ok(lasts(file) + 100 < showsFor(text), `${file}: ${Math.round(lasts(file))} ms`);
+});
 
 test('jugando habla unas ocho veces por partida, nunca dos seguidas, sin repetirse, y todo lo que dice es suyo y cierto', () => {
   const own = new Set(Object.values(voice.lines).flat()), times = [], heard = new Set();

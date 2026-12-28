@@ -25,7 +25,7 @@ function whatDid({ history, downTurn }, player) {
 const dots = () => h('span.dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
 /** Algo más que decir de quien juega ahí, si su fila lo trae. */
-const tagOf = (row) => row.tag && h('span.tag', {}, row.tag);
+const tagOf = (row) => row.tag && h('span.tag', { class: row.far ? 'far' : '' }, row.tag);
 
 export class TableView {
   constructor(root, on) {
@@ -73,8 +73,8 @@ export class TableView {
 
   destroy() { this.resize.disconnect(); }
 
-  /** Etapas de la apertura: 'undealt' oculta manos y mazo; 'unflipped', la primera carta del pozo. */
-  stage(...names) { for (const n of ['undealt', 'unflipped']) this.root.classList.toggle(n, names.includes(n)); }
+  /** Etapas de la apertura: 'undealt' oculta manos y mazo; 'unflipped', la primera carta del pozo; 'secret', qué toca en la ronda. */
+  stage(...names) { for (const n of ['undealt', 'unflipped', 'secret']) this.root.classList.toggle(n, names.includes(n)); }
 
   /** Rectángulo en pantalla de 'stock', 'discard' o 'seat:n'. */
   rect(ref) {

@@ -1,9 +1,11 @@
 // Final de la partida: podio, celebración y qué hacer después.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { rivalBye } from './goodbye.js';
 import { ownMark } from './own-mark.js';
 import { showFinalScores } from './dialogs.js';
 import { count, cup, evened, shortRounds, spoken, tied, signed } from './points.js';
+import { farewellLine } from '../tessa/ui/friend.js';
 import { getRound } from '../engine/rules.js';
 import { getCharacter, portrait } from '../people/characters.js';
 
@@ -32,12 +34,12 @@ function step(row, players, table) {
     h('div.plinth', {}, h('b', {}, `${place}º`), h('strong', {}, p.name), row.cup !== null && cup(row.cup), h('span', { class: tied(row, table) ? 'breaks' : '' }, `${total} pts`), table.some((x) => evened(x, table)) && h('span', { class: evened(row, table) ? 'breaks' : '' }, shortRounds(row.won))));
 }
 
-/** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. said: algo bueno de cómo jugó la persona (rewards/marks.js); si no hay, se cuenta la última ronda. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
-export function showFinale(game, stars, onReveal, { league = null, said = null } = {}) {
+/** stars: estrellas recién ganadas. league: { city, points } si es una fecha del tour: se ve la ciudad de fondo y se sigue a los resultados. said: algo bueno de cómo jugó la persona (rewards/marks.js); si no hay, se cuenta la última ronda. tessa: con qué se despide ella, { text, pose } o null. bye: y si no está ella, con qué se despide un rival. again: si se puede pedir la revancha. title: el título, si no es el de siempre. Devuelve 'rematch', 'home' o 'next'. onReveal se llama cuando aparece el primer lugar. */
+export function showFinale(game, stars, onReveal, { league = null, said = null, tessa = null, bye = null, again = true, title: own = null } = {}) {
   const { players, rounds, scores } = game.state;
   const table = game.ranking, mine = table.find((x) => x.player === 0);
   const winners = game.winners, won = winners.includes(0), tie = winners.length > 1;
-  const title = league ? (won ? `¡${tie ? 'Empataste' : 'Ganaste'} en ${league.city.name}!` : `${mine.place === 2 ? 'Segundo' : 'Tercer'} lugar en ${league.city.name}`) : tie ? '¡Empate!' : won ? '¡Ganaste la partida!' : `Gana ${players[winners[0]].name}`;
+  const title = own ?? (league ? (won ? `¡${tie ? 'Empataste' : 'Ganaste'} en ${league.city.name}!` : `${mine.place === 2 ? 'Segundo' : 'Tercer'} lugar en ${league.city.name}`) : tie ? '¡Empate!' : won ? '¡Ganaste la partida!' : `Gana ${players[winners[0]].name}`);
   const names = winners.map((i) => players[i].name);
   const second = table.find((x) => x.place > 1);
   // En Moderna la distancia se mide en sus puntos; si ahí van iguales, decidieron los de cartas.
@@ -67,11 +69,12 @@ export function showFinale(game, stars, onReveal, { league = null, said = null }
         league && h('p.league-points', {}, h('b', {}, league.points ? `+${league.points}` : '0'), ` ${league.points === 1 ? 'punto' : 'puntos'} en el tour`),
         wonStars(stars)),
       h('ol.podium', {}, [next, first, ...rest].map((x) => step(x, players, table))),
-      ownMark(said, '.finale-last') || h('p.finale-last', {}, last),
+      ownMark(said, '.finale-last') || (!tessa && !bye && h('p.finale-last', {}, last)),
+      farewellLine(tessa) || rivalBye(bye),
       h('div.finale-actions', {},
-        h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick(league ? 'next' : 'rematch') } }, league ? 'Ver resultados' : 'Revancha'),
+        (league || again) && h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: pick(league ? 'next' : 'rematch') } }, league ? 'Ver resultados' : 'Revancha'),
         h('button.btn.soft.big', { type: 'button', on: { click: () => showFinalScores(game) } }, icon('scores'), 'Ver puntajes'),
-        !league && h('button.btn.soft.big', { type: 'button', on: { click: pick('home') } }, icon('home'), 'Inicio')));
+        !league && h('button.btn.big', { type: 'button', class: again ? 'soft' : 'solid', on: { click: pick('home') } }, icon('home'), 'Inicio')));
     dlg.addEventListener('cancel', (e) => e.preventDefault()); // se sale eligiendo, no por accidente
     const reveal = setTimeout(() => {
       dlg.classList.add('shown');

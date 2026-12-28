@@ -60,6 +60,14 @@ export class Dialogue {
     return out;
   }
 
+  /** Lo último que le dice un rival a la persona, con la partida ya terminada. won: si la ganó ella. null si todo lo suyo se oyó hace poco: mejor callar que repetir. */
+  goodbye(s, seat, won) {
+    const id = won ? 'byeYouWon' : 'byeIWon', seen = { you: this.people[0], seats: {}, crowd: s.players.length > 2 };
+    const line = this.#line(id, this.scenes.find((x) => x.id === id), { seat, seen, voice: this.#voice(s, seat) }, s);
+    if (line) this.onUse(this.used = [...this.used.filter((u) => u !== line.line), line.line]);
+    return line && { player: s.players[seat], text: line.text, acts: line.acts };
+  }
+
   /** Cuándo hay que volver a mirar, o null si no hay nada esperando. */
   get nextAt() { return this.director.waiting[0]?.at ?? null; }
 
@@ -77,10 +85,11 @@ export class Dialogue {
     for (let seat = 0; seat < s.players.length; seat++) for (const you of this.people.includes(seat) ? [] : yous) {
       const voice = this.#voice(s, seat), id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
       const mine = this.said.filter((x) => x.seat === seat);
-      if (mine.length >= (voice.most ?? Infinity) || t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0)) continue;
+      const tired = mine.length >= (voice.most ?? Infinity) || t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0);
       const seen = { ...this.memory.seenBy(seat, f, you), ...now, ...before, ...race };
       for (const scene of [...this.scenes, ...chats]) {
         const family = scene.family ?? scene.id;
+        if (tired && !scene.always) continue; // lo que tiene que contarse no espera su descanso
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
         if ((this.times[scene.id] ?? 0) >= (scene.max ?? MAX) || (scene.familyMax && (this.times[family] ?? 0) >= scene.familyMax)) continue;
         const score = scene.weight + (voice.own(scene.id).length ? OWN : 0) + voice.talk + (voice.likes[family] ?? 0) + this.rng() * LUCK
@@ -129,7 +138,7 @@ export class Dialogue {
     const names = { tu: you.toLowerCase() === 'tú' ? null : you, otro: s.players[about]?.name, ...this.memory.words(seen), quien: seen.quien, dos: seen.dos, puntos: seen.puntos, fechas: seen.fechas > 1 ? WORDS[seen.fechas] : null };
     const general = (scene) => (voice.only ? [] : this.scenes.find((x) => x.id === scene)?.lines ?? []);
     const line = pick({ own: ids.flatMap(voice.own), common: [...lines, ...ids.flatMap(voice.common)], ownWide: wide.flatMap(voice.own), commonWide: wide.flatMap((x) => [...general(x), ...voice.common(x)]) },
-      names, { used: [...this.used, ...taken], crowd: seen.crowd, rng: this.rng });
+      names, { used: [...this.used, ...taken], crowd: seen.crowd, usted: voice.usted, rng: this.rng });
     if (!line) return null;
     const text = fill(line, names);
     return { seat, line, acts: !!voice.acts, text, ms: this.spoken(s.players[seat].character, text), scene: id, about, re: asker ?? null };

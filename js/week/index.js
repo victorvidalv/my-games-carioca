@@ -1,0 +1,73 @@
+// Los minieventos, para la app: abrirlos, seguirlos y contar cómo terminan. Cada uno vive en su carpeta y no sabe de los demás; para sumar otro se agrega aquí, en events.js, en ui/icons.js y en calendar.js.
+//   Table   su mesa (table.js), con lo suyo · create({ me, cast }): la partida · door: { art({ wins }), text, note }: el dibujo, la explicación y, si no es la de siempre, cómo se gana, que se ven antes de jugar
+//   Run     en vez de Table, si es un torneo de varios duelos (el del domingo): su recorrido; ahí create({ ids }) arma el cuadro
+import { STAGES } from '../engine/rules.js';
+import { outcomeOf } from '../engine/scoring.js';
+import { championOf, ME, reachOf } from '../engine/tournament.js';
+import { resumeGame } from '../modes/game.js';
+import { poolOf } from '../rewards/guests.js';
+import { pickCast } from './cast.js';
+import { modeOf } from './events.js';
+import { gran } from './gran/index.js';
+import { ruleta } from './ruleta/index.js';
+import { trios } from './trios/index.js';
+import { introOf } from './voice.js';
+
+const MINIS = { gran, ruleta, trios };
+
+/** Lo que muestra la puerta: { art, text, note, foes: quiénes tocan hoy, si son siempre los mismos, lead: cómo lo presenta Luisa, past: lo que ha ganado ahí }. */
+export function doorOf(events, past, id, trophies) {
+  const { Run, door: { art, text, note } } = MINIS[id], foes = events.cast(id, (last) => (Run ? [] : pickCast(trophies, last)));
+  return { art: art({ wins: past.wins(id) }), text, note, foes, lead: introOf(id, events.row(id).day), past: past.lines(id) };
+}
+
+/** desk: lo que la app le presta (js/app/app.js), con su propio lugar para guardar. past: su historia (history.js). No da estrellas ni entra a comparar marcas: no se juega lo mismo que en una partida entera. Sí cuenta como una partida más. */
+function open({ desk, events, past }, id, game, ui) {
+  const { day } = events.row(id);
+  desk.show(new MINIS[id].Table(desk.root, game, {
+    ui, again: events.isAgain(id), more: () => events.more(id),
+    onSave: (data) => desk.save(data && { ...data, event: day }),
+    onFinish: () => {
+      const again = events.isAgain(id), won = outcomeOf(game.ranking, 0).how === 'win';
+      desk.ended(game.state, game.ranking);
+      events.ended(id);
+      return { said: past.add(id, { day, again, won, points: game.totals[0] }), stars: [] };
+    },
+    onExit: (saved) => desk.exit(saved && 'Partida guardada'),
+    onRematch: async () => { await desk.clear(); events.again(id); deal({ desk, events, past }, id); },
+  }));
+}
+/** Lo mismo para un torneo de varios duelos: { tournament, game, ui }, con game si uno quedó a medias. Cada duelo cuenta como una partida, y la historia anota el torneo. */
+function openRun({ desk, events, past }, id, { tournament, game = null, ui }) {
+  const { day } = events.row(id), none = () => null, me = desk.me();
+  if (game) Object.assign(game.state.players[0], me);
+  desk.show(new MINIS[id].Run(desk.root, tournament, me, {
+    rematch: events.isAgain(id), more: () => events.more(id),
+    save: (data) => desk.save(data && { ...data, event: day }),
+    duel: (duel) => desk.ended(duel.state, duel.ranking),
+    over: (t) => {
+      const again = events.isAgain(id);
+      events.ended(id);
+      return past.add(id, { day, again, won: championOf(t) === ME, points: STAGES.length + 1 - reachOf(t) });
+    },
+    celebrate: desk.celebrate,
+    exit: (saved) => desk.exit(saved && 'Torneo guardado'),
+    again: async () => { await desk.clear(); events.again(id); deal({ desk, events, past }, id); },
+    // Lo que es sólo del modo Torneo: sus logros, sus presentaciones y Tessa.
+    reach: () => [], stake: () => [], meet: none, debut: none, tessa: none, farewell: none,
+  }), game, ui);
+}
+/** Una partida nueva con los de hoy: la revancha es con los mismos. En un torneo se sortean de nuevo, entre los que ya se presentaron. */
+function deal(app, id) {
+  const { Run, create } = MINIS[id];
+  if (!Run) return open(app, id, create({ me: app.desk.me(), cast: app.events.row(id).cast }));
+  const { ids, debuts } = poolOf(modeOf(id), app.desk.trophies.guests);
+  openRun(app, id, { tournament: create({ ids: ids.filter((x) => !debuts.includes(x)) }) });
+}
+export function beginEvent(app, id) { app.events.begin(id); deal(app, id); }
+export function resumeEvent(app, id, saved) {
+  if (!MINIS[id].Run) return resumeGame(app.desk, saved, () => open(app, id, saved.game, saved.ui));
+  if (saved.tournament) return openRun(app, id, saved);
+  app.desk.save(null); // no se pudo leer
+  app.desk.exit();
+}

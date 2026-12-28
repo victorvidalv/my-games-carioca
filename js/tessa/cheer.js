@@ -1,4 +1,4 @@
-// Lo que Tessa grita desde su silla durante una partida del Tour, mientras juega un rival: sólo reacciona a algo que acaba de pasar y que está a la vista de todos.
+// Lo que Tessa grita desde su silla durante una partida, en el Tour y los sábados en Individual y el Torneo, mientras juega un rival: sólo reacciona a algo que acaba de pasar y que está a la vista de todos.
 // Pocas veces: una por ronda y cinco por partida, y casi siempre menos. Nunca da pistas ni habla de cartas ajenas.
 // Las frases, una lista por ocasión, están en tessa/voice.js. No conoce la pantalla ni la voz: dice qué ocasión es, y table/table.js la muestra.
 import { tableOf } from '../engine/scoring.js';
@@ -52,14 +52,14 @@ function cheerFacts(s) {
 
 /**
  * Qué dice ahora, si dice algo. memo: { said: rondas en que ya habló, tried: 'ronda-ocasión' ya pensadas, face: la última pose }, que se guarda con la partida: así
- * una misma ocasión se sortea una sola vez, aunque se recargue. sayable(id): si le queda alguna frase que no esté muy fresca.
+ * una misma ocasión se sortea una sola vez, aunque se recargue. sayable(id): si le queda alguna frase que no esté muy fresca. skip: las que en esa mesa no serían ciertas.
  */
-export function cheerFor(state, memo, rng = Math.random, sayable = () => true) {
+export function cheerFor(state, memo, rng = Math.random, sayable = () => true, skip = []) {
   const f = cheerFacts(state);
   if (memo.said.length >= (f.round < f.rounds ? MAX - 1 : MAX) || memo.said.includes(f.round)) return null; // la quinta se guarda para la última ronda
   for (const c of CHEERS) {
     const key = `${f.round}-${c.id}`;
-    if (memo.tried.includes(key) || !c.when(f)) continue;
+    if (skip.includes(c.id) || memo.tried.includes(key) || !c.when(f)) continue;
     memo.tried.push(key);
     if (rng() < c.odds && sayable(c.id)) { memo.said.push(f.round); return c; }
     return null; // a lo más una idea por turno

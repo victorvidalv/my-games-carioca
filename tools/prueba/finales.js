@@ -2,10 +2,14 @@
 import { Cpu } from '../../js/ai/cpu.js';
 import { DATES, createLeague, dateOf, rivalsOf, settle as settleDate } from '../../js/engine/league.js';
 import { Game } from '../../js/engine/game.js';
-import { CLASSIC, INDIVIDUAL, MODERN, TOUR, TOURNAMENT } from '../../js/engine/names.js';
+import { CLASSIC, INDIVIDUAL, MODERN, PAIRS, TOUR, TOURNAMENT } from '../../js/engine/names.js';
 import { createRng } from '../../js/engine/rng.js';
-import { GAME_ROUNDS, STAGES } from '../../js/engine/rules.js';
+import { GAME_ROUNDS, getRound, roundsIn, STAGES } from '../../js/engine/rules.js';
 import { createTournament, myDuel, settle as settleDuel, stageOf } from '../../js/engine/tournament.js';
+import { newCall } from '../../js/modes/parejas/far.js';
+import { newGran } from '../../js/week/gran/rules.js';
+import { newWheel } from '../../js/week/ruleta/rules.js';
+import { newTrios } from '../../js/week/trios/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
 import { poolOf } from '../../js/rewards/guests.js';
 import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
@@ -24,6 +28,40 @@ function nearEnd({ rivals, scoring, tally, rounds, scores }) {
       game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
     }
     if (near && game.state.result.winner > 0) return JSON.parse(near);
+  }
+  throw new Error('No salió ninguna partida así');
+}
+/** La partida a la distancia con Tessa. Al principio de una ronda (round), o en la última y a punto de ganar. */
+function farGame(round = null) {
+  for (let seed = 1; seed < 900; seed++) {
+    const { state: { players, rounds, scoring, tally } } = newCall({ me: { name: ME.name, character: ME.character }, foes: ['scarlett', 'vivian'], tally: CLASSIC });
+    const game = Game.create({ players, rounds, scoring, tally, seed }), rng = createRng(seed), cpus = players.map(() => new Cpu(LEVEL, rng));
+    let near = null;
+    while (game.state.phase !== 'gameEnd') {
+      const s = game.state;
+      if (round !== null && s.roundIndex === round && s.turn === 0 && s.phase === 'draw') return JSON.parse(JSON.stringify(s));
+      if (s.roundIndex === rounds.length - 1 && s.turn === 0 && s.phase === 'draw') near = JSON.stringify({ ...s, scores: WINNING.map((row) => [row[0], row[1], row[0] + 5, row[3]]) });
+      game.dispatch(s.turn, s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn)));
+    }
+    if (near && game.state.result.winner === 2) return JSON.parse(near);
+  }
+  throw new Error('No salió ninguna partida así');
+}
+/** Un minievento. make(semilla): la partida nueva. ending: en el último turno de la persona antes de ganar; si no, recién repartida la última ronda. */
+function eventGame(make, ending, winner = 0) {
+  for (let seed = 1; seed < 900; seed++) {
+    const game = make(seed), rng = createRng(seed), cpus = game.state.players.map(() => new Cpu(LEVEL, rng)), last = game.state.rounds.length - 1;
+    let near = null, drawn = null;
+    while (game.state.phase !== 'gameEnd') {
+      const s = game.state;
+      const move = s.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[s.turn].next(game.view(s.turn));
+      if (s.roundIndex === last && s.phase === 'draw' && (ending ? s.turn === 0 : !near)) { near = JSON.stringify(s); drawn = move.type; }
+      game.dispatch(s.turn, move);
+    }
+    const { scores, rounds } = game.state;
+    if (!near || game.state.result.winner !== 0 || (rounds.length < GAME_ROUNDS.length && game.state.players.length === 2 && !game.winners.includes(winner)) || scores[last][0] !== 0 || (ending && drawn !== 'drawStock') || (!ending && new Set(scores.slice(0, last).map((row) => row.indexOf(0))).size < Math.min(3, last))) continue;
+    const ui = { order: [], slots: getRound(rounds[last]).needs.map(() => []), downs: [], round: last, spun: last };
+    return { event: 0, state: JSON.parse(near), ...(ending && { ui }) };
   }
   throw new Error('No salió ninguna partida así');
 }
@@ -55,7 +93,20 @@ export function endings(save) {
   for (const places of [[1, 2, 3], [2, 1, 3], [1, 3, 2], [1, 2, 3]]) half = settleDate(half, { places, marks: places.map((x) => 90 + x * 90) });
 
   const feats = save[FEATS];
+  const far = gameKey(`${PAIRS}-llamada`);
+  const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], seed }), stairs = (seed) => newTrios({ me: seat, cast: ['oliver', 'vivian'], seed });
+  const event = (id, make, ending) => ({ [gameKey(`${INDIVIDUAL}-${id}`)]: eventGame(make, ending) });
+  /** El Gran Torneo en esa fase, en el último turno del duelo. winner: 1 si, aunque se cierre esa ronda, lo gana el rival. */
+  const cup = (stage, winner) => {
+    let t = newGran({ ids: poolOf(TOURNAMENT).ids, seed: 11 });
+    for (let f = 0; f < stage; f++) t = settleDuel(t, 9 + f * 8, 41 + f * 13);
+    const { rival } = myDuel(t), duel = (seed) => Game.create({ players: [{ ...ME }, { name: getCharacter(rival, TOURNAMENT).name, cpu: true, level: t.level, character: rival }], rounds: [...roundsIn(STAGES[stage], CLASSIC)], scoring: TOURNAMENT, tally: CLASSIC, seed });
+    return { [gameKey(`${TOURNAMENT}-gran`)]: { tournament: t, ...eventGame(duel, true, winner) } };
+  };
   return {
+    duelo: cup(0), copa: cup(STAGES.length - 1), fuera: cup(1, 1),
+    giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), trios: event('trios', stairs, true), cuatro: event('trios', stairs, false),
+    lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),
     rivales: { [gameKey(TOUR)]: { league: half } },

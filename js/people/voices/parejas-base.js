@@ -92,7 +92,7 @@ export default {
       iDownFedByYou: ['Te lo agradezco de pie, {tu}'], heDownFedByMe: ['{otro}, eso era mío. Y lo sabes'], 'heDownFedByMe:re': ['Un préstamo sin intereses, {otro}'], youStuck: ['Miro hacia otro lado, {tu}'],
       youSoClose: ['Perdona que cerrara antes, {tu}'], fedHim: ['{tu}, {otro} ya viste de lo tuyo'], 'downFedByMe:re': ['Muy filantrópico, {otro}'], 'fedMeAgain:re': ['A mí ni un pañuelo, {tu}'],
       'iWonAgain:re': ['Brindo por ti, {otro}. Con agua'], heWonAgain: ['{veces}, {otro}. Eso ya es ostentar'], 'soClose:re': ['Lamentarse arruga el traje, {otro}'], heLow: ['{otro} ya pidió su sombrero'],
-      slow: ['Mi corbatín se duerme, {tu}'],
+      slow: ['Un caballero sabe esperar, {tu}'],
     } },
     // Margaret: gran dama, varias veces viuda. Trata a todos de tesoro, lo compara todo con sus maridos y se le escapa el veneno.
     winston: { talk: 0, react: 1200, likes: { late: 4, end: 3 }, lines: {
@@ -116,7 +116,7 @@ export default {
       iDownFedByYou: ['Gracias, tesoro. Te pongo en la foto'], heDownFedByMe: ['{otro}, eso estaba en mi joyero'], 'heDownFedByMe:re': ['Lo encontré tirado, tesoro'], youStuck: ['Ay, tesoro. Siéntate, siéntate'],
       youSoClose: ['Una dama no espera a nadie, {tu}'], fedHim: ['{tu}, {otro} te quiere por interés'], 'downFedByMe:re': ['Qué buen corazón, {otro}. Qué pena'], 'fedMeAgain:re': ['¿Y a esta pobre vieja, {tu}?'],
       'iWonAgain:re': ['El primero fue lindo. Ya no, {otro}'], heWonAgain: ['{veces}, {otro}. Qué falta de luto'], 'soClose:re': ['Casi me casé con un duque, {otro}'], heLow: ['{otro} esconde algo en esa manita'],
-      slow: ['Tesoro, me salió otra cana'],
+      slow: ['Tesoro, lo bueno se piensa'],
     } },
     // Hattie: bailarina de charlestón. Todo lo celebra o lo sufre en voz alta. Se pica rápido y se le pasa igual.
     ruby: { talk: 4, react: 450, likes: { down: 5, end: 5, low: 3 }, lines: {
@@ -142,13 +142,13 @@ export default {
       iDownFedByYou: ['¡Con tu carta, {tu}! ¡Te beso!'], heDownFedByMe: ['¡{otro}! ¡Bailas con MI zapato!'], 'heDownFedByMe:re': ['¡Me quedaba divina, {otro}!'], youStuck: ['¡Ay, {tu}! ¡Eso pesa como piano!'],
       youSoClose: ['¡Te gané por una pluma, {tu}!'], fedHim: ['¡{tu}, {otro} te está desplumando!'], 'downFedByMe:re': ['¡Qué madrina, {otro}! ¡Qué madrina!'], 'fedMeAgain:re': ['¡A mí también, {tu}, a mí!'],
       'iWonAgain:re': ['¡Que alguien le pise un pie!'], heWonAgain: ['¡{veces}, {otro}! ¡Cambien el disco!'], 'soClose:re': ['¡Ven, {otro}, lloremos!'], heLow: ['¡{otro} se nos va de la fiesta!'],
-      slow: ['¡{tu}, que se enfría la pista!'],
+      slow: ['¡Yo bailo mientras piensas, {tu}!'],
     } },
     // Toby: el botones del hotel flotante. Se distrae, se disculpa y pregunta. A veces acierta sin querer.
     charlie: { talk: 0, react: 1200, likes: { gift: 5, down: 2 }, lines: {
-      hello: ['¿Le subo las maletas, {tu}?', '¿Aquí era lo de las cartas?', 'Tengo libre hasta la cena'], think: ['¿Era el piso tres o tres tríos?'],
+      hello: ['¿Te subo las maletas, {tu}?', '¿Aquí era lo de las cartas?', 'Tengo libre hasta la cena'], think: ['¿Era el piso tres o tres tríos?'],
       iDraw: ['Ay, esta era de otra habitación'], iDownFirst: ['¿Toqué el timbre correcto?', '¿Fui yo? ¿Primero? ¿Seguro?', 'Que alguien revise, por si acaso'],
-      iDown: ['¡Servicio a la mesa!'], youOpen: ['¿Le abro la puerta también?', '¿Ya se puede bajar uno?', 'Yo estaba mirando el mar, perdón'],
+      iDown: ['¡Servicio a la mesa!'], youOpen: ['¿Te abro la puerta también?', '¿Ya se puede bajar uno?', 'Yo estaba mirando el mar, perdón'],
       fedYou: ['¿Eso cuenta como propina?', 'Ay. ¿Esa servía?', 'La boté y sentí algo raro'],
       iOne: ['¡Una y termina mi turno!', '¡Una! ¿Ahora qué se hace?', 'Me queda una. No me empujen'], boast: ['Esta la gano. Me lo dijo mamá', 'Hoy cierro yo. ¿Se dice así?'],
       fedYouAgain: ['¿{veces} ya? ¿Y la propina?', 'Van {veces}. Soy muy servicial'], heFedYou: ['{otro}, eso lo hago yo gratis', '¿Y a mí por qué no, {otro}?'],
@@ -168,7 +168,7 @@ export default {
       iDownFedByYou: ['¡Era la tuya, {tu}! ¿Te la devuelvo?'], heDownFedByMe: ['{otro}, esa la iba a subir yo'], 'heDownFedByMe:re': ['¿Tuya, {otro}? Estaba en el pasillo'], youStuck: ['Yo te ayudo con ese baúl, {tu}'],
       youSoClose: ['¿Tenías una? Uy, perdón, {tu}'], fedHim: ['{tu}, a {otro} ya le subiste {veces}'], 'downFedByMe:re': ['Al menos fuiste útil, {otro}'], 'fedMeAgain:re': ['¿Y yo? Llevo gorra y todo'],
       'iWonAgain:re': ['¿Eso se contagia, {otro}?'], heWonAgain: ['¿{veces}, {otro}? ¿Me enseñas?'], 'soClose:re': ['Yo una vez casi llego, {otro}'], heLow: ['{otro} ya tiene las maletas listas'],
-      slow: ['¿Se quedó atascado el ascensor?'],
+      slow: ['¿Te traigo algo mientras, {tu}?'],
     } },
     // Helen: oficial del barco. Da partes, no opiniones. Frases cortas, sin exclamaciones, y un humor que nadie sabe si es humor.
     vivian: { talk: -4, react: 800, likes: { end: 4, low: 2 }, lines: {
@@ -211,7 +211,7 @@ export default {
       iDownFedByYou: ['Me pasaste el sable justo, {tu}'], heDownFedByMe: ['{otro}, me heriste con lo mío'], 'heDownFedByMe:re': ['Tomé prestada tu hoja, {otro}'], youStuck: ['Caída con honor, {tu}. Con mucho'],
       youSoClose: ['Media pulgada, {tu}. Media'], fedHim: ['{tu}, le afilas la espada a {otro}'], 'downFedByMe:re': ['Te heriste con mucha gracia, {otro}'], 'fedMeAgain:re': ['Yo también acepto rosas, {tu}'],
       'iWonAgain:re': ['Presumir descuida la guardia, {otro}'], heWonAgain: ['{veces}, {otro}. Exijo un duelo'], 'soClose:re': ['Tu fondo quedó corto, {otro}'], heLow: ['Un paso atrás: {otro} va a atacar'],
-      slow: ['Hasta las estatuas atacan, {tu}'],
+      slow: ['Buena guardia, {tu}. Sin prisa'],
     } },
     // Pearl: nadie sabe qué piensa. Dice poco, contesta con preguntas y deja la duda flotando.
     naomi: { talk: -5, react: 1200, likes: { low: 5, taken: 3 }, lines: {
@@ -252,7 +252,7 @@ export default {
       iDownFedByYou: ['Tu nota, mi melodía, {tu}'], heDownFedByMe: ['¡{otro}, eso es plagio!'], 'heDownFedByMe:re': ['Una versión libre, {otro}'], youStuck: ['Eso fue un bombo cayendo, {tu}'],
       youSoClose: ['Cerré un compás antes que tú, {tu}'], fedHim: ['{tu}, le escribes el solo a {otro}'], 'downFedByMe:re': ['Buen arreglo, {otro}. Para otro'], 'fedMeAgain:re': ['Aquí también leemos música, {tu}'],
       'iWonAgain:re': ['Ya suena a disco rayado, {otro}'], heWonAgain: ['¡{veces} solos seguidos, {otro}!'], 'soClose:re': ['Te faltó aire al final, {otro}'], heLow: ['{otro} ya guarda el violín'],
-      slow: ['Este silencio dura mucho, {tu}'],
+      slow: ['Un silencio bien sostenido, {tu}'],
     } },
     // Beatrice: vidente. Siempre lo vio venir, aunque lo cuente después. Cuando falla, la culpa es del té.
     morgan: { talk: 1, react: 1000, likes: { low: 5, joker: 3 }, lines: {
@@ -273,7 +273,7 @@ export default {
       iDownFedByYou: ['Tu carta traía mi nombre, {tu}'], heDownFedByMe: ['{otro}, eso lo soñé con mi cara'], 'heDownFedByMe:re': ['Los astros reparten, {otro}'], youStuck: ['Saturno te cayó encima, {tu}'],
       youSoClose: ['Vi tu última carta. En la taza'], fedHim: ['{tu}, veo a {otro} detrás de ti'], 'downFedByMe:re': ['El karma escribe derecho, {otro}'], 'fedMeAgain:re': ['Tu luna no me mira, {tu}'],
       'iWonAgain:re': ['Todo ascenso trae su bajada, {otro}'], heWonAgain: ['{veces}, {otro}. ¿Qué amuleto usas?'], 'soClose:re': ['No era tu luna, {otro}'], heLow: ['Siento frío: {otro} está por cerrar'],
-      slow: ['Los astros bostezan, {tu}'],
+      slow: ['Los astros no llevan reloj, {tu}'],
     } },
     // Frank: fogonero y boxeador. Palabras, las justas. Aguanta los golpes, respeta los ajenos y no sabe mentir.
     marcus: { talk: -4, react: 550, likes: { yourDown: 3, end: 3 }, lines: {
@@ -293,10 +293,10 @@ export default {
       iDownFedByYou: ['Con la tuya, {tu}. Gracias'], heDownFedByMe: ['Esa era mía, {otro}. Bah'], 'heDownFedByMe:re': ['Estaba en el suelo, {otro}'], youStuck: ['Arriba, {tu}. Se sigue'],
       youSoClose: ['Una te quedó. Buen aguante'], fedHim: ['{tu}. No le des más a {otro}'], 'downFedByMe:re': ['Autogol, {otro}'], 'fedMeAgain:re': ['Yo también tengo hambre, {tu}'],
       'iWonAgain:re': ['Ya te va a tocar la lona, {otro}'], heWonAgain: ['{veces}, {otro}. Dame un respiro'], 'soClose:re': ['El casi no cuenta, {otro}'], heLow: ['{otro} va por el nocaut'],
-      slow: ['Tira, {tu}. No muerde'],
+      slow: ['Tómate el asalto entero, {tu}'],
     } },
     // Desmond: maître. Trata de usted, nunca pierde los modales y hace que una reverencia suene a insulto.
-    ginger: { talk: 0, react: 950, likes: { gift: 5, add: 3 }, lines: {
+    ginger: { usted: true, talk: 0, react: 950, likes: { gift: 5, add: 3 }, lines: {
       hello: ['Su mesa está lista, {tu}', '¿Tiene reserva, {tu}?'], think: ['¿Qué recomienda la casa?', 'La cocina está algo lenta…'], iDraw: ['Este plato no lo pedí', 'Devuélvase a la cocina'], iTake: ['Para llevar, gracias'],
       iDownFirst: ['El primer plato está servido', 'Con su permiso, retiro la tapa', 'Entradas, cortesía mía'], iDown: ['Bon appétit', 'Servido. Cuidado, está caliente'], iDownLast: ['Lo bueno se sirve al final', 'Disculpen la demora. Era soufflé'],
       youOpen: ['Mis respetos al chef, {tu}', 'Se sirvió sin esperar. Entiendo', '¿Ya ordenó? Qué… iniciativa'], youDown: ['Excelente elección, {tu}', 'Le retiro la carta. Ya cenó'],
@@ -314,7 +314,7 @@ export default {
       iDownFedByYou: ['Usó su ingrediente, {tu}. Yo cociné'], heDownFedByMe: ['{otro}, ese plato era de mi mesa'], 'heDownFedByMe:re': ['Estaba en la carta, {otro}'], youStuck: ['Permítame retirarle eso, {tu}'],
       youSoClose: ['Le cerré la cocina en la cara'], fedHim: ['{tu}, le sirve usted a {otro} gratis'], 'downFedByMe:re': ['Exquisito servicio, {otro}'], 'fedMeAgain:re': ['A esta mesa nadie la atiende, {tu}'],
       'iWonAgain:re': ['La gula es fea, {otro}'], heWonAgain: ['{veces}, {otro}. Deje para el resto'], 'soClose:re': ['Se le cayó la bandeja, {otro}'], heLow: ['{otro} ya dobla la servilleta'],
-      slow: ['¿Le explico el menú, {tu}?'],
+      slow: ['¿Le explico el menú, {tu}?'], byeYouWon: ['Su victoria, {tu}. Invita la casa'], byeIWon: ['Ha sido un honor atenderle, {tu}'],
     } },
     // George: crupier. Voz de casino: anuncia, cobra y paga sin que se le mueva la visera. Todo es una apuesta.
     grace: { talk: 0, react: 700, likes: { end: 5, start: 2 }, lines: {
@@ -375,7 +375,7 @@ export default {
       iDownFedByYou: ['¡Tu globo y mi remate, {tu}!'], heDownFedByMe: ['¡{otro}, esa pelota era mía!'], 'heDownFedByMe:re': ['¡La agarré de rebote, {otro}!'], youStuck: ['¡Uf, {tu}! ¡Doble seis a cero!'],
       youSoClose: ['¡Te gané en muerte súbita, {tu}!'], fedHim: ['¡{tu}, le pones la pelota a {otro}!'], 'downFedByMe:re': ['¡Qué asistencia, {otro}! Ups'], 'fedMeAgain:re': ['¡Aquí, {tu}, estoy sin marca!'],
       'iWonAgain:re': ['¡Así no me divierto, {otro}!'], heWonAgain: ['¡{veces}, {otro}! ¡Pido lluvia!'], 'soClose:re': ['¡La red no perdona, {otro}!'], heLow: ['¡{otro} está sacando para ganar!'],
-      slow: ['¡Se me duerme la raqueta, {tu}!'],
+      slow: ['¡Hago picar la pelota mientras!'],
     } },
     // Billie: corre en moto y no soporta esperar. Habla cortado, como si ya se fuera.
     johnny: { talk: 2, react: 400, likes: { down: 5, late: 3 }, lines: {
@@ -395,7 +395,7 @@ export default {
       iDownFedByYou: ['Con tu bencina llegué, {tu}'], heDownFedByMe: ['¡{otro}, ese repuesto era mío!'], 'heDownFedByMe:re': ['Lo vi botado en la ruta, {otro}'], youStuck: ['Se te volcó el camión, {tu}'],
       youSoClose: ['Te pasé en la bajada, {tu}'], fedHim: ['{tu}, le inflas las ruedas a {otro}'], 'downFedByMe:re': ['Buen mecánico… del rival, {otro}'], 'fedMeAgain:re': ['¿Y mi estanque, {tu}? Vacío'],
       'iWonAgain:re': ['Nadie revisa esa moto, ¿ah?'], heWonAgain: ['{veces}, {otro}. ¡Pincha de una vez!'], 'soClose:re': ['Te sobró curva, {otro}'], heLow: ['{otro} ya puso tercera. ¡Ojo!'],
-      slow: ['Se me va a oxidar la moto, {tu}'],
+      slow: ['Le saco brillo a la moto, {tu}'],
     } },
     // Edith: arqueóloga. Todo le parece antiguo y fascinante, hasta las derrotas. Se entusiasma y se va por las ramas.
     arthur: { talk: 1, react: 1050, likes: { taken: 3, late: 3 }, lines: {
@@ -415,7 +415,7 @@ export default {
       iDownFedByYou: ['Tu trozo completó el jarrón, {tu}'], heDownFedByMe: ['{otro}, eso lo desenterré yo'], 'heDownFedByMe:re': ['Lo hallé en la superficie, {otro}'], youStuck: ['Quedaste bajo la pirámide, {tu}'],
       youSoClose: ['Llegué al tesoro un minuto antes'], fedHim: ['{tu}, {otro} saquea tu templo'], 'downFedByMe:re': ['Así entraron los bárbaros, {otro}'], 'fedMeAgain:re': ['Mi vitrina está vacía, {tu}'],
       'iWonAgain:re': ['Así empezó Napoleón, {otro}'], heWonAgain: ['{veces}, {otro}. Ya es un imperio'], 'soClose:re': ['Casi también es historia, {otro}'], heLow: ['{otro} se acerca a la cripta'],
-      slow: ['Se formó otra capa geológica, {tu}'],
+      slow: ['La historia no se apura, {tu}'],
     } },
     // Theo: matemático de lentes. Literal, torpe para la gente, feliz con los números. Se disculpa con la estadística.
     oliver: { talk: 1, react: 850, likes: { yourDown: 3, joker: 5 }, lines: {

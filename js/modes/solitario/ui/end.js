@@ -24,8 +24,8 @@ function ask(cls, title, body, buttons, back) {
 }
 
 const TITLES = ['¡Solitario resuelto!', '¡Lo sacaste!', '¡Las cuatro casas!', '¡Muy bien jugado!'];
-/** how: { record: { time, moves }, best, gains: los logros que avanzaron, run: si era el del día, cuántos días seguidos van }. Devuelve 'other' o 'home'. */
-export async function showWon(game, { record, best, gains, run }) {
+/** how: { record: { time, moves }, best, gains: los logros que avanzaron, run: si era el del día, cuántos días seguidos van, tessa: lo que dice ella, ya dibujado, o null }. Devuelve 'other' o 'home'. */
+export async function showWon(game, { record, best, gains, run, tessa }) {
   const fact = (mark, value, name, beat, old) => h('li', { class: beat ? 'beat' : '' }, icon(mark), h('b', {}, value), h('small', {}, beat ? '¡Récord!' : old ? `${name} · récord ${old}` : name));
   const done = gains.filter((x) => x.done), dare = game.dareState;
   const body = [
@@ -34,6 +34,7 @@ export async function showWon(game, { record, best, gains, run }) {
     h('p.soli-dare', { class: dare ? 'met' : '' }, icon(dare ? 'check' : 'flag'), h('span', {}, h('b', {}, dare ? 'Reto cumplido: ' : 'El reto era: '), dareText(game.dare))),
     run > 0 && h('p.soli-run', {}, icon('flame'), h('span', {}, h('b', {}, run > 1 ? `¡${run} días seguidos!` : 'Resuelto.'), ' Mañana hay otro.')),
     done.length ? wonStars(done) : gains.length > 0 && h('p.soli-near', {}, `Avanzaste en ${gains.length > 1 ? `${gains.length} logros` : `el logro «${gains[0].name}»`}`),
+    tessa,
   ];
   const shown = ask('soli-won', TITLES[game.seed % TITLES.length], body, game.day ? [{ id: 'home', label: 'Listo', cls: 'solid' }] : [{ id: 'other', label: 'Otro solitario', cls: 'solid' }, { id: 'home', label: 'Inicio', mark: 'home' }]);
   if (!calm.matches) document.querySelector('.soli-won')?.prepend(confetti(40));

@@ -2,9 +2,8 @@
 //   Lo guardado: { read: [{ at, reply, trip, recall }] }, una por carta leída y en orden.
 //     at      cuándo se abrió · reply: el id de lo que se contestó, si se contestó
 //     trip    { id, n }: en qué iba el Tour ese día, para saber qué se jugó después · recall: { kind, city, n }, lo que la carta recuerda, que ya no cambia
-// La primera llega al terminar la primera ciudad del Tour, y cada una de las que siguen, al tercer día de haber abierto la anterior (Victor): si no se abre, no llega otra. Así nunca se juntan varias, y quien pasa un mes sin jugar no pierde ninguna.
-// Se cuentan días del calendario, no horas: la que se abre el lunes en la noche trae la siguiente el jueves temprano.
-export const WAIT = 3;
+// La primera llega al terminar la primera ciudad del Tour, y cada una de las que siguen, el primer día de correo después de haber abierto la anterior: los martes y los viernes (Victor; js/week/calendar.js). Si no se abre, no llega otra. Así nunca se juntan varias, y quien pasa un mes sin jugar no pierde ninguna.
+// Se cuentan días del calendario, no horas: la que se abre el jueves en la noche trae la siguiente el viernes temprano.
 const DAY = 864e5;
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isDate = (x) => Number.isSafeInteger(x) && x > 0;
@@ -32,9 +31,9 @@ export function mend(letters, now) {
   return !last || dayOf(last.at) <= dayOf(now) ? letters : { read: letters.read.with(-1, { ...last, at: now }) };
 }
 
-/** Qué hay en el buzón: { read: cuántas se han leído, waiting: cuántas hay por abrir, 1 o 0 }. total: cuántas hay escritas. */
-export function mailbox({ read }, { started, total, now }) {
-  const n = read.length, due = n ? dayOf(now) - dayOf(read[n - 1].at) >= WAIT : started;
+/** Qué hay en el buzón: { read: cuántas se han leído, waiting: cuántas hay por abrir, 1 o 0 }. total: cuántas hay escritas. came(antes, ahora): si pasó el correo desde entonces. */
+export function mailbox({ read }, { started, total, now, came }) {
+  const n = read.length, due = n ? came(read[n - 1].at, now) : started;
   return { read: n, waiting: n < total && due ? 1 : 0 };
 }
 

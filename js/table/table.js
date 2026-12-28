@@ -28,7 +28,11 @@ export class TableController extends TableBase {
   constructor(root, game, opts, { scores = () => showScores(game), talk = {} } = {}) {
     super(root, game, opts.ui, {
       scores,
-      exit: () => { if (this.s.phase === 'gameEnd') return; this.save(); this.opts.onExit(true); }, // terminada, falta sólo mostrar el final
+      exit: async () => {
+        if (this.s.phase === 'gameEnd') return; // terminada, falta sólo mostrar el final
+        this.save();
+        if (await this.mayExit() && this.alive && this.s.phase !== 'gameEnd') this.opts.onExit(true);
+      },
     });
     this.opts = opts;
     this.cpus = game.state.players.map((p) => (p.cpu ? new Cpu(p.level, Math.random, getCharacter(p.character, game.state.scoring)?.plays) : null));
@@ -51,7 +55,14 @@ export class TableController extends TableBase {
   get outcome() { return outcomeOf(this.game.ranking, ME); }
   showRound() { return showRoundEnd(this.game, play); }
   /** El final de la partida → 'rematch' o lo que sea para salir. */
-  showFinale(stars, onReveal, said) { return showFinale(this.game, stars, onReveal, { said }); }
+  showFinale(stars, onReveal, said, tessa, bye) { return showFinale(this.game, stars, onReveal, { said, tessa, bye }); }
+  /** El rival que quedó más arriba, que es quien ganó si no fue la persona, le dice algo en el podio. En un empate, nadie. */
+  get goodbye() {
+    const { how } = this.outcome, rival = this.game.ranking.find((x) => !this.ours(x.player)).player;
+    return how === 'tie' ? null : this.talker.goodbye(this.s, rival, how === 'win');
+  }
+  /** ¿Se puede salir así nomás? O una promesa, si hay que preguntar. */
+  mayExit() { return true; }
   /** Empieza a jugar la CPU de turno. */
   cheer() {}
   /** Ya jugaron todas las que tocaban. */
@@ -182,16 +193,18 @@ export class TableController extends TableBase {
   /** Terminó la partida: el podio y qué hacer después. */
   async finale() {
     this.talker.stop();
-    const { stars, said } = this.opts.onFinish(this.downs);
+    const { stars, said, tessa } = this.opts.onFinish(this.downs);
     this.opts.onSave(null);
-    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said);
+    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said, tessa, tessa ? null : this.goodbye);
     hushVoice();
     if (this.alive) (choice === 'rematch' ? this.opts.onRematch : this.opts.onExit)();
   }
 
+  sayEnd(how, lines) { announce(`final-${how}`, lines); }
+
   celebrate(stars) {
     const { won, how, tiebreak } = this.outcome;
     play(won ? 'finale' : 'lose');
-    announce(`final-${how}`, this.endLines(how, { stars, tiebreak }));
+    this.sayEnd(how, this.endLines(how, { stars, tiebreak }));
   }
 }

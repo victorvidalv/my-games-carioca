@@ -27,7 +27,13 @@ export function createMixer(ctx) {
   // Los sonidos de ambiente también bajan mientras habla la voz.
   const fx = channel(.1), scene = ctx.createGain();
   scene.connect(fx);
-  return { fx, music, duck, scene, voice: channel(.05) };
+  // La voz de quien habla de lejos: sin los graves ni los agudos, como en un teléfono, pero clara.
+  const voice = channel(.05), far = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), gain = ctx.createGain();
+  far.type = 'highpass'; far.frequency.value = 420;
+  high.type = 'lowpass'; high.frequency.value = 3400;
+  gain.gain.value = 1.35; // lo que se pierde al filtrar
+  far.connect(high).connect(gain).connect(voice);
+  return { fx, music, duck, scene, voice, far };
 }
 
 const noises = new WeakMap();

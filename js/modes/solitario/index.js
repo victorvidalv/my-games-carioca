@@ -27,7 +27,10 @@ export class Solitario {
   /** Los días seguidos, en la mejor racha: para la medalla. */
   get days() { return bestRun(cleanSolo(loadSolo()).days); }
 
-  /** app: { root, take(pantalla, look), menu(), playing(cómo va, para el diario), play: con qué id se guarda, left() al dejar una, counted(canción), celebrate() }. */
+  /** Los que lleva seguidos a hoy. */
+  get streak() { return this.#daily().run; }
+
+  /** app: { root, take(pantalla, look), menu(), playing(cómo va, para el diario), play: con qué id se guarda, tessa(ocasión): lo que exclama Tessa, o null, tessaEnds(): lo que dice al resolverlo, ya dibujado, o null, left() al dejar una, counted(canción), celebrate() }. */
   attach(app) { this.app = app; }
   #saved() { return openGame(loadGame(MODE)); }
 
@@ -77,7 +80,7 @@ export class Solitario {
     if (hello === this.#greeted) greet = null;
     this.#greeted = greet === 'sigue' ? this.#greeted : hello;
     const table = new SoloTable(this.app.root, game, {
-      fresh, greet, on: {
+      fresh, greet, tessa: (occasion) => this.app.tessa(occasion), on: {
         save: (g) => saveGame(slot, { ...g.toJSON(), play: this.app.play }),
         playing: () => this.#playing(game, start),
         won: (g) => this.#won(g, slot),
@@ -108,6 +111,6 @@ export class Solitario {
     this.#fresh.push(...gains);
     const mine = Object.values(cleanSolo(after).by[loadDevice()].won).reduce((a, b) => a + b, 0);
     this.app.counted(mine % SONG_EVERY === 0);
-    return { record, best, gains, won: readSolo(after).won, run: game.day ? runAt(after.days, game.day) : 0 };
+    return { record, best, gains, won: readSolo(after).won, run: game.day ? runAt(after.days, game.day) : 0, tessa: this.app.tessaEnds() };
   }
 }

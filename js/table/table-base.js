@@ -78,24 +78,32 @@ export class TableBase {
   talkAbout() {}
   luisa() {}
   announceRound() { return null; }
+  /** ¿Se reparte antes de saber qué toca? Entonces se dice con las cartas ya en la mano. */
+  get blind() { return false; }
+  /** Un dibujo para el letrero de la ronda, en vez del ejemplo de siempre; o null. */
+  get goalArt() { return null; }
+  /** Dice qué toca en esta ronda. */
+  async showGoal() {
+    this.luisa(this.announceRound(), VOICE_MS.round);
+    await showRound({ round: this.game.round, label: this.label, art: this.goalArt }, ROUND_MS);
+  }
 
   /** Apertura: letrero de lo que toca, barajar, repartir y dar vuelta la primera carta. Un toque cierra el letrero y otro salta el resto. */
   async openRound() {
-    const { view, s } = this;
+    const { view, s, blind } = this, dark = blind ? ['secret'] : [];
     this.opening = true;
     this.talk({ type: 'deal' });
     this.syncHand();
-    view.stage('undealt', 'unflipped');
+    view.stage('undealt', 'unflipped', ...dark);
     this.commit();
-    this.luisa(this.announceRound(), VOICE_MS.round);
-    await showRound({ round: this.game.round, label: this.label }, ROUND_MS);
+    if (!blind) await this.showGoal();
     if (!this.alive) return;
     let hurried = false;
     const hurry = new Promise((r) => { this.hurry = () => { hurried = true; this.stopIntroSound?.(); clearIntro(); r(); }; });
     document.addEventListener('pointerdown', this.hurry, { once: true });
     await Promise.race([hurry, shuffleShow(view.rect('stock'), () => { if (!hurried) this.stopIntroSound = play('shuffle'); })]);
     if (!this.alive) return;
-    view.stage('unflipped');
+    view.stage('unflipped', ...dark);
     this.motion.deal = !hurried;
     if (!hurried) this.stopIntroSound = play('deal', { count: s.hands[ME].length });
     this.render();
@@ -107,6 +115,11 @@ export class TableBase {
       if (!this.alive) return;
     }
     document.removeEventListener('pointerdown', this.hurry);
+    if (blind) {
+      view.stage(...dark);
+      await this.showGoal();
+      if (!this.alive) return;
+    }
     view.stage();
     this.opening = false;
     this.render();

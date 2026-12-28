@@ -22,8 +22,8 @@ const ended = (a) => Promise.race([a.finished.catch(() => {}), new Promise((r) =
 
 export function clearIntro() { document.querySelectorAll('.round-sign, .shuffle').forEach((el) => el.remove()); }
 
-/** Letrero de ronda: sólo lo que toca. label: en qué va la partida. Sigue solo cuando el botón se llena, o al tocarlo. */
-export function showRound({ round, label }, ms) {
+/** Letrero de ronda: sólo lo que toca. label: en qué va la partida. art: un dibujo en vez del ejemplo. Sigue solo cuando el botón se llena, o al tocarlo. */
+export function showRound({ round, label, art }, ms) {
   const seen = {};
   const groups = round.needs.map((type) => {
     const n = seen[type] = (seen[type] ?? -1) + 1;
@@ -38,7 +38,7 @@ export function showRound({ round, label }, ms) {
     h('div.round-panel', {},
       h('p.round-count', {}, label),
       h('h2', { role: 'status' }, round.name),
-      h('div.examples', { class: round.needs.length > 2 ? 'many' : '', 'aria-hidden': 'true' }, groups),
+      art ?? h('div.examples', { class: round.needs.length > 2 ? 'many' : '', 'aria-hidden': 'true' }, groups),
       go));
   return new Promise((done) => {
     let open = true;

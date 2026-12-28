@@ -21,8 +21,8 @@ function whoLeads(table, say, over) {
   return [lead, `, con ${main(first)}`];
 }
 
-/** table: las filas, en orden; title, si juntan a más de uno. of(fila): los puestos que junta. hands: lo que le quedó a cada uno, si se muestra. */
-export function scoreSheet(state, table, { say, of = (x) => [x.player], hands = null }) {
+/** table: las filas, en orden; title, si juntan a más de uno. of(fila): los puestos que junta. hands: lo que le quedó a cada uno, si se muestra. known: cuántas rondas ya se sabe cuáles son. */
+export function scoreSheet(state, table, { say, of = (x) => [x.player], hands = null, known = Infinity }) {
   const { players, scores, rounds, phase } = state, last = scores.length - 1, over = phase === 'gameEnd', isCup = table[0].cup !== null, pairs = of(table[0]).length > 1;
   const cells = table.flatMap(of), first = (x) => last >= 0 && x.place === 1, edge = (i) => (pairs && i === of(table[0]).length ? 'edge' : '');
   const line = (label, cls, value) => h('tr', { class: cls }, h('th', {}, label), table.map((x, i) => h('td', { colspan: pairs ? of(x).length : null, class: `${first(x) ? 'best' : ''} ${pairs && i ? 'edge' : ''}` }, value(x))));
@@ -37,7 +37,7 @@ export function scoreSheet(state, table, { say, of = (x) => [x.player], hands = 
         isCup && line('Cartas', 'also', (x) => h('span', { class: tied(x, table) ? 'breaks' : '' }, String(x.total))),
         won && line('Rondas ganadas', 'also', (x) => h('span', { class: evened(x, table) ? 'breaks' : '' }, String(x.won))),
         pairs && h('tr.each', {}, h('th', {}, 'Ronda'), cells.map((p, i) => h('th', { class: edge(i) }, avatar(players[p]), h('span', {}, players[p].name))))),
-      h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' }, h('th', {}, getRound(id).name, r === last && h('em', {}, 'Última')),
+      h('tbody', {}, rounds.map((id, r) => h('tr', { class: r === last ? 'last' : scores[r] ? '' : 'pending' }, h('th', {}, r < known ? getRound(id).name : 'Por salir', r === last && h('em', {}, 'Última')),
         cells.map((p, i) => h('td', { class: `${scores[r]?.[p] === 0 ? 'zero' : ''} ${edge(i)}` }, scores[r]?.[p] === 0 && icon('crown'), scores[r] ? String(scores[r][p]) : '–'))))))),
     hands && h('section.held', { 'aria-label': 'Lo que quedó en la mano' }, cells.filter((p) => hands[p].length).map((p) => h('div', {}, avatar(players[p]), h('div.left-cards', {}, sortCards(hands[p]).map((c) => picture(c)))))));
 }

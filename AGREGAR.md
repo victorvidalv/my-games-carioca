@@ -14,6 +14,9 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 | **Un momento nuevo del que hablar** | `js/talk/scenes.js` | Lo que diría cualquiera, en la misma ficha |
 | **Una frase de Tessa como coach** | `js/tessa/coach-lines.js`, o `js/tessa/cities.js` si es de una ciudad | Nada: sólo se lee |
 | **Una frase de Tessa como pareja** | `js/tessa/partner.js` | Su audio, `voice/y-<nombre>.m4a` |
+| **Un sábado de Tessa** | `js/tessa/saturdays.js`, al final | Sus seis audios, `voice/s-<id>-<parte>.m4a`: `ask`, el id de cada respuesta, `tale` y `bye`. Lo demás se lee, también `eve`, lo que dice el viernes |
+| **Lo que Tessa dice un martes** | `js/tessa/quiet.js` | Nada: sólo se lee |
+| **Una llamada de Tessa** | `js/tessa/trips.js`, al final | Sus cinco audios, `voice/m-<id>-<parte>.m4a` |
 | **Una carta de Tessa** | `js/letters/story.js`, al final | Su postal, `img/letters/<id>.webp` |
 | **Una frase de Luisa** | `js/audio/voice.js`; si es de un solo modo, el `voice.js` de su carpeta en `js/modes` | Su audio en `voice`, con el número que se le puso |
 | **Una canción** | `js/audio/songs.js`, en `THEMES`. Se abre después de todas las demás | `music/<id>.m4a`. La duración y el peso los escribe `npm run sellar` |
@@ -30,6 +33,21 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
    - Si es otro juego, como el Solitario, se le entrega a la app en `js/main.js`.
 3. Su color de mesa: en `css`, y el mismo en `js/app/dress.js`. El reverso de las cartas, en `js/ui/deck.js`.
 4. Sus rivales, si son otras personas: `js/people/skins.js` y su archivo en `js/people/voices`.
+
+## Un evento de la semana
+
+En su día se juega una partida y, si se quiere, una sola revancha, con las reglas de siempre. Cada evento es una pieza aparte: todo lo suyo está en su carpeta de `js/week` y en su css, y ninguno usa nada de otro. La más corta, para copiarla, es `js/week/trios`. La del domingo, `js/week/gran`, es distinta: no es una partida sino un torneo entero, y usa el recorrido del modo Torneo (`js/modes/torneo/run.js`) con su propio cuadro (`ui/arena.js`). Su partida a medias se guarda aparte de la de ese modo.
+
+1. En su carpeta:
+   - `words.js`: su nombre, cómo se cuenta lo que ha ganado y lo que dice Luisa. Para cambiar una frase basta con esto.
+   - `rules.js`: quiénes juegan y qué rondas.
+   - `table.js`: su mesa, que parte de la de todos (`js/week/table.js`).
+   - `index.js`: da `Table`, `create` y `door`, el dibujo y la explicación de antes de jugar.
+   - `ui/icon.js`: su dibujo chico. Lo demás que se vea, también en `ui`.
+2. Se anota en tres listas: `EVENTS` (`js/week/events.js`), `MINIS` (`js/week/index.js`) y `DRAWN` (`js/week/ui/icons.js`). El nombre interno queda en lo guardado: después no se cambia.
+3. Su día, en `WEEK` (`js/week/calendar.js`), y su css, `css/week-….css`, en `index.html`.
+4. La revancha, la historia (`js/week/history.js`), lo guardado y el botón del inicio ya funcionan solos.
+5. Se revisa con `node tests/eventos.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
 
 ## Lo que no se cambia
 

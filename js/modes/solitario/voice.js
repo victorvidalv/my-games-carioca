@@ -11,7 +11,8 @@ const LINES = {
   gana: { 16: '¡Las cuatro casas, completas!', 17: '¡Lo sacaste! Qué lindo final.', 18: '¡Solitario resuelto! Muy bien jugado.', 19: '¡Del as al rey! Perfecto.' },
   record: { 20: '¡Nuevo récord! Te superaste.', 21: '¡Tu mejor marca!' },
   reto: { 22: '¡Y con el reto cumplido!' },
-  pierde: { 23: 'Se acabó. ¡Pero estuviste cerca!', 24: 'Por esta vez no fue. ¿Otra?' },
+  pierde: { 24: 'Por esta vez no fue. ¿Otra?' },
+  cerca: { 23: 'Se acabó. ¡Pero estuviste cerca!' }, // sólo si era cierto (table.js, NEAR)
   trabado: { 25: 'Por aquí no se llega. Volvamos un poco.' },
 };
 export const OCCASIONS = Object.keys(LINES);

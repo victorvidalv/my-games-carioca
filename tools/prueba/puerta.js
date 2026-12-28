@@ -1,72 +1,127 @@
-// La puerta de la copia de prueba: qué probar y qué día es. Se elige antes de abrir el juego; «Volver a elegir» vuelve aquí.
+// La puerta de la copia de prueba: en qué momento se entra. Cada uno parte de un avance inventado, con el reloj (reloj.js) puesto a esa hora; desde ahí se juega de verdad y la hora se puede mover.
 {
-  const DAY = 864e5, NOON = 12, RealDate = Date, now = new RealDate();
-  /** El próximo sábado a mediodía (o hoy, si ya es sábado), más esos días. */
-  const at = (days) => new RealDate(now.getFullYear(), now.getMonth(), now.getDate() + (6 - now.getDay()) + days, NOON).getTime();
-  const number = (ms) => { const d = new RealDate(ms); return RealDate.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
-  const SAT = number(at(0)), TODAY = number(now.getTime()), told = (days) => ({ told: TODAY + days }); // told: el aviso de Tessa de ese día ya se vio
-  // visita: lo que el juego tendría guardado ese día (js/tessa/visit.js)
-  // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue
-  const DAYS = [
-    { name: 'Una partida del Tour', note: 'Para leer a los rivales, antes y durante la partida', ends: 'rivales', mode: 'invertido', visita: told(0), main: true },
-    { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y juega los últimos turnos', ends: 'pierde', mode: 'clasica', visita: told(0) },
-    { name: 'El final de una partida que vas ganando', note: 'Igual, en Individual', ends: 'gana', mode: 'clasica', visita: told(0) },
-    { name: 'El final del Tour', note: 'Los últimos turnos de la última fecha', ends: 'tour', mode: 'invertido', visita: told(0) },
-    { name: 'La semifinal del Torneo', note: 'La primera vez que llegas tan lejos', ends: 'torneo', mode: 'eliminatoria', visita: told(0) },
-    { name: 'Solitario del día', note: 'El de hoy, con dos días seguidos ya resueltos', solo: 0, visita: told(0) },
-    { name: 'El de hoy, casi resuelto', note: 'Falta muy poco, para ver cómo termina y la medalla', solo: 0, almost: true, visita: told(0) },
-    { name: 'El de mañana', note: 'Otro reparto, y qué pasa si hoy no se jugó', solo: 1, visita: told(1) },
-    { name: 'Sábado', note: 'Tessa está en la ciudad', days: 0, visita: { sat: SAT }, seat: true },
-    { name: 'Domingo, después de jugar con ella', note: 'Te da las gracias', days: 1, visita: { played: SAT } },
-    { name: 'Domingo, sin haber jugado', note: 'Te dice que será la próxima', days: 1, visita: {} },
-    { name: 'Un miércoles', note: 'No está: sus cartas dicen cuánto falta', days: 4, visita: {} },
-  ];
-  const door = document.getElementById('puerta'), again = document.getElementById('otro-dia');
+  const { at, set, paint, today, real, box, DAYS } = PRUEBA.clock, WEEK = 7, ENTER = 'prueba.entrar';
+  const week = new Date(today * 864e5).getUTCDay(), SAT = today + (6 - week + 7) % 7, CALL = today + (PRUEBA.callDay - week + 7) % 7, NAME = DAYS[PRUEBA.callDay], next = (n) => today + (n - week + 7) % 7, MON = next(PRUEBA.week.ruleta), THU = next(PRUEBA.week.trios), SUN = next(PRUEBA.week.gran);
+  /** Un minievento en curso (js/week/events.js). step: 1 en la partida, 3 en la revancha, 4 terminado. Con algo de historia (history.js): lo jugado las semanas anteriores. */
+  const PAST = { ruleta: [[1, 96], [0, 131], [1, 74]], trios: [[1, 58], [0, 102], [1, 45]], llamada: [[1, 310], [1, 280]], gran: [[0, 2], [1, 0], [0, 4]] };
+  const story = { 'eventos.historia': Object.fromEntries(Object.entries({ ruleta: MON, trios: THU, llamada: CALL, gran: SUN }).map(([id, day]) => [id, Object.fromEntries(PAST[id].map((x, i) => [day - WEEK * (i + 1), x]))])) };
+  /** Dos domingos sin copa: una semifinal, y uno que terminó antes. */
+  const noCup = { 'eventos.historia': { gran: { [SUN - WEEK]: [0, 4], [SUN - 2 * WEEK]: [0, 2] } } };
+  const event = (id, day, step, cast) => ({ ...story, eventos: { [id]: { day, step, cast } } });
+  // visita, compania y llamada: lo que el juego tendría guardado ese día (js/tessa/visit.js, friend.js y call.js) · set: otras claves de lo guardado
+  // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue · clock: qué día, contado de corrido, y a qué hora
+  const beat = (id) => ({ you: 330, rounds: 8, scoring: 'clasica', rivals: [{ id, total: 200 }, { id: 'vivian', total: 240 }, { id: 'scarlett', total: 260 }] }); // una partida anterior que ganó ese rival
+  const letters = { read: [{ at: at(SAT - 20, 12) }, { at: at(SAT - 16, 12) }] };
+  /** Las cartas ya leídas, la última hace tantos días contando desde ése. n: cuántas. */
+  const mailed = (day, ago, n = 6) => ({ cartas: { read: Array.from({ length: n }, (_, i) => ({ at: at(day - ago - 4 * (n - 1 - i), 12), reply: 'gusto' })) } });
+  const TUE = next(2), FRI = next(5);
+  const STORIES = ['maleta', 'nieve', 'perro', 'lluvia', 'playa', 'gala', 'relato', 'magia'];
+  /** Como si ya se hubieran contado las anteriores, una por semana. */
+  const upTo = (id, told = {}) => { const before = STORIES.slice(0, STORIES.indexOf(id)); return { seen: Object.fromEntries(before.map((x, i) => [x, SAT - WEEK * (before.length - i)])), told, day: SAT - WEEK }; };
+  const met = { told: SAT }, first = { seen: { maleta: SAT }, day: SAT, step: 2 };
+  /** Una llamada en curso. step: 2 en la primera, 4 en la revancha (STEPS, en js/tessa/call.js). */
+  const call = (id, step, said = ['hello', 'tale', 'later']) => ({ day: CALL, step, id, said, seen: { [id]: CALL }, ends: {}, foes: ['scarlett', 'vivian'] });
+  /** Como si la semana pasada hubiera estado en esa ciudad: ahora toca la siguiente. */
+  const after = (id) => ({ day: CALL - WEEK, step: 6, id, said: [], seen: { [id]: CALL - WEEK }, ends: {}, foes: [] });
 
-  function setClock(ms) {
-    const shift = ms - now.getTime();
-    globalThis.Date = class extends RealDate {
-      constructor(...args) { if (args.length) super(...args); else super(RealDate.now() + shift); }
-      static now() { return RealDate.now() + shift; }
-    };
-  }
+  /** Una semana corrida, de lunes a domingo, para ver qué hay cada día en el inicio. */
+  const WEEKDAYS = [
+    ['Lunes', 'La ruleta', { set: { ...story, ...mailed(MON, 0) } }], ['Martes', 'Llega una carta de Tessa', { set: { ...story, ...mailed(MON + 1, 4) } }], ['Miércoles', 'Tessa te escribe para jugar', { set: { ...story, ...mailed(MON + 2, 1) } }],
+    ['Jueves', 'El torneo de tríos', { set: { ...story, ...mailed(MON + 3, 2) } }], ['Viernes', 'Otra carta, y mañana viene', { set: { ...story, ...mailed(MON + 4, 3) } }], ['Sábado', 'Tessa de visita', { set: { ...story, ...mailed(MON + 5, 1) } }],
+    ['Domingo', 'El Gran Torneo', { set: { ...story, ...mailed(MON + 6, 2) }, visita: { told: MON + 5, played: MON + 5, bye: MON + 5 }, compania: { seen: { maleta: MON + 5 }, day: MON + 5, step: 2 } }],
+  ].map(([name, note, more], i) => ({ name, note, clock: [MON + i, 10], ...more }));
 
-  /** Lo que habría guardado del solitario del día: dos días seguidos antes de hoy y, si se pide, el de hoy casi listo. */
-  function setDaily(almost) {
-    const read = (key) => JSON.parse(localStorage.getItem(key) ?? '{}'), solo = read('carioca.solitario'), days = solo.days ?? [];
-    const has = days.some(([from, n]) => TODAY - 1 >= from && TODAY - 1 < from + n);
-    localStorage.setItem('carioca.solitario', JSON.stringify({ ...solo, days: almost ? [[TODAY - 2, 2]] : has ? days : [...days, [TODAY - 2, 2]] }));
-    if (almost && PRUEBA.almost[TODAY]) localStorage.setItem('carioca.partida.solitario-dia', JSON.stringify(PRUEBA.almost[TODAY]));
-  }
+  const GROUPS = {
+    'Quién acompaña en la mesa': [
+      { name: 'El final de una partida que ganas', note: 'Toca «Evento del día» y juega tu último turno: en el podio se despide un rival', clock: [MON, 19], ends: 'ruleta', main: true, set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y termina la ronda: se despide quien ganó', clock: [THU, 19], ends: 'pierde', mode: 'clasica', compania: { note: THU }, set: { marcas: null } },
+      { name: 'Para tomarse su tiempo', note: 'Toca «Continuar» y espera medio minuto sin jugar: nadie apura', clock: [TUE, 19], ends: 'gana', mode: 'clasica' },
+      { name: 'Una partida del Tour', note: 'Para leer a los rivales, antes y durante la partida', clock: [TUE, 19], ends: 'rivales', mode: 'invertido' },
+    ],
+    'La semana, día por día': WEEKDAYS,
+    'Los eventos de la semana': [
+      { name: 'Lunes: la ruleta', note: 'Toca «Evento del día», al lado del buzón', clock: [MON, 10], main: true, set: story },
+      { name: 'La ruleta: el último giro', note: 'Toca el botón y sigue', clock: [MON, 11], ends: 'giro', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'La ruleta: a punto de ganar', note: 'Falta tu último turno: después viene la revancha', clock: [MON, 11], ends: 'ruleta', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'Jueves: torneo de tríos', note: 'Dos, tres y cuatro tríos', clock: [THU, 10], main: true, set: story },
+      { name: 'Los tríos: última ronda', note: 'Cuatro tríos, con quién cerró las otras dos', clock: [THU, 11], ends: 'cuatro', set: event('trios', THU, 1, ['oliver', 'vivian']) },
+      { name: 'Los tríos: a punto de ganar', note: 'Falta tu último turno', clock: [THU, 11], ends: 'trios', set: event('trios', THU, 1, ['oliver', 'vivian']) },
+      { name: 'Los tríos: a punto de ganar la revancha', note: 'Ya no hay más hasta la otra semana', clock: [THU, 12], ends: 'trios', set: event('trios', THU, 3, ['oliver', 'vivian']) },
+      { name: 'Domingo: el Gran Torneo', note: 'Dieciséis jugadores, y una copa', clock: [SUN, 12], main: true, set: story },
+      { name: 'Gran Torneo: a punto de pasar', note: 'Falta tu último turno: avanzas en el estadio', clock: [SUN, 13], ends: 'duelo', set: event('gran', SUN, 1, []) },
+      { name: 'Gran Torneo: a punto de ganar la copa', note: 'El último turno de la gran final', clock: [SUN, 18], ends: 'copa', set: event('gran', SUN, 1, []) },
+      { name: 'Gran Torneo: todavía sin copa', note: 'La puerta recuerda tu mejor domingo', clock: [SUN, 12], set: noCup },
+      { name: 'Gran Torneo: a punto de quedar fuera', note: 'Cierras la ronda, pero el duelo es del rival', clock: [SUN, 14], ends: 'fuera', set: { ...event('gran', SUN, 1, []), ...noCup } },
+      { name: 'Ya lo jugaste', note: 'Hasta la otra semana', clock: [MON, 15], small: true, set: event('ruleta', MON, 4, ['daisy', 'grace']) },
+    ],
+    'Los martes y viernes, las cartas': [
+      { name: 'Martes: llegó una carta', note: 'El buzón dice 1. Al final te dice qué día vuelve a escribir', clock: [TUE, 10], main: true, set: mailed(TUE, 4) },
+      { name: 'Martes, con la carta ya leída', note: 'El buzón dice 0, y ella deja otra cosa dicha', clock: [TUE, 18], set: mailed(TUE, 0) },
+      { name: 'Viernes: carta, y mañana viene', note: 'Tessa lo dice en el inicio, y también en la carta', clock: [FRI, 10], main: true, set: mailed(FRI, 3) },
+      { name: 'Viernes, con la carta ya leída', note: 'El buzón dice 0, y ella avisa igual', clock: [FRI, 18], set: mailed(FRI, 0) },
+      { name: 'Viernes, sin abrir la del martes', note: 'Sigue siendo una: no se juntan', clock: [FRI, 12], set: mailed(FRI, 7) },
+      { name: 'Martes, antes de la primera ciudad', small: true, clock: [TUE, 10], set: { 'partida.invertido': null, logros: null, cartas: null } },
+      ...[['perro', 'Viernes, antes de que venga con Comodín'], ['magia', 'Viernes, antes de que llegue en tren']].map(([id, name]) => ({ name, small: true, clock: [FRI, 16], compania: upTo(id), set: mailed(FRI, 0) })),
+    ],
+    'Los sábados, de visita': [
+      { name: 'Sábado, 7:59', note: 'Falta un minuto: espera en el inicio y llega', clock: [SAT, 7, 59, 20] },
+      { name: 'El primer sábado', note: 'Está en tus mesas y conversa si la tocas', clock: [SAT, 10], main: true },
+      { name: 'Las 23:00, en plena partida', note: 'Toca «Continuar» y termínala: te espera y se despide al volver', clock: [SAT, 22, 58, 50], ends: 'gana', mode: 'clasica', visita: met, compania: first, set: { marcas: null, historial: [beat('arthur')] } },
+      { name: 'Las 23:00, en el inicio', note: 'Espera medio minuto', clock: [SAT, 22, 59, 40], visita: met, compania: first },
+      { name: 'El domingo', note: 'Cuenta cómo llegó', clock: [SAT + 1, 10], visita: { told: SAT, played: SAT, bye: SAT }, compania: first },
+      { name: 'El segundo sábado', note: 'Se acuerda de que andabas con sueño', clock: [SAT, 11], compania: upTo('nieve', { maleta: { r: 'sueno', d: SAT - WEEK } }) },
+      ...[['perro', 'Viene con Comodín'], ['lluvia', 'Llega mojada'], ['playa', 'Vuelve de la playa'], ['gala', 'Llega de gala'], ['relato', 'Trae el megáfono'], ['magia', 'Aprendió magia']].map(([id, name]) => ({ name, small: true, clock: [SAT, 16], compania: upTo(id) })),
+    ],
+    [`Los ${NAME}, a la distancia`]: [
+      { name: 'Desde Lisboa', note: 'Te escribe para jugar en equipo', clock: [CALL, 10], main: true, set: story },
+      { name: 'A punto de ganar', note: '«Seguir jugando»: revancha o despedida', clock: [CALL, 20], ends: 'lejos', llamada: call('tranvia', 2), set: story },
+      { name: 'A punto de terminar la revancha', note: 'Ya no hay más hasta la otra semana', clock: [CALL, 21], ends: 'lejos', llamada: call('cafe', 4, ['again']) },
+      { name: 'Al día siguiente, con la partida a medias', note: 'El juego se cerró: sigue donde iba', clock: [CALL + 1, 10], ends: 'mitad', llamada: call('bus', 2, ['hello', 'tale']) },
+      { name: 'Desde Madrid', small: true, clock: [CALL, 18], llamada: after('tranvia') },
+      { name: 'Desde Londres', small: true, clock: [CALL, 18], llamada: after('cafe') },
+      { name: 'Desde París', small: true, clock: [CALL, 18], llamada: after('bus') },
+    ],
+    'Un día cualquiera': [
+      { name: 'Un jueves', note: 'No está. Termina la partida y llega un mensaje', clock: [SAT + 5, 19], ends: 'gana', mode: 'clasica', set: { marcas: null, historial: [beat('arthur')] } },
+      { name: 'Ahora mismo', note: 'El juego completo, con la hora de verdad', clock: null },
+    ],
+  };
+  const door = document.getElementById('puerta');
+  const put = (key, value) => (value ? localStorage.setItem(`carioca.${key}`, JSON.stringify(value)) : localStorage.removeItem(`carioca.${key}`));
 
-  /** Deja el avance como si faltara poco para ese final. */
-  function setEnd(ends) {
-    for (const [key, value] of Object.entries(PRUEBA.ends[ends])) if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key);
-  }
-
-  function enter({ days, visita, seat, solo, almost, ends, mode }) {
-    const before = JSON.parse(localStorage.getItem('carioca.visita') ?? '{}');
-    if (seat && before.sat !== SAT) visita = {}; // si ya la había elegido, sigue sentada
-    localStorage.setItem('carioca.visita', JSON.stringify({ since: SAT - 30, ...visita }));
-    const settings = JSON.parse(localStorage.getItem('carioca.ajustes') ?? '{}');
-    localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, ...(ends && { scoring: mode }), apart: solo === undefined ? null : 'solitario' }));
-    if (ends) setEnd(ends); else if (solo === undefined) setClock(at(days)); else { setDaily(almost); if (solo) setClock(now.getTime() + solo * DAY); }
+  function open() {
     door.remove();
-    again.hidden = false;
+    box.hidden = false;
+    paint();
     import('./juego.js').then(PRUEBA.load);
   }
-
-  for (const day of DAYS) {
-    const button = document.createElement('button'), name = document.createElement('strong'), note = document.createElement('small');
-    name.textContent = day.name; note.textContent = day.note;
-    button.type = 'button'; button.className = day.main ? 'main' : '';
-    button.append(name, note);
-    button.addEventListener('click', () => enter(day), { once: true });
-    door.querySelector('.puerta-dias').append(button);
+  function enter({ clock, visita, compania = null, llamada = null, ends, mode, set: more = {} }) {
+    PRUEBA.reset();
+    const settings = JSON.parse(localStorage.getItem('carioca.ajustes') ?? '{}');
+    localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, ...(mode && { scoring: mode }), apart: null }));
+    localStorage.removeItem('carioca.partida');
+    for (const [key, value] of Object.entries(PRUEBA.ends[ends] ?? {})) if (value) localStorage.setItem(key, JSON.stringify(key.endsWith('-llamada') ? { ...value, call: CALL } : 'event' in value ? { ...value, event: Object.values(more.eventos)[0].day } : value)); else localStorage.removeItem(key);
+    for (const [key, value] of Object.entries({ visita: { since: SAT - 90, ...visita }, compania, llamada, cartas: letters, ...more })) put(key, value);
+    set(clock ? at(...clock) : real());
+    open();
   }
-  const wipe = document.getElementById('de-cero');
-  wipe.addEventListener('click', () => { PRUEBA.reset(); wipe.textContent = 'Listo, borrado'; });
-  again.addEventListener('click', () => location.reload());
+
+  for (const [title, moments] of Object.entries(GROUPS)) {
+    const list = Object.assign(document.createElement('div'), { className: 'puerta-dias' });
+    for (const moment of moments) {
+      const button = document.createElement('button'), name = document.createElement('strong'), note = document.createElement('small');
+      name.textContent = moment.name; note.textContent = moment.note ?? '';
+      button.type = 'button'; button.className = moment.main ? 'main' : moment.small ? 'small' : '';
+      button.append(name, note);
+      button.addEventListener('click', () => enter(moment), { once: true });
+      list.append(button);
+    }
+    door.querySelector('.puerta-grupos').append(Object.assign(document.createElement('h2'), { textContent: title }), list);
+  }
+  // Cerrar el juego y volver a abrirlo: lo mismo que haría un iPad, con la hora y el avance donde iban.
+  box.querySelector('.reloj-abrir').addEventListener('click', () => { sessionStorage.setItem(ENTER, '1'); location.reload(); });
+  box.querySelector('.reloj-puerta').addEventListener('click', () => location.reload());
+  if (sessionStorage.getItem(ENTER)) { sessionStorage.removeItem(ENTER); open(); }
   const face = door.querySelector('img');
   face.src = face.dataset.src; // una imagen escrita en la página no pasa por el puente
 }
