@@ -18,7 +18,8 @@ import { TESSA_ID, Visit } from '../js/tessa/index.js';
 import { noticeLines, PARTNER, partnerEnd, partnerLine, voice } from '../js/tessa/partner.js';
 import { POSES } from '../js/tessa/poses.js';
 import { showsFor } from '../js/tessa/ui/talk.js';
-import { cleanVisit, dayOf, daysUntil, isVisiting, joinVisits, noticeFor } from '../js/tessa/visit.js';
+import { cleanVisit, daysUntil, isVisiting, joinVisits, noticeFor } from '../js/tessa/visit.js';
+import { dayOf } from '../js/week/calendar.js';
 import { TESSA, tessaLines } from '../js/tessa/voice.js';
 import { follow } from './partida.js';
 

@@ -9,7 +9,7 @@ import { loadDeeds, loadDevice, loadEncounters, loadFriend, loadHistory, loadPla
 import { CITIES } from '../tessa/cities.js';
 import { isCallDay } from '../tessa/call.js';
 import { farewell, finished, noteFrom, storyOf, talk, tell, trustOf, welcome } from '../tessa/friend.js';
-import { clockAt } from '../tessa/visit.js';
+import { clockAt } from '../week/calendar.js';
 
 const HOURS = 4; // lo que tiene que pasar para que vuelva a recibir, si el juego queda abierto
 const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];

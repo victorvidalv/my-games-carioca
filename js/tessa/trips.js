@@ -5,9 +5,10 @@
 //   invite el mensaje con que invita, escrito · hello: al partir, la llamada · tale: lo que le pasó ahí · later: cómo siguió, unas rondas después
 //   again  al empezar la revancha, si la hay · bye: la despedida, de vuelta en el inicio
 // Todo tiene que ser cierto a cualquier hora, en cualquier mes y como sea que haya terminado la partida; sin nombres ni género de quien juega, y sin culpar a su conexión: podría creer que el juego falla.
-/** Qué día de la semana llama: 0 el domingo, 6 el sábado. Se cambia sólo aquí. */
-export const CALL_DAY = 3;
-export const DAY_NAME = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][CALL_DAY];
+import { DAY_NAMES, WEEK } from '../week/calendar.js';
+/** Qué día de la semana llama. Se cambia en js/week/calendar.js. */
+export const CALL_DAY = WEEK.llamada;
+export const DAY_NAME = DAY_NAMES[CALL_DAY];
 
 export const CITIES = {
   lisboa: { name: 'Lisboa', zone: 'Europe/Lisbon' },

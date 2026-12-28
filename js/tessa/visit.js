@@ -1,24 +1,12 @@
 // Cuándo está Tessa en la ciudad: los sábados de 8:00 a 23:00, hora de Chile, desde que se termina la primera ciudad del Tour (Victor). No conoce la pantalla, el guardado ni el reloj: se los entregan. Lo usan js/tessa/index.js y la ficha de lo guardado.
-//   Lo guardado son días del calendario, contados de corrido en la hora de Chile:
+//   Lo guardado son días del calendario, contados de corrido en la hora de Chile (js/week/calendar.js):
 //     since    el primer día en que el juego supo que ya viene · told: el último en que se dio un aviso · sat: el sábado en que se la eligió de pareja · played: el último en que se jugó con ella · bye: el sábado en que ya se despidió
-const DAY = 864e5, SATURDAY = 6, SUNDAY = 0;
-export const FROM = 8, TO = 23;
-export const LATE = 6; // hasta esa hora del domingo, para quien no se ha acostado sigue siendo sábado en la noche
+import { clockAt, FROM, LATE, TO, WEEK } from '../week/calendar.js';
+const SATURDAY = WEEK.visita, SUNDAY = 0;
 const PARTS = ['since', 'told', 'sat', 'played', 'bye'];
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isDay = (x) => Number.isSafeInteger(x) && x > 0;
 
-// La hora de Chile, con su cambio de horario, aunque el equipo esté en otra parte. Si el navegador no la conoce, la del equipo.
-const CHILE = (() => {
-  try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }); } catch { return null; }
-})();
-/** Qué hora es allá: { day: el día, contado de corrido; week: el de la semana, 0 el domingo; hour }. */
-export function clockAt(ms) {
-  const d = new Date(ms), x = CHILE && Object.fromEntries(CHILE.formatToParts(d).map((p) => [p.type, Number(p.value)]));
-  const day = (x ? Date.UTC(x.year, x.month - 1, x.day) : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / DAY;
-  return { day, week: new Date(day * DAY).getUTCDay(), hour: x ? x.hour % 24 : d.getHours() };
-}
-export const dayOf = (ms) => clockAt(ms).day;
 /** ¿Es la hora de la visita? */
 export const isVisiting = (ms) => { const { week, hour } = clockAt(ms); return week === SATURDAY && hour >= FROM && hour < TO; };
 /** Cuántos días faltan para que pase: 0 si es hoy; el sábado en la noche, cuando ya se fue, una semana. */

@@ -1,0 +1,31 @@
+// La semana: qué evento toca cada día, y qué hora es en Chile. Es el único lugar donde se dice el día de cada uno: para moverlo se cambia aquí.
+// No conoce la pantalla, el guardado ni el reloj: la hora se la entregan. Lo usan los eventos (js/week) y lo de Tessa (js/tessa).
+const DAY = 864e5, DAYS = 7;
+export const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+/** Qué día de la semana va cada evento: 0 el domingo, 6 el sábado. Los nombres quedan guardados y no se cambian. */
+export const WEEK = { ruleta: 1, llamada: 3, remontada: 4, visita: 6 };
+
+/** De qué hora a qué hora está Tessa, y hasta cuándo sigue siendo el día anterior para quien no se ha acostado. */
+export const FROM = 8, TO = 23, LATE = 6;
+
+// La hora de Chile, con su cambio de horario, aunque el equipo esté en otra parte. Si el navegador no la conoce, la del equipo.
+const CHILE = (() => {
+  try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }); } catch { return null; }
+})();
+/** Qué hora es allá: { day: el día, contado de corrido; week: el de la semana, 0 el domingo; hour }. */
+export function clockAt(ms) {
+  const d = new Date(ms), x = CHILE && Object.fromEntries(CHILE.formatToParts(d).map((p) => [p.type, Number(p.value)]));
+  const day = (x ? Date.UTC(x.year, x.month - 1, x.day) : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / DAY;
+  return { day, week: weekOf(day), hour: x ? x.hour % 24 : d.getHours() };
+}
+export const dayOf = (ms) => clockAt(ms).day;
+const weekOf = (day) => new Date(day * DAY).getUTCDay();
+
+/** El día que está viviendo la persona: la madrugada todavía es del anterior. */
+const nightDay = (ms) => { const { day, hour } = clockAt(ms); return hour < LATE ? day - 1 : day; };
+const on = (day) => Object.keys(WEEK).find((id) => WEEK[id] === weekOf(day)) ?? null;
+/** El evento de hoy: { id, day }, o null si hoy no hay. */
+export const eventAt = (ms) => { const day = nightDay(ms), id = on(day); return id && { id, day }; };
+/** El que sigue después de hoy: { id, day, days: cuántos faltan }. */
+export const nextEvent = (ms) => { const today = nightDay(ms), days = Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => on(today + n)); return { id: on(today + days), day: today + days, days }; };
