@@ -88,6 +88,10 @@ export function endings(save) {
   for (const theirs of [0, 1]) tournament = settleDuel(tournament, 2, theirs);
   const duel = nearEnd({ rivals: [myDuel(tournament).rival], scoring: TOURNAMENT, tally: MODERN, rounds: STAGES[stageOf(tournament)].rounds, scores: [[0, 34], [41, 0]] });
 
+  // Un tour con unas fechas jugadas y la siguiente por empezar, para oír a los rivales antes y durante la partida
+  let half = createLeague({ ...poolOf(TOUR), level: LEVEL, tally: MODERN, seed: 21 });
+  for (const places of [[1, 2, 3], [2, 1, 3], [1, 3, 2], [1, 2, 3]]) half = settleDate(half, { places, marks: places.map((x) => 90 + x * 90) });
+
   const feats = save[FEATS];
   const far = gameKey(`${PAIRS}-llamada`);
   const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], seed }), stairs = (seed) => newTrios({ me: seat, cast: ['oliver', 'vivian'], seed });
@@ -105,6 +109,7 @@ export function endings(save) {
     lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),
+    rivales: { [gameKey(TOUR)]: { league: half } },
     tour: { [gameKey(TOUR)]: { league, state: date }, [FEATS]: { ...feats, league: { ...feats.league, dates: DATES, best: { ...feats.league.best, [LEVEL]: 21 } } }, [MARKS]: null },
     torneo: { [gameKey(TOURNAMENT)]: { tournament, state: duel }, [starsKey(TOURNAMENT)]: { ...save[starsKey(TOURNAMENT)], [LEVEL]: 2 } },
   };

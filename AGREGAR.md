@@ -10,7 +10,7 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 |---|---|---|
 | **Un rival** en el Torneo, el Tour u Online | `js/people/skins.js`, en `INVITED`: nombre, color y a qué juega (`plays`, uno de los de `js/ai/styles.js`) | Dos imágenes en `img/characters/<modo>`: `<id>.webp` y `<id>-head.webp`. Su voz, en `js/people/voices`. Si se abre jugando, cuánto pide en `js/rewards/guests.js`; en Online, su lugar en `ROAD` (`js/rewards/unlocks.js`) y su id en `LATER` (`js/modes/online/cast.js`) |
 | **Un avatar** para quien juega | `js/people/characters.js`, en `AVATARS` | Su imagen en `img/players` |
-| **Una frase de un rival** | `js/people/voices`: `base.js` es lo de su oficio, para todos los modos; lo propio de cada modo va en `individual.js`, `parejas-base.js`, `parejas.js`, `torneo.js` o `tour.js` | Nada. Hasta 36 caracteres. Para leerla en una partida: `node tools/dialogos.js <semilla> <modo> <personajes>` |
+| **Una frase de un rival** | `js/people/voices`: `base.js` es lo de su oficio, para todos los modos; lo propio de cada modo va en `individual.js`, `parejas-base.js`, `parejas.js`, `torneo.js` o `tour.js` | Nada. Hasta 36 caracteres, que es lo que cabe en el globo. En el Tour, además, se tiene que entender sola, sin conocer al personaje: dice qué pasó en la mesa, y lo propio es el tono. Para leerla en una partida: `node tools/dialogos.js <semilla> <modo> <personajes>` |
 | **Un momento nuevo del que hablar** | `js/talk/scenes.js` | Lo que diría cualquiera, en la misma ficha |
 | **Una frase de Tessa como coach** | `js/tessa/coach-lines.js`, o `js/tessa/cities.js` si es de una ciudad | Nada: sólo se lee |
 | **Una frase de Tessa como pareja** | `js/tessa/partner.js` | Su audio, `voice/y-<nombre>.m4a` |

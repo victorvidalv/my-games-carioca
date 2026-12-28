@@ -181,7 +181,7 @@ export default {
     fedMeAgain: ['¡{veces} milagros! Ji, ji, ji', 'Van {veces}. Ya vas para santidad', '{veces} limosnas. Te absuelvo, {tu}', 'Tu alma y tu mano, igual de abiertas'],
     fedYou: ['Dar es virtud. Dar sin querer, no sé', '¡Ay! Se me fue la caridad'],
     fedYouAgain: ['Van {veces}. Me gané el cielo, creo', '{veces} limosnas. Quedo en la ruina', '{veces}. Mi abad no lo creería', 'Confieso: lo volví a hacer'],
-    slow: ['Alcanzo a rezar otro rosario', 'Voy por pan, {tu}. Sigue pensando', 'Pensar no es pecado, {tu}'], youOpen: ['¡Aleluya para ti, {tu}!', 'Pequé de envidia. Un poquito'],
+    slow: ['Alcanzo a rezar otro rosario', 'Voy por pan, {tu}. Sigue pensando', 'Pensar también es rezar, {tu}'], youOpen: ['¡Aleluya para ti, {tu}!', 'Pequé de envidia. Un poquito'],
     youDownFast: ['¡Ni bendije la mesa!'], youDownSlow: ['Los últimos serán primeros. Dicen'], youDownLight: ['Voto de pobreza, {tu}. Qué ejemplo'], youDownLast: ['Compartamos la mesa. Y el queso'],
     downFedByMe: ['Yo puse el pan y el cuchillo'], iDownFirst: ['¡Que suene la campana gorda!', 'Mesa bendecida. Y servida'], iDownSlow: ['Me detuve en la cocina. Confieso'],
     iDownFedByYou: ['Tu limosna hizo el milagro, {tu}'], youOne: ['Ay, San Benito, haz algo tú', 'Rezo rápido. Muy rápido'], youOneStuck: ['{veces} vueltas. Mis rezos funcionan'],

@@ -71,11 +71,11 @@ export class Dialogue {
   /** Cuándo hay que volver a mirar, o null si no hay nada esperando. */
   get nextAt() { return this.director.waiting[0]?.at ?? null; }
 
-  /** Quien habla: lo suyo en este modo y, debajo, lo de su oficio. */
+  /** Quien habla: lo suyo en este modo y, debajo, lo de su oficio, salvo que en este modo sea otra persona (apart) o sólo use sus frases (only). */
   #mode(s) { const key = this.cast ?? s.scoring; return (this.casts[key] ??= [castOf(this.voices, key)])[0]; }
   #voice(s, seat) {
     const id = s.players[seat].character, mode = this.#mode(s), base = this.base[id] ?? {}, skin = mode?.cast[id] ?? {};
-    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : [...(mode?.common?.[scene] ?? []), ...(byCups(s) ? mode?.cup?.[scene] ?? [] : [])]) };
+    return { talk: 0, react: 800, ...base, ...skin, likes: { ...base.likes, ...skin.likes }, own: (scene) => [...(skin.lines?.[scene] ?? []), ...(skin.only || mode?.apart ? [] : base.lines?.[scene] ?? [])], common: (scene) => (skin.only ? [] : [...(mode?.common?.[scene] ?? []), ...(byCups(s) ? mode?.cup?.[scene] ?? [] : [])]) };
   }
 
   #consider(f, s, t, season) {
