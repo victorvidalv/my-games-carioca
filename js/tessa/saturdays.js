@@ -69,7 +69,7 @@ export const SATURDAYS = [
     arrive: 'Sacudí la libreta y me salió un castillo. Chiquito, pero con vista al mazo.',
     acts: ['Hay un cangrejo en mi bolso. De juguete, creo. Me está mirando.', 'El cangrejo se movió. No es de juguete. Le estoy buscando nombre.', 'Se llama Tijeras. Ya eligió su mesa favorita: ésta.'],
     ask: { text: '¿Playa, campo o ciudad?', replies: [
-      { id: 'playa', text: 'Playa', mood: 'gana', back: '¡Eso! Yo llevo la toalla. Tú, la sombrilla, que a mí siempre se me olvida.', later: 'Te traje una concha. Dijiste playa, y yo lo anoto todo.' },
+      { id: 'playa', text: 'Playa', mood: 'gana', back: '¡Eso! Yo llevo la toalla. Tú, el quitasol, que a mí siempre se me olvida.', later: 'Te traje una concha. Dijiste playa, y yo lo anoto todo.' },
       { id: 'campo', text: 'Campo', mood: 'pulgar', back: 'Perfecto: pasto, silencio y una vaca mirándonos jugar.', later: 'Desde el tren saludé a una vaca de tu parte. Me contestó.' },
       { id: 'ciudad', text: 'Ciudad', mood: 'pulgar', back: 'Con un café en la esquina y gente que pasa. Yo les invento la vida a todos.', later: 'Hoy en la calle le inventé la vida a tres personas. La que ganaba siempre se parecía a ti.' }] },
     tale: 'Escribí mi nombre en la arena. Vino una ola y le agregó otra ese. Ahora soy más larga.',

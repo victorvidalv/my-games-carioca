@@ -22,9 +22,9 @@ export const WELCOME = [
 /** Al terminar una partida: en el podio, en el cuadro del Torneo y en el Solitario. */
 export const FAREWELL = [
   { id: 'revancha', weight: 40, pose: 'grito', when: { won: true, before: true }, lines: ['La vez pasada ganó {quien}. ¡Hoy te tocaba a ti!', '¡Revancha cobrada, {tu}! {quien} ya lo sabe.'] },
-  { id: 'racha', weight: 30, pose: 'asombro', when: { won: true, streak: [3, 99] }, lines: ['¡{n} seguidas! Ya me quedé sin uñas.', '¡{n} al hilo, {tu}! Yo sigo sentada aquí, por si es cábala.'] },
+  { id: 'racha', weight: 30, pose: 'asombro', when: { won: true, streak: [3, 99] }, lines: ['¡{n} seguidas! Voy a necesitar otra libreta.', '¡{n} al hilo, {tu}! Yo sigo sentada aquí, por si es cábala.'] },
   { id: 'gana', weight: 10, pose: 'bravo', when: { won: true }, lines: ['¡Lo vi todo desde aquí y todavía estoy saltando!', 'Ésta la anoto con lápiz grueso.', '¡Así, {tu}! Me dolieron las manos de tanto aplaudir.', 'Qué linda partida. Y qué lindo final.'] },
-  { id: 'dificil', weight: 40, pose: 'respira', when: { won: false, slump: true }, lines: ['Han venido difíciles, {tu}. Las cartas cambian; yo sigo en esta silla.', 'Otra que no quiso. Nos reímos de {quien} y barajamos de nuevo.', 'Hay días en que las cartas andan de malas. Contigo no es la cosa.'] },
+  { id: 'dificil', weight: 40, pose: 'respira', when: { won: false, slump: true }, lines: ['Han venido difíciles, {tu}. Las cartas cambian; yo sigo en esta silla.', 'Otra que no quiso. Respiramos hondo y barajamos de nuevo.', 'Hay días en que las cartas andan de malas. No es cosa tuya.'] },
   { id: 'cerro', weight: 24, pose: 'confio', when: { won: false, closed: [2, 99] }, lines: ['Cerraste {rondas} rondas. Eso no te lo quita nadie.', 'Ganó {quien}, pero las {rondas} rondas que cerraste fueron mis favoritas.'] },
   { id: 'cerca', weight: 20, pose: 'unas', when: { won: false, place: 2, seats: [3, 4] }, lines: ['Segundo lugar, y yo sin uñas. ¡Qué partida!', 'Quedaste ahí mismo, {tu}. La sufrí contigo.'] },
   { id: 'pierde', weight: 10, pose: 'respira', when: { won: false }, lines: ['Ésta no quiso. La que viene la miramos con otra cara.', 'Se la llevó {quien}. Nosotros nos llevamos las ganas.', 'No importa, {tu}. Lo pasé bien igual, y eso también cuenta.'] },
