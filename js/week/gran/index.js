@@ -9,6 +9,6 @@ export const gran = {
   door: {
     art: ({ wins }) => trophyCase(wins),
     text: 'Dieciséis jugadores y duelos de a dos. Tres rondas cada uno, y cinco la gran final.',
-    note: 'Quince rivales, en Difícil. Gana el duelo quien termina con menos puntos. Si quedas fuera, hay una sola revancha.',
+    note: 'Quince rivales, en Difícil. Gana el duelo quien termina con menos puntos. Quien pierde queda fuera, y hay una sola revancha.',
   },
 };

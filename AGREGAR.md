@@ -36,7 +36,7 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 
 ## Un evento de la semana
 
-En su día se juega una partida y, si se quiere, una sola revancha, con las reglas de siempre. Cada evento es una pieza aparte: todo lo suyo está en su carpeta de `js/week` y en su css, y ninguno usa nada de otro. La más corta, para copiarla, es `js/week/trios`.
+En su día se juega una partida y, si se quiere, una sola revancha, con las reglas de siempre. Cada evento es una pieza aparte: todo lo suyo está en su carpeta de `js/week` y en su css, y ninguno usa nada de otro. La más corta, para copiarla, es `js/week/trios`. La del domingo, `js/week/gran`, es distinta: no es una partida sino un torneo entero, y usa el recorrido del modo Torneo (`js/modes/torneo/run.js`) con su propio cuadro (`ui/arena.js`). Su partida a medias se guarda aparte de la de ese modo.
 
 1. En su carpeta:
    - `words.js`: su nombre, cómo se cuenta lo que ha ganado y lo que dice Luisa. Para cambiar una frase basta con esto.
