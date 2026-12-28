@@ -1,7 +1,7 @@
 // Cuándo está Tessa en la ciudad: los sábados de 8:00 a 23:00, hora de Chile, desde que se termina la primera ciudad del Tour (Victor). No conoce la pantalla, el guardado ni el reloj: se los entregan. Lo usan js/tessa/index.js y la ficha de lo guardado.
 //   Lo guardado son días del calendario, contados de corrido en la hora de Chile (js/week/calendar.js):
 //     since    el primer día en que el juego supo que ya viene · told: el último en que se dio un aviso · sat: el sábado en que se la eligió de pareja · played: el último en que se jugó con ella · bye: el sábado en que ya se despidió
-import { clockAt, FROM, LATE, TO, WEEK } from '../week/calendar.js';
+import { clockAt, FROM, LATE, nightDay, TO, WEEK } from '../week/calendar.js';
 const SATURDAY = WEEK.visita, SUNDAY = 0;
 const PARTS = ['since', 'told', 'sat', 'played', 'bye'];
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -11,6 +11,8 @@ const isDay = (x) => Number.isSafeInteger(x) && x > 0;
 export const isVisiting = (ms) => { const { week, hour } = clockAt(ms); return week === SATURDAY && hour >= FROM && hour < TO; };
 /** Cuántos días faltan para que pase: 0 si es hoy; el sábado en la noche, cuando ya se fue, una semana. */
 export const daysUntil = (ms) => { const { week, hour } = clockAt(ms); return week === SATURDAY && hour >= TO ? 7 : SATURDAY - week; };
+/** El sábado de mañana, si hoy es viernes; o null. Vale hasta que amanece, como los eventos. */
+export function eveOf(ms) { const day = nightDay(ms) + 1; return new Date(day * 864e5).getUTCDay() === SATURDAY ? day : null; }
 /** El sábado que se está terminando, si ya son más de las 23:00 y todavía no amanece; o null. */
 export function nightOf(ms) {
   const { day, week, hour } = clockAt(ms);

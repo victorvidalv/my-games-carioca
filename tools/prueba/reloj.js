@@ -29,7 +29,7 @@
   };
   /** Cambia la hora con el juego abierto, y el juego la mira al tiro. Si hay una mesa abierta, se nota al volver al inicio, como pasaría de verdad. */
   const go = (ms) => { set(ms); paint(); box.open = false; document.dispatchEvent(new Event('visibilitychange')); };
-  const STEPS = { '+10 min': () => now() + 6e5, '+1 hora': () => now() + 36e5, '+1 día': () => now() + DAY, 'Sábado, 7:59': () => next(6, 7, 59), 'Sábado, 22:59': () => next(6, 22, 59), 'Domingo, 10:00': () => next(0, 10), [`${CALLS}, 10:00`]: () => next(CALL, 10), [`${CALLS}, 22:59`]: () => next(CALL, 22, 59), 'Viernes, 10:00': () => next(5, 10) };
+  const STEPS = { '+10 min': () => now() + 6e5, '+1 hora': () => now() + 36e5, '+1 día': () => now() + DAY, 'Sábado, 7:59': () => next(6, 7, 59), 'Sábado, 22:59': () => next(6, 22, 59), 'Domingo, 10:00': () => next(0, 10), [`${CALLS}, 10:00`]: () => next(CALL, 10), [`${CALLS}, 22:59`]: () => next(CALL, 22, 59), 'Martes, 10:00': () => next(2, 10), 'Viernes, 10:00': () => next(5, 10) };
   for (const [label, when] of Object.entries(STEPS)) {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
     button.addEventListener('click', () => go(when()));

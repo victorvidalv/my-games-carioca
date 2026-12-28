@@ -9,7 +9,8 @@ import { loadDeeds, loadDevice, loadEncounters, loadFriend, loadHistory, loadPla
 import { CITIES } from '../tessa/cities.js';
 import { isCallDay } from '../tessa/call.js';
 import { farewell, finished, noteFrom, storyOf, talk, tell, trustOf, welcome } from '../tessa/friend.js';
-import { clockAt } from '../week/calendar.js';
+import { quietLine } from '../tessa/quiet.js';
+import { clockAt, isMailDay, nightDay } from '../week/calendar.js';
 
 const HOURS = 4; // lo que tiene que pasar para que vuelva a recibir, si el juego queda abierto
 const WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
@@ -26,6 +27,13 @@ export class Company {
   get story() { return this.#storyOf(this.from.visit.day); }
   /** La de ayer, para el domingo. */
   get lastStory() { return this.#storyOf(this.from.visit.day - 1); }
+  /** Lo que deja dicho en el inicio si hoy no hay otra cosa: { kind, text, pose }, o null. Quien no la conoce, una invitación; el viernes, haya carta o no, que mañana viene; el otro día de cartas, su carta. event: si hoy hay evento */
+  quiet(event) {
+    const now = Date.now(), { eve } = this.from.visit;
+    if (!this.from.started()) return event ? null : quietLine('tour', nightDay(now));
+    if (eve) return { kind: 'eve', pose: 'confio', text: this.#storyOf(eve).eve };
+    return isMailDay(now) ? quietLine(this.from.mail().waiting ? 'carta' : 'nada', nightDay(now)) : null;
+  }
   #storyOf(day) { return storyOf(loadFriend(), day, { dog: this.from.mail().read >= 2 }); }
 
   #facts() {

@@ -1,7 +1,7 @@
 // La visita de Tessa, para la app: si está hoy, qué aviso toca, si se sienta de pareja y cuántos días faltan. Une el motor (visit.js) con lo que la app le presta. Las pantallas están en ui/.
 // Todo lo de Tessa vive en esta carpeta: lo que exclama en el Tour (voice.js, cheer.js), lo que dice jugando de pareja (partner.js) y sus poses (poses.js). Las cartas son aparte: js/letters.
 import { dayOf } from '../week/calendar.js';
-import { cleanVisit, daysUntil, isVisiting, nightOf, noticeFor } from './visit.js';
+import { cleanVisit, daysUntil, eveOf, isVisiting, nightOf, noticeFor } from './visit.js';
 
 /** Con qué personaje se sienta: el suyo, que está entre los de Parejas (VISITORS, en people/skins.js). */
 export const TESSA_ID = 'tessa';
@@ -24,6 +24,8 @@ export class Visit {
   stay(playing) { this.#staying = playing && this.here; }
   /** Cuántos días faltan para que pase, 0 si es hoy; null si todavía no se la conoce. */
   get days() { return this.from.started() ? daysUntil(this.from.now()) : null; }
+  /** Los viernes, el sábado que viene, contado de corrido; los demás días, null. */
+  get eve() { return this.from.started() ? eveOf(this.from.now()) : null; }
   /** Desde qué día se la conoce, o 0. */
   get since() { return this.#saved.since ?? 0; }
   /** El aviso que toca (visit.js), o null. */

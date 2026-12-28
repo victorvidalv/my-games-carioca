@@ -10,6 +10,9 @@
   // ends: cuál de los finales de finales.js, y en qué pestaña (mode) se sigue · clock: qué día, contado de corrido, y a qué hora
   const beat = (id) => ({ you: 330, rounds: 8, scoring: 'clasica', rivals: [{ id, total: 200 }, { id: 'vivian', total: 240 }, { id: 'scarlett', total: 260 }] }); // una partida anterior que ganó ese rival
   const letters = { read: [{ at: at(SAT - 20, 12) }, { at: at(SAT - 16, 12) }] };
+  /** Las cartas ya leídas, la última hace tantos días contando desde ése. n: cuántas. */
+  const mailed = (day, ago, n = 6) => ({ cartas: { read: Array.from({ length: n }, (_, i) => ({ at: at(day - ago - 4 * (n - 1 - i), 12), reply: 'gusto' })) } });
+  const TUE = next(2), FRI = next(5);
   const STORIES = ['maleta', 'nieve', 'perro', 'lluvia', 'playa', 'gala', 'relato', 'magia'];
   /** Como si ya se hubieran contado las anteriores, una por semana. */
   const upTo = (id, told = {}) => { const before = STORIES.slice(0, STORIES.indexOf(id)); return { seen: Object.fromEntries(before.map((x, i) => [x, SAT - WEEK * (before.length - i)])), told, day: SAT - WEEK }; };
@@ -28,8 +31,16 @@
       { name: 'Los tríos: última ronda', note: 'Cuatro tríos, con quién cerró las otras dos', clock: [THU, 11], ends: 'cuatro', set: event('trios', THU, 1, ['oliver', 'vivian']) },
       { name: 'Los tríos: a punto de ganar', note: 'Falta tu último turno', clock: [THU, 11], ends: 'trios', set: event('trios', THU, 1, ['oliver', 'vivian']) },
       { name: 'Los tríos: a punto de ganar la revancha', note: 'Ya no hay más hasta la otra semana', clock: [THU, 12], ends: 'trios', set: event('trios', THU, 3, ['oliver', 'vivian']) },
-      { name: 'Un día sin evento', note: 'Martes: en el mismo lugar se lee qué viene', clock: [MON + 1, 10] },
       { name: 'Ya lo jugaste', note: 'Hasta la otra semana', clock: [MON, 15], small: true, set: event('ruleta', MON, 4, ['daisy', 'grace']) },
+    ],
+    'Los martes y viernes, las cartas': [
+      { name: 'Martes: llegó una carta', note: 'El buzón dice 1. Al final te dice qué día vuelve a escribir', clock: [TUE, 10], main: true, set: mailed(TUE, 4) },
+      { name: 'Martes, con la carta ya leída', note: 'El buzón dice 0, y ella deja otra cosa dicha', clock: [TUE, 18], set: mailed(TUE, 0) },
+      { name: 'Viernes: carta, y mañana viene', note: 'Tessa lo dice en el inicio, y también en la carta', clock: [FRI, 10], main: true, set: mailed(FRI, 3) },
+      { name: 'Viernes, con la carta ya leída', note: 'El buzón dice 0, y ella avisa igual', clock: [FRI, 18], set: mailed(FRI, 0) },
+      { name: 'Viernes, sin abrir la del martes', note: 'Sigue siendo una: no se juntan', clock: [FRI, 12], set: mailed(FRI, 7) },
+      { name: 'Martes, antes de la primera ciudad', small: true, clock: [TUE, 10], set: { 'partida.invertido': null, logros: null, cartas: null } },
+      ...[['perro', 'Viernes, antes de que venga con Comodín'], ['magia', 'Viernes, antes de que llegue en tren']].map(([id, name]) => ({ name, small: true, clock: [FRI, 16], compania: upTo(id), set: mailed(FRI, 0) })),
     ],
     'Los sábados, de visita': [
       { name: 'Sábado, 7:59', note: 'Falta un minuto: espera en el inicio y llega', clock: [SAT, 7, 59, 20] },

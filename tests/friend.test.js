@@ -5,13 +5,14 @@ import { createRng } from '../js/engine/rng.js';
 import { FAREWELL, TALKED, WELCOME } from '../js/tessa/friend-lines.js';
 import { cleanFriend, farewell, finished, joinFriends, noteFrom, storyOf, talk, tell, welcome } from '../js/tessa/friend.js';
 import { NOTES } from '../js/tessa/notes.js';
-import { MOODS, POSES, look, LOOKS } from '../js/tessa/poses.js';
+import { MOODS, POSES, look, LOOKS, pose } from '../js/tessa/poses.js';
+import { QUIET, quietLine } from '../js/tessa/quiet.js';
 import { SATURDAYS } from '../js/tessa/saturdays.js';
 import { existsSync } from 'node:fs';
 
 const SAT = 20643; // un sábado cualquiera, en días corridos
-const storyLines = (s) => [s.notice, s.arrive, ...s.acts, s.ask.text, ...s.ask.replies.flatMap((r) => [r.back, r.later]), s.tale, s.next, s.bye, s.home];
-const texts = [...WELCOME, ...FAREWELL, ...NOTES].flatMap((s) => s.lines).concat(TALKED, SATURDAYS.flatMap(storyLines));
+const storyLines = (s) => [s.eve, s.notice, s.arrive, ...s.acts, s.ask.text, ...s.ask.replies.flatMap((r) => [r.back, r.later]), s.tale, s.next, s.bye, s.home];
+const texts = [...WELCOME, ...FAREWELL, ...NOTES].flatMap((s) => s.lines).concat(TALKED, SATURDAYS.flatMap(storyLines), Object.values(QUIET).flatMap((x) => x.lines));
 const quiet = { day: SAT, hour: 'afternoon', trust: 1, letter: false, dog: true, days: 0, won: null, slump: false, streak: 0, beaten: 0, run: 0, trip: false, seats: 4, place: 4, closed: 0, before: false };
 const names = { tu: 'Ana', quien: 'Arthur', n: 'tres', rival: 'Vivian', veces: 'cuatro', dias: '3', faltan: 'tres', ciudad: 'Praga', rondas: 'dos' };
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -31,6 +32,7 @@ test('cada sábado está completo, se puede grabar y tiene su ropa y sus caras',
     for (const r of s.ask.replies) { assert.ok(MOODS.includes(r.mood), `${s.id}: ${r.mood}`); assert.ok(existsSync(look(r.mood, s.wear)), look(r.mood, s.wear)); }
     for (const mood of ['hola', 'pulgar', 'despedida', 'aplauso']) assert.ok(existsSync(look(mood, s.wear)));
     assert.ok(s.bye.length <= 72, `la despedida es corta: ${s.bye}`);
+    assert.ok(/^Mañana voy a verte/.test(s.eve) && s.eve.length <= 100, s.eve);
   }
 });
 
@@ -103,4 +105,16 @@ test('lo guardado se revisa, y al juntar dos equipos no se pierde lo conversado'
   const a = { heard: ['a'], seen: { maleta: SAT }, told: { maleta: { r: 'bien', d: SAT } }, day: SAT, step: 3, at: 1 }, b = { heard: ['b'], seen: { maleta: SAT - 7, nieve: SAT }, told: { nieve: { r: 'te', d: SAT } }, day: SAT, step: 1, due: true, at: 2 }, both = joinFriends(a, b);
   assert.deepEqual(both, joinFriends(b, a));
   assert.deepEqual([both.step, both.seen, Object.keys(both.told).sort()], [3, { maleta: SAT, nieve: SAT }, ['maleta', 'nieve']]);
+});
+
+test('los días sin evento: una línea por semana, que se lee de una vez y no promete ni reprocha', () => {
+  for (const [kind, { pose: face, lines }] of Object.entries(QUIET)) {
+    assert.ok(existsSync(pose(face)), face);
+    for (const t of lines) assert.ok(t.length <= 90 && !/[{}]|ayer|todavía no|hace días/.test(t), t);
+    const weeks = lines.map((_, i) => quietLine(kind, SAT + i * 7).text);
+    assert.equal(new Set(weeks).size, lines.length, 'no se repite hasta decirlas todas');
+    assert.equal(quietLine(kind, SAT + lines.length * 7).text, weeks[0]);
+  }
+  for (const t of QUIET.carta.lines) assert.match(t, /carta/);
+  for (const t of QUIET.tour.lines) assert.match(t, /Soy Tessa.*Tour/i);
 });

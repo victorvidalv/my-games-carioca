@@ -1,10 +1,13 @@
 // La semana: qué evento toca cada día, y qué hora es en Chile. Es el único lugar donde se dice el día de cada uno: para moverlo se cambia aquí.
-// No conoce la pantalla, el guardado ni el reloj: la hora se la entregan. Lo usan los eventos (js/week) y lo de Tessa (js/tessa).
+// No conoce la pantalla, el guardado ni el reloj: la hora se la entregan. Lo usan los eventos (js/week), lo de Tessa (js/tessa) y, por medio de la app, sus cartas.
 const DAY = 864e5, DAYS = 7;
 export const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /** Qué día de la semana va cada evento: 0 el domingo, 6 el sábado. Los nombres quedan guardados y no se cambian. */
 export const WEEK = { ruleta: 1, llamada: 3, trios: 4, visita: 6 };
+
+/** Qué días llegan las cartas de Tessa: martes y viernes (Victor). */
+export const MAIL = [2, 5];
 
 /** De qué hora a qué hora está Tessa, y hasta cuándo sigue siendo el día anterior para quien no se ha acostado. */
 export const FROM = 8, TO = 23, LATE = 6;
@@ -25,7 +28,7 @@ export const dayOf = (ms) => clockAt(ms).day;
 const weekOf = (day) => new Date(day * DAY).getUTCDay();
 
 /** El día que está viviendo la persona: la madrugada todavía es del anterior. */
-const nightDay = (ms) => { const { day, hour } = clockAt(ms); return hour < LATE ? day - 1 : day; };
+export const nightDay = (ms) => { const { day, hour } = clockAt(ms); return hour < LATE ? day - 1 : day; };
 const on = (day) => Object.keys(WEEK).find((id) => WEEK[id] === weekOf(day)) ?? null;
 /** El evento de hoy: { id, day }, o null si hoy no hay. */
 export const eventAt = (ms) => { const day = nightDay(ms), id = on(day); return id && { id, day }; };
@@ -34,3 +37,10 @@ export function nextEvent(ms, ok = () => true) {
   const today = nightDay(ms), days = Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => on(today + n) && ok(on(today + n)));
   return { id: on(today + days), days };
 }
+
+/** ¿Es día de cartas? Hasta que amanece, como los eventos. */
+export const isMailDay = (ms) => MAIL.includes(weekOf(nightDay(ms)));
+/** El correo: el primer día de cartas después de ése. */
+const mailAfter = (ms) => { const today = dayOf(ms); return today + Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => MAIL.includes(weekOf(today + n))); };
+/** Para las cartas (js/letters). came(antes, ahora): ¿pasó el correo desde entonces? next(ms): cómo se llama el día en que vuelve a pasar. */
+export const POST = { came: (since, now) => mailAfter(since) <= dayOf(now), next: (ms) => DAY_NAMES[weekOf(mailAfter(ms))] };

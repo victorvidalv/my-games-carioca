@@ -14,7 +14,8 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 | **Un momento nuevo del que hablar** | `js/talk/scenes.js` | Lo que diría cualquiera, en la misma ficha |
 | **Una frase de Tessa como coach** | `js/tessa/coach-lines.js`, o `js/tessa/cities.js` si es de una ciudad | Nada: sólo se lee |
 | **Una frase de Tessa como pareja** | `js/tessa/partner.js` | Su audio, `voice/y-<nombre>.m4a` |
-| **Un sábado de Tessa** | `js/tessa/saturdays.js`, al final | Sus seis audios, `voice/s-<id>-<parte>.m4a`: `ask`, el id de cada respuesta, `tale` y `bye`. Lo demás se lee |
+| **Un sábado de Tessa** | `js/tessa/saturdays.js`, al final | Sus seis audios, `voice/s-<id>-<parte>.m4a`: `ask`, el id de cada respuesta, `tale` y `bye`. Lo demás se lee, también `eve`, lo que dice el viernes |
+| **Lo que Tessa dice un martes** | `js/tessa/quiet.js` | Nada: sólo se lee |
 | **Una llamada de Tessa** | `js/tessa/trips.js`, al final | Sus cinco audios, `voice/m-<id>-<parte>.m4a` |
 | **Una carta de Tessa** | `js/letters/story.js`, al final | Su postal, `img/letters/<id>.webp` |
 | **Una frase de Luisa** | `js/audio/voice.js`; si es de un solo modo, el `voice.js` de su carpeta en `js/modes` | Su audio en `voice`, con el número que se le puso |

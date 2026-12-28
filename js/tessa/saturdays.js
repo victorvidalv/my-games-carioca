@@ -1,7 +1,7 @@
 // Los sábados de Tessa: cada visita trae su propia historia, contada de a poco durante el día. Se siguen en este orden y, cuando se acaban, vuelve la que hace más tiempo no se cuenta.
 // Aquí sólo hay textos: cuándo va cada uno lo decide friend.js.
 //   id     no se cambia: queda guardado · wear: con qué ropa llega (LOOKS, en poses.js) · needs: hecho que tiene que ser cierto, si pide alguno
-//   notice al avisar que llegó · arrive: ya en el inicio · acts: uno cada vez que se vuelve al inicio con una partida terminada
+//   eve    el viernes: que mañana viene, y una pista de cómo · notice al avisar que llegó · arrive: ya en el inicio · acts: uno cada vez que se vuelve al inicio con una partida terminada
 //   ask    lo que pregunta si se la toca: { text, replies: { id, text: lo que se le contesta, mood: su cara (MOODS), back: lo que dice al tiro, later: con qué lo recuerda el sábado siguiente } }
 //   tale   lo que cuenta si se la vuelve a tocar · next: con qué parte el sábado siguiente si no se le contestó
 //   bye    la despedida de las 23:00, corta y de corazón · home: el domingo, ya de viaje
@@ -9,6 +9,7 @@
 export const SATURDAYS = [
   {
     id: 'maleta', wear: 'normal',
+    eve: 'Mañana voy a verte. Ya tengo la maleta casi lista: sólo faltan las galletas.',
     notice: 'Vine con una maleta y ningún plan. ¡Hoy me siento en la mesa que tú elijas!',
     arrive: 'Traje la maleta más chica que tengo. Adentro vienen galletas y un calcetín.',
     acts: ['Abrí la maleta. Las galletas llegaron molidas. Con cuchara quedan buenísimas.', 'Encontré otro calcetín. No es pareja del primero. Prefiero no preguntar.', 'La maleta ya no cierra. Y eso que sólo saqué cosas.'],
@@ -23,6 +24,7 @@ export const SATURDAYS = [
   },
   {
     id: 'nieve', wear: 'abrigo',
+    eve: 'Mañana voy a verte. Aquí nieva tanto que me voy a poner todos los chalecos.',
     notice: 'Vengo de la nieve con tres chalecos puestos. Dame cinco minutos para encontrar mis manos.',
     arrive: 'Ya me saqué un chaleco. Quedan dos, y algo que podría ser una bufanda.',
     acts: ['Segundo chaleco afuera. ¡Ya puedo doblar los codos!', 'La bufanda no era mía. En algún lugar hay alguien con mucho frío.', 'Ya entré en calor. Ahora no encuentro los chalecos.'],
@@ -37,6 +39,7 @@ export const SATURDAYS = [
   },
   {
     id: 'perro', wear: 'normal', needs: 'dog',
+    eve: 'Mañana voy a verte, y llevo a Comodín. Ya está sentado en la puerta, por si parto sin él.',
     notice: 'Vine con Comodín. Prometió portarse bien. Yo no le creo, pero lo dijo muy serio.',
     arrive: 'Comodín ya olió toda la mesa. Dice que el mazo está fresco.',
     acts: ['Falta una carta de mi baraja de viaje. Comodín mira para otro lado.', 'Apareció la carta. No preguntes dónde. Ya la lavé.', 'Comodín se durmió patas arriba. Mueve la cola: está soñando que gana.'],
@@ -51,6 +54,7 @@ export const SATURDAYS = [
   },
   {
     id: 'lluvia', wear: 'lluvia',
+    eve: 'Mañana voy a verte. Dicen que va a llover, pero yo tranquila: tengo paraguas.',
     notice: 'Me pilló la lluvia en el camino. Traía el paraguas, pero cerrado: me dio pena que se mojara.',
     arrive: 'Dejé los zapatos secándose. Si alguien pregunta, son una decoración.',
     acts: ['El paraguas ya se secó. Yo voy por la mitad.', 'Abrí el paraguas adentro. Dicen que trae mala suerte, así que lo cerré rápido y no cuenta.', 'Me puse los zapatos. Suenan a rana. Ya me encariñé.'],
@@ -65,6 +69,7 @@ export const SATURDAYS = [
   },
   {
     id: 'playa', wear: 'calor',
+    eve: 'Mañana voy a verte, directo desde la playa. Perdona la arena desde ya.',
     notice: 'Vengo de la playa. Tengo arena hasta en la libreta.',
     arrive: 'Sacudí la libreta y me salió un castillo. Chiquito, pero con vista al mazo.',
     acts: ['Hay un cangrejo en mi bolso. De juguete, creo. Me está mirando.', 'El cangrejo se movió. No es de juguete. Le estoy buscando nombre.', 'Se llama Tijeras. Ya eligió su mesa favorita: ésta.'],
@@ -79,6 +84,7 @@ export const SATURDAYS = [
   },
   {
     id: 'gala', wear: 'gala',
+    eve: 'Mañana voy a verte, y pienso llegar elegante. No me preguntes por qué.',
     notice: 'Hoy vine de gala. Nadie me lo pidió, pero las cartas se merecen terciopelo.',
     arrive: 'Con esta chaqueta no me puedo agachar. Si se me cae una carta, ahí se queda.',
     acts: ['Se me cayó una carta. La estoy mirando desde arriba, con elegancia.', 'Ya la recogí. Nadie vio cómo. Por favor, nadie.', 'Me saqué los zapatos. Debajo de la mesa ya no estoy de gala.'],
@@ -93,6 +99,7 @@ export const SATURDAYS = [
   },
   {
     id: 'relato', wear: 'normal',
+    eve: 'Mañana voy a verte con un megáfono. Era sorpresa, así que haz como que no leíste esto.',
     notice: 'Hoy traje el megáfono. Voy a relatar tus partidas como si fueran la final del mundo.',
     arrive: 'Probando, probando. ¿Se escucha? Perfecto: ya despertamos al vecino.',
     acts: ['¡Terminó la partida, señoras y señores! El público, de pie: soy yo.', 'El vecino pidió que bajara la voz. Después preguntó cómo íbamos.', 'El vecino trajo una silla. Dice que él siempre estuvo con nuestro equipo.'],
@@ -107,6 +114,7 @@ export const SATURDAYS = [
   },
   {
     id: 'magia', wear: 'gala',
+    eve: 'Mañana voy a verte en tren. Me toca al lado de un mago: esto promete.',
     notice: 'Aprendí magia en el tren. El truco me sale perfecto una de cada nueve veces.',
     arrive: 'Elige una carta, la que sea. No me la muestres. Listo: no tengo idea cuál es.',
     acts: ['Hice desaparecer una moneda. Ahora viene la parte difícil.', 'La moneda no aparece. Digamos que el truco va en la mitad.', '¡Apareció la moneda! En mi zapato. Siempre estuvo planeado.'],

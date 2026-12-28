@@ -13,6 +13,13 @@ export function greetingBar(company) {
   return bar;
 }
 
+/** En ese mismo lugar, los días sin evento: lo que deja dicho (company.quiet), o null. Se lee; si habla de una carta, tocarla abre el buzón. */
+export function quietBar(say, onLetters) {
+  if (!say) return null;
+  const body = [h('img', { src: pose(say.pose), alt: 'Tessa' }), h('span', {}, say.text)];
+  return say.kind === 'carta' ? h('button.tessa-hi', { type: 'button', on: { click: onLetters } }, body) : h('p.tessa-hi', {}, body);
+}
+
 /** Sólo se abre si se la toca. Una pregunta, tres respuestas y lo que ella contesta, todo con su voz. Al cerrar, se calla. */
 function openTalk(company, opener) {
   const talk = company.talk(), { wear } = company, text = h('p', { role: 'status' }, talk.text), face = h('img', { src: look(talk.replies ? 'hola' : 'pulgar', wear), alt: 'Tessa' });

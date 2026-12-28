@@ -58,6 +58,14 @@ test('viene los sábados de 8 a 23, y nunca antes de terminar la primera ciudad 
   assert.deepEqual(when(SUN, 10), [false, 6, 'missed']);
 });
 
+test('el viernes, y sólo el viernes, avisa que mañana viene; y sólo a quien ya la conoce', () => {
+  const x = visiting(1), eve = (day, hour) => { x.now = at(day, hour); return x.visit.eve; }, saturday = Date.UTC(2027, 0, SAT) / 864e5;
+  for (let d = 1; d <= 31; d++) assert.equal(eve(d, 12) !== null, new Date(2027, 0, d).getDay() === 5, `día ${d}`);
+  assert.deepEqual([[SAT - 2, 23], [SAT - 1, 5], [SAT - 1, 6], [SAT - 1, 23], [SAT, 5], [SAT, 6], [SAT, 8]].map(([d, h]) => eve(d, h)), [null, null, saturday, saturday, saturday, null, null], 'el día parte y termina a las 6, como los eventos');
+  x.started = false;
+  assert.equal(eve(SAT - 1, 12), null);
+});
+
 test('la hora es la de Chile, en invierno y en verano, esté donde esté el equipo', () => {
   assert.ok(isVisiting(Date.UTC(2027, 0, SAT, 11)) && !isVisiting(Date.UTC(2027, 0, SAT, 10, 59)), 'enero: tres horas');
   assert.ok(isVisiting(Date.UTC(2027, 0, SUN, 1, 59)) && !isVisiting(Date.UTC(2027, 0, SUN, 2)), 'en Londres ya es domingo y allá sigue siendo sábado');
