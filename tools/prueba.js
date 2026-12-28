@@ -34,6 +34,7 @@ swap('save/server.js', "export const SERVER = 'https://prueba.invalid';\n");
 swap('app/updates.js', 'export const watchUpdates = () => ({ apply() {}, retry() {} });\n');
 swap('app/offline.js', 'export const currentInstall = () => null, onInstall = () => {}, retryInstall = () => {}, gameSaved = () => false, followInstall = () => {}, installStatus = () => null;\n');
 swap('audio/songs.js', read('js/audio/songs.js').replace(/^ {2}\{ id: '(\w+)'.*\n/gm, (line, id) => (SONGS.includes(id) ? line : '')));
+swap('tessa/notes.js', read('js/tessa/notes.js').replace(/ODDS = [.\d]+/, 'ODDS = 1')); // en la prueba, el mensaje de la semana llega siempre
 execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(work, 'js/main.js'), '--bundle', '--format=esm', '--charset=utf8', '--log-level=warning', `--outfile=${join(out, 'juego.js')}`], { stdio: 'inherit' });
 rmSync(work, { recursive: true });
 

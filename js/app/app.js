@@ -21,6 +21,7 @@ import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { CITIES } from '../tessa/cities.js';
 import { Visit } from '../tessa/index.js';
+import { farewellLine } from '../tessa/ui/friend.js';
 import { watcher } from '../tessa/ui/watch.js';
 import { exclaim } from '../table/announcer.js';
 import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
@@ -53,6 +54,7 @@ const DEFAULTS = {
   volume: .5,
 };
 
+const CHECK_MS = 20000; // cada cuánto se mira la hora en el inicio
 const PAIRS = Object.keys(SCORING).find(inPairs);
 
 export class App {
@@ -84,14 +86,17 @@ export class App {
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
     this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
-    this.company = new Company({ started, trip, name: () => this.#calledAs(), days: () => this.visit.days, mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
+    this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (st.music === 'off') st.paused = true;
     cleanMusic(st);
     onSong((patch) => saveSettings(Object.assign(st, patch)));
     // El iPad puede cerrar la app en segundo plano: al abrirla, la música sigue donde iba.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.table && !this.open && !this.celebrating && !document.querySelector('dialog[open]') && this.visit.notice) this.showMenu(); }); // se quedó abierta de un día para otro
+    // Se quedó abierta de un día para otro, o llegó la hora de que Tessa venga o se vaya.
+    const onTime = () => { if (!document.hidden && !this.table && (!this.open || this.open.tab.stays) && !this.celebrating && !document.querySelector('dialog[open]') && this.visit.notice) this.showMenu(); };
+    document.addEventListener('visibilitychange', onTime);
+    setInterval(onTime, CHECK_MS);
     const leave = () => { st.at = songTime().at; saveSettings(st); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     addEventListener('pagehide', leave);
@@ -112,13 +117,15 @@ export class App {
       root: this.root,
       me: () => this.#me(),
       /** Ocupa la pantalla con lo suyo ({ destroy() }): mientras tanto no se vuelve a cargar la app. look: { scoring }. */
-      take: (screen, look) => { if (this.table !== screen) { this.record.close(); this.table?.destroy(); } this.table = screen; dress({ ...this.settings, ...look }); stayAwake(true); },
+      take: (screen, look) => { if (this.table !== screen) { this.record.close(); this.table?.destroy(); } this.table = screen; this.visit.stay(true); dress({ ...this.settings, ...look }); stayAwake(true); },
       shows: (screen) => this.table === screen,
       menu: () => { this.#turnTo(extra); this.showMenu(); },
       /** Cómo va lo que se juega. known() y facts(): para el diario (record.js). */
       playing: (state, about) => this.record.playing(id, state, about),
       /** Tessa mira: exclama algo de esa ocasión, { text, face }, o null si no se la conoce o ya lo dijo hace poco. */
-      tessa: (occasion) => (this.company.here ? watcher(exclaim)(occasion) : null),
+      tessa: (occasion) => (this.company.here ? watcher(exclaim, this.company.wear)(occasion) : null),
+      /** Lo que dice al resolver un solitario, ya dibujado; o null. */
+      tessaEnds: () => { this.company.finished(); return farewellLine(this.company.farewell({ won: true })) || null; },
       /** Con qué id se guarda la partida abierta, para que siga siendo la misma al volver. */
       get play() { return record.play; },
       /** Terminó una partida contra otros. how: { place, end, known } para el diario, si no basta con saber quién ganó. */
@@ -142,7 +149,8 @@ export class App {
 
   /** calm: sin avisos ni celebraciones, porque enseguida se abre otra cosa. */
   showMenu(calm = false) {
-    if (this.table && !(this.table instanceof LettersScreen)) this.company.played();
+    if (this.table && !(this.table instanceof LettersScreen)) this.company.back();
+    this.visit.stay(false);
     this.table?.destroy();
     this.table = null;
     this.record.close();
@@ -180,18 +188,19 @@ export class App {
     if (!calm) this.#greet().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
   }
 
-  /** Lo que se muestra encima del inicio. Al abrir el juego, una sola cosa: si Tessa tiene algo que decir, lo suyo, y lo ganado espera a la próxima. Después de una partida, lo ganado va primero. */
+  /** Lo que se muestra encima del inicio. Al abrir el juego, una sola cosa: si Tessa tiene algo que decir, lo suyo, y lo ganado espera a la próxima. Después de una partida, lo ganado va primero, y sólo su despedida no espera. */
   async #greet() {
     const { opening } = this;
     this.opening = false;
-    if (!(opening && this.visit.notice) && await this.#celebrate(true)) return;
+    if (!(opening && this.visit.notice) && await this.#celebrate(true) && this.visit.notice !== 'bye') return;
     if (!this.table && this.visit.notice) await this.#tessa(this.visit.notice);
   }
-  /** Tessa avisa que está en la ciudad o, el domingo, da las gracias. */
+  /** Tessa avisa que está en la ciudad, se despide o, el domingo, cuenta cómo llegó. */
   async #tessa(what) {
     this.celebrating = true;
-    this.visit.told();
-    const go = await showNotice(what);
+    const story = what === 'home' ? this.company.lastStory : this.company.story;
+    this.visit.told(what);
+    const go = await showNotice(what, story);
     this.celebrating = false;
     if (what === 'today') this.record.note('visit', go ? 'play' : 'later');
     noticeVoice(go ? 'go' : what);
@@ -262,7 +271,7 @@ export class App {
         dress(s);
       },
       /** Pone una pantalla ({ start(), destroy() }) y la echa a andar. */
-      show: (screen, ...how) => { this.table = screen; stayAwake(true); screen.start(...how); },
+      show: (screen, ...how) => { this.table = screen; this.visit.stay(true); stayAwake(true); screen.start(...how); },
       /** Celebra lo que se abrió, en una pausa entre dos partidas. */
       celebrate: () => this.#celebrate(),
       /** Antes de empezar otra cosa sin pasar por el inicio: celebra lo que se abrió y saca lo que había. */
@@ -280,13 +289,14 @@ export class App {
         const said = record.ended(state, table, { mate, won, level: s.level, own });
         record.over({ end: won ? 'won' : 'lost', place: table.find((x) => x.player === 0).place });
         rewards.finished(mode, won);
+        company.finished();
         return said;
       },
       /** Con qué se despide Tessa en el podio. Se pregunta en dos partes: antes de anotar la partida, cómo terminó la anterior, y después, qué dice, sin repetir la cinta (said). */
       farewell: ({ scores, players }, table) => {
         const before = cleanHistory(loadHistory()).filter((g) => scoringOf(g.scoring) === mode).map(readGame).at(-1), lost = before && !before.won && before.lostTo[0], name = (id) => getCharacter(id, mode).name;
         const { place } = table.find((x) => x.player === 0), first = table.filter((x) => x.place === 1), won = place === 1 && first.length === 1;
-        return (said) => (place === 1 && !won ? null : company.farewell({ won, place, closed: said?.big.startsWith('Cerraste') ? 0 : scores.filter((round) => round[0] === 0).length, rivals: players.slice(1).map((p) => p.character), winner: won || first.length > 1 ? null : players[first[0].player].name, before: lost ? { id: lost, name: name(lost) } : null }));
+        return (said) => (place === 1 && !won ? null : company.farewell({ own: true, won, place, seats: players.length, closed: said?.big.startsWith('Cerraste') ? 0 : scores.filter((round) => round[0] === 0).length, rivals: players.slice(1).map((p) => p.character), winner: won || first.length > 1 ? null : players[first[0].player].name, before: lost ? { id: lost, name: name(lost) } : null }));
       },
       exit: (said) => { this.showMenu(); if (said) toast(said, 2200); },
     };

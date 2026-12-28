@@ -4,10 +4,10 @@ import { faceFor } from '../cheer.js';
 import { pose } from '../poses.js';
 
 const memo = {};
-/** say(ocasión): elige la frase, la hace sonar y la recuerda (table/announcer.js). */
-export function watcher(say) {
+/** say(ocasión): elige la frase, la hace sonar y la recuerda (table/announcer.js). wear: con qué ropa anda. */
+export function watcher(say, wear) {
   return (occasion) => {
     const line = voiceBusy() ? null : say(occasion);
-    return line && { text: line.text, face: pose(faceFor(line.id, memo)) };
+    return line && { text: line.text, face: pose(faceFor(line.id, memo), wear) };
   };
 }

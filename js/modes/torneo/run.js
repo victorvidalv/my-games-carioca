@@ -18,7 +18,7 @@ import { beat, isClassic } from './words.js';
 export class TournamentRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data o null), meet(id) al conocer al rival que toca, debut(id) para presentarlo si es la primera vez, duel(game) al terminar uno, over() al terminar el torneo, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again() }
+   * on: { save(data o null), meet(id) al conocer al rival que toca, debut(id) para presentarlo si es la primera vez, duel(game) al terminar uno, over() al terminar el torneo, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again(), tessa(): con qué ropa mira Tessa, o null, farewell(cómo terminó): lo que dice al final, o null }
    */
   constructor(root, tournament, me, on) { Object.assign(this, { root, t: tournament, me, on, table: null }); }
 
@@ -42,7 +42,7 @@ export class TournamentRun {
     let settled = false; // con el resultado anotado, la mesa ya no guarda más
     this.table = new DuelTable(this.root, game, {
       ui,
-      stage: stageOf(this.t),
+      stage: stageOf(this.t), tessa: this.on.tessa(),
       board: () => peekBracket(this.t, this.me),
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
@@ -67,7 +67,7 @@ export class TournamentRun {
     if (over) {
       const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t);
       showBracket(this.root, {
-        ...common, celebrate: won, gained: this.gained,
+        ...common, celebrate: won, gained: this.gained, tessa: after ? this.on.farewell({ won, winner: won ? null : name }) : null,
         said: reached > Math.max(t.was, 1) && { big: won ? 'Tu primer torneo ganado' : `Primera vez en ${STAGES[last].at}`, rest: ` en ${LEVELS[t.level].name}` },
         title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[last].at}`,
         line: won ? `Le ganaste la final a ${name}${beat(t, score)}` : `${name} te ganó${beat(t, score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
