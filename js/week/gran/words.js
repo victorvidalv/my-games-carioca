@@ -2,7 +2,7 @@
 export const WORDS = {
   name: 'Gran Torneo',
   first: 'Tu primera copa del Gran Torneo', wins: (n) => (n === 1 ? 'Ya ganaste una copa' : `Has ganado ${n} copas`),
-  far: [null, 'la gran final', 'la semifinal', 'los cuartos de final'], // cuántos duelos le faltaron, si no ganó; caer en el primero no se cuenta
+  top: 'Tu mejor domingo', far: [null, 'la gran final', 'la semifinal', 'los cuartos de final'], // cuántos duelos le faltaron, si no ganó; caer en el primero no se cuenta
   lines: {
     intro: [
       '¡Evento del domingo: el Gran Torneo! Dieciséis jugadores, y una sola copa.', '¡Es domingo de Gran Torneo! Cuatro duelos te separan de la copa.', 'Evento del domingo: ¡el Gran Torneo! Si ganas, sigues. Si pierdes, quedas fuera.',

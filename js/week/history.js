@@ -27,18 +27,19 @@ export class Past {
 
   /** Lo que se cuenta al entrar: una lista, vacía si todavía no hay nada que contar. El mejor puntaje, desde que hay con qué compararlo. */
   lines(id) {
-    const { games, wins, best } = this.#of(id), { wins: say, scored, far } = EVENTS[id];
-    return [wins > 0 && say(wins), !wins && far?.[best] && `Lo más lejos: ${far[best]}`, scored && games > 1 && `Tu mejor puntaje: ${points(best)}`].filter(Boolean);
+    const { games, wins, best } = this.#of(id), { wins: say, scored, far, top } = EVENTS[id];
+    return [wins > 0 && say(wins), !wins && far?.[best] && `${top}: ${far[best]}`, scored && games > 1 && `Tu mejor puntaje: ${points(best)}`].filter(Boolean);
   }
   /** Cuántas ha ganado. */
   wins(id) { return this.#of(id).wins; }
   /** Anota una partida terminada. Devuelve qué decir al final: { big, rest }, siempre bueno y cierto, o null. */
   add(id, { day, again, won, points: mine }) {
-    const before = this.#of(id), all = cleanPast(this.from.load()), { first, wins, scored, far } = EVENTS[id];
+    const before = this.#of(id), all = cleanPast(this.from.load()), { first, wins, scored, far, top } = EVENTS[id];
     this.from.save({ ...all, [id]: { ...all[id], [`${day}${again ? 'r' : ''}`]: [won ? 1 : 0, mine] } });
     const now = this.#of(id), best = scored && before.games > 0 && mine < before.best;
     if (won) return { big: now.wins === 1 ? first : wins(now.wins), rest: best ? `, y hoy hiciste tu mejor puntaje: ${mine}` : '' };
     if (!now.wins && far?.[mine] && mine < before.best) return { big: before.games ? 'Lo más lejos que has llegado' : 'Llegaste lejos', rest: `: ${far[mine]}` };
+    if (!now.wins && far?.[now.best]) return { big: top, rest: `: ${far[now.best]}` };
     if (best) return { big: 'Tu mejor puntaje', rest: `, en ${now.games} partidas: ${points(mine)}` };
     return now.wins ? { big: wins(now.wins), rest: '' } : null;
   }

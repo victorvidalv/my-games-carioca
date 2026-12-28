@@ -7,7 +7,7 @@ import { WORDS as GRAN } from './gran/words.js';
 import { WORDS as RULETA } from './ruleta/words.js';
 import { WORDS as TRIOS } from './trios/words.js';
 
-/** mini: con las reglas de siempre, en su propia carpeta. mode: con las de cuál modo, si no son las de Individual; ahí se guarda su partida, en un lugar aparte. first y wins: cómo se cuenta lo que ha ganado (history.js); scored, si además se compara el puntaje, porque siempre se juega igual; far, si en vez de eso se cuenta hasta dónde llegó. */
+/** mini: con las reglas de siempre, en su propia carpeta. mode: con las de cuál modo, si no son las de Individual; ahí se guarda su partida, en un lugar aparte. first y wins: cómo se cuenta lo que ha ganado (history.js); scored, si además se compara el puntaje, porque siempre se juega igual; far, si en vez de eso se cuenta hasta dónde llegó, y top, cómo se presenta lo mejor de eso. */
 export const EVENTS = {
   gran: { mini: true, mode: TOURNAMENT, ...GRAN },
   ruleta: { mini: true, scored: true, ...RULETA },
