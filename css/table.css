@@ -201,7 +201,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 @keyframes sign-life { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sign-band { from { transform: scaleX(0); } }
 @keyframes sign-plate { from { opacity: 0; transform: translateX(-90px) scale(.8); } }
-.low::before { content: none; } .low .plate { --size: 46px; gap: 12px; padding: 6px 24px 6px 8px; } .low .plate p { display: flex; align-items: baseline; gap: 8px; } .low .plate strong, .low.mine .plate strong { font-size: 26px; }
 @media (max-width: 700px) { .plate { --size: 60px; gap: 12px; padding-right: 26px; } .plate strong, .mine .plate strong { font-size: 28px; } }
 
 /* Rival pensando: tres puntos junto a lo que hace y anillo que late */
