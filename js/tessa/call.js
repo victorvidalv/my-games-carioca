@@ -3,7 +3,7 @@
 //   Lo guardado: { day: el día de la última invitación, contado de corrido en la hora de Chile, step: en qué va (STEPS), id: cuál de las llamadas tocó, said: lo que ya dijo en esa llamada,
 //     seen: { llamada: qué día }, ends: { grito del final: qué día }, foes: los rivales de esa vez }
 import { CALL_DAY, CITIES, DAY_NAME, ENDS, ROUTE, SPOKEN, TRIPS } from './trips.js';
-import { clockAt, FROM, LATE, TO } from './visit.js';
+import { clockAt, FROM, LATE, TO } from '../week/calendar.js';
 
 const WEEK = 7;
 export const REST = 13 * WEEK; // tres meses: antes de eso no se repite un grito del final
