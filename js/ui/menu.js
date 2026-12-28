@@ -13,10 +13,11 @@ import { musicButton } from './music-player.js';
 import { settingsButton } from './settings.js';
 import { rosterSection } from './roster.js';
 import { lettersButton } from '../letters/ui/button.js';
+import { greetingBar } from '../tessa/ui/friend.js';
 import { getAvatar } from '../people/characters.js';
 
-/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. guests: lo jugado para abrir otros (guests.js). rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. letters: las cartas de Tessa (js/letters); onLetters abre la suya. visit: su visita de los sábados (js/tessa). saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extras: los modos que viven aparte, cada uno con su pestaña y su propia puerta de entrada: { list: [{ tab, door: { go, panel } }], open: el que está abierto o null, onOpen(id o null) }. */
-export function renderMenu(root, { settings: s, stars, reach, feats, kept, guests, fresh, rewards, letters, visit, saves, league, onChange, onStart, onResume, onTable, onRewards, onLetters, cloud, extras }) {
+/** stars: estrellas de cada modo por rival. reach y feats: hasta dónde se llegó en el torneo, por nivel, y lo ganado (feats.js). kept: rivales y mazos que ya se abrieron. guests: lo jugado para abrir otros (guests.js). rewards: el nivel y los premios (app/rewards.js); onRewards abre su pantalla. letters: las cartas de Tessa (js/letters); onLetters abre la suya. company: ella misma, que recibe y conversa (app/company.js). visit: su visita de los sábados (js/tessa). saves: lo que hay a medias en cada modo, { label, faces } o null; lines si va en dos líneas. onStart pregunta la dificultad y empieza. league: en qué va el tour (modes/tour/save.js) o null; onTable abre su tabla. cloud: el avance en línea (settings.js). extras: los modos que viven aparte, cada uno con su pestaña y su propia puerta de entrada: { list: [{ tab, door: { go, panel } }], open: el que está abierto o null, onOpen(id o null) }. */
+export function renderMenu(root, { settings: s, stars, reach, feats, kept, guests, fresh, rewards, letters, company, visit, saves, league, onChange, onStart, onResume, onTable, onRewards, onLetters, cloud, extras }) {
   const update = (patch) => { Object.assign(s, patch); onChange(s); };
 
   // Cada modo guarda su propia partida: al cambiar de modo cambian los botones.
@@ -71,7 +72,7 @@ export function renderMenu(root, { settings: s, stars, reach, feats, kept, guest
   root.replaceChildren(h('form.menu', { on: { submit: (e) => { e.preventDefault(); if (!extras.open) onStart(); } } }, tabs, h('div.stage', {},
     h('div.cover', {},
       fan, lettersButton(letters, onLetters),
-      h('h1', {}, 'Carioca'), motto,
+      h('h1', {}, 'Carioca'), motto, greetingBar(company),
       go, extras.list.map((x) => x.door.go),
       h('div.foot', {}, h('p.version', {}, `Versión ${RELEASE}`, install.line), settingsButton(cloud))),
     h('div.setup', {},

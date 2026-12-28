@@ -20,3 +20,18 @@ dialog.visit-notice { padding: 0; width: min(760px, 94vw); overflow: hidden; } d
 @media (max-width: 620px) and (max-aspect-ratio: 1/1) { dialog.visit-notice[open] { grid-template-columns: minmax(0, 1fr); } .visit-art { min-height: 0; height: min(38dvh, 280px); } .visit-words { padding: 20px 20px 22px; } .visit-words h2 { font-size: 28px; } .visit-words p { font-size: 18px; } }
 @media (max-height: 460px) { .visit-art { min-height: 260px; } .visit-words { padding: 16px 20px; gap: 8px; } .visit-words h2 { font-size: 25px; } .visit-words p { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .visitor::before, .visit-art::before, .visit-art img { animation: none !important; } }
+
+/* Como compañía (ui/friend.js): su saludo, en el lugar del lema; su conversación, que se abre sólo al tocarla; y en el podio */
+.motto:has(+ .tessa-hi) { display: none; }
+.tessa-hi { display: flex; align-items: flex-end; gap: 4px; max-width: 350px; margin: 2px 0 12px; text-align: left; } .tessa-hi:active { transform: scale(.98); }
+.tessa-hi img { flex: none; height: 88px; width: auto; filter: drop-shadow(0 4px 7px #0007); animation: hi-in .5s .15s var(--spring) backwards; } @keyframes hi-in { from { opacity: 0; transform: translateY(18px); } }
+.tessa-hi span { position: relative; align-self: center; padding: 10px 14px 11px; border-radius: 15px; background: #fffdf4; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: pretty; box-shadow: 0 4px 14px #0006; }
+.tessa-hi.quiet span { padding: 6px 13px 7px; background: #0000003d; color: var(--text); font-size: 16px; box-shadow: none; }
+.tessa-hi + .go { margin-top: 0; }
+dialog.tessa-talk { padding: 0; width: min(760px, 94vw); overflow: hidden; } dialog.tessa-talk[open] { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0; } .tessa-talk .visit-words > p { min-height: 4.1em; display: grid; align-items: center; font-size: 23px; font-weight: 600; } .tessa-answers { display: grid; gap: 10px; } .tessa-answers .soft { background: #0000000d; }
+.tessa-bye { display: flex; align-items: flex-end; justify-content: center; gap: 4px; } .tessa-bye img { height: clamp(62px, 11vh, 96px); width: auto; filter: drop-shadow(0 3px 6px #0008); } .tessa-bye span { align-self: center; max-width: 430px; padding: 9px 16px 10px; border-radius: 15px; background: #fffdf4; color: var(--ink); font-size: 18px; font-weight: 600; line-height: 1.25; text-wrap: balance; text-align: left; }
+.finale .tessa-bye { opacity: 0; transform: translateY(10px); transition: opacity .35s 1s, transform .5s 1s var(--spring); } .finale.shown .tessa-bye { opacity: 1; transform: none; }
+.soli-says.from-tessa { display: flex; align-items: center; gap: 8px; } .from-tessa img { height: 64px; width: auto; margin: -18px 0 -10px; filter: drop-shadow(0 3px 5px #0007); }
+@media (max-width: 620px) and (max-aspect-ratio: 1/1) { .tessa-hi { grid-column: 1 / -1; justify-self: center; max-width: 330px; margin: 4px 0 0; } .tessa-hi img { height: 62px; } .tessa-hi span { font-size: 15.5px; padding: 7px 11px 8px; } .tessa-hi.quiet { display: none; } dialog.tessa-talk[open] { grid-template-columns: minmax(0, 1fr); } .tessa-talk .visit-art { min-height: 0; height: min(34dvh, 250px); } }
+@media (max-height: 520px) { .tessa-hi img { height: 48px; } .tessa-hi span { font-size: 14px; padding: 5px 9px; } .tessa-bye img { height: 44px; } .tessa-bye span { font-size: 15px; padding: 4px 10px; } }
+@media (prefers-reduced-motion: reduce) { .tessa-hi img { animation: none; } }

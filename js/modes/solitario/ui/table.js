@@ -18,14 +18,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const TICK_MS = 200, KEEP_MS = 10000, SAY_MS = 6500; // cada cuánto avanza el reloj y se guarda; cuánto se queda un aviso
 const DEAL_STEP = 36, FINISH_STEP = 95;
+const COMPANY = 3, STILL_MS = 45000, CLOSE = 30; // Tessa: cuántas veces habla, cuánto rato sin jugar y con cuántas cartas arriba se entusiasma
 const FEW = 10, MINUTE = 60000; // cuándo se avisa que queda poco
 
 const moveOf = ({ from, at, count = 1 }, to) => (from === 'stock' ? 'd' : `${from === 'waste' ? 'w' : from === 'home' ? homeKey(at) : ''}${from === 'col' ? (to === 'h' ? `${at}h` : colMove(at, to, count)) : to}`);
 
 export class SoloTable {
-  /** on: { save(partida), playing(partida), won(partida) → { record, best, gains }, exit(), other(), again() }. fresh: recién repartida. greet: qué dice Luisa al empezar, o null. */
-  constructor(root, game, { on, fresh, greet }) {
-    Object.assign(this, { root, game, on, fresh, greet });
+  /** on: { save(partida), playing(partida), won(partida) → { record, best, gains }, exit(), other(), again() }. fresh: recién repartida. greet: qué dice Luisa al empezar, o null. tessa(ocasión): lo que exclama Tessa, { text, face }, o null. */
+  constructor(root, game, { on, fresh, greet, tessa = () => null }) {
+    Object.assign(this, { root, game, on, fresh, greet, tessa, company: 0, moved: performance.now() });
     this.guide = new Guide(game);
     this.busy = true; // mientras se reparte, se completa o se celebra no se toca nada
     this.board = new Board({ tap: (place) => this.#tap(place), can: (place, to) => this.#can(place, to), drop: (place, to) => this.#do(moveOf(place, to), true), lift: () => { this.#quiet(); play('lift'); } });
@@ -100,6 +101,7 @@ export class SoloTable {
     if (!this.#running) return;
     const { game } = this;
     if (performance.now() - (this.kept ?? 0) > KEEP_MS) this.#save();
+    if (performance.now() - this.moved > STILL_MS) { this.moved = performance.now(); if (game.mode !== 'reloj') this.#tessa('calma'); }
     if (game.mode !== 'reloj') return;
     if (game.left <= MINUTE && game.limit > MINUTE * 1.5 && !this.warned) { this.warned = true; this.#say('minuto'); }
     if (game.out) this.#ended();
@@ -135,6 +137,16 @@ export class SoloTable {
     this.saying = true;
     this.note.replaceChildren(h('p.soli-says', {}, text, action && h('button.btn.solid', { type: 'button', on: { click: action.run } }, action.label)));
     if (!action) this.fading = setTimeout(() => this.#quiet(true), SAY_MS);
+  }
+  /** Tessa mira desde el lado: a lo más COMPANY veces por solitario, nunca encima de otro aviso y sin dar pistas. */
+  #tessa(occasion) {
+    if (this.saying || this.dead || this.company >= COMPANY) return;
+    const said = this.tessa(occasion);
+    if (!said) return;
+    this.company++;
+    this.#tell(said.text);
+    this.note.firstChild.classList.add('from-tessa');
+    this.note.firstChild.prepend(h('img', { src: said.face, alt: 'Tessa' }));
   }
   #say(occasion) { this.#tell(announceLine(occasion)); }
   /** Se quita el aviso y se apaga la pista. talk: sólo el aviso. */
@@ -175,6 +187,7 @@ export class SoloTable {
     const what = game.play(move);
     if (!what) return void board.show(game.state);
     this.guide.moved(move);
+    this.moved = performance.now();
     if (!dropped) this.#quiet(); else this.#quiet(true);
     if (move !== 'd' && this.trail?.card !== what.cards[0]) this.trail = null;
     const { to } = readMove(move);
@@ -212,7 +225,9 @@ export class SoloTable {
     if (rest) return this.#complete(rest);
     if (game.out) return this.#ended();
     if (moved && game.mode === 'medido' && game.left === FEW) this.#say('pocos');
-    if (moved && await this.guide.isStuck() && !this.busy) this.#lost();
+    if (moved && await this.guide.isStuck() && !this.busy) return this.#lost();
+    const up = game.state.homes.reduce((a, b) => a + b, 0);
+    if (moved && up >= CLOSE && !this.close) { this.close = true; this.#tessa('casi'); }
   }
 
   // ── Ayudas ──────────────────────────────────────────────────────────────

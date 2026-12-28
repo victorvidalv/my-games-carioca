@@ -4,21 +4,25 @@ import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
 import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
 import { peekLeague } from '../modes/tour/ui/league.js';
-import { cleanCast, getAvatar } from '../people/characters.js';
+import { cleanCast, getAvatar, getCharacter } from '../people/characters.js';
 import { dress } from './dress.js';
 import { legOf, openSave, setupIn, summary } from '../save/saves.js';
+import { cleanHistory, readGame } from '../save/history.js';
 import { stayAwake } from './awake.js';
 import { openDeck } from '../rewards/decks.js';
 import { tableFacts } from '../save/journal.js';
+import { Company } from './company.js';
 import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, inPairs, keepSetup, openSetups, seated, setupOf } from '../save/setups.js';
-import { loadGame, saveGame, clearGame, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit } from '../save/storage.js';
+import { loadGame, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit } from '../save/storage.js';
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { CITIES } from '../tessa/cities.js';
 import { Visit } from '../tessa/index.js';
+import { watcher } from '../tessa/ui/watch.js';
+import { exclaim } from '../table/announcer.js';
 import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
 import { renderMenu } from '../ui/menu.js';
 import { askLevel } from '../ui/ask-level.js';
@@ -80,6 +84,7 @@ export class App {
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
     this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
+    this.company = new Company({ started, trip, name: () => this.#calledAs(), days: () => this.visit.days, mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
     if (st.music === 'off') st.paused = true;
@@ -112,6 +117,8 @@ export class App {
       menu: () => { this.#turnTo(extra); this.showMenu(); },
       /** Cómo va lo que se juega. known() y facts(): para el diario (record.js). */
       playing: (state, about) => this.record.playing(id, state, about),
+      /** Tessa mira: exclama algo de esa ocasión, { text, face }, o null si no se la conoce o ya lo dijo hace poco. */
+      tessa: (occasion) => (this.company.here ? watcher(exclaim)(occasion) : null),
       /** Con qué id se guarda la partida abierta, para que siga siendo la misma al volver. */
       get play() { return record.play; },
       /** Terminó una partida contra otros. how: { place, end, known } para el diario, si no basta con saber quién ganó. */
@@ -135,6 +142,7 @@ export class App {
 
   /** calm: sin avisos ni celebraciones, porque enseguida se abre otra cosa. */
   showMenu(calm = false) {
+    if (this.table && !(this.table instanceof LettersScreen)) this.company.played();
     this.table?.destroy();
     this.table = null;
     this.record.close();
@@ -157,6 +165,7 @@ export class App {
       fresh: trophies.fresh,
       rewards: this.rewards,
       letters: this.letters,
+      company: this.company,
       visit: this.visit,
       onLetters: () => this.#showLetters(),
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
@@ -240,9 +249,9 @@ export class App {
 
   /** Lo que la app le presta a un modo mientras se juega. */
   #desk(mode) {
-    const { root, settings: s, trophies, rewards, record, visit } = this;
+    const { root, settings: s, trophies, rewards, record, visit, company } = this;
     return {
-      root, settings: s, trophies, visit,
+      root, settings: s, trophies, visit, company,
       me: () => this.#me(),
       /** El inicio recuerda lo último que se jugó en cada modo, también si era algo guardado. patch: { cast, level, tally }, lo que corresponda. */
       wear: (patch) => {
@@ -272,6 +281,12 @@ export class App {
         record.over({ end: won ? 'won' : 'lost', place: table.find((x) => x.player === 0).place });
         rewards.finished(mode, won);
         return said;
+      },
+      /** Con qué se despide Tessa en el podio. Se pregunta en dos partes: antes de anotar la partida, cómo terminó la anterior, y después, qué dice, sin repetir la cinta (said). */
+      farewell: ({ scores, players }, table) => {
+        const before = cleanHistory(loadHistory()).filter((g) => scoringOf(g.scoring) === mode).map(readGame).at(-1), lost = before && !before.won && before.lostTo[0], name = (id) => getCharacter(id, mode).name;
+        const { place } = table.find((x) => x.player === 0), first = table.filter((x) => x.place === 1), won = place === 1 && first.length === 1;
+        return (said) => (place === 1 && !won ? null : company.farewell({ won, place, closed: said?.big.startsWith('Cerraste') ? 0 : scores.filter((round) => round[0] === 0).length, rivals: players.slice(1).map((p) => p.character), winner: won || first.length > 1 ? null : players[first[0].player].name, before: lost ? { id: lost, name: name(lost) } : null }));
       },
       exit: (said) => { this.showMenu(); if (said) toast(said, 2200); },
     };

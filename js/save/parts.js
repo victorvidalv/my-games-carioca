@@ -21,6 +21,7 @@ import { cleanGuests, joinGuests, openGuests } from '../rewards/guests.js';
 import { cleanMarks, joinMarks } from '../rewards/marks.js';
 import { cleanPlays, joinPlays, readPlays } from '../rewards/plays.js';
 import { cleanStars } from '../rewards/stars.js';
+import { cleanFriend, joinFriends } from '../tessa/friend.js';
 import { cleanVisit, joinVisits } from '../tessa/visit.js';
 import { isMap, texts } from './check.js';
 import { cleanGame } from './sound.js';
@@ -30,7 +31,7 @@ import { cleanGame } from './sound.js';
 const keyOf = (name, mode) => (mode === INDIVIDUAL ? name : `${name}.${mode}`);
 export const gameKey = (mode) => keyOf('carioca.partida', mode), starsKey = (mode) => keyOf('carioca.estrellas', mode);
 export const SETTINGS = 'carioca.ajustes', LAST_VOICE = 'carioca.voz', CHEERS = 'carioca.tessa', KEPT = 'carioca.abiertos', PHRASES = 'carioca.frases', HISTORY = 'carioca.historial', MET = 'carioca.enfrentados',
-  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
+  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', FRIEND = 'carioca.compania', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
   SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`);
 const MODES = Object.keys(SCORING);
 /** Dónde queda la partida a medias y dónde las estrellas de cada modo: { clave: modo }. Online guarda estrellas, pero no partidas: ésas están en el servidor. */
@@ -100,7 +101,8 @@ export const PARTS = {
   // Cuánto se ha jugado; de eso sale también qué rivales se abrieron.
   [PLAYS]: { clean: mapWith(cleanPlays), join: joinPlays, played: (value) => readPlays(value).games > 0 },
   [GUESTS]: { clean: mapWith(cleanGuests), join: (a, b, A, B) => joinGuests(guestsOf(A), guestsOf(B)), alone: true },
-  // Tessa: sus cartas y su visita.
+  // Tessa: lo que ha conversado, sus cartas y su visita.
+  [FRIEND]: { clean: mapWith(cleanFriend), join: joinFriends },
   [LETTERS]: { clean: mapWith(cleanLetters), join: joinLetters },
   [VISIT]: { clean: mapWith(cleanVisit), join: joinVisits },
   // Partidas terminadas y ganadas, y los premios ya abiertos.

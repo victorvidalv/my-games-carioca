@@ -51,7 +51,7 @@ export class TableController extends TableBase {
   get outcome() { return outcomeOf(this.game.ranking, ME); }
   showRound() { return showRoundEnd(this.game, play); }
   /** El final de la partida → 'rematch' o lo que sea para salir. */
-  showFinale(stars, onReveal, said) { return showFinale(this.game, stars, onReveal, { said }); }
+  showFinale(stars, onReveal, said, tessa) { return showFinale(this.game, stars, onReveal, { said, tessa }); }
   /** Empieza a jugar la CPU de turno. */
   cheer() {}
   /** Ya jugaron todas las que tocaban. */
@@ -182,9 +182,9 @@ export class TableController extends TableBase {
   /** Terminó la partida: el podio y qué hacer después. */
   async finale() {
     this.talker.stop();
-    const { stars, said } = this.opts.onFinish(this.downs);
+    const { stars, said, tessa } = this.opts.onFinish(this.downs);
     this.opts.onSave(null);
-    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said);
+    const choice = await this.showFinale(stars, () => this.celebrate(stars.length), said, tessa);
     hushVoice();
     if (this.alive) (choice === 'rematch' ? this.opts.onRematch : this.opts.onExit)();
   }

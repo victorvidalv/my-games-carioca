@@ -15,10 +15,10 @@ export function newGame(desk, cast = desk.settings.cast) {
 /** Otra con los mismos en los mismos puestos. */
 export const sameAgain = ({ state: { players, scoring, tally } }) => Game.create({ players: players.map((p) => ({ ...p })), rounds: [...GAME_ROUNDS], scoring, tally, seed: newSeed() });
 
-/** Pone la mesa. Table: la de ese modo. mark: lo que se guarda junto a la partida. award(downs): anota cómo terminó y devuelve lo que ganó (onFinish, table.js). again(): la revancha. */
-export function playGame(desk, Table, game, { ui, mark = {}, award, again }) {
+/** Pone la mesa. Table: la de ese modo. mark: lo que se guarda junto a la partida. award(downs): anota cómo terminó y devuelve lo que ganó (onFinish, table.js). again(): la revancha. tessa: si se asoma. */
+export function playGame(desk, Table, game, { ui, tessa = false, mark = {}, award, again }) {
   desk.show(new Table(desk.root, game, {
-    ui,
+    ui, tessa,
     onSave: (data) => desk.save(data && { ...data, ...mark }),
     onFinish: award,
     onExit: (saved) => desk.exit(saved && 'Partida guardada'),
