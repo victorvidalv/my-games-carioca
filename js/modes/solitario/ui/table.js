@@ -20,6 +20,7 @@ const TICK_MS = 200, KEEP_MS = 10000, SAY_MS = 6500; // cada cuánto avanza el r
 const DEAL_STEP = 36, FINISH_STEP = 95;
 const COMPANY = 3, STILL_MS = 45000, CLOSE = 30; // Tessa: cuántas veces habla, cuánto rato sin jugar y con cuántas cartas arriba se entusiasma
 const FEW = 10, MINUTE = 60000; // cuándo se avisa que queda poco
+const NEAR = 36; // cartas en sus casas, de 52, para poder decir «estuviste cerca»
 
 const moveOf = ({ from, at, count = 1 }, to) => (from === 'stock' ? 'd' : `${from === 'waste' ? 'w' : from === 'home' ? homeKey(at) : ''}${from === 'col' ? (to === 'h' ? `${at}h` : colMove(at, to, count)) : to}`);
 
@@ -316,7 +317,7 @@ export class SoloTable {
     this.#save();
     this.board.show(this.game.state);
     play('lose');
-    this.#tell(announceLine('pierde'));
+    this.#tell(announceLine(this.game.state.homes.reduce((a, b) => a + b, 0) >= NEAR ? 'cerca' : 'pierde'));
     await wait(500);
     const choice = await showOut(this.game);
     if (this.gone) return;

@@ -53,7 +53,7 @@ export default {
     youOne: ['Una carta. Hago sonar la campana', 'Esto se propaga. Y rápido'], youOneStuck: ['{veces} vueltas. Es crónico, {tu}'], iOne: ['Un paciente más y cierro', 'Me queda una gota del frasco'],
     iOneStuck: ['{veces} vueltas. Me receto paciencia'], iTwo: ['Dos gotas y se acaba el frasco'], iWon: ['Curado. Es decir, terminado', 'La operación fue un éxito. La mía'], iWonAgain: ['{veces} altas médicas. Mías'],
     youWon: ['Milagro. No tengo otra palabra', 'Contra eso no hay remedio, {tu}'], soClose: ['¡Me faltó una sanguijuela!'], youSoClose: ['Llegué antes que tu cura, {tu}'],
-    duelWon: ['Reposo, caldo y no juegues más', 'Hice lo que pude, {tu}. Por mí'], duelWonFinal: ['Un trofeo. Lo lavaré con vinagre'], duelLost: ['Tienes salud, {tu}. Me retiro', 'Me voy en cuarentena a pensar'],
+    duelWon: ['Reposo, caldo y otra partida', 'Hice lo que pude, {tu}. Por mí'], duelWonFinal: ['Un trofeo. Lo lavaré con vinagre'], duelLost: ['Tienes salud, {tu}. Me retiro', 'Me voy en cuarentena a pensar'],
     duelLostStage: ['Te doy el alta. Sigue, {tu}'], duelLostFinal: ['Salud de hierro y juego de oro'], youLead: ['Tu mejoría me preocupa, {tu}'], iLead: ['Voy ganando. Efecto secundario'],
     last: ['Última consulta del día'], youWonLast: ['La recaída fue mía, {tu}'], iWonLast: ['El tratamiento está funcionando'], youTookJoker: ['Eso es contagioso. Dámelo, {tu}'], youDropJoker: ['¿Lo botas? Delira. Lo anoto'],
     iTookJoker: ['La panacea. Existía'], iDown: ['Aplico el ungüento', 'Una cucharada cada ocho horas'], youDown: ['Reacciona bien al tratamiento', 'Qué raro. Se levanta y camina'],
@@ -78,7 +78,7 @@ export default {
     last: ['La última. Me suelto el pelo'], youWonLast: ['Aún sisean por lo de antes'], iWonLast: ['Ya tengo un brazo de tu estatua'], youTookJoker: ['¡Suelta a ese bufón, era mío!'], youDropJoker: ['¿Lo desprecias? Ellas lloran'],
     iTookJoker: ['Bienvenido, precioso. No me mires'], iDown: ['Admira, {tu}. De reojo', 'Se deslizan solas a la mesa'], youDown: ['Bonita pieza, {tu}. Le falta polvo'],
     youTake: ['La vio la del medio. Me contó'], nextRound: ['Me acomodo las trenzas y sigo'], reshuffle: ['Se enredaron las cartas. Como ellas'], iDownLast: ['Una diva entra al final'],
-    iAddYours: ['Un retoque a tu obra, {tu}'], youAddMine: ['¿Tocaste mi mármol con esas manos?'], lateLong: ['¿Posas o juegas, {tu}?'],
+    iAddYours: ['Un retoque a tu obra, {tu}'], youAddMine: ['¿Tocaste mi mármol con esas manos?'], lateLong: ['Buena pose. Sin prisa, {tu}'],
   } },
   // Angus: minotauro. Embiste primero y piensa después. Frases cortas, con bufidos. Noble, y se pierde hasta en su propia casa.
   angus: { talk: -5, react: 480, likes: { down: 4, yourDown: 2 }, lines: {
@@ -108,7 +108,7 @@ export default {
     fedMeAgain: ['{veces} obsequios. Pueblo generoso', 'Van {veces}. Pediré tu amistad', '{veces}. No los invadiremos', 'Anoto: {tu} regala. Otra vez'],
     fedYou: ['Error de traducción', '¿No se debía botar esa? Anotado'], fedYouAgain: ['{veces} errores. Los sumo al informe', 'Van {veces}. Ayuda humanitaria', '{veces}. Mi planeta está preocupado', 'Diplomacia. Digamos que fue eso'],
     slow: ['En mi luna ya pasó un año, {tu}', '¿Es un ritual quedarse así?', 'Así piensa un terrícola. Anoto'], youOpen: ['Primer contacto, {tu}', 'Magnífico. Qué dedos tan útiles'],
-    youDownFast: ['Superaste la velocidad de la luz'], youDownSlow: ['Una maniobra geológica, {tu}'], youDownLight: ['Casi sin masa, {tu}. Notable'], youDownLast: ['Ya hay vida a ambos lados'],
+    youDownFast: ['Superaste la velocidad de la luz'], youDownSlow: ['Una maniobra muy estudiada, {tu}'], youDownLight: ['Casi sin masa, {tu}. Notable'], youDownLast: ['Ya hay vida a ambos lados'],
     downFedByMe: ['Te di tecnología prohibida'], iDownFirst: ['Aterrizaje exitoso', 'Planto mi bandera. Es costumbre'], iDownSlow: ['Venía de muy, muy lejos'], iDownFedByYou: ['Tu carta completó mi colección'],
     youOne: ['Mis antenas se pusieron rojas', '¿Una? Preparo el despegue, {tu}'], youOneStuck: ['{veces} órbitas con la misma, {tu}'], iOne: ['Una carta. Abro la compuerta', 'Cuenta regresiva: uno…'],
     iOneStuck: ['{veces} órbitas sin permiso'], iTwo: ['Dos. En mi idioma se dice «blip»'], iWon: ['Misión cumplida. ¿Se aplaude?', '¿Gané? ¡Blip! ¡Eso es alegría!'], iWonAgain: ['{veces} planetas en la lista'],

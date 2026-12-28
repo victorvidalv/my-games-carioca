@@ -23,7 +23,7 @@ export default {
     iTookJoker: ['¡El león ahora pelea por mí!'], iDown: ['¡Escudo al suelo, cartas arriba!', '¡Para la galería!'], youDown: ['¡Digno de la arena, {tu}!', 'Buen brazo, {tu}. Casi como el mío'],
     youTake: ['¿Esa arma vas a usar?'], iOne: ['¡Un golpe y suenan las trompetas!', 'Una sola. Contengo la respiración'], nextRound: ['¡Barrida la arena, otra vez!'], reshuffle: ['Cambian la arena. Yo, la pose'],
     iDownLast: ['¡El campeón entra al último!', 'Me hice esperar. La fama es así'], iAddYours: ['Dejo mi firma en tu escudo, {tu}'], youAddMine: ['¡Un autógrafo en mi armadura!'],
-    lateLong: ['¿Te faltan músculos o cartas, {tu}?'], iWonAgain: ['¡{veces} al hilo! ¡El león me teme!'], iTwo: ['¡Dos golpes y poso para la foto!'],
+    lateLong: ['¡Aguanta, {tu}! ¡La arena te apoya!'], iWonAgain: ['¡{veces} al hilo! ¡El león me teme!'], iTwo: ['¡Dos golpes y poso para la foto!'],
   } },
   // Abigail: generala. Órdenes de tres palabras, sin gritar. Trata las cartas como tropa y respeta a quien pelea bien.
   abigail: { talk: -7, react: 700, likes: { taken: 4, gift: 2 }, lines: {
@@ -129,7 +129,7 @@ export default {
     fedYou: ['Se me soltó un dedo', 'Falla leve. Disculpe usted'],
     fedYouAgain: ['Van {veces}. Pido hora al relojero', '{veces} fallas. Me falta aceite', '{veces}. Mi mano tiene ideas propias', 'Repito el error con gran precisión'],
     slow: ['Se me acaba la cuerda, {tu}', 'Tómese las horas que guste. Tic', 'Cucú. Perdón. No fui yo'], youOpen: ['Admirable mecanismo el suyo, {tu}', 'Mis ojos giraron solos'],
-    youDownFast: ['Su reloj adelanta, {tu}. Tic, tic'], youDownSlow: ['Llega con retraso, pero llega'], youDownLight: ['Le quedan pocas piezas, {tu}'], youDownLast: ['Dos relojes a la misma hora'],
+    youDownFast: ['Su reloj adelanta, {tu}. Tic, tic'], youDownSlow: ['Justo a su hora, {tu}. Tac'], youDownLight: ['Le quedan pocas piezas, {tu}'], youDownLast: ['Dos relojes a la misma hora'],
     downFedByMe: ['Le di cuerda a mi verdugo'], iDownFirst: ['Dan las doce. Me bajo', 'Primera campanada'], iDownSlow: ['Con retraso y con modales'],
     iDownFedByYou: ['Su pieza, mi mecanismo. Qué dúo'], youOne: ['Tictac acelerado', 'Siento algo. ¿Miedo? No. Óxido'], youOneStuck: ['{veces} vueltas. ¿Le doy cuerda yo?'],
     iOneStuck: ['{veces} vueltas de llave y no suena'], iWon: ['Ding. Dong. Gané', 'Sonrisa número siete: triunfo'], youWon: ['Se me cayó la mandíbula. Literal', 'Felicitaciones. Tac. Ay'],
@@ -206,7 +206,7 @@ export default {
     fedYou: ['Se me fue el dedo', 'Fue lag. Lag puro'],
     fedYouAgain: ['Van {veces}. Culpo al control', '{veces}. Me saboteo gratis. Genial', '{veces} errores. No lo subas', 'Okey, eso no fue lag'],
     slow: ['Pausa válida, {tu}. Yo estiro', 'Me hice otro globo mientras', 'Voy por snacks. Avisa'], youOpen: ['Okey. Eso estuvo bueno', 'Respeto nivel cuatro, {tu}'],
-    youDownFast: ['¿Estás usando trucos, {tu}?'], youDownSlow: ['Cargó. Pensé que se había colgado'], youDownLight: ['Te queda poca vida, digo, cartas'], youDownLast: ['Los dos en línea. Bien'],
+    youDownFast: ['¿Estás usando trucos, {tu}?'], youDownSlow: ['Cargó completo. Valió la espera'], youDownLight: ['Te queda poca vida, digo, cartas'], youDownLast: ['Los dos en línea. Bien'],
     downFedByMe: ['Te regalé el arma legendaria. Bravo'], iDownFirst: ['Récord personal', 'Primer lugar en la sala. Normal'], iDownSlow: ['Estaba en el tutorial. Ya terminé'],
     iDownFedByYou: ['Gracias por la mejora, {tu}'], youOne: ['Música de jefe final', 'Vida baja. La mía'], youOneStuck: ['{veces} turnos. Te quedaste en bucle'],
     iOneStuck: ['{veces} intentos en el mismo nivel'], iWon: ['Fácil. Siguiente', 'Bien jugado. Sobre todo yo'], youWon: ['¡NO! Digo… bien jugado', '¿Se puede reiniciar? ¿No?'],
