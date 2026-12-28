@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { chromium, openSite } from './sitio.js';
 
-const DAYS = { ruleta: '2027-01-04T15:00:00Z', trios: '2027-01-07T15:00:00Z' }, ROUNDS = { ruleta: 5, trios: 3 }, SECONDS = 300;
+const DAYS = { ruleta: '2027-01-04T15:00:00Z', trios: '2027-01-07T15:00:00Z', gran: '2027-01-10T15:00:00Z' }, ROUNDS = { ruleta: 5, trios: 3, gran: 'todas las' }, MODE = { gran: 'eliminatoria' }, SECONDS = 300;
 const SAVE = JSON.parse(readFileSync(new URL('./avances/1.95.json', import.meta.url), 'utf8'));
 const site = await openSite(), browser = await chromium.launch();
 let bad = 0;
@@ -19,21 +19,22 @@ await Promise.all(Object.entries(DAYS).map(async ([id, day]) => {
     if (!localStorage.length) for (const [key, value] of Object.entries(save)) localStorage.setItem(key, JSON.stringify(value));
   }, { save: SAVE, at: Date.parse(day) });
   page.on('pageerror', (e) => check(false, id, e.message));
-  const key = `carioca.partida.clasica-${id}`, read = (k) => page.evaluate((x) => JSON.parse(localStorage.getItem(x)), k);
+  const mode = `${MODE[id] ?? 'clasica'}-${id}`, key = `carioca.partida.${mode}`, read = (k) => page.evaluate((x) => JSON.parse(localStorage.getItem(x)), k);
   try {
     await page.goto(site.url);
     await page.waitForSelector('.menu');
     if (await page.$('dialog[open]')) await page.locator('dialog[open] .btn').last().click();
-    const others = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('carioca.partida') && !/ruleta|trios/.test(k)).sort().join('\n')), before = await others();
+    const others = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('carioca.partida') && !/ruleta|trios|gran/.test(k)).sort().join('\n')), before = await others();
     await page.click('button.event', { force: true });
     await page.click('.event-door .btn.solid');
     await page.waitForFunction((k) => localStorage.getItem(k), key);
+    if (id === 'gran') { await page.click('.tournament .btn.solid'); await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).state, key); }
     const { rounds, hands } = (await read(key)).state;
     await page.reload(); // se cierra el juego antes de girar o de jugar
     await page.waitForSelector('button.event');
     const again = (await read(key)).state;
     check(String(again.rounds) === String(rounds) && JSON.stringify(again.hands[0].map((c) => c.id).sort()) === JSON.stringify(hands[0].map((c) => c.id).sort()), id, 'al volver, cambió lo que salía');
-    const log = await page.evaluate(async ([time, mode]) => (await import('/tests/robot.js')).run(time, mode), [SECONDS, `clasica-${id}`]);
+    const log = await page.evaluate(async ([time, mode]) => (await import('/tests/robot.js')).run(time, mode), [SECONDS, mode]);
     check(log.over, id, 'no llegó al final, o se puede jugar otra vez');
     check((await read('carioca.eventos'))[id].step === 4, id, 'no quedó como jugado');
     check(log.again === 1, id, 'revanchas:', log.again ?? 0);

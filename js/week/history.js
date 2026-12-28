@@ -1,6 +1,6 @@
 // Lo que la persona ha hecho en cada evento: cuántas veces ganó y su mejor puntaje. No da premios, no se pierde por faltar un día y nunca dice que jugó peor.
 // Es uno solo para todos, también para la partida a la distancia con Tessa. No conoce la pantalla, el guardado ni el reloj, y las palabras de cada evento son suyas (EVENTS, events.js).
-//   Lo guardado: { [evento]: { [partida]: [1 si ganó, puntos] } }. partida: su día, contado de corrido, con «r» al final si fue la revancha. Con eso, juntar dos equipos no cuenta nada dos veces.
+//   Lo guardado: { [evento]: { [partida]: [1 si ganó, puntos] } }; en los que cuentan hasta dónde se llegó (far), en vez de puntos, cuánto faltó: 0 si ganó. Siempre, mientras menos, mejor. partida: su día, contado de corrido, con «r» al final si fue la revancha. Con eso, juntar dos equipos no cuenta nada dos veces.
 import { EVENTS } from './events.js';
 
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -27,15 +27,18 @@ export class Past {
 
   /** Lo que se cuenta al entrar: una lista, vacía si todavía no hay nada que contar. El mejor puntaje, desde que hay con qué compararlo. */
   lines(id) {
-    const { games, wins, best } = this.#of(id), { wins: say, scored } = EVENTS[id];
-    return [wins > 0 && say(wins), scored && games > 1 && `Tu mejor puntaje: ${points(best)}`].filter(Boolean);
+    const { games, wins, best } = this.#of(id), { wins: say, scored, far } = EVENTS[id];
+    return [wins > 0 && say(wins), !wins && far?.[best] && `Lo más lejos: ${far[best]}`, scored && games > 1 && `Tu mejor puntaje: ${points(best)}`].filter(Boolean);
   }
+  /** Cuántas ha ganado. */
+  wins(id) { return this.#of(id).wins; }
   /** Anota una partida terminada. Devuelve qué decir al final: { big, rest }, siempre bueno y cierto, o null. */
   add(id, { day, again, won, points: mine }) {
-    const before = this.#of(id), all = cleanPast(this.from.load()), { first, wins, scored } = EVENTS[id];
+    const before = this.#of(id), all = cleanPast(this.from.load()), { first, wins, scored, far } = EVENTS[id];
     this.from.save({ ...all, [id]: { ...all[id], [`${day}${again ? 'r' : ''}`]: [won ? 1 : 0, mine] } });
     const now = this.#of(id), best = scored && before.games > 0 && mine < before.best;
     if (won) return { big: now.wins === 1 ? first : wins(now.wins), rest: best ? `, y hoy hiciste tu mejor puntaje: ${mine}` : '' };
+    if (!now.wins && far?.[mine] && mine < before.best) return { big: before.games ? 'Lo más lejos que has llegado' : 'Llegaste lejos', rest: `: ${far[mine]}` };
     if (best) return { big: 'Tu mejor puntaje', rest: `, en ${now.games} partidas: ${points(mine)}` };
     return now.wins ? { big: wins(now.wins), rest: '' } : null;
   }

@@ -1,6 +1,6 @@
 // Juega tocando los botones de la pantalla, como una persona. En la consola:
 //   (await import('/tests/robot.js')).run(segundos, modo, formato)
-// El modo es el elegido en el inicio: clasica (Individual), torneo (Parejas), invertido (Tour mundial) o eliminatoria (Torneo); o clasica-ruleta y clasica-trios, los minieventos, si hoy es su día.
+// El modo es el elegido en el inicio: clasica (Individual), torneo (Parejas), invertido (Tour mundial) o eliminatoria (Torneo); o clasica-ruleta, clasica-trios y eliminatoria-gran, los minieventos, si hoy es su día.
 // El formato, si se quiere cambiar el que está marcado: clasico (Clásica) o copa (Moderna).
 // Bota lo que botaría una CPU experta; así las partidas terminan. En Parejas, a veces mira las cartas de su pareja y le contesta cualquier cosa.
 import { Cpu } from '/js/ai/cpu.js';
@@ -34,9 +34,9 @@ export async function run(seconds = 20, mode = 'clasica', tally = null) {
     const dlg = $('dialog .btn.solid');
     if (dlg) { log.rounds++; if (dlg.textContent === 'Revancha') log.again = (log.again ?? 0) + 1; if (/Volver/.test(dlg.textContent)) { log.games++; log.scores = $$('.main td').map((x) => x.textContent).join('/'); } dlg.click(); await wait(200); continue; }
     if ($('.hub:not(:disabled):not(.theirs)')) { $('.hub').click(); log.spins = (log.spins ?? 0) + 1; await wait(100); continue; }
-    if ($('.menu') && mode.startsWith('clasica-')) { if (!$('button.event')) return { ...log, over: true }; $('button.event').click(); await wait(200); continue; } // un minievento: una partida y una revancha
+    if ($('.menu') && mode.includes('-')) { if (!$('button.event')) return { ...log, over: true }; $('button.event').click(); await wait(200); continue; } // un minievento: una partida y una revancha
     if ($('.menu')) { [...$$('.go:not([hidden]) .btn')].at(-1).click(); await wait(200); if (tally) $(`.ask-level .tallies button:nth-child(${tally === 'copa' ? 2 : 1})`)?.click(); $('.ask-level .ask-actions .btn:last-child')?.click(); await wait(200); continue; }
-    if (!$('.table')) { $('.btn.solid')?.click(); await wait(100); continue; } // entre dos partidas del torneo o del tour
+    if (!$('.table')) { if ($('.btn.solid')?.textContent === 'Revancha') log.again = (log.again ?? 0) + 1; $('.btn.solid')?.click(); await wait(100); continue; } // entre dos partidas del torneo o del tour
     if ($('.ask')) { const yes = Math.random() < .5; await wait(400); $(`.ask .${yes ? 'solid' : 'soft'}`)?.click(); if (!$('.ask')) log[yes ? 'yes' : 'no']++; continue; }
     const s = check(key);
     if (!s || s.turn !== 0) continue;

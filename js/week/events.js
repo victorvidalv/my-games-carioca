@@ -2,16 +2,21 @@
 // Cada minievento es una partida en su día y, si se quiere, una sola revancha al terminarla, como la llamada de Tessa (Victor). No conoce la pantalla, el guardado ni el reloj: se los entregan (app/app.js).
 //   Lo guardado: { [minievento]: { day: el último día en que se abrió su puerta, step: en qué va (STEPS), cast: quiénes tocaron } }
 import { DAY_NAMES, eventAt, nextEvent, WEEK } from './calendar.js';
+import { INDIVIDUAL, TOURNAMENT } from '../engine/names.js';
+import { WORDS as GRAN } from './gran/words.js';
 import { WORDS as RULETA } from './ruleta/words.js';
 import { WORDS as TRIOS } from './trios/words.js';
 
-/** mini: con las reglas de siempre, en su propia carpeta. first y wins: cómo se cuenta lo que ha ganado (history.js), y scored, si además se compara el puntaje: siempre se juega igual. */
+/** mini: con las reglas de siempre, en su propia carpeta. mode: con las de cuál modo, si no son las de Individual; ahí se guarda su partida, en un lugar aparte. first y wins: cómo se cuenta lo que ha ganado (history.js); scored, si además se compara el puntaje, porque siempre se juega igual; far, si en vez de eso se cuenta hasta dónde llegó. */
 export const EVENTS = {
+  gran: { mini: true, mode: TOURNAMENT, ...GRAN },
   ruleta: { mini: true, scored: true, ...RULETA },
   llamada: { name: 'Tessa te escribe', first: 'Su primera partida ganada a la distancia', wins: (n) => (n === 1 ? 'Ya ganaron una partida a la distancia' : `Han ganado ${n} partidas a la distancia`) },
   trios: { mini: true, scored: true, ...TRIOS },
   visita: { name: 'Tessa de visita' },
 };
+/** El modo cuyas reglas usa un minievento. */
+export const modeOf = (id) => EVENTS[id].mode ?? INDIVIDUAL;
 const MINIS = Object.keys(EVENTS).filter((id) => EVENTS[id].mini), KNOWN = 4;
 /** Sólo avanza: se abrió su puerta, en la partida, terminada ésa, en la revancha y se acabó. */
 const STEPS = { SEEN: 0, FIRST: 1, BETWEEN: 2, AGAIN: 3, DONE: 4 }, { SEEN, FIRST, BETWEEN, AGAIN, DONE } = STEPS;

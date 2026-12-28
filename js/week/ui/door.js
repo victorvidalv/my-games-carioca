@@ -13,14 +13,14 @@ function rival(id) {
   return h('li', {}, h('span.avatar', { style: `--c:${color}`, 'aria-hidden': 'true' }, h('img', { src: headshot(id, MODE), alt: '' })), h('strong', {}, name));
 }
 
-/** door: { art, text, foes, lead, past } (../index.js). Resuelve true si se quiere jugar ahora. */
-export function showDoor(id, { art, text, foes, lead, past }) {
+/** door: { art, text, note, foes, lead, past } (../index.js). Resuelve true si se quiere jugar ahora. */
+export function showDoor(id, { art, text, note = `En ${LEVELS[LEVEL].name}. Gana quien termina con menos puntos, y hay una sola revancha.`, foes, lead, past }) {
   return new Promise((resolve) => {
     let yes = false;
     const dlg = h('dialog.event-door', { 'aria-label': EVENTS[id].name, class: id },
       h('div.event-art', {}, art),
       h('div.event-side', {}, h('h2', {}, EVENTS[id].name), h('p.lead', {}, lead.text), h('p', {}, text), past.length > 0 && h('p.event-past', {}, icon('ribbon'), h('span', {}, past.map((x) => h('span', {}, x)))),
-        h('div.event-foes', {}, h('ul', {}, foes.map(rival)), h('p.note', {}, `En ${LEVELS[LEVEL].name}. Gana quien termina con menos puntos, y hay una sola revancha.`)),
+        h('div.event-foes', {}, foes.length > 0 && h('ul', {}, foes.map(rival)), h('p.note', {}, note)),
         h('div.event-actions', {}, h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => { yes = true; dlg.close(); } } }, 'Jugar'), h('button.btn.soft.big', { type: 'button', on: { click: () => dlg.close() } }, 'Ahora no'))));
     dlg.addEventListener('close', () => { hushVoice(); dlg.remove(); resolve(yes); });
     document.body.append(dlg);

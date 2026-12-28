@@ -5,12 +5,16 @@ import { Cpu } from '../js/ai/cpu.js';
 import { createRng } from '../js/engine/rng.js';
 import { GAME_ROUNDS } from '../js/engine/rules.js';
 import { EVENTS as EVENTS_KEY, gameKey, PARTS, PAST as PAST_KEY, STAR_KEYS } from '../js/save/parts.js';
-import { INDIVIDUAL } from '../js/engine/names.js';
+import { CLASSIC, INDIVIDUAL, TOURNAMENT } from '../js/engine/names.js';
+import { roundsIn, STAGES } from '../js/engine/rules.js';
+import { championOf, isOver, ME, reachOf, settle, stageOf } from '../js/engine/tournament.js';
+import { poolOf } from '../js/rewards/guests.js';
 import { cleanKept } from '../js/rewards/kept.js';
 import { cleanStars } from '../js/rewards/stars.js';
 import { pickCast } from '../js/week/cast.js';
-import { cleanEvents, Events, joinEvents } from '../js/week/events.js';
+import { cleanEvents, Events, joinEvents, modeOf } from '../js/week/events.js';
 import { cleanPast, joinPast, Past } from '../js/week/history.js';
+import { newGran } from '../js/week/gran/rules.js';
 import { newTrios, STEPS } from '../js/week/trios/rules.js';
 import { EVENT_LINES, introOf } from '../js/week/voice.js';
 import { DAY_NAMES, WEEK } from '../js/week/calendar.js';
@@ -79,7 +83,7 @@ test('sin conocer a Tessa, sus días no se anuncian', () => {
   p.ms = chile(6);
   assert.deepEqual(p.now(), [null, null, 'trios']);
   p.ms = chile(7);
-  assert.deepEqual(p.now(), ['trios', 'play', 'ruleta']);
+  assert.deepEqual(p.now(), ['trios', 'play', 'gran']);
 });
 
 test('quiénes tocan se sortean una vez al día', () => {
@@ -152,15 +156,52 @@ test('en los minieventos los rivales juegan siempre en Difícil', () => {
   for (const make of [newWheel, newTrios]) assert.deepEqual(make({ me, cast: ['daisy', 'grace'], seed: 1 }).state.players.slice(1).map((p) => p.level), ['dificil', 'dificil']);
 });
 
+test('en los minieventos se juega siempre en Clásica', () => {
+  for (const make of [newWheel, newTrios]) assert.equal(make({ me, cast: ['daisy', 'grace'], seed: 1 }).state.tally, CLASSIC);
+  assert.equal(newGran({ ids: poolOf(TOURNAMENT).ids, seed: 1 }).tally, CLASSIC);
+});
+
+test('el Gran Torneo: dieciséis, en Difícil, con las rondas del Torneo; y se guarda aparte del Torneo de siempre', () => {
+  let t = newGran({ ids: poolOf(TOURNAMENT).ids, seed: 3 });
+  assert.equal(t.slots[0].length, 16);
+  assert.equal(t.level, 'dificil');
+  assert.deepEqual(STAGES.map((s) => roundsIn(s, t.tally).length), [3, 3, 3, 5]);
+  const key = gameKey(`${modeOf('gran')}-gran`), saved = { tournament: t, event: 9 };
+  assert.notEqual(key, gameKey(TOURNAMENT));
+  assert.deepEqual(PARTS[key].clean(saved), saved);
+  assert.equal(PARTS[key].clean({ tournament: t }), undefined, 'sin su día no se sabe de cuándo es');
+  const ahead = { tournament: settle(t, 5, 30), event: 9 };
+  assert.equal(PARTS[key].pick(saved, ahead), ahead, 'de dos equipos, el que va más adelante');
+  assert.equal(PARTS[key].pick(ahead, { ...saved, event: 16 }).event, 16, 'y manda el domingo más nuevo');
+  while (!isOver(t)) t = settle(t, 5, 30);
+  assert.equal(championOf(t), ME);
+  assert.equal(stageOf(t) + 1 - reachOf(t), 0, 'no le faltó nada');
+});
+
+test('la historia del Gran Torneo cuenta las copas y, mientras no haya, hasta dónde se llegó', () => {
+  let saved = null;
+  const past = new Past({ load: () => saved, save: (x) => { saved = JSON.parse(JSON.stringify(x)); } }), said = (day, points, again = false) => { const s = past.add('gran', { day, again, won: points === 0, points }); return s && s.big + s.rest; };
+  assert.equal(said(100, 4), null, 'cayó en el primer duelo: nada que contar');
+  assert.equal(past.lines('gran').join(), '');
+  assert.equal(said(100, 2, true), 'Lo más lejos que has llegado: la semifinal');
+  assert.equal(past.lines('gran').join(), 'Lo más lejos: la semifinal');
+  assert.equal(said(107, 3), null, 'llegar antes no se dice');
+  assert.equal(said(107, 0, true), 'Tu primera copa del Gran Torneo');
+  assert.equal(past.wins('gran'), 1);
+  assert.equal(past.lines('gran').join(), 'Ya ganaste una copa');
+  assert.equal(said(114, 1), 'Ya ganaste una copa');
+  assert.equal(said(121, 0), 'Has ganado 2 copas');
+});
+
 test('Luisa: cada semana lo presenta distinto, nombra bien el día y sólo habla de revancha si la hay', () => {
-  for (const id of ['ruleta', 'trios']) {
+  for (const id of ['gran', 'ruleta', 'trios']) {
     const seen = new Set(Array.from({ length: 5 }, (_, w) => introOf(id, 20815 + w * 7).text));
     assert.equal(seen.size, 5, 'cinco semanas sin repetir');
     assert.deepEqual(introOf(id, 20815), introOf(id, 20815));
   }
   for (const { text, file } of EVENT_LINES) {
     if (!/-(again|win|lose)-\d/.test(file)) assert.doesNotMatch(text, /revancha/i);
-    if (/-(again|win|lose)-\d/.test(file)) assert.doesNotMatch(text, /próximo|otro|jueves|lunes/i, 'todavía no se despide');
+    if (/-(again|win|lose)-\d/.test(file)) assert.doesNotMatch(text, /próximo|otro|domingo|jueves|lunes/i, 'todavía no se despide');
     const [, id] = file.match(/w-(\w+)-/), days = DAY_NAMES.filter((day) => new RegExp(day, 'i').test(text));
     assert.ok(days.every((day) => day === DAY_NAMES[WEEK[id]]), text);
   }

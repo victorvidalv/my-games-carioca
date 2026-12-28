@@ -3,10 +3,11 @@ import { h } from '../../ui/dom.js';
 import { PAIRS } from '../../engine/names.js';
 import { headshot } from '../../people/characters.js';
 import { TESSA_ID } from '../../tessa/index.js';
+import { ICON as GRAN } from '../gran/ui/cup.js';
 import { ICON as RULETA } from '../ruleta/ui/icon.js';
 import { ICON as TRIOS } from '../trios/ui/icon.js';
 
-const DRAWN = { ruleta: RULETA, trios: TRIOS };
+const DRAWN = { gran: GRAN, ruleta: RULETA, trios: TRIOS };
 
 /** Los que no tienen dibujo son de Tessa, y va su cara. */
 export function eventIcon(id) {

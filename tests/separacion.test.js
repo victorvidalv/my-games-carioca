@@ -82,10 +82,10 @@ test('qué evento toca cada día se dice en un solo lugar, que no sabe de nada m
 
 test('cada minievento vive en su carpeta: no usa nada de otro, sus reglas y sus palabras no saben de pantallas, y de afuera sólo lo conocen las listas', () => {
   const WEEK = 'js/week/', minis = readdirSync('js/week', { withFileTypes: true }).filter((x) => x.isDirectory() && x.name !== 'ui').map((x) => x.name), lists = ['index.js', 'events.js', 'ui/icons.js'].map((x) => WEEK + x);
-  assert.deepEqual(minis.toSorted(), ['ruleta', 'trios']);
+  assert.deepEqual(minis.toSorted(), ['gran', 'ruleta', 'trios']);
   for (const id of minis) {
     const OWN = `${WEEK}${id}/`;
-    assert.deepEqual(breaks(inside(OWN), inside(...minis.filter((x) => x !== id).map((x) => `${WEEK}${x}/`), 'js/modes/', 'js/app/', 'js/save/', 'js/tessa/')), [], id);
+    assert.deepEqual(breaks(inside(OWN), inside(...minis.filter((x) => x !== id).map((x) => `${WEEK}${x}/`), 'js/modes/', 'js/app/', 'js/save/', 'js/tessa/')).filter((x) => !(id === 'gran' && x.includes(' usa js/modes/torneo/'))), [], id); // el Gran Torneo recorre el cuadro como el modo Torneo
     assert.deepEqual(breaks((f) => f === `${OWN}words.js`, () => true), []);
     assert.deepEqual(breaks((f) => f === `${OWN}rules.js`, (f) => !f.startsWith('js/engine/') && !['cast.js', 'closers.js'].includes(f.slice(WEEK.length))), []);
     assert.deepEqual([...new Set(uses.filter((x) => !x.file.startsWith(OWN) && x.to.startsWith(OWN)).map((x) => x.file))].sort(), lists.toSorted(), id);

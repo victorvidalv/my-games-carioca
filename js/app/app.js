@@ -1,4 +1,5 @@
 // Une las pantallas: inicio ↔ el modo que se juega. Guarda los ajustes y le presta a cada modo lo que necesita (#desk); cómo se juega cada uno está en js/modes.
+import { CLASSIC } from '../engine/names.js';
 import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
@@ -28,10 +29,10 @@ import { showCall } from '../tessa/ui/call.js';
 import { farewellLine } from '../tessa/ui/friend.js';
 import { watcher } from '../tessa/ui/watch.js';
 import { isEarly } from '../week/calendar.js';
-import { Events } from '../week/events.js';
+import { Events, modeOf } from '../week/events.js';
 import { Past } from '../week/history.js';
 import { beginEvent, doorOf, resumeEvent } from '../week/index.js';
-import { LEVEL as EVENT_LEVEL, MODE as EVENT_MODE } from '../week/cast.js';
+import { LEVEL as EVENT_LEVEL } from '../week/cast.js';
 import { showDoor } from '../week/ui/door.js';
 import { exclaim } from '../table/announcer.js';
 import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
@@ -99,7 +100,7 @@ export class App {
     this.call = new Call({ load: loadCall, save: saveCall, started, busy: () => this.visit.here, since: () => this.visit.since, game: () => loadGame(`${PAIRS}-${CALL}`) });
     this.past = new Past({ load: loadPast, save: savePast });
     this.events = new Events({
-      load: loadEvents, save: saveEvents, going: (id) => loadGame(`${EVENT_MODE}-${id}`)?.event,
+      load: loadEvents, save: saveEvents, going: (id) => loadGame(`${modeOf(id)}-${id}`)?.event,
       others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' || this.call.notice === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
     });
     this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
@@ -256,8 +257,8 @@ export class App {
   async #playEvent(id, status) {
     if (id === 'llamada') return this.#playCall();
     if (id === 'visita') return this.#playWithTessa();
-    const { events, past } = this, parts = { desk: this.#desk(EVENT_MODE, { slot: id, level: EVENT_LEVEL }), events, past }, play = () => dress({ ...this.settings, scoring: EVENT_MODE });
-    if (status === 'back') { play(); return resumeEvent(parts, id, openSave(EVENT_MODE, loadGame(`${EVENT_MODE}-${id}`)) ?? {}); }
+    const { events, past } = this, mode = modeOf(id), parts = { desk: this.#desk(mode, { slot: id, level: EVENT_LEVEL, tally: CLASSIC }), events, past }, play = () => dress({ ...this.settings, scoring: mode }); // siempre en Clásica (Victor)
+    if (status === 'back') { play(); return resumeEvent(parts, id, openSave(mode, loadGame(`${mode}-${id}`)) ?? {}); }
     const go = await showDoor(id, doorOf(events, past, id, this.trophies));
     this.record.note('event', `${id}-${go ? 'play' : 'later'}`);
     if (!go) return;
@@ -314,9 +315,9 @@ export class App {
     begin(desk, saved);
   }
 
-  /** Lo que la app le presta a un modo mientras se juega. slot: si su partida se guarda en otro lugar que la de siempre; level: si no es el elegido. */
-  #desk(mode, { slot, level } = {}) {
-    const { root, trophies, rewards, record, visit, company } = this, s = slot ? { ...this.settings, ...setupOf(this.settings, mode), level } : this.settings, place = slot ? `${mode}-${slot}` : mode;
+  /** Lo que la app le presta a un modo mientras se juega. slot: si su partida se guarda en otro lugar que la de siempre; level y tally: si no son los elegidos. */
+  #desk(mode, { slot, level, tally } = {}) {
+    const { root, trophies, rewards, record, visit, company } = this, s = slot ? { ...this.settings, ...setupOf(this.settings, mode), level, ...(tally && { tally }) } : this.settings, place = slot ? `${mode}-${slot}` : mode;
     return {
       root, settings: s, trophies, visit, company,
       me: () => this.#me(),

@@ -24,7 +24,7 @@ import { cleanStars } from '../rewards/stars.js';
 import { cleanCall, joinCalls } from '../tessa/call.js';
 import { cleanFriend, joinFriends } from '../tessa/friend.js';
 import { cleanVisit, joinVisits } from '../tessa/visit.js';
-import { cleanEvents, EVENTS as WEEKLY, joinEvents } from '../week/events.js';
+import { cleanEvents, EVENTS as WEEKLY, joinEvents, modeOf } from '../week/events.js';
 import { cleanPast, joinPast } from '../week/history.js';
 import { isMap, texts } from './check.js';
 import { cleanGame } from './sound.js';
@@ -116,7 +116,7 @@ export const PARTS = {
   // Los minieventos de la semana, lo ganado en todos los eventos y la partida a medias de cada uno, que lleva de qué día es (event).
   [EVENTS]: { clean: mapWith(cleanEvents), join: joinEvents },
   [PAST]: { clean: mapWith(cleanPast), join: joinPast },
-  ...Object.fromEntries(Object.keys(WEEKLY).filter((id) => WEEKLY[id].mini).map((id) => [gameKey(`${INDIVIDUAL}-${id}`), { clean: (value) => (Number.isSafeInteger(value?.event) ? cleanGame(INDIVIDUAL, value) : undefined), pick: dated('event', INDIVIDUAL), played: some }])),
+  ...Object.fromEntries(Object.keys(WEEKLY).filter((id) => WEEKLY[id].mini).map((id) => [modeOf(id), id]).map(([mode, id]) => [gameKey(`${mode}-${id}`), { clean: (value) => (Number.isSafeInteger(value?.event) ? cleanGame(mode, value) : undefined), pick: dated('event', mode), played: some }])),
   // Partidas terminadas y ganadas, y los premios ya abiertos.
   [DEEDS]: { clean: mapWith(cleanDeeds), join: joinDeeds },
   [CLAIMS]: { clean: mapWith(cleanClaims), join: (a, b, A, B) => joinClaims(claimsOf(A), claimsOf(B), readDeeds(joinDeeds(A.get(DEEDS), B.get(DEEDS))).games), alone: true },

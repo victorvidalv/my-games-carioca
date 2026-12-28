@@ -1,4 +1,4 @@
-/* Los eventos de la semana: su botón en el inicio y su puerta. Lo propio de cada minievento va en su archivo: week-ruleta.css, week-trios.css. */
+/* Los eventos de la semana: su botón en el inicio y su puerta. Lo propio de cada minievento va en su archivo: week-ruleta.css, week-trios.css, week-gran.css. */
 
 /* ── El botón del inicio ── arriba en la portada, al lado del buzón: llama la atención sin ser el botón lleno, que es el de jugar */
 .event { flex: none; align-self: flex-start; display: flex; align-items: center; gap: 12px; width: calc(100% - 108px); min-height: 84px; padding: 8px 14px 8px 10px; border-radius: 26px; text-align: left; color: var(--text); }

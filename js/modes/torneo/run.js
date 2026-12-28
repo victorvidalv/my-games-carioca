@@ -18,7 +18,7 @@ import { beat, isClassic } from './words.js';
 export class TournamentRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data o null), meet(id) al conocer al rival que toca, debut(id) para presentarlo si es la primera vez, duel(game) al terminar uno, over() al terminar el torneo, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again(), tessa(): con qué ropa mira Tessa, o null, farewell(cómo terminó): lo que dice al final, o null }
+   * on: { save(data o null), meet(id) al conocer al rival que toca, debut(id) para presentarlo si es la primera vez, duel(game) al terminar uno, over(torneo) al terminar, que puede devolver algo que contar, reach(fases, final) → logros que avanzaron, stake() → qué más se juega en la final, celebrate() lo que se abrió con el duelo anterior, exit(guardado), again(), tessa(): con qué ropa mira Tessa, o null, farewell(cómo terminó): lo que dice al final, o null }
    */
   constructor(root, tournament, me, on) { Object.assign(this, { root, t: tournament, me, on, table: null }); }
 
@@ -26,6 +26,23 @@ export class TournamentRun {
   start(game = null, ui) { if (game) this.#play(game, ui); else { this.#save(); this.#board(); } }
 
   destroy() { this.table?.destroy(); this.table = null; hushVoice(); }
+
+  // ── Lo que otro torneo puede cambiar (js/week/gran) ──
+  /** Cómo se ve el cuadro: en su pantalla y sobre la mesa. */
+  get view() { return { show: showBracket, peek: peekBracket }; }
+  /** Lo que se oye al empezar una fase: [ocasión, frases], o null. */
+  opening(stage) { return [`torneo-fase-${stage}`, duelLines(`fase-${stage}`, tournamentTally(this.t))]; }
+  /** Lo que se dice al terminar. at: la última fase que jugó. said: la cinta, o null. again: el botón para jugar otro, o null. */
+  closing({ won, at }) {
+    const { t } = this, reached = reachOf(t);
+    // «Y de premio, estrella violeta» habla de una sola.
+    const how = won ? (this.gained.filter((x) => x.done).length === 1 ? 'estrella' : 'campeon') : reached === WON - 1 ? 'finalista' : 'fuera';
+    return {
+      title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[at].at}`,
+      said: reached > Math.max(t.was, 1) && { big: won ? 'Tu primer torneo ganado' : `Primera vez en ${STAGES[at].at}`, rest: ` en ${LEVELS[t.level].name}` },
+      again: 'Otro torneo', voice: [`torneo-${how}`, duelLines(how)],
+    };
+  }
 
   #save(duel = {}) { this.on.save({ tournament: this.t, ...duel }); }
 
@@ -43,7 +60,7 @@ export class TournamentRun {
     this.table = new DuelTable(this.root, game, {
       ui,
       stage: stageOf(this.t), tessa: this.on.tessa(),
-      board: () => peekBracket(this.t, this.me),
+      board: () => this.view.peek(this.t, this.me),
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
@@ -51,7 +68,7 @@ export class TournamentRun {
         this.t = game.byWins ? settle(this.t, ...wins, { goal: game.goal }) : settle(this.t, ...game.totals, { won: game.winners.includes(0) });
         this.gained = this.on.reach(reachOf(this.t), championOf(this.t) === ME ? readFinal(game.state, wins) : null);
         this.on.duel(game);
-        if (isOver(this.t)) { this.on.over(); this.on.save(null); } else this.#save();
+        if (isOver(this.t)) { this.told = this.on.over(this.t); this.on.save(null); } else this.#save();
       },
       onDone: () => { this.table.destroy(); this.table = null; this.#board(true); },
       onExit: () => this.on.exit(true),
@@ -65,24 +82,21 @@ export class TournamentRun {
     const common = { tournament: t, me, fresh: after ? (over ? reached - 1 - (won ? 1 : 0) : f - 1) : null };
     const home = { label: over ? 'Inicio' : 'Guardar y salir', icon: over ? 'home' : 'exit', go: () => this.on.exit(!over) };
     if (over) {
-      const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t);
-      showBracket(this.root, {
+      const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t), { title, said, again, voice } = this.closing({ won, at: last });
+      this.view.show(this.root, {
         ...common, celebrate: won, gained: this.gained, tessa: after ? this.on.farewell({ won, winner: won ? null : name }) : null,
-        said: reached > Math.max(t.was, 1) && { big: won ? 'Tu primer torneo ganado' : `Primera vez en ${STAGES[last].at}`, rest: ` en ${LEVELS[t.level].name}` },
-        title: won ? '¡Ganaste el torneo!' : `Quedaste fuera en ${STAGES[last].at}`,
+        said, title,
         line: won ? `Le ganaste la final a ${name}${beat(t, score)}` : `${name} te ganó${beat(t, score.toReversed())}${champion === rival ? ' y se llevó el torneo' : `. El torneo lo ganó ${getCharacter(champion).name}`}`,
-        actions: [{ label: 'Otro torneo', main: true, go: () => this.on.again() }, home],
+        actions: again ? [{ label: again, main: true, go: () => this.on.again() }, home] : [{ ...home, main: true }],
       });
       play(won ? 'finale' : 'settle');
-      // «Y de premio, estrella violeta» habla de una sola.
-      const how = won ? (this.gained.filter((x) => x.done).length === 1 ? 'estrella' : 'campeon') : reached === WON - 1 ? 'finalista' : 'fuera';
-      announce(`torneo-${how}`, duelLines(how));
+      announce(...voice);
       return;
     }
     const { rival: id } = myDuel(t), rival = getCharacter(id).name;
     this.on.meet(id);
     const stake = f === STAGES.length - 1 ? this.on.stake() : [];
-    showBracket(this.root, {
+    this.view.show(this.root, {
       ...common,
       stake: stake.length ? `Logros en juego: ${stake.join(' y ')}` : null,
       title: after ? `¡Pasaste a ${STAGES[f].at}!` : STAGES[f].name,
@@ -91,6 +105,7 @@ export class TournamentRun {
     });
     if (after) play('settle');
     this.on.debut(id);
-    announce(`torneo-fase-${f}`, duelLines(`fase-${f}`, tournamentTally(t)));
+    const voice = this.opening(f);
+    if (voice) announce(...voice);
   }
 }
