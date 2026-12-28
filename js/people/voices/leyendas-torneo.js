@@ -107,7 +107,7 @@ export default {
     iDraw: ['Curioso. Inútil, pero curioso', 'La archivaré bajo «basura»', '¿Esto es comida?'], iTake: ['Una muestra para el museo', 'Fascinante. Me la llevo'], fedMe: ['Tu regalo irá en una vitrina'],
     fedMeAgain: ['{veces} obsequios. Pueblo generoso', 'Van {veces}. Pediré tu amistad', '{veces}. No los invadiremos', 'Anoto: {tu} regala. Otra vez'],
     fedYou: ['Error de traducción', '¿No se debía botar esa? Anotado'], fedYouAgain: ['{veces} errores. Los sumo al informe', 'Van {veces}. Ayuda humanitaria', '{veces}. Mi planeta está preocupado', 'Diplomacia. Digamos que fue eso'],
-    slow: ['En mi luna ya pasó un año, {tu}', '¿Es un ritual quedarse así?', 'Así piensa un terrícola. Anoto'], youOpen: ['Primer contacto, {tu}', 'Magnífico. Qué dedos tan útiles'],
+    slow: ['En mi luna nadie corre, {tu}', '¿Es un ritual quedarse así?', 'Así piensa un terrícola. Anoto'], youOpen: ['Primer contacto, {tu}', 'Magnífico. Qué dedos tan útiles'],
     youDownFast: ['Superaste la velocidad de la luz'], youDownSlow: ['Una maniobra muy estudiada, {tu}'], youDownLight: ['Casi sin masa, {tu}. Notable'], youDownLast: ['Ya hay vida a ambos lados'],
     downFedByMe: ['Te di tecnología prohibida'], iDownFirst: ['Aterrizaje exitoso', 'Planto mi bandera. Es costumbre'], iDownSlow: ['Venía de muy, muy lejos'], iDownFedByYou: ['Tu carta completó mi colección'],
     youOne: ['Mis antenas se pusieron rojas', '¿Una? Preparo el despegue, {tu}'], youOneStuck: ['{veces} órbitas con la misma, {tu}'], iOne: ['Una carta. Abro la compuerta', 'Cuenta regresiva: uno…'],
