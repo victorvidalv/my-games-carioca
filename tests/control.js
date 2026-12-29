@@ -89,8 +89,9 @@ await Promise.all([
     await page.waitForTimeout(200);
     check(/mantén apretado/.test(await page.locator('.franja').textContent()), 'no dice cómo pasar a los controles de juego');
     // El control llega a la página y además mueve el puntero: manda el puntero
-    await page.evaluate(() => MANDO.connect()); await page.evaluate(() => MANDO.tilt(1, 0));
-    await page.mouse.move(400, 400); await page.mouse.move(460, 420); await page.evaluate(() => MANDO.tilt(0, 0)); await page.waitForTimeout(100);
+    // La palanca se suelta apenas llega el puntero: con el equipo ocupado, soltarla desde aquí tardaba, y el juego creía que ningún puntero la seguía.
+    await page.evaluate(() => { MANDO.connect(); MANDO.tilt(1, 0); addEventListener('pointermove', (e) => { if (e.clientX === 460) MANDO.tilt(0, 0); }); return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); });
+    await page.mouse.move(400, 400); await page.mouse.move(460, 420); await page.waitForTimeout(100);
     await page.evaluate(() => MANDO.press('A')); await page.evaluate(() => MANDO.press('A')); await page.waitForTimeout(200);
     check(!(await look(page)).focus && !await page.locator('dialog[open]').count(), 'con el puntero de Edge, A hizo dos cosas');
     // Ya en los controles de juego, la palanca no mueve ningún puntero
