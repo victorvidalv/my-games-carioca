@@ -17,6 +17,7 @@ function open(desk, { league, game, ui, step }) {
     save: desk.save,
     match: (date, down) => desk.ended(date.state, date.ranking, { own: { down } }),
     best: () => desk.trophies.feats.league.best[league.level],
+    remember: desk.remember,
     date: (l) => { desk.trophies.played(MODE); return desk.trophies.date(l); },
     debut: async (ids) => { for (const id of ids) if (desk.trophies.debut(id, MODE)) await showDebut(id, MODE); },
       celebrate: desk.celebrate,

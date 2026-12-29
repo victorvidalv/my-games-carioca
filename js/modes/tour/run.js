@@ -35,7 +35,7 @@ const say = (cue) => { hushVoice(); if (cue) exclaim(cue); };
 export class LeagueRun {
   /**
    * me: { name, character } de la persona.
-   * on: { save(data), match(game, downs) al terminar una partida → algo bueno de cómo jugó, o null, best() el mejor lugar en que ha terminado un tour de ese nivel, 0 si ninguno, date(tour) → logros que se completaron, celebrate() lo que se abrió con esa fecha, debut(ids) para presentar a los rivales que tocan por primera vez, exit(guardado), again(tour) }
+   * on: { save(data), match(game, downs) al terminar una partida → algo bueno de cómo jugó, o null, best() el mejor lugar en que ha terminado un tour de ese nivel, 0 si ninguno, date(tour) → logros que se completaron, remember(tour, rondas) para que Tessa se acuerde de la fecha, celebrate() lo que se abrió con esa fecha, debut(ids) para presentar a los rivales que tocan por primera vez, exit(guardado), again(tour) }
    */
   constructor(root, league, me, on) { Object.assign(this, { root, l: league, me, on, table: null, done: [] }); }
 
@@ -95,6 +95,7 @@ export class LeagueRun {
         this.done = this.on.date(this.l);
         const said = this.on.match(game, downs);
         this.#save({ step: 'review' });
+        this.on.remember(this.l, game.state.scores);
         return { said };
       },
       onDone: () => { this.table.destroy(); this.table = null; this.#review(); },

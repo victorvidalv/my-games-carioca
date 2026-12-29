@@ -26,6 +26,10 @@ export function joinMarks(a, b) {
   return Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((group) => [group, tidy([...new Map([...(x[group] ?? []), ...(y[group] ?? [])].map((row) => [row[AT], row])).values()])]));
 }
 
+/** Las partidas de un modo contra tantos, en todos sus formatos, de la más antigua a la más reciente: [{ tally, at, points, cup, closed, down, place, level }]. */
+export const marksOf = (saved, mode, size) => Object.entries(cleanMarks(saved)).map(([group, rows]) => [group.split('.'), rows]).filter(([[m, , n]]) => m === mode && Number(n) === size)
+  .flatMap(([[, tally], rows]) => rows.map(([at, points, cup, closed, down, place, level]) => ({ tally, at, points, cup, closed, down, place, level }))).sort((a, b) => a.at - b.at);
+
 /** Suma una partida terminada. what: { mode, tally, size, at, points, cup, closed, down, place, level }. Devuelve { marks, said }: lo guardado y qué decirle a la persona, o null. */
 export function addMark(saved, { mode, tally, size, at, points, cup = null, closed, down = null, place, level = null }) {
   const marks = cleanMarks(saved), group = `${mode}.${tally}.${size}`, before = marks[group] ?? [], row = [at, points, cup, closed, down, place, level];
