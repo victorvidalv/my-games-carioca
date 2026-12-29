@@ -16,7 +16,7 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 | **Una frase de Tessa como pareja** | `js/tessa/table-lines.js` si conversa de las cartas o de lo que sea; `partner.js`, lo demás | Su audio, `voice/y-<nombre>.m4a`. Para mostrarla antes de grabarla va en `tools/prueba/muestra.js`: sale en la copia de prueba, con un lápiz ✎ |
 | **Un sábado de Tessa** | `js/tessa/saturdays.js`, al final | Sus seis audios, `voice/s-<id>-<parte>.m4a`: `ask`, el id de cada respuesta, `tale` y `bye`. Lo demás se lee, también `eve`, lo que dice el viernes |
 | **Lo que Tessa dice un martes** | `js/tessa/quiet.js` | Nada: sólo se lee |
-| **Una llamada de Tessa** | `js/tessa/trips.js`, al final | Sus cinco audios, `voice/m-<id>-<parte>.m4a` |
+| **Una llamada de Tessa** | `js/tessa/trips.js`, al final | Sus cinco audios, `voice/m-<id>-<parte>.m4a`, y dos más si cuenta algo de la ciudad (`side` y `wish`) |
 | **Una carta de Tessa** | `js/letters/story.js`, al final | Su postal, `img/letters/<id>.webp` |
 | **Una frase de Luisa** | `js/audio/voice.js`; si es de un solo modo, el `voice.js` de su carpeta en `js/modes` | Su audio en `voice`, con el número que se le puso |
 | **Una canción** | `js/audio/songs.js`, en `THEMES`. Se abre después de todas las demás | `music/<id>.m4a`. La duración y el peso los escribe `npm run sellar` |

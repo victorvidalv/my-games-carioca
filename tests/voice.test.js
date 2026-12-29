@@ -63,7 +63,7 @@ test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 10_500_000, `${total} bytes`);
+  assert.ok(total < 21_500_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {

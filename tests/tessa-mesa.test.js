@@ -1,4 +1,4 @@
-// Lo que Tessa cuenta de su mano y de las cartas que pasan por la mesa, cuando es la pareja: que sea cierto justo cuando se oye, no sólo cuando se le ocurrió. Se prueba con la muestra (tools/prueba/muestra.js), porque muchas todavía no se graban.
+// Lo que Tessa cuenta de su mano y de las cartas que pasan por la mesa, cuando es la pareja: que sea cierto justo cuando se oye, no sólo cuando se le ocurrió. También se prueban las que esperan su voz (tools/prueba/muestra.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keyToCard } from '../js/engine/cards.js';
@@ -10,7 +10,9 @@ import { Dialogue } from '../js/talk/dialogue.js';
 import { lacks } from '../js/pairs/ai/mate.js';
 import { TESSA_ID } from '../js/tessa/index.js';
 import { DRAFT } from '../js/tessa/draft.js';
+import { BESIDE_LINES } from '../js/tessa/beside-lines.js';
 import { voice } from '../js/tessa/partner.js';
+import { TABLE } from '../js/tessa/table-lines.js';
 import { CHEERS } from '../js/tessa/cheer.js';
 import { ASIDES, TRIPS } from '../js/tessa/trips.js';
 import { POSES } from '../js/tessa/poses.js';
@@ -24,7 +26,7 @@ const ME = 2, YOU = 0, LONG = 75, FOES = rosterOf('torneo'), { mesa, lado, llama
 const lines = { ...voice.lines };
 for (const [id, list] of Object.entries(mesa)) lines[id] = [...(lines[id] ?? []), ...list.map(([text]) => text)];
 const castWith = (own) => ({ ...VOICES, parejas: { ...VOICES.parejas, cast: { ...VOICES.parejas.cast, [TESSA_ID]: { ...voice, lines: own } } } });
-// De las cartas con nombre la muestra trae unas pocas: para revisar cada número y cada pinta se completan todas.
+// No todas las cartas tienen una frase con su nombre: para revisar cada número y cada pinta se completan todas.
 const EVERY = Object.fromEntries(TESSA_SCENES.filter((x) => /-\d+$/.test(x.id)).map(({ id }) => [id, [`(${id})`]]));
 
 /** Una partida entera. heard(x, s, log): cada frase suya en el momento en que sale, con la mesa de ese instante y las jugadas de la ronda. */
@@ -40,15 +42,17 @@ function play(g, heard, own = lines) {
   return { said: d.said.filter((x) => x.seat === ME), ms };
 }
 
-test('la muestra se puede oír: en escenas que existen, con cara, sin repetirse, sin nombres ni género de quien juega, y nada va en el juego publicado', () => {
-  const ids = new Set([...scenes, ...TWO].map((x) => x.id)), recorded = new Set(Object.values(voice.lines).flat()), all = [mesa, lado].flatMap((x) => Object.values(x).flat()), asides = Object.values(llamada).flatMap(Object.values);
-  assert.deepEqual(Object.keys(mesa).filter((id) => !ids.has(id) && !MOODS.includes(id)), []);
+test('lo que conversa se puede oír: en escenas que existen, con cara, sin repetirse, sin nombres ni género de quien juega, y nada va en el juego publicado', () => {
+  const ids = new Set([...PAIR_SCENES, ...scenes, ...TESSA_SCENES, ...TWO].map((x) => x.id));
+  const all = [...[mesa, lado].flatMap((x) => Object.values(x).flat()), ...Object.values(TABLE).flatMap(Object.values), ...BESIDE_LINES.map((x) => [x.text, x.face])];
+  const asides = [...Object.values(llamada).flatMap(Object.values), ...TRIPS.flatMap((t) => ASIDES.map((part) => t[part]).filter(Boolean))];
+  assert.deepEqual([...Object.keys(mesa), ...Object.keys(TABLE)].filter((id) => !ids.has(id) && !MOODS.includes(id)), []);
   assert.deepEqual(DRAFT, { mesa: {}, lado: {}, llamada: {} });
   assert.deepEqual([...Object.keys(lado).filter((id) => !CHEERS.some((x) => x.id === id)), ...Object.keys(llamada).filter((id) => !TRIPS.some((x) => x.id === id)), ...Object.values(llamada).flatMap(Object.keys).filter((x) => !ASIDES.includes(x))], []);
   const texts = [...all.map(([text]) => text), ...asides];
   assert.equal(new Set(texts).size, texts.length);
   for (const [text, face] of [...all, ...asides.map((x) => [x, 'confio'])]) {
-    assert.ok(text.length <= LONG && !recorded.has(text) && !/[{}\d]/.test(text), text);
+    assert.ok(text.length <= LONG && !/[{}\d]/.test(text), text);
     assert.ok(POSES.includes(face), `${text}: ${face}`);
     assert.ok(!/juntas|juntos|tranquil[ao]s?\b(?!\. Tranquilísima)|compañer[ao]|(vamos|somos|estamos) l[ao]s dos\b|nosotr[ao]s|preparad[ao]|sábado|miércoles/i.test(text), text);
   }

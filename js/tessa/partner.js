@@ -88,5 +88,5 @@ function textsOf() {
   return out;
 }
 
-/** Su voz para el motor (js/talk). only: no dice nada que no esté aquí. talk y likes: cuántas ganas tiene de hablar y qué la entusiasma. often: cuántas veces más que los demás comenta lo mismo en una partida. most y rest: cuántas dice a lo más y los ms que descansa entre una y otra. Con esto salen unas treinta y siete por partida, más de una por minuto (tests/tessa.test.js); quien hace que no canse es el director, que le exige más a cada comentario si se acaba de hablar. */
+/** Su voz para el motor (js/talk). only: no dice nada que no esté aquí. talk y likes: cuántas ganas tiene de hablar y qué la entusiasma. often: cuántas veces más que los demás comenta lo mismo en una partida. most y rest: cuántas dice a lo más y los ms que descansa entre una y otra. Con esto salen unas cincuenta y seis por partida, más de una por minuto (tests/tessa.test.js); quien hace que no canse es el director, que le exige más a cada comentario si se acaba de hablar. */
 export const voice = { only: true, react: 600, talk: 30, often: 3, likes: { down: 14, low: 12, joker: 6, idle: 20, take: 20, add: 14, card: 22, hand: 14, luck: 14 }, most: 90, rest: 12000, lines: textsOf() };

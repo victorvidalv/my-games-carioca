@@ -251,6 +251,6 @@ test('jugando conversa toda la partida, con un descanso entre una y otra, sin re
   }
   const mean = times.reduce((a, b) => a + b) / times.length;
   if (process.env.VER) console.log(mean, times);
-  assert.ok(mean > 28 && mean < 46 && Math.max(...times) <= voice.most, `${mean} por partida: ${times}`);
+  assert.ok(mean > 45 && mean < 65 && Math.max(...times) <= voice.most, `${mean} por partida: ${times}`);
   assert.ok(heard.size > 22, `${heard.size} momentos distintos`);
 });

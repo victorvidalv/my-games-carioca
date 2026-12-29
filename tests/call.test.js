@@ -39,7 +39,7 @@ test('cada llamada tiene todo, no se repite y se puede grabar: sin nombres, sin 
   assert.equal(new Set(all).size, all.length);
   assert.equal(new Set(CALL_LINES.map((x) => x.file)).size, CALL_LINES.length);
   for (const text of all) {
-    assert.ok(!/\{(?!dia)|juntas|juntos|tranquil[ao]|compañer[ao]|\bl[ao]s dos\b(?! rivales)|nosotr[ao]s|preparad[ao]|list[ao] para ti/i.test(text), text);
+    assert.ok(!/\{(?!dia)|juntas|juntos|tranquil[ao]|compañer[ao]|\bl[ao]s dos\b(?! rivales|, por si acaso)|nosotr[ao]s|preparad[ao]|list[ao] para ti/i.test(text), text);
     assert.ok(!/se corta|se cortó|tu (señal|internet|conexión|equipo no)|no te (oigo|escucho)|reconect|fall[aó]/i.test(text), text);
     assert.ok(!/buenos días|buenas (tardes|noches)|hoy cené|nieve|navidad|verano|invierno/i.test(text), text);
   }
@@ -149,7 +149,7 @@ test('la mesa: Tessa enfrente y con todo, dos rivales conocidos en Difícil, dis
 test('en la mesa cuenta lo suyo en orden y una vez, también si se cierra el juego entremedio; y nada de lo que dice supone que está ahí', () => {
   const own = CALL_CAST.parejas.cast.tessa, texts = Object.values(own.lines).flat();
   assert.ok(texts.length > 30);
-  for (const t of texts) assert.ok(!/abrazo|dame la mano|libreta|sábado/i.test(t), t);
+  for (const t of texts) assert.ok(!/abrazo(?! de tréboles)|dame la mano|(mira|toma|aquí está) (la|mi) libreta|sábado/i.test(t), t);
   assert.ok(VOICES.parejas.cast.tessa.lines.daySaturday, 'los sábados, las de siempre');
   const it = phone();
   it.accept();
@@ -165,7 +165,7 @@ test('en la mesa cuenta lo suyo en orden y una vez, también si se cierra el jue
       if (part) { heard.push([part, round + 1]); it.call.say(part); }
     }
   }
-  assert.deepEqual(heard, [['hello', 1], ['tale', 2], ['later', 5]]);
+  assert.deepEqual(heard, [['hello', 1], ['tale', 2], ['side', 3], ['later', 5], ['wish', 6]]);
   it.finish(); it.call.again();
   assert.deepEqual(Object.keys(it.call.lines), ['again']);
 });

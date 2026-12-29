@@ -30,7 +30,7 @@ test('las frases caben en el globo, no se repiten y no traen cuentas escritas a 
   assert.deepEqual(all.filter((t) => t.length > (table.has(t) ? 75 : MAX_LENGTH)), []);
   assert.ok(all.length > 2000, `${all.length} frases`);
   // Contar «van tres» es cosa del motor ({veces}): escrito a mano sería mentira casi siempre.
-  assert.deepEqual(all.filter((t) => /(?<!\p{L})(van|ya son|llevas|llevo) (dos|tres|cuatro)|(dos|tres) (seguidas|al hilo)/iu.test(t) && t !== 'Si llevo dos y saco una…'), []);
+  assert.deepEqual(all.filter((t) => /(?<!\p{L})(van|ya son|llevas|llevo) (dos|tres|cuatro)|(dos|tres) (seguidas|al hilo)/iu.test(t) && !['Si llevo dos y saco una…', 'Estoy aquí, contando las pelusas de mi manga. Van cuatro.'].includes(t)), []);
 });
 
 test('lo que va entre llaves siempre se puede llenar en esa escena', () => {
