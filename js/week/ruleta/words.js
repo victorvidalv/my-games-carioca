@@ -1,6 +1,6 @@
 // La ruleta de los lunes: sus palabras. Su nombre, lo que se cuenta de su historia y lo que dice Luisa, según la ocasión (../voice.js).
 export const WORDS = {
-  name: 'La ruleta',
+  name: 'La ruleta', the: 'la ruleta',
   first: 'Tu primera victoria en la ruleta', wins: (n) => (n === 1 ? 'Ya ganaste una vez en la ruleta' : `Has ganado ${n} veces en la ruleta`),
   lines: {
     intro: [

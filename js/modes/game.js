@@ -15,14 +15,14 @@ export function newGame(desk, cast = desk.settings.cast) {
 /** Otra con los mismos en los mismos puestos. */
 export const sameAgain = ({ state: { players, scoring, tally } }) => Game.create({ players: players.map((p) => ({ ...p })), rounds: [...GAME_ROUNDS], scoring, tally, seed: newSeed() });
 
-/** Pone la mesa. Table: la de ese modo. mark: lo que se guarda junto a la partida. award(downs): anota cómo terminó y devuelve lo que ganó (onFinish, table.js). again(): la revancha. tessa: si se asoma. */
-export function playGame(desk, Table, game, { ui, tessa = false, mark = {}, award, again }) {
+/** Pone la mesa. Table: la de ese modo. mark: lo que se guarda junto a la partida. award(downs): anota cómo terminó y devuelve lo que ganó (onFinish, table.js). again(): la revancha. tessa: si se asoma. kept: qué se dice al dejarla a medias. late(): si es de un evento y ya cerró; entonces no hay revancha ni queda guardada. mayExit(): pregunta antes de salir, si hace falta. */
+export function playGame(desk, Table, game, { ui, tessa = false, mark = {}, award, again, kept = 'Partida guardada', late = () => false, mayExit }) {
   desk.show(new Table(desk.root, game, {
-    ui, tessa,
+    ui, tessa, late, mayExit,
     onSave: (data) => desk.save(data && { ...data, ...mark }),
     onFinish: award,
-    onExit: (saved) => desk.exit(saved && 'Partida guardada'),
-    onRematch: async () => { await desk.clear(); again(); },
+    onExit: (saved) => desk.exit(saved && !late() && kept),
+    onRematch: async () => { if (late()) return desk.exit(); await desk.clear(); again(); },
   }));
 }
 

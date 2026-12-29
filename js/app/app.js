@@ -4,6 +4,7 @@ import { SCORING, scoringOf } from '../engine/scoring.js';
 import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
 import { farCall } from '../modes/parejas/call.js';
+import { withTessa } from '../modes/parejas/index.js';
 import { LEVEL as CALL_LEVEL } from '../modes/parejas/far.js';
 import { describe as describeLeague, known, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
 import { peekLeague } from '../modes/tour/ui/league.js';
@@ -33,9 +34,10 @@ import { watcher } from '../tessa/ui/watch.js';
 import { isEarly, POST } from '../week/calendar.js';
 import { Events, modeOf } from '../week/events.js';
 import { Past } from '../week/history.js';
-import { beginEvent, doorOf, resumeEvent } from '../week/index.js';
+import { beginEvent, closeEvent, doorOf, resumeEvent } from '../week/index.js';
 import { LEVEL as EVENT_LEVEL } from '../week/cast.js';
 import { showDoor } from '../week/ui/door.js';
+import { closedWords } from '../week/ui/leave.js';
 import { exclaim } from '../table/announcer.js';
 import { noticeVoice, showNotice } from '../tessa/ui/notice.js';
 import { renderMenu } from '../ui/menu.js';
@@ -184,7 +186,7 @@ export class App {
     this.table = null;
     this.record.close();
     stayAwake(false);
-    const { settings: st, trophies } = this, saves = Object.fromEntries(Object.keys(MODES).map((id) => [id, openSave(id, loadGame(id))]));
+    const closed = this.#closeEvents(), { settings: st, trophies } = this, saves = Object.fromEntries(Object.keys(MODES).map((id) => [id, openSave(id, loadGame(id))]));
     // Lo que está a medias tiene su nivel y su formato, y esos son los del modo hasta que se empiece otro.
     for (const [id, save] of Object.entries(saves)) if (save) Object.assign(st.modes[id], setupIn(save));
     Object.assign(st, setupOf(st, st.scoring));
@@ -211,15 +213,26 @@ export class App {
       onLetters: () => this.#showLetters(),
       onChange: (s) => { keepSetup(s); saveSettings(s); setAudio(s); wear(); },
       onStart: () => this.#askStart(saves[st.scoring]),
-      onResume: () => MODES[st.scoring].resume(this.#desk(st.scoring), saves[st.scoring]),
+      onResume: () => (withTessa(saves[st.scoring]?.game?.state) && !this.visit.holds ? this.showMenu() : MODES[st.scoring].resume(this.#desk(st.scoring), saves[st.scoring])),
       onTable: () => peekLeague(saves[LEAGUE].league, this.#me()),
       onRewards: (opener, changed) => showRewards(this.rewards, { settings: st, me: this.#me(), opener, onDeck: (deck) => { st.deck = deck; saveSettings(st); wear(); changed(); }, onChange: changed }),
       cloud: this.cloud,
       extras: { list: this.extras.map((x) => ({ tab: x.tab, door: x.door() })), open: this.open?.tab.id ?? null, onOpen: (id) => { this.#turnTo(this.extras.find((x) => x.tab.id === id) ?? null); wear(); } },
     });
     trophies.fresh = [];
+    if (closed) toast(closed);
     this.shown = this.#tessaNow;
     if (!calm) this.#greet().then(() => { if (!this.table) this.onMenu?.(); }); // buen momento para instalar una versión nueva y para guardar en línea
+  }
+
+  /** Los eventos terminan a su hora (js/week/calendar.js): lo que quedó a medias de uno que ya cerró se acaba aquí, en el inicio. De la llamada se despide Tessa. Devuelve qué contar, o null. */
+  #closeEvents() {
+    const { events, past, call, visit } = this;
+    const [said] = events.expired.map((id) => { const mode = modeOf(id); return closeEvent({ desk: this.#desk(mode, { slot: id }), events, past }, id, openSave(mode, loadGame(`${mode}-${id}`))); });
+    if (call.late) { call.close(); this.#desk(PAIRS, { slot: CALL }).leave(); }
+    const hers = withTessa(loadGame(PAIRS)?.state) && !visit.holds;
+    if (hers) this.#desk(PAIRS).leave();
+    return said ?? (hers ? 'La partida con Tessa terminó con su visita.' : null);
   }
 
   /** Lo que Tessa tiene que decir en el inicio, o null: lo de su visita y, si no, lo de su llamada. */
@@ -258,6 +271,7 @@ export class App {
     if (go) this.#playCall(); else this.showMenu(true);
   }
   #playCall() {
+    if (!this.call.open) return this.showMenu(); // dieron las 23:00 con la invitación a la vista
     const desk = this.#desk(PAIRS, { slot: CALL, level: CALL_LEVEL }), { call, past } = this;
     dress({ ...this.settings, scoring: PAIRS });
     if (call.open !== 'back') return farCall.begin(desk, call, past);
@@ -266,6 +280,7 @@ export class App {
   }
   /** Se tocó el evento del día. Los de Tessa son suyos; un minievento muestra su puerta, o sigue donde iba. */
   async #playEvent(id, status) {
+    if (this.events.now.status !== status) return this.showMenu(); // cerró con el botón a la vista
     if (id === 'llamada') return this.#playCall();
     if (id === 'visita') return this.#playWithTessa();
     const { events, past } = this, mode = modeOf(id), parts = { desk: this.#desk(mode, { slot: id, level: EVENT_LEVEL, tally: CLASSIC }), events, past }, play = () => dress({ ...this.settings, scoring: mode }); // siempre en Clásica (Victor)
@@ -273,12 +288,14 @@ export class App {
     const go = await showDoor(id, doorOf(events, past, id, this.trophies));
     this.record.note('event', `${id}-${go ? 'play' : 'later'}`);
     if (!go) return;
+    if (events.now.status !== 'play') { this.showMenu(); return toast(closedWords(id)); }
     play();
     beginEvent(parts, id);
   }
   /** Directo a Parejas, con ella sentada. */
   #playWithTessa() {
     const st = this.settings;
+    if (!this.visit.here) return this.showMenu();
     this.visit.seat(true);
     this.#turnTo(null);
     Object.assign(st, setupOf(st, PAIRS));

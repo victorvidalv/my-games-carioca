@@ -32,6 +32,9 @@ export class TournamentRun {
   get view() { return { show: showBracket, peek: peekBracket }; }
   /** Lo que se oye al empezar una fase: [ocasión, frases], o null. */
   opening(stage) { return [`torneo-fase-${stage}`, duelLines(`fase-${stage}`, tournamentTally(this.t))]; }
+  /** Cómo se llama el botón para dejarlo a medias, y si se puede salir al tiro. */
+  get leaving() { return 'Guardar y salir'; }
+  mayExit() { return true; }
   /** Lo que se dice al terminar. at: la última fase que jugó. said: la cinta, o null. again: el botón para jugar otro, o null. */
   closing({ won, at }) {
     const { t } = this, reached = reachOf(t);
@@ -60,7 +63,7 @@ export class TournamentRun {
     this.table = new DuelTable(this.root, game, {
       ui,
       stage: stageOf(this.t), tessa: this.on.tessa(),
-      board: () => this.view.peek(this.t, this.me),
+      board: () => this.view.peek(this.t, this.me), mayExit: () => this.mayExit(),
       onSave: (data) => { if (!settled) this.#save(data); },
       onFinish: () => {
         settled = true;
@@ -80,7 +83,7 @@ export class TournamentRun {
   #board(after = false) {
     const { t, me } = this, f = stageOf(t), over = isOver(t), reached = reachOf(t), won = championOf(t) === ME;
     const common = { tournament: t, me, fresh: after ? (over ? reached - 1 - (won ? 1 : 0) : f - 1) : null };
-    const home = { label: over ? 'Inicio' : 'Guardar y salir', icon: over ? 'home' : 'exit', go: () => this.on.exit(!over) };
+    const home = { label: over ? 'Inicio' : this.leaving, icon: over ? 'home' : 'exit', go: async () => { if (over || await this.mayExit()) this.on.exit(!over); } };
     if (over) {
       const last = Math.min(reached, STAGES.length) - 1, { rival, score } = myDuel(t, last), name = getCharacter(rival).name, champion = championOf(t), { title, said, again, voice } = this.closing({ won, at: last });
       this.view.show(this.root, {

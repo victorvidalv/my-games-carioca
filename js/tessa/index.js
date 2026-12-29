@@ -40,6 +40,10 @@ export class Visit {
   /** ¿Se la eligió de pareja? Vale por el día: mañana vuelve la de siempre. */
   get seated() { return this.here && this.#saved.sat === this.day; }
   seat(yes) { this.#note({ sat: yes ? this.day : 0 }); }
+  /** ¿Ya terminó? Si se está jugando con ella, espera, pero no hay otra partida. */
+  get over() { return !isVisiting(this.from.now()); }
+  /** ¿La partida a medias con ella es de la visita de ahora? La de una que ya terminó se acaba. */
+  get holds() { return this.here && this.#saved.played === this.day; }
   /** Se jugó con ella: de pareja o a su lado. */
   played() { if (this.here) this.#note({ played: this.day }); }
 }

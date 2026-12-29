@@ -41,10 +41,10 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 
 ## Un evento de la semana
 
-En su día se juega una partida y, si se quiere, una sola revancha, con las reglas de siempre. Cada evento es una pieza aparte: todo lo suyo está en su carpeta de `js/week` y en su css, y ninguno usa nada de otro. La más corta, para copiarla, es `js/week/trios`. La del domingo, `js/week/gran`, es distinta: no es una partida sino un torneo entero, y usa el recorrido del modo Torneo (`js/modes/torneo/run.js`) con su propio cuadro (`ui/arena.js`). Su partida a medias se guarda aparte de la de ese modo.
+En su día, de 8:00 a 23:00 de Chile, se juega una partida y, si se quiere, una sola revancha, con las reglas de siempre. Si dan las 23:00 en la mesa se puede terminar; lo que quede a medias se acaba al volver al inicio, y lo ganado se conserva. Cada evento es una pieza aparte: todo lo suyo está en su carpeta de `js/week` y en su css, y ninguno usa nada de otro. La más corta, para copiarla, es `js/week/trios`. La del domingo, `js/week/gran`, es distinta: no es una partida sino un torneo entero, y usa el recorrido del modo Torneo (`js/modes/torneo/run.js`) con su propio cuadro (`ui/arena.js`). Su partida a medias se guarda aparte de la de ese modo.
 
 1. En su carpeta:
-   - `words.js`: su nombre, cómo se cuenta lo que ha ganado y lo que dice Luisa. Para cambiar una frase basta con esto.
+   - `words.js`: su nombre, cómo va dentro de una frase (`the`), cómo se cuenta lo que ha ganado y lo que dice Luisa. Para cambiar una frase basta con esto.
    - `rules.js`: quiénes juegan y qué rondas.
    - `table.js`: su mesa, que parte de la de todos (`js/week/table.js`).
    - `index.js`: da `Table`, `create` y `door`, el dibujo y la explicación de antes de jugar.
@@ -52,7 +52,7 @@ En su día se juega una partida y, si se quiere, una sola revancha, con las regl
 2. Se anota en tres listas: `EVENTS` (`js/week/events.js`), `MINIS` (`js/week/index.js`) y `DRAWN` (`js/week/ui/icons.js`). El nombre interno queda en lo guardado: después no se cambia.
 3. Su día, en `WEEK` (`js/week/calendar.js`), y su css, `css/week-….css`, en `index.html`.
 4. La revancha, la historia (`js/week/history.js`), lo guardado y el botón del inicio ya funcionan solos.
-5. Se revisa con `node tests/eventos.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
+5. Se revisa con `node tests/eventos.js` y `node tests/horario.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
 
 ## Lo que no se cambia
 

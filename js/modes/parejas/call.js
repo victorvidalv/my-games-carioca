@@ -38,7 +38,7 @@ function open(desk, call, past, game, ui) {
     ui, call,
     onSave: (data) => desk.save(data && { ...data, ...mark }),
     onFinish: (down) => {
-      const { day } = call.trip, again = !call.rematch; // la que ya no tiene otra después
+      const { day } = call.trip, again = call.isAgain;
       call.ended();
       const sides = sidesOf(state), seats = state.players.map((_, player) => ({ ...sides.find((x) => x.players.includes(player)), player }));
       const own = desk.ended(state, seats, { mate: MATE, own: { down } });
@@ -46,7 +46,7 @@ function open(desk, call, past, game, ui) {
       return { said: story ?? own, stars: desk.trophies.win(PAIRS, state, seats.map((x) => x.place)) };
     },
     onExit: (early) => { call.hangUp(); if (early) desk.leave(); desk.exit(); },
-    onRematch: async () => { await desk.clear(); call.again(); open(desk, call, past, sameAgain(game)); },
+    onRematch: async () => { if (!call.rematch) { call.hangUp(); return desk.exit(); } await desk.clear(); call.again(); open(desk, call, past, sameAgain(game)); },
   }));
 }
 

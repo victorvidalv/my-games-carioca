@@ -3,14 +3,16 @@
 //   Run     en vez de Table, si es un torneo de varios duelos (el del domingo): su recorrido; ahí create({ ids }) arma el cuadro
 import { STAGES } from '../engine/rules.js';
 import { outcomeOf } from '../engine/scoring.js';
-import { championOf, ME, reachOf } from '../engine/tournament.js';
+import { championOf, isOver, ME, reachOf, stageOf } from '../engine/tournament.js';
 import { resumeGame } from '../modes/game.js';
 import { poolOf } from '../rewards/guests.js';
+import { KEPT } from './calendar.js';
 import { pickCast } from './cast.js';
 import { modeOf } from './events.js';
 import { gran } from './gran/index.js';
 import { ruleta } from './ruleta/index.js';
 import { trios } from './trios/index.js';
+import { closedWords, leaveEvent } from './ui/leave.js';
 import { introOf } from './voice.js';
 
 const MINIS = { gran, ruleta, trios };
@@ -21,9 +23,22 @@ export function doorOf(events, past, id, trophies) {
   return { art: art({ wins: past.wins(id) }), text, note, foes, lead: introOf(id, events.row(id).day), past: past.lines(id) };
 }
 
+/** Salir de la mesa. Si el evento ya cerró, se pregunta antes; lo que quedaba a medias lo acaba el inicio (closeEvent). */
+const leaving = ({ desk, events }, id) => ({
+  mayExit: () => !events.late(id) || leaveEvent(id),
+  onExit: (saved) => desk.exit(saved && !events.late(id) && KEPT),
+});
+/** La revancha. Si dieron las 23:00 con el final a la vista, ya no hay. */
+async function rematch(app, id) {
+  const { desk, events } = app;
+  if (!events.more(id)) return desk.exit(closedWords(id));
+  await desk.clear();
+  events.again(id);
+  deal(app, id);
+}
 /** desk: lo que la app le presta (js/app/app.js), con su propio lugar para guardar. past: su historia (history.js). No da estrellas ni entra a comparar marcas: no se juega lo mismo que en una partida entera. Sí cuenta como una partida más. */
-function open({ desk, events, past }, id, game, ui) {
-  const { day } = events.row(id);
+function open(app, id, game, ui) {
+  const { desk, events, past } = app, { day } = events.row(id);
   desk.show(new MINIS[id].Table(desk.root, game, {
     ui, again: events.isAgain(id), more: () => events.more(id),
     onSave: (data) => desk.save(data && { ...data, event: day }),
@@ -33,26 +48,28 @@ function open({ desk, events, past }, id, game, ui) {
       events.ended(id);
       return { said: past.add(id, { day, again, won, points: game.totals[0] }), stars: [] };
     },
-    onExit: (saved) => desk.exit(saved && 'Partida guardada'),
-    onRematch: async () => { await desk.clear(); events.again(id); deal({ desk, events, past }, id); },
+    ...leaving(app, id),
+    onRematch: () => rematch(app, id),
   }));
 }
+/** Cuántos duelos le faltaron. */
+const missing = (t) => STAGES.length + 1 - reachOf(t);
 /** Lo mismo para un torneo de varios duelos: { tournament, game, ui }, con game si uno quedó a medias. Cada duelo cuenta como una partida, y la historia anota el torneo. */
-function openRun({ desk, events, past }, id, { tournament, game = null, ui }) {
-  const { day } = events.row(id), none = () => null, me = desk.me();
+function openRun(app, id, { tournament, game = null, ui }) {
+  const { desk, events, past } = app, { mayExit, onExit } = leaving(app, id), { day } = events.row(id), none = () => null, me = desk.me();
   if (game) Object.assign(game.state.players[0], me);
   desk.show(new MINIS[id].Run(desk.root, tournament, me, {
-    rematch: events.isAgain(id), more: () => events.more(id),
+    rematch: events.isAgain(id), more: () => events.more(id), late: () => events.late(id), mayExit,
     save: (data) => desk.save(data && { ...data, event: day }),
     duel: (duel) => desk.ended(duel.state, duel.ranking),
     over: (t) => {
       const again = events.isAgain(id);
       events.ended(id);
-      return past.add(id, { day, again, won: championOf(t) === ME, points: STAGES.length + 1 - reachOf(t) });
+      return past.add(id, { day, again, won: championOf(t) === ME, points: missing(t) });
     },
     celebrate: desk.celebrate,
-    exit: (saved) => desk.exit(saved && 'Torneo guardado'),
-    again: async () => { await desk.clear(); events.again(id); deal({ desk, events, past }, id); },
+    exit: onExit,
+    again: () => rematch(app, id),
     // Lo que es sólo del modo Torneo: sus logros, sus presentaciones y Tessa.
     reach: () => [], stake: () => [], meet: none, debut: none, tessa: none, farewell: none,
   }), game, ui);
@@ -70,4 +87,12 @@ export function resumeEvent(app, id, saved) {
   if (saved.tournament) return openRun(app, id, saved);
   app.desk.save(null); // no se pudo leer
   app.desk.exit();
+}
+/** Lo que quedó a medias de un evento que ya cerró: se acaba, sin perder lo ganado. De un torneo queda hasta dónde se llegó. saved: lo guardado, o null si no se pudo leer. Devuelve qué contar en el inicio. */
+export function closeEvent({ desk, events, past }, id, saved) {
+  const { day } = events.row(id), t = MINIS[id].Run && saved?.tournament, reached = t && !isOver(t) && stageOf(t) > 0;
+  if (reached && events.owns(id)) past.add(id, { day, again: events.isAgain(id), won: false, points: missing(t) });
+  events.close(id);
+  desk.leave();
+  return closedWords(id, reached ? `Llegaste a ${STAGES[stageOf(t)].at}` : '');
 }

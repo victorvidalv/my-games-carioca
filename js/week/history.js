@@ -34,8 +34,8 @@ export class Past {
   wins(id) { return this.#of(id).wins; }
   /** Anota una partida terminada. Devuelve qué decir al final: { big, rest }, siempre bueno y cierto, o null. */
   add(id, { day, again, won, points: mine }) {
-    const before = this.#of(id), all = cleanPast(this.from.load()), { first, wins, scored, far, top } = EVENTS[id];
-    this.from.save({ ...all, [id]: { ...all[id], [`${day}${again ? 'r' : ''}`]: [won ? 1 : 0, mine] } });
+    const key = `${day}${again ? 'r' : ''}`, row = [won ? 1 : 0, mine], before = this.#of(id), all = cleanPast(this.from.load()), { first, wins, scored, far, top } = EVENTS[id];
+    this.from.save({ ...all, [id]: { ...all[id], [key]: all[id]?.[key] ? better(all[id][key], row) : row } });
     const now = this.#of(id), best = scored && before.games > 0 && mine < before.best;
     if (won) return { big: now.wins === 1 ? first : wins(now.wins), rest: best ? `, y hoy hiciste tu mejor puntaje: ${mine}` : '' };
     if (!now.wins && far?.[mine] && mine < before.best) return { big: before.games ? 'Lo más lejos que has llegado' : 'Llegaste lejos', rest: `: ${far[mine]}` };

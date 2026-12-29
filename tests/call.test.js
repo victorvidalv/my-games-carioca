@@ -98,7 +98,9 @@ test('todos los caminos terminan con una despedida, y con una sola', () => {
     'se sale de la revancha': (it) => { it.finish(); it.call.again(); it.box.game = { call: CALLS }; it.call.hangUp(); it.box.game = null; },
     'se cierra el juego con el podio a la vista': (it) => { it.finish(); it.reopen(); },
     'termina pasadas las 23:00': (it) => { it.box.ms = at(0, 23, 40); it.finish(); },
-    'la sigue al día siguiente y la termina': (it) => { it.box.ms = at(1, 9); it.reopen(); assert.deepEqual([it.home(), it.call.open], [['back'], 'back']); it.finish(); assert.ok(!it.call.rematch, 'la revancha es de ese día'); },
+    'dan las 23:00 con el podio a la vista': (it) => { it.finish(); it.box.ms = at(0, 23); assert.ok(!it.call.rematch); it.call.hangUp(); },
+    'quedó a medias y dieron las 23:00 en el inicio': (it) => { it.box.ms = at(0, 23); assert.equal(it.call.open, null); },
+    'quedó a medias y se vuelve al otro día': (it) => { it.box.ms = at(1, 9); it.reopen(); assert.ok(it.call.late && !it.call.open); it.call.close(); it.box.game = null; assert.ok(!it.call.late); },
     'la partida guardada se dañó': (it) => { it.box.game = null; it.reopen(); },
   };
   for (const [name, walk] of Object.entries(walks)) {
@@ -116,13 +118,16 @@ test('todos los caminos terminan con una despedida, y con una sola', () => {
   }
 });
 
-test('lo que quedó a medias espera mientras Tessa está de visita, y a la semana siguiente parte otra', () => {
+test('lo que quedó a medias se puede seguir ese día; después se acaba, y la despedida espera si Tessa está de visita', () => {
   const it = phone();
   it.accept();
+  it.box.ms = at(0, 22, 59); it.reopen();
+  assert.deepEqual([it.home(), it.call.open, it.call.late], [['back'], 'back', false]);
   it.box.ms = at(4, 12); it.box.visiting = true; it.reopen();
   assert.deepEqual([it.home(), it.call.open], [[], null]);
+  it.call.close(); it.box.game = null;
   it.box.ms = at(5, 12); it.box.visiting = false;
-  assert.deepEqual(it.home(), ['back']);
+  assert.deepEqual(it.home(), ['over']);
   it.box.ms = at(7, 12); it.reopen();
   assert.deepEqual(it.home(), ['ask']);
   assert.equal(it.call.open, 'ask', 'la vieja ya no se ofrece');
