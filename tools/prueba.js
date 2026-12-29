@@ -15,6 +15,7 @@ import { endings } from './prueba/finales.js';
 import { ROAD } from '../js/audio/songs.js';
 import { CALL_DAY } from '../js/tessa/trips.js';
 import { WEEK } from '../js/week/calendar.js';
+import { SAMPLE } from './prueba/muestra.js';
 
 const out = process.argv[2];
 if (!out) { console.error('Falta la carpeta: node tools/prueba.js <carpeta>'); process.exit(1); }
@@ -28,6 +29,10 @@ const typeOf = (path) => TYPES[path.split('.').pop()];
 rmSync(join(out, 'paquetes'), { recursive: true, force: true });
 mkdirSync(join(out, 'paquetes'), { recursive: true });
 
+/** Las frases por grabar, con un lápiz al final para reconocerlas: se leen y todavía no suenan. */
+const marked = (group) => Object.fromEntries(Object.entries(group).map(([id, list]) => [id, list.map(([text, face]) => [`${text} ✎`, face])]));
+const draftOf = ({ mesa = {}, lado = {}, llamada = {} }) => `export const DRAFT = ${JSON.stringify({ mesa: marked(mesa), lado: marked(lado), llamada: Object.fromEntries(Object.entries(llamada).map(([id, parts]) => [id, Object.fromEntries(Object.entries(parts).map(([part, text]) => [part, `${text} ✎`]))])) })};\n`;
+
 // El código, en un archivo: sin lo que instala y actualiza, sin servicio y con las canciones que van
 const work = mkdtempSync(join(tmpdir(), 'prueba-'));
 cpSync('js', join(work, 'js'), { recursive: true });
@@ -36,6 +41,7 @@ swap('save/server.js', "export const SERVER = 'https://prueba.invalid';\n");
 swap('app/updates.js', 'export const watchUpdates = () => ({ apply() {}, retry() {} });\n');
 swap('app/offline.js', 'export const currentInstall = () => null, onInstall = () => {}, retryInstall = () => {}, gameSaved = () => false, followInstall = () => {}, installStatus = () => null;\n');
 swap('audio/songs.js', read('js/audio/songs.js').replace(/^ {2}\{ id: '(\w+)'.*\n/gm, (line, id) => (SONGS.includes(id) ? line : '')));
+swap('tessa/draft.js', draftOf(SAMPLE)); // las frases nuevas que faltan por grabar, para leerlas en su lugar
 swap('tessa/notes.js', read('js/tessa/notes.js').replace(/ODDS = [.\d]+/, 'ODDS = 1')); // en la prueba, el mensaje de la semana llega siempre
 execFileSync('npx', ['--yes', 'esbuild@0.28.2', join(work, 'js/main.js'), '--bundle', '--format=esm', '--charset=utf8', '--log-level=warning', `--outfile=${join(out, 'juego.js')}`], { stdio: 'inherit' });
 rmSync(work, { recursive: true });
@@ -49,7 +55,9 @@ writeFileSync(join(out, 'juego.css'), `${css}\n${here('puerta.css')}`);
 const list = {}, packs = [];
 let pack = {}, weight = 0;
 const close = () => { if (weight) { writeFileSync(join(out, 'paquetes', `${packs.length}.json`), JSON.stringify(pack)); packs.push(weight); pack = {}; weight = 0; } };
-const files = [...gameFiles().filter((path) => typeOf(path) && !path.startsWith('icons/')), ...SONGS.map((id) => `music/${id}.m4a`)];
+// Las voces van primero, y antes que ninguna las de Tessa: lo que llega tarde no se dice
+const turnOf = (path) => (/^voice\/[yms]-/.test(path) ? 0 : path.startsWith('voice/') ? 1 : 2);
+const files = [...gameFiles().filter((path) => typeOf(path) && !path.startsWith('icons/')), ...SONGS.map((id) => `music/${id}.m4a`)].sort((a, b) => turnOf(a) - turnOf(b));
 for (const path of files) {
   const data = readFileSync(path), name = path === 'js/audio/cartas.wav' ? 'cartas.wav' : path; // el sonido de las cartas se pide desde donde quedó el código
   if (weight + data.length > PACK) close();
@@ -71,7 +79,7 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
   almost[day] = { ...game.toJSON(), undos: 0, time: 170000 };
 }
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
-writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
+writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE).replace('{{lapiz}}', Object.values(SAMPLE).some((x) => Object.keys(x).length) ? ' Las frases con un lápiz ✎ son nuevas y todavía no se graban: por ahora sólo se leen.' : '')
   .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save), callDay: CALL_DAY, week: WEEK })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{mando}} */', () => `${read('tests/mando.js')}\n${here('mando.js')}`).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);

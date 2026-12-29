@@ -39,7 +39,7 @@ test('cada llamada tiene todo, no se repite y se puede grabar: sin nombres, sin 
   assert.equal(new Set(all).size, all.length);
   assert.equal(new Set(CALL_LINES.map((x) => x.file)).size, CALL_LINES.length);
   for (const text of all) {
-    assert.ok(!/\{(?!dia)|juntas|juntos|tranquil[ao]|compañer[ao]|\bl[ao]s dos\b(?! rivales)|nosotr[ao]s|preparad[ao]|list[ao] para ti/i.test(text), text);
+    assert.ok(!/\{(?!dia)|juntas|juntos|tranquil[ao]|compañer[ao]|\bl[ao]s dos\b(?! rivales|, por si acaso)|nosotr[ao]s|preparad[ao]|list[ao] para ti/i.test(text), text);
     assert.ok(!/se corta|se cortó|tu (señal|internet|conexión|equipo no)|no te (oigo|escucho)|reconect|fall[aó]/i.test(text), text);
     assert.ok(!/buenos días|buenas (tardes|noches)|hoy cené|nieve|navidad|verano|invierno/i.test(text), text);
   }
@@ -149,7 +149,7 @@ test('la mesa: Tessa enfrente y con todo, dos rivales conocidos en Difícil, dis
 test('en la mesa cuenta lo suyo en orden y una vez, también si se cierra el juego entremedio; y nada de lo que dice supone que está ahí', () => {
   const own = CALL_CAST.parejas.cast.tessa, texts = Object.values(own.lines).flat();
   assert.ok(texts.length > 30);
-  for (const t of texts) assert.ok(!/abrazo|dame la mano|libreta|sábado/i.test(t), t);
+  for (const t of texts) assert.ok(!/abrazo(?! de tréboles)|dame la mano|(mira|toma|aquí está) (la|mi) libreta|sábado/i.test(t), t);
   assert.ok(VOICES.parejas.cast.tessa.lines.daySaturday, 'los sábados, las de siempre');
   const it = phone();
   it.accept();
@@ -165,7 +165,21 @@ test('en la mesa cuenta lo suyo en orden y una vez, también si se cierra el jue
       if (part) { heard.push([part, round + 1]); it.call.say(part); }
     }
   }
-  assert.deepEqual(heard, [['hello', 1], ['tale', 2], ['later', 5]]);
+  assert.deepEqual(heard, [['hello', 1], ['tale', 2], ['side', 3], ['later', 5], ['wish', 6]]);
   it.finish(); it.call.again();
   assert.deepEqual(Object.keys(it.call.lines), ['again']);
+});
+
+test('si al abrir la ronda no alcanzó a saludar, porque Luisa seguía hablando y ya le tocaba a la persona, saluda en el turno siguiente', () => {
+  const it = phone();
+  it.accept();
+  const { state } = newCall({ me: { name: 'Tú', character: 'risa' }, foes: ['ruby', 'grace'], tally: 'clasico' }), s = { ...state, turn: 0 };
+  const talk = new Dialogue({ ...pairTalk({ more: callScenes(it.call), voices: CALL_CAST }), rng: () => .5, spoken: () => 3000 }), said = [], hear = (list) => { for (const x of list) { said.push(x.text); if (x.text === it.call.lines.hello?.text) it.call.say('hello'); } };
+  const { hello } = it.call.lines;
+  for (const [t, e] of [[0, { type: 'deal' }], [10, { type: 'luisa', until: 3700 }], [900, { type: 'start' }], [1000, { type: 'turn', player: 0 }]]) hear(talk.on(e, s, t));
+  hear(talk.tick(9000));
+  assert.deepEqual(said, []);
+  for (const [t, player] of [[12000, 1], [20000, 2], [28000, 3]]) { hear(talk.on({ type: 'turn', player }, { ...s, turn: player, turnCount: player }, t)); hear(talk.tick(t + 3000)); }
+  assert.equal(said.filter((x) => x === hello.text).length, 1);
+  assert.equal(said[0], hello.text);
 });

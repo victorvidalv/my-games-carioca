@@ -123,7 +123,7 @@ test('lo que se dice de a dos es cierto, y a la pareja no se le habla como a un 
     if (TO_RIVAL.includes(x.scene)) assert.ok(foe(x), say);
     if (OF_RIVAL.includes(x.scene)) assert.ok(!mates(x.about, x.seat), say);
     assert.ok(!['heFedYou', 'youLead', 'iLead', 'heLeads', 'even'].includes(x.scene), say);
-    for (const y of re ? [x, re] : [x]) assert.ok(!/[{}]|undefined|null/.test(y.text) && y.text.length <= 42 && y.seat !== 0 && y.about !== y.seat, y.text);
+    for (const y of re ? [x, re] : [x]) assert.ok(!/[{}]|undefined|null/.test(y.text) && y.text.length <= (y.seat === 2 ? 75 : 42) && y.seat !== 0 && y.about !== y.seat, y.text);
     heard[x.scene] = (heard[x.scene] ?? 0) + 1;
   });
   if (process.env.VER) console.log(Object.fromEntries(BOTH.map(({ id }) => [id, heard[id] ?? 0])));

@@ -11,6 +11,7 @@ import { newGran } from '../../js/week/gran/rules.js';
 import { newWheel } from '../../js/week/ruleta/rules.js';
 import { newTrios } from '../../js/week/trios/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
+import { TESSA_ID } from '../../js/tessa/index.js';
 import { poolOf } from '../../js/rewards/guests.js';
 import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
 
@@ -46,6 +47,13 @@ function farGame(round = null) {
     if (near && game.state.result.winner === 2) return JSON.parse(near);
   }
   throw new Error('No salió ninguna partida así');
+}
+/** Una partida recién repartida en esa ronda, para verla de ahí en adelante. */
+function atRound({ rivals, scoring, round }) {
+  const players = [ME, ...rivals.map((id) => ({ name: getCharacter(id, scoring).name, cpu: true, level: LEVEL, character: id }))];
+  const game = Game.create({ players, rounds: [...GAME_ROUNDS], scoring, tally: CLASSIC, seed: 5 }), rng = createRng(5), cpus = players.map(() => new Cpu(LEVEL, rng));
+  while (!(game.state.roundIndex === round && game.state.turn === 0 && game.state.phase === 'draw')) game.dispatch(game.state.turn, game.state.phase === 'roundEnd' ? { type: 'nextRound' } : cpus[game.state.turn].next(game.view(game.state.turn)));
+  return JSON.parse(JSON.stringify(game.state));
 }
 /** Un minievento. make(semilla): la partida nueva. ending: en el último turno de la persona antes de ganar; si no, recién repartida la última ronda. */
 function eventGame(make, ending, winner = 0) {
@@ -107,6 +115,7 @@ export function endings(save) {
     duelo: cup(0), copa: cup(STAGES.length - 1), fuera: cup(1, 1),
     giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), trios: event('trios', stairs, true), cuatro: event('trios', stairs, false),
     lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
+    charla: { [far]: { state: farGame(1), pairs: true } }, pareja: { [gameKey(PAIRS)]: { state: atRound({ rivals: ['scarlett', TESSA_ID, 'vivian'], scoring: PAIRS, round: 1 }), pairs: true } }, vecina: { [gameKey(INDIVIDUAL)]: { state: atRound({ rivals: ['arthur', 'vivian', 'scarlett'], scoring: INDIVIDUAL, round: 1 }) } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),
     rivales: { [gameKey(TOUR)]: { league: half } },

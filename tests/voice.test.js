@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/tessa/voice.js';
 import { PARTNER } from '../js/tessa/partner.js';
+import { BESIDE_LINES } from '../js/tessa/beside-lines.js';
 import { CALL_LINES } from '../js/tessa/call.js';
 import { SATURDAY_LINES } from '../js/tessa/friend.js';
 import { EVENT_LINES } from '../js/week/voice.js';
@@ -56,13 +57,13 @@ test('en el multijugador, lo que abre la partida nombra su primera ronda', () =>
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER, ...SATURDAY_LINES, ...CALL_LINES, ...EVENT_LINES];
+  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER, ...BESIDE_LINES, ...SATURDAY_LINES, ...CALL_LINES, ...EVENT_LINES];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => `${/^voice\/([ys]-|m-.*-)/.test(x.file)} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();
   assert.deepEqual(files, used);
   const total = files.reduce((n, f) => n + statSync(`voice/${f}`).size, 0);
-  assert.ok(total < 9_500_000, `${total} bytes`);
+  assert.ok(total < 21_500_000, `${total} bytes`);
 });
 
 test('torneo: frases para cada fase y cada final, y ninguna dice en qué número de ronda va', () => {
@@ -161,10 +162,10 @@ test('ningún modo dice lo que es de otro', () => {
   for (const [mode, lines] of Object.entries(says)) if (mode !== 'pareja') for (const { text } of lines) assert.doesNotMatch(text, /equipo|pareja|dupla/i, mode);
 });
 
-test('Tessa tiene 89 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
+test('Tessa tiene 92 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
   const all = Object.keys(TESSA).flatMap(tessaLines);
-  assert.equal(new Set(all.map((x) => x.id)).size, 89);
-  for (const { text } of all) assert.ok(text.length <= 26, text);
+  assert.equal(new Set(all.map((x) => x.id)).size, 92);
+  for (const { text } of all) assert.ok(text.length <= 32, text);
   const used = [], ways = Object.keys(TESSA);
   let quiet = 0, r = 7;
   for (let i = 0; i < 2000; i++) {

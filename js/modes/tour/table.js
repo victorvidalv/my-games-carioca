@@ -6,9 +6,10 @@ import { TableController } from '../../table/table.js';
 import { hushVoice } from '../../audio/index.js';
 import { leagueEndLines, leagueRoundLines } from '../../audio/voice.js';
 import { showFinale } from '../../ui/finale.js';
+import { TOUR } from '../../tessa/cheer.js';
 import { withTessa } from '../../tessa/ui/peek.js';
 
-export class TourTable extends withTessa(TableController, tessaSays) {
+export class TourTable extends withTessa(TableController, tessaSays, [], TOUR) {
   /** opts: lo de siempre y date, la fecha, desde 1; season, cómo llegan los tres (talk/season.js); city, la ciudad (tessa/cities.js); onDone(), después del podio. */
   constructor(root, game, opts) { super(root, game, { ...opts, tessa: opts.city.wear ?? 'normal' }, { talk: { facts: { season: opts.season } } }); }
 

@@ -7,7 +7,7 @@ import { DAY_NAME } from '../trips.js';
 import { hideCheer, showCheer } from './cheer.js';
 import { showsFor } from './talk.js';
 
-const say = (line) => playVoice(line.file, { far: true });
+const say = (line) => line.file && playVoice(line.file, { far: true });
 /** Desde dónde habla y qué hora es allá. */
 const from = (call, clock = true) => h('span.from-far', {}, h('i.signal', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b')), call.trip.place, clock && call.hour && h('small', {}, call.hour));
 

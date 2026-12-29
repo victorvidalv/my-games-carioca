@@ -1,4 +1,5 @@
 // Tessa en la mesa del tour: a lo más una vez por ronda y cinco por partida, sólo mientras juega un rival, y siempre por algo cierto.
+import { BESIDE_LINES, besideLines } from '../js/tessa/beside-lines.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -11,10 +12,12 @@ import { CHEERS, FACES, MAX, cheerFor, faceFor } from '../js/tessa/cheer.js';
 import { LOOKS, POSES, pose } from '../js/tessa/poses.js';
 
 test('cada ocasión tiene sus frases y su cara', () => {
-  const said = new Set(CHEERS.flatMap((c) => Object.keys(TESSA[c.id])));
+  const said = new Set(CHEERS.flatMap((c) => Object.keys(TESSA[c.id] ?? {})));
   assert.deepEqual([...said].sort(), Object.keys(FACES).sort());
   for (const [id, faces] of Object.entries(FACES)) for (const x of faces) assert.ok(POSES.includes(x), `${id}: ${x}`);
   assert.deepEqual(POSES.filter((x) => !Object.values(FACES).flat().includes(x)), [], 'poses que nadie usa');
+  for (const { id, text, face, file } of [...BESIDE_LINES, ...besideLines('charla')]) assert.ok(POSES.includes(face) && text.length <= 75 && existsSync(file), id);
+  assert.ok(CHEERS.every((c) => c.beside || TESSA[c.id]), 'lo del Tour no sale de otra parte');
   for (const wear of Object.keys(LOOKS)) for (const x of POSES) assert.ok(existsSync(pose(x, wear)), pose(x, wear));
 });
 

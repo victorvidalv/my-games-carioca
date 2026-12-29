@@ -32,6 +32,12 @@
   ].map(([name, note, more], i) => ({ name, note, clock: [MON + i, 10], ...more }));
 
   const GROUPS = {
+    'Tessa conversa mucho más': [
+      { name: 'En plena llamada', note: '«Seguir jugando»: es la segunda ronda, y no se queda callada', clock: [CALL, 11], main: true, ends: 'charla', llamada: call('tranvia', 2, ['hello', 'tale']), set: story },
+      { name: 'Un sábado, de pareja', note: 'Pestaña Parejas, «Continuar»: está en tu equipo', clock: [SAT, 11], main: true, ends: 'pareja', mode: 'torneo', visita: met, compania: first },
+      { name: 'Un sábado, al lado de tu mesa', note: 'Pestaña Individual, «Continuar»: mira, comenta y conversa', clock: [SAT, 12], ends: 'vecina', mode: 'clasica', visita: met, compania: first },
+      { name: 'Una llamada desde el principio', note: 'Te escribe para jugar en equipo', clock: [CALL, 10], set: story },
+    ],
     'Con un control de Xbox': [
       { name: 'Desde el inicio', note: 'Con el tuyo conectado, el que se dibuja abajo o el teclado', pad: true, clock: [MON, 19], main: true, set: story },
       { name: 'Una ronda completa', note: 'Elige «Continuar»: Tour, primera ronda', pad: true, clock: [TUE, 19], ends: 'rivales', mode: 'invertido' },
@@ -95,11 +101,14 @@
   const door = document.getElementById('puerta');
   const put = (key, value) => (value ? localStorage.setItem(`carioca.${key}`, JSON.stringify(value)) : localStorage.removeItem(`carioca.${key}`));
 
-  function open() {
+  async function open() {
+    const wait = setTimeout(() => { door.querySelector('.puerta-grupos').replaceChildren(Object.assign(document.createElement('h2'), { textContent: 'Trayendo la voz de Tessa…' })); door.scrollTo(0, 0); }, 300);
+    await PRUEBA.voices();
+    clearTimeout(wait);
     door.remove();
     box.hidden = false;
     paint();
-    import('./juego.js').then(() => { if (sessionStorage.getItem(PAD)) PRUEBA.pad(); return PRUEBA.load(); });
+    import('./juego.js').then(() => { if (sessionStorage.getItem(PAD)) PRUEBA.pad(); });
   }
   function enter({ clock, visita, compania = null, llamada = null, ends, mode, pad = false, set: more = {} }) {
     PRUEBA.reset();
@@ -131,4 +140,5 @@
   if (sessionStorage.getItem(ENTER)) { sessionStorage.removeItem(ENTER); open(); }
   const face = door.querySelector('img');
   face.src = face.dataset.src; // una imagen escrita en la página no pasa por el puente
+  PRUEBA.voices().then(PRUEBA.load); // mientras se elige ya van llegando, y después el resto
 }

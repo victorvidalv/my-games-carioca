@@ -1,5 +1,7 @@
 // La voz de Tessa, la coach del Tour: exclamaciones cortas, por ocasión. Los audios están en voice/y-*.m4a, uno por frase.
 // En las conversaciones acompañan a la línea que se lee (tessa/coach.js dice cuál); en la mesa salen con su retrato (tessa/cheer.js dice cuándo).
+import { besideLines } from './beside-lines.js';
+
 export const TESSA = {
   // Conversaciones
   soy: { 'soy-tessa': '¡Hola! Soy Tessa.', 'soy-yo': '¡Soy yo, Tessa!' },
@@ -30,14 +32,18 @@ export const TESSA = {
   racha: { 'otra-igual': '¡Vamos por otra igual!', 'con-todo': '¡Vienes con todo!', 'quien-te-pare': '¡No hay quien te pare!', 'que-ronda': '¡Qué ronda la tuya!', 'ni-me-creo': '¡Todavía no me lo creo!' },
   revancha: { 'ya-paso': 'Ya pasó. ¡Vamos con esta!', nuestra: 'Esta ronda es nuestra.', 'es-ahora': '¡La revancha es ahora!', 'esa-ya-se-fue': 'Esa ya se fue. Respira.', 'nos-toca': '¡Ahora nos toca!', borron: 'Borrón y baraja nueva.' },
   calma: { calma: 'Calma, todavía se puede.', 'nadie-se-rinde': 'Aquí nadie se rinde.', 'yo-sigo': 'Yo sigo contigo.', respira: 'Respira hondo.', 'paso-a-paso': 'Paso a paso.', animo: '¡Ánimo!', concentracion: 'Concentración.' },
+  // Sólo los sábados, cuando está al lado de la mesa (BESIDE, en tessa/cheer.js)
+  bajaron: { 'que-se-bajen': 'Que se bajen. ¡Esto sigue!', ay: 'Ay, ay, ay…' },
+  'les-queda': { 'le-queda-una': '¡Le queda una! ¡Ojo!', nervios: '¡Qué nervios!', ojo: '¡Ojo!' },
+  mazo: { 'se-acabo-el-mazo': '¡Se acabó el mazo! ¡Qué ronda!' },
   larga: { 'ronda-larga': '¡Qué ronda más larga!', unas: '¡Me como las uñas!', 'quien-baja': '¿Quién se baja primero?', 'dar-algo': '¡Me va a dar algo!' },
 };
 export const tessaLines = (occasion) => Object.entries(TESSA[occasion]).map(([id, text]) => ({ id, text, file: `voice/y-${id}.m4a` }));
 
 const REST = 15; // después de decir una, cuántas otras tienen que pasar antes de que vuelva
-/** La que hace más tiempo no dice; o null si todas están muy frescas: mejor callar que repetir. used: los id ya dichos, del más antiguo al más reciente. */
-export function pickTessa(occasion, used, rng = Math.random) {
+/** La que hace más tiempo no dice; o null si todas están muy frescas: mejor callar que repetir. used: los id ya dichos, del más antiguo al más reciente. beside: también lo que sólo dice al lado de una mesa, los sábados. */
+export function pickTessa(occasion, used, rng = Math.random, beside = false) {
   const age = (x) => { const i = used.lastIndexOf(x.id); return i < 0 ? Infinity : used.length - 1 - i; };
-  const able = tessaLines(occasion).filter((x) => age(x) >= REST), oldest = Math.max(...able.map(age)), best = able.filter((x) => age(x) === oldest);
+  const able = [...(TESSA[occasion] ? tessaLines(occasion) : []), ...(beside ? besideLines(occasion) : [])].filter((x) => age(x) >= REST), oldest = Math.max(...able.map(age)), best = able.filter((x) => age(x) === oldest);
   return best[Math.floor(rng() * best.length)] ?? null;
 }
