@@ -31,7 +31,22 @@
     ['Domingo', 'El Gran Torneo', { set: { ...story, ...mailed(MON + 6, 2) }, visita: { told: MON + 5, played: MON + 5, bye: MON + 5 }, compania: { seen: { maleta: MON + 5 }, day: MON + 5, step: 2 } }],
   ].map(([name, note, more], i) => ({ name, note, clock: [MON + i, 10], ...more }));
 
+  /** La última carta se abrió cuando el tour iba en la ciudad n: lo que pasó después es lo que recuerda la nueva. */
+  const since = (day, ends, n) => { const { cartas: { read } } = mailed(day, 4); return { cartas: { read: [...read.slice(0, -1), { ...read.at(-1), trip: { id: PRUEBA.trips[ends], n } }] } }; };
   const GROUPS = {
+    'El segundo tour, y el tercero': [
+      { name: 'Empieza el segundo tour', note: '«Continuar»: la portada nueva, con otra ruta y una historia', clock: [TUE, 19], main: true, ends: 'segundo', mode: 'invertido' },
+      { name: 'Termina el primero y sigue de largo', note: 'Gana la última partida, mira el final y toca «Otro tour»', clock: [TUE, 19], main: true, ends: 'tour', mode: 'invertido' },
+      { name: 'Segundo tour, ciudad 5', note: 'Tessa te cuenta algo que no le ha dicho a nadie', clock: [TUE, 19], ends: 'volar', mode: 'invertido' },
+      { name: 'Segundo tour, ciudad 13', note: 'Descubre quién es T', clock: [TUE, 19], ends: 'letraT', mode: 'invertido' },
+      { name: 'Segundo tour, última partida', note: 'Gánala y mira cómo termina la historia', clock: [TUE, 19], ends: 'lista', mode: 'invertido' },
+      { name: 'Empieza el tercer tour', note: 'Otra ruta y otra historia: el bolso equivocado', clock: [TUE, 19], main: true, ends: 'tercero', mode: 'invertido' },
+      { name: 'Tercer tour, ciudad 7', note: 'El tres de corazones', clock: [TUE, 19], ends: 'corazones', mode: 'invertido' },
+      { name: 'Tercer tour, última partida', note: 'Aparece el dueño del bolso', clock: [TUE, 19], ends: 'bolso', mode: 'invertido' },
+      { name: 'Una carta que se acuerda del tour', note: 'Abre el buzón y lee la posdata', clock: [TUE, 10], main: true, ends: 'carta', set: since(TUE, 'carta', 3) },
+      { name: 'La carta, si no jugaste', note: 'Se acuerda igual, sin apurarte', clock: [TUE, 10], ends: 'callada', set: since(TUE, 'callada', 5) },
+      { name: 'Empieza el cuarto tour', note: 'Mientras escribo más historias: ruta nueva y recuerdos', small: true, clock: [TUE, 19], ends: 'cuarto', mode: 'invertido' },
+    ],
     'Tessa conversa mucho más': [
       { name: 'En plena llamada', note: '«Seguir jugando»: es la segunda ronda, y no se queda callada', clock: [CALL, 11], main: true, ends: 'charla', llamada: call('tranvia', 2, ['hello', 'tale']), set: story },
       { name: 'Un sábado, de pareja', note: 'Pestaña Parejas, «Continuar»: está en tu equipo', clock: [SAT, 11], main: true, ends: 'pareja', mode: 'torneo', visita: met, compania: first },
@@ -123,6 +138,7 @@
   }
 
   for (const [title, moments] of Object.entries(GROUPS)) {
+    if (PRUEBA.only && !/tour|cualquiera/.test(title)) continue;
     const list = Object.assign(document.createElement('div'), { className: 'puerta-dias' });
     for (const moment of moments) {
       const button = document.createElement('button'), name = document.createElement('strong'), note = document.createElement('small');

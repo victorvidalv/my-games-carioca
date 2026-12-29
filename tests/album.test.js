@@ -9,7 +9,7 @@ import { addMark, marksOf } from '../js/rewards/marks.js';
 import { mergeProgress, sumsOf } from '../js/save/merge.js';
 import { cleanProgress } from '../js/save/progress.js';
 import { cleanAlbum, joinAlbums, recall } from '../js/tessa/album.js';
-import { CITIES } from '../js/tessa/cities.js';
+import { FIRST_ROUTE, isRoute, stopsOf } from '../js/tessa/routes.js';
 
 const GAME = `carioca.partida.${MODE}`, MARKS = 'carioca.marcas', ALBUM = 'carioca.album', DAY = 864e5, copy = (x) => JSON.parse(JSON.stringify(x));
 const ROUNDS = 8;
@@ -17,7 +17,11 @@ const ROUNDS = 8;
 /** Alguien que juega: su tour y lo que cada versión va anotando. album: si la versión ya lo lleva. */
 class Player {
   constructor({ album = true, tally = 'clasico', seed = 1 } = {}) { Object.assign(this, { album: album ? [] : null, marks: null, l: null, at: Date.UTC(2026, 11, 1), tally, seed, rng: createRng(seed * 13) }); }
-  begin(level = 'normal') { this.l = newLeague({ level, tally: this.tally }, this.l, this.seed++, 'Ana'); return this; }
+  begin(level = 'normal') {
+    const { route, story, past, ...l } = newLeague({ level, tally: this.tally }, this.l, this.seed++, 'Ana', undefined, this.album ?? []);
+    this.l = this.album && route ? { ...l, route, story, past } : l; // las versiones sin álbum iban siempre por la primera ruta
+    return this;
+  }
   play(dates = 1) {
     for (let i = 0; i < dates; i++) {
       const rounds = Array.from({ length: ROUNDS }, () => { const winner = Math.floor(this.rng() * 3); return [0, 1, 2].map((p) => (p === winner ? 0 : 5 + Math.floor(this.rng() * 90))); });
@@ -38,7 +42,7 @@ function agrees(t, l) {
   assert.equal(t.dates.length, dateOf(l));
   t.dates.forEach((x, d) => {
     const table = tablesOf(l, d)[0], me = table.find((y) => y.id === ME);
-    assert.deepEqual([x.city, x.place, x.mark], [CITIES[d].id, me.place, me.mark]);
+    assert.deepEqual([x.city, x.place, x.mark], [stopsOf(l)[d].id, me.place, me.mark]);
     if (x.with) { assert.deepEqual(x.with.map(([id]) => id), rivalsOf(l, d)); for (const [id, place, mark] of x.with) assert.deepEqual([place, mark], (({ place, mark }) => [place, mark])(table.find((y) => y.id === id))); }
     if (x.table) assert.equal(x.table, placeOf(l, ME, d + 1));
     if (x.rounds) { assert.equal(x.rounds.length, ROUNDS); assert.deepEqual([0, 1, 2].map((p) => x.rounds.reduce((n, r) => n + r[p], 0)), l.tally === 'clasico' ? [x.mark, ...x.with.map((y) => y[2])] : [x.points, ...[1, 2].map((p) => x.rounds.reduce((n, r) => n + r[p], 0))]); }

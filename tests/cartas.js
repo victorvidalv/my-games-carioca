@@ -3,6 +3,7 @@
 // Necesita Playwright (NODE_PATH=$(npm root -g)). No es parte de `npm test`.
 import { readFileSync } from 'node:fs';
 import { LETTERS } from '../js/letters/story.js';
+import { TOUR_LINES } from '../js/letters/tour.js';
 import { chromium, openSite } from './sitio.js';
 
 const folder = process.argv[2], DAY = 864e5;
@@ -10,6 +11,9 @@ const folder = process.argv[2], DAY = 864e5;
 const SIZES = { ipad: [1180, 820, true], 'ipad-safari': [1180, 746, true], 'ipad-chico': [1024, 768, true], 'ipad-de-pie': [820, 1180, true], 'ipad-mini-de-pie': [744, 1133, true], telefono: [390, 844], 'telefono-chico': [375, 667], 'telefono-acostado': [844, 390] };
 const site = await openSite({ 'Cache-Control': 'max-age=600' }), { url } = site, browser = await chromium.launch(), saved = JSON.parse(readFileSync('tests/avances/1.77.json'));
 let bad = 0, seen = 0;
+/** El recuerdo del Tour más largo que puede salir (js/letters/tour.js). */
+const longest = (list) => list.reduce((best, x, i) => (x.length > list[best].length ? i : best), 0), [kind] = ['gano', 'segunda', 'tercera'].sort((a, b) => TOUR_LINES[b][longest(TOUR_LINES[b])].length - TOUR_LINES[a][longest(TOUR_LINES[a])].length);
+const RECALL = { kind, city: 'ciudad-del-cabo', rival: 'winston', next: 'san-francisco', after: 'sigue', line: longest(TOUR_LINES[kind]), then: longest(TOUR_LINES.sigue) };
 const fail = (...what) => { bad++; console.log('✗', ...what); };
 /** Lo que se sale de la pantalla o es muy chico para el dedo, y si el mensaje cabe. */
 const look = () => {
@@ -33,13 +37,13 @@ await Promise.all(Object.entries(SIZES).map(async ([size, [width, height, fits]]
     await page.goto(`${url}/README.md`);
     // Lo más largo que puede salir: con nombre, con la reacción más larga y con recuerdo
     const long = i && LETTERS[i - 1].replies.toSorted((a, b) => b.back.length - a.back.length)[0].id;
-    await page.evaluate(([all, i, long, DAY]) => {
+    await page.evaluate(([all, i, long, DAY, recall]) => {
       localStorage.clear();
       const put = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       for (const [k, v] of Object.entries(all)) put(k, v);
       put('carioca.ajustes', { ...all['carioca.ajustes'], name: 'Carolina' });
-      put('carioca.cartas', { read: Array.from({ length: i + 1 }, (_, n) => ({ at: Date.now() - (i + 1 - n) * 4 * DAY, ...(n === i - 1 && { reply: long }), ...(n === i && { recall: { kind: 'varias', n: 3 } }) })) });
-    }, [saved, i, long, DAY]);
+      put('carioca.cartas', { read: Array.from({ length: i + 1 }, (_, n) => ({ at: Date.now() - (i + 1 - n) * 4 * DAY, ...(n === i - 1 && { reply: long }), ...(n === i && { recall }) })) });
+    }, [saved, i, long, DAY, RECALL]);
     await page.goto(url);
     await page.waitForSelector('.menu'); await page.waitForTimeout(200);
     for (let k = 0; k < 8 && await page.locator('dialog[open]').count(); k++) { await page.locator('dialog[open] .btn').last().click(); await page.waitForTimeout(120); }

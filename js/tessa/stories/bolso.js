@@ -1,0 +1,38 @@
+// «El bolso equivocado»: Tessa tiene el bolso de otra persona, saca de ahí una cosa por ciudad y siempre se equivoca de dueño, que viene detrás, una ciudad más atrás.
+export const bolso = {
+  id: 'bolso', title: 'El bolso equivocado',
+  open: [
+    ['hola', '¡{Vuelta} vuelta, y esta vez venía preparada! La maleta, la libreta, los calcetines de la suerte y el bolso de mano.'],
+    'pasada',
+    ['bolso', 'El problema es el bolso. Es igual al mío, pesa como el mío y no es el mío. Lo abrí en el avión y salió una cuchara.', { voice: 'bolso-cuchara' }],
+    ['hombros', 'Alguien anda por el mundo con mis cosas, y yo tengo que adivinar de quién es una cuchara. ¿Me ayudas?', { voice: 'bolso-ayudas' }],
+  ],
+  dates: [
+    [['bolso', 'Regla del caso: saco una sola cosa por ciudad, la estudio y digo de quién es. Hoy, la cuchara. Es de un cocinero. Caso cerrado.']],
+    [['bolso', 'Se abrió el caso otra vez: hoy salió un ovillo de lana roja. Un cocinero que teje. Cada vez me cae mejor.']],
+    [['piensa', 'Hoy salió un silbato, de los que hacen saltar a la gente. Entonces no es cocinero: es árbitro, y teje en el entretiempo.']],
+    { high: [['risa', 'Probé el silbato en el hotel y bajaron cuatro personas en bata. Con lo bien que vamos, les dije que era una celebración.']],
+      mid: [['risa', 'Probé el silbato en el hotel y bajaron cuatro personas en bata. Les conté de ti, y una se quedó a desayunar.']],
+      low: [['risa', 'Probé el silbato en el hotel y bajaron cuatro personas en bata. Les pedí que hoy hicieran fuerza por ti. Dijeron que sí, para poder dormir.']] },
+    [['libreta', 'Hoy, un cuaderno con nombres de ciudades y horas de salida y de llegada, todas exactas. O es un espía, o es muy puntual.']],
+    [['sorpresa', 'Me dejaron un recado en el hotel: «Señora: creo que tengo su bolso. Voy para allá». ¡Señora! Y sin firma. Un espía con modales.', { voice: 'bolso-recado' }]],
+    [['confidencia', 'De mi bolso solo me importa una cosa: un tres de corazones. Lo llevo siempre. Con esa carta le gané a mi abuela por primera vez, a los seis años.', { voice: 'bolso-corazones' }],
+      ['recuerda', 'De grande supe que esa carta me la había pasado ella, por debajo de la mesa. Nunca me lo contó. La llevo por eso.', { voice: 'bolso-abuela' }]],
+    [['emocion', 'Pensé toda la noche en mi tres de corazones. A mí alguien me quería ver ganar, y con eso me bastó. Creo que de ahí me salió este trabajo.']],
+    [['cuenta', 'Otro recado: «Llegué y ya no estaba. Muy buen hotel. Sigo». El espía viene siempre una ciudad más atrás, y encima opina de los hoteles.']],
+    [['bolso', 'Hoy saqué una gorra azul con un botón dorado. Cocinero, árbitro, espía y ahora almirante. Esta persona no descansa.']],
+    [['libreta', 'Le dejé una nota en el hotel: «Soy la del bolso. Tengo su cuchara y está bien cuidada. La próxima parada es {siguiente}».']],
+    { high: [['sorpresa', 'Contestó: «Por el bolso no se apure. ¿Es verdad que van tan arriba en la tabla?». ¿Y él cómo sabe de la tabla?']],
+      mid: [['sorpresa', 'Contestó: «Por el bolso no se apure. ¿Cómo salió la partida?». ¿Y él cómo sabe de la partida?']],
+      low: [['sorpresa', 'Contestó: «Por el bolso no se apure. Y dígale a quien juega que no afloje». ¿Y él cómo sabe de ti?']] },
+    [['piensa', 'Junté todo en la cama: silbato, gorra, horas exactas. ¡No es espía ni almirante! Es conductor de trenes. Cuarenta años llevando gente.', { voice: 'bolso-tren' }],
+      ['emocion', 'La última página del cuaderno dice: «Me jubilé. Ahora me toca a mí mirar por la ventana». Y yo con su cuchara.']],
+    [['postal', 'Se llama Anselmo. Como su lana la tengo yo, compró otra y va tejiendo una bufanda, una raya por ciudad. Son las mismas nuestras.']],
+    [['nervios', 'Don Anselmo está aquí. Tercera fila, mi bolso en las rodillas. Dice que no me lo pasa hasta que termine la partida, para no distraernos.', { voice: 'bolso-anselmo' }]],
+  ],
+  end: [
+    ['risa', 'Yo le devolví la cuchara a don Anselmo y le pregunté para qué la lleva. «Para la sopa, señorita. ¿Para qué va a ser?».', { voice: 'bolso-sopa' }],
+    ['emocion', 'El tres de corazones estaba en su lugar. Y me confesó que nos pudo alcanzar en la mitad, pero no quería que se acabara el viaje.', { voice: 'bolso-final' }],
+    ['hola', 'Así que ya somos dos en tu hinchada, {tu}. Él trae el silbato.', 'Así que ya somos dos en tu hinchada. Él trae el silbato.'],
+  ],
+};

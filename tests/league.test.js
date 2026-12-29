@@ -269,7 +269,10 @@ test('la voz no se equivoca de ronda en ninguna fecha, ni en una guardada con la
       if (/mitad/.test(t)) assert.ok(i === 3 || i === 4, text);
     }
   });
-  const all = [...[1, 2, 3].flatMap((p) => leagueEndLines(p)), ...leagueEndLines(1, true), ...[1, 2, 3, 4, 33].flatMap((p) => tourEndLines(p)), ...CITIES.slice(1).flatMap((c) => travelLines(c.id))];
+  const all = [...[1, 2, 3].flatMap((p) => leagueEndLines(p)), ...leagueEndLines(1, true), ...[1, 2, 3, 4, 33].flatMap((p) => tourEndLines(p)), ...CITIES.flatMap((c) => [...travelLines(c.id, false), ...travelLines(c.id, true)])];
   for (const x of all) { assert.ok(x.text && existsSync(x.file), x.file); assert.doesNotMatch(x.text, /revancha|copa/i); }
-  assert.match(travelLines('rio-de-janeiro')[0].text, /^Última parada/);
+  for (const { id, name } of CITIES) {
+    assert.equal(travelLines(id, false)[0].text, `Próxima parada: ${name}.`);
+    assert.match(travelLines(id, true)[0].text, id === 'rio-de-janeiro' ? /^Última parada: Río de Janeiro\.$/ : /^¡Última parada del tour!$/);
+  }
 });

@@ -1,26 +1,35 @@
 // Tessa, la coach del Tour mundial: joven, alegre y la hincha número uno de quien juega. Decide qué dice y cuándo; los textos están en coach-lines.js y cities.js.
 // Antes de cada fecha saluda, muestra la ciudad, avisa de los dos rivales y abre la libreta de su abuela; al terminar, cuenta cómo quedó todo; y al final, cierra el tour.
+// Desde el segundo tour, además, recuerda lo que pasó la última vez en cada ciudad (memories.js) y cuenta otra historia, un poco por fecha (stories/).
 // Todo sale de lo que ya pasó (engine/league.js), de cómo juega cada rival (ai/styles.js) y de cada ciudad, así que siempre es cierto.
-// No conoce la pantalla: devuelve una lista de { text, mood, about, cue }. mood: su expresión · about: de qué rival habla, para mostrarlo · cue: qué exclama en voz alta al empezar la línea (tessa/voice.js); a lo más dos por conversación.
+// No conoce la pantalla: devuelve una lista de { text, mood, about, cue, voice }. mood: su expresión · about: de qué rival habla, para mostrarlo · cue: qué exclama en voz alta al empezar la línea (tessa/voice.js); a lo más dos por conversación · voice: el audio de la línea entera, en los momentos clave de una historia (stories/).
 // Con el mismo tour dice siempre lo mismo. En él no repite una frase, y de un tour a otro prefiere las que hace más tiempo no dice: l.heard las recuerda (heard()).
 import { DATES, ME, dateOf, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';
-import { CITIES } from './cities.js';
 import * as LINES from './coach-lines.js';
+import { lastTour, recollect, turn } from './memories.js';
+import { LISTED, stopsOf } from './routes.js';
+import { PLAIN, storyOf } from './stories/index.js';
 import { Memory } from '../talk/memory.js';
 import { WORDS, facts, fitsAll, mark, spoken } from '../talk/preview.js';
 
 const { FIRST, ARRIVE, WATCH, ALSO, STAKE, OUTFIT, TIPS, RESULT, WARNED, LAST, TABLE, LEAVE, GOODBYE, MEMORY, LAST_PAGE, NEW_NOTEBOOK } = LINES;
 const OUTFIT_ODDS = .7; // qué tan seguido comenta su ropa cuando estrena traje
+const MOST = 7; // líneas de una conversación
 const PAST_ODDS = .35; // y de un rival, cómo les fue en el tour anterior: con casi todos ya jugó
 
-const WEARS = { abrigo: 'frio', calor: 'calor', lluvia: 'lluvia', gala: 'traje' };
+const WEARS = { abrigo: 'frio', calor: 'calor', lluvia: 'lluvia', gala: 'traje', viaje: 'traje', tejido: 'traje' };
 
 const pts = (n) => (n > 0 ? `${n} ${n === 1 ? 'punto' : 'puntos'}` : null);
 const known = (name) => (name.trim() && name.trim().toLowerCase() !== 'tú' ? name.trim() : null);
 /** Una frase con un nombre o un número que no viene al caso no se puede decir. */
 const sayable = (t, names) => [...t.matchAll(/\{(\w+)\}/g)].every((m) => names[m[1]]);
 const named = (t) => t.includes('{tu}');
+const upper = (t) => t.replace(/^[¡¿«\s]*\p{L}/u, (c) => c.toUpperCase());
+/** Pone cada palabra en su lugar, con mayúscula si ahí empieza una oración. */
+const fill = (t, names) => upper(t.replace(/\{(\w+)\}/g, (_, k, at) => (/[.!?]\s[¡¿«]*$/.test(t.slice(0, at)) ? upper(names[k]) : names[k])));
+/** Las frases de una ciudad que sirven en esta ruta (cities.js). */
+const inRoute = (l, pairs) => pairs.filter((x) => !x[2] || x[2] === (l.route ? 'otra' : 'primera'));
 
 /** Lo que va diciendo en un tour. heard: lo que dijo en los anteriores. */
 class Voice {
@@ -30,7 +39,7 @@ class Voice {
   pick(lines, names, rng, first) {
     const line = this.memory.pick(lines.filter((t) => sayable(t, names)), rng, first);
     this.said = line;
-    return line.replace(/\{(\w+)\}/g, (_, k) => names[k]).replace(/^[¡¿\s]*\p{L}/u, (c) => c.toUpperCase());
+    return fill(line, names);
   }
   /** Lo mismo con pares [expresión, frase]. */
   say(pairs, names, rng, first) { const text = this.pick(pairs.map((x) => x[1]), names, rng, first); return { text, mood: pairs.find((x) => x[1] === this.said)[0] }; }
@@ -43,10 +52,31 @@ class Voice {
   }
 }
 
-/** Antes de una fecha exclama al llegar y una vez más: si estrena traje, por eso; si no, cada vez en otra parte. En las demás líneas sólo se lee. */
+/** Antes de una fecha exclama al llegar y una vez más: si estrena traje, por eso; si no, cada vez en otra parte. En las demás líneas sólo se lee. Si la historia trae una línea con voz, no hay segunda exclamación. */
 function aloud(lines, date) {
-  const rest = lines.slice(1).filter((x, i, all) => x.cue && all.findIndex((y) => y.cue === x.cue) === i), one = rest.find((x) => Object.values(WEARS).includes(x.cue)) ?? rest[date % rest.length];
+  const rest = lines.slice(1).filter((x, i, all) => x.cue && all.findIndex((y) => y.cue === x.cue) === i), one = lines.some((x) => x.voice) ? null : rest.find((x) => Object.values(WEARS).includes(x.cue)) ?? rest[date % rest.length];
   return lines.map((x, i) => ({ ...x, cue: i === 0 || x === one ? x.cue : null }));
+}
+
+/** Las palabras que usan las historias. */
+function storyNames(l, name, next) {
+  const nth = turn((l.tours ?? 0) + 1), left = l.past?.left ?? 0;
+  return { tu: known(name), vuelta: nth, Vuelta: nth[0].toUpperCase() + nth.slice(1), siguiente: next?.name, quedan: left === 1 ? 'pocas' : left ? WORDS[left] : null, tachadas: WORDS[LISTED.length - left] ?? String(LISTED.length - left) };
+}
+/** Una línea de historia, [expresión, frase, otra para cuando a la primera le falta algo]. */
+const told = ([mood, ...rest], names) => { const t = rest.find((x) => typeof x === 'string' && sayable(x, names)), id = rest.at(-1).voice; return t && { text: fill(t, names), mood, voice: id ? `voice/t-${id}.m4a` : null }; };
+/** Lo que toca de la historia en una fecha. place: en qué lugar va la persona, o null si todavía no juega. */
+function beat(l, d, place, names) {
+  const now = storyOf(l)?.dates[d];
+  return now ? (Array.isArray(now) ? now : now[place > 11 ? 'low' : place > 3 ? 'mid' : 'high']).map((x) => told(x, names)).filter(Boolean) : [];
+}
+
+/** La portada de un tour con ruta propia: { number, title, lines }. */
+export function opening(l, { name }) {
+  const { title, open } = storyOf(l) ?? PLAIN, rng = createRng(mark(l) * 13), last = lastTour(l.past), fresh = l.route.filter((id) => !l.past.cities[id]).length;
+  const names = { ...storyNames(l, name), ...last.names, nuevas: fresh > 1 ? WORDS[fresh] : null };
+  const lines = open.map((x) => told(x === 'pasada' ? last.lines[Math.floor(rng() * last.lines.length)] : x, names)).filter(Boolean);
+  return { number: l.tours + 1, title, lines: lines.map((x, i) => ({ ...x, about: null, cue: i ? null : 'llega' })) };
 }
 
 /** Los dos de una fecha, con sus hechos: antes quien más preocupa, que es quien va primero, quien viene en racha o, si no, quien va más arriba. */
@@ -58,14 +88,15 @@ function toWatch(l, date) {
 const nearPodium = (table, points, left) => table[2].points - points <= 3 * left;
 
 /**
- * Lo que dice antes de una fecha, de cinco a siete líneas: la llegada, su ropa si cambió, la ciudad, los dos rivales, la libreta y lo que está en juego.
+ * Lo que dice antes de una fecha, de cinco a siete líneas: la llegada, su ropa si cambió, la ciudad, los dos rivales, la libreta y lo que está en juego. Donde ya estuvieron, recuerda esa vez.
  * nameOf(id) y playsOf(id): nombre y estilo de cada rival. Va recorriendo las fechas anteriores para no repetirse.
  */
 export function brief(l, who, date = dateOf(l), voice = new Voice(l.heard)) {
   const { name, nameOf, playsOf } = who, tu = known(name), mine = date ? standings(l, date).find((r) => r.id === ME).form : [], again = Object.keys(l.before ?? {}).length > 0, second = l.tours > 0;
+  const stops = stopsOf(l);
   let out = null;
   for (let d = 0; d <= date; d++) {
-    const rng = createRng(mark(l) * 3 + d * 7919), two = toWatch(l, d), table = standings(l, d), city = CITIES[d], from = CITIES[d - 1], [f] = two;
+    const rng = createRng(mark(l) * 3 + d * 7919), two = toWatch(l, d), table = standings(l, d), city = stops[d], from = stops[d - 1], [f] = two;
     const names = { tu, ciudad: city.name, antes: from?.name, medio: from?.by, quedan: WORDS[DATES - d], racha: WORDS[f.meRun], sequia: WORDS[f.meDry] };
     let topic = null; // de los dos no cuenta lo mismo: que ganaron la fecha pasada, o cómo les fue contigo en el tour anterior
     const about = (f, all) => {
@@ -77,16 +108,23 @@ export function brief(l, who, date = dateOf(l), voice = new Voice(l.heard)) {
     };
     const behind = f.meLeader ? 0 : table[0].points - f.mePoints;
     // De una racha, buena o mala, se habla cada tres fechas: a la tercera, a la sexta…
-    const now = { again, second, played: d, last: f.last, meLeader: f.meLeader, meRun: f.meRun % 3 ? 0 : f.meRun, meDry: f.meDry % 3 ? 0 : f.meDry, reach: !f.meLeader && behind <= 2, inside: f.mePlace <= 3, podium: nearPodium(table, f.mePoints, 1), race: !f.meLeader && behind <= 4 };
-    const page = d === 0 && second ? NEW_NOTEBOOK : city.page, change = city.wear && city.wear !== from?.wear, gala = f.last;
+    const now = { again, second, routed: !!l.route, played: d, last: f.last, meLeader: f.meLeader, meRun: f.meRun % 3 ? 0 : f.meRun, meDry: f.meDry % 3 ? 0 : f.meDry, reach: !f.meLeader && behind <= 2, inside: f.mePlace <= 3, podium: nearPodium(table, f.mePoints, 1), race: !f.meLeader && behind <= 4 };
+    const change = city.wear && city.wear !== from?.wear, gala = f.last, was = recollect(l, city.id, nameOf), story = beat(l, d, f.mePlace, storyNames(l, name, stops[d + 1]));
+    // De la libreta: en la primera ruta, la página de cada ciudad; en las otras, lo que dice la lista de las que no conocían o, sin historia que contar, la primera hoja de la nueva.
+    const page = l.route ? (LISTED.includes(city.id) && !was ? city.page : d === 0 && !story.length ? NEW_NOTEBOOK : null) : d === 0 && second ? NEW_NOTEBOOK : city.page;
+    const stake = STAKE.some((x) => fitsAll(x.when, now)), see = () => voice.say(inRoute(l, city.sight), names, rng);
+    let room = MOST - 4 - story.length; // además de la llegada, la ciudad y los dos rivales. Si no cabe todo, manda lo que va primero
+    const fits = (it) => !!it && room-- > 0, end = fits(stake && f.last), paged = fits(page), dressed = fits(change), seen = fits(was && !story.length), staked = end || fits(stake && !f.last);
     out = [
       { ...(d ? voice.say(ARRIVE[mine[d - 1]], names, rng) : voice.scene(FIRST, now, names, rng, named)), cue: d || second ? 'llega' : 'soy' },
-      change && (rng() < OUTFIT_ODDS || gala) && { text: voice.pick(OUTFIT[city.wear], names, rng), mood: 'traje', cue: WEARS[city.wear] },
-      { ...voice.say(city.sight, names, rng), cue: 'ciudad' },
+      dressed && (rng() < OUTFIT_ODDS || gala) && { text: voice.pick(OUTFIT[city.wear], names, rng), mood: 'traje', cue: WEARS[city.wear] },
+      { ...(was ? voice.say([...was.own, ...was.more], { ...names, ...was.names }, rng, (t) => was.own.some((x) => x[1] === t)) : see()), cue: 'ciudad' },
+      seen && { ...see(), cue: null },
       about(two[0], WATCH), about(two[1], ALSO),
-      page && { ...voice.say(page, names, rng), cue: 'libreta' },
-      STAKE.some((x) => fitsAll(x.when, now)) && { ...voice.scene(STAKE, now, names, rng), cue: 'animo' },
-    ].filter(Boolean).map(({ text, mood, about: id = null, cue }) => ({ text, mood, about: id, cue }));
+      paged && { ...voice.say(page, names, rng), cue: 'libreta' },
+      ...story.map((x) => ({ ...x, cue: null })),
+      staked && { ...voice.scene(STAKE, now, names, rng), cue: 'animo' },
+    ].filter(Boolean).map(({ text, mood, about: id = null, cue, voice: file = null }) => ({ text, mood, about: id, cue, voice: file }));
   }
   return aloud(out, date);
 }
@@ -107,12 +145,12 @@ const PLACE_CUE = { 1: 'gana', 2: 'segundo', 3: 'tercero' };
 const AFTER = { 1: ['gana', 'aplauso', 'megafono'], 2: ['pulgar'], 3: ['animo'] };
 /** Lo que dice al terminar una fecha, la última jugada si no se dice otra: cómo salió, qué pasó con el rival de quien avisó y cómo queda la tabla. */
 export function review(l, { name, nameOf }, played = dateOf(l), voice = new Voice(l.heard)) {
-  const tu = known(name);
+  const tu = known(name), stops = stopsOf(l);
   let out = null;
   for (let n = 1; n <= played; n++) {
     const rng = createRng(mark(l) * 5 + n * 6151), f = changes(l, n), id = (r) => (r && r.id !== ME ? nameOf(r.id) : null), place = f.mine.form.at(-1), feared = toWatch(l, n - 1)[0].id;
     const names = {
-      tu, ciudad: CITIES[n - 1].name, lider: id(f.first), detras: id(f.below), ventaja: pts(f.ahead), falta: pts(f.gap), delante: id(f.above), arriba: f.above && pts(f.above.points - f.mine.points), caido: id(f.top), lugar: `${f.place}º`,
+      tu, ciudad: stops[n - 1].name, lider: id(f.first), detras: id(f.below), ventaja: pts(f.ahead), falta: pts(f.gap), delante: id(f.above), arriba: f.above && pts(f.above.points - f.mine.points), caido: id(f.top), lugar: `${f.place}º`,
       n: String(Math.abs(f.up)), left: f.left > 1 && WORDS[f.left], quien: nameOf(feared),
     };
     if (n === DATES) { out = [{ text: voice.pick(LAST[place], names, rng), mood: AFTER[place][0], about: null, cue: PLACE_CUE[place] }]; break; }
@@ -126,16 +164,18 @@ export function review(l, { name, nameOf }, played = dateOf(l), voice = new Voic
 
 /** Lo que dice camino a la ciudad que viene. */
 export function onTheWay(l, { name }, date = dateOf(l), voice = new Voice(l.heard)) {
+  const stops = stopsOf(l);
   let out = null;
-  for (let d = 1; d <= date; d++) out = voice.say(LEAVE, { tu: known(name), ciudad: CITIES[d - 1].name, siguiente: CITIES[d].name, medio: CITIES[d - 1].by }, createRng(mark(l) * 11 + d * 4447));
+  for (let d = 1; d <= date; d++) out = voice.say(LEAVE, { tu: known(name), ciudad: stops[d - 1].name, siguiente: stops[d].name, medio: stops[d - 1].by }, createRng(mark(l) * 11 + d * 4447));
   return out;
 }
 
-/** Con qué cierra el tour: cómo terminó, un recuerdo y la última página de la libreta. */
+/** Con qué cierra el tour: cómo terminó, un recuerdo y el final de la historia o, si no hay, la última página de la libreta. */
 export function goodbye(l, { name, nameOf }, voice = new Voice(l.heard)) {
   const f = changes(l, DATES), rng = createRng(mark(l) * 7), first = f.mine.form.indexOf(1), wins = f.mine.wins, second = l.tours > 0;
-  const names = { tu: known(name), lider: f.first.id === ME ? null : nameOf(f.first.id), lugar: `${f.place}º`, n: String(wins), primera: CITIES[first]?.name };
-  return [voice.scene(GOODBYE, f, names, rng), voice.scene(MEMORY, { wins }, names, rng), voice.scene(LAST_PAGE, { second }, names, rng, named)].map(({ text, mood }, i) => ({ text, mood, about: null, cue: i ? null : f.place === 1 ? 'campeon' : f.place <= 3 ? 'segundo' : null }));
+  const names = { tu: known(name), lider: f.first.id === ME ? null : nameOf(f.first.id), lugar: `${f.place}º`, n: String(wins), primera: stopsOf(l)[first]?.name }, story = storyOf(l);
+  const how = [voice.scene(GOODBYE, f, names, rng), voice.scene(MEMORY, { wins }, names, rng)], end = story ? story.end.map((x) => told(x, storyNames(l, name))) : [voice.scene(LAST_PAGE, { second }, names, rng, named)];
+  return [...how, ...end].map(({ text, mood, voice: file = null }, i) => ({ text, mood, voice: file, about: null, cue: i ? null : f.place === 1 ? 'campeon' : f.place <= 3 ? 'segundo' : null }));
 }
 
 /** Lo que se dijo hasta donde llegó un tour, sumado a lo de los anteriores: es el `heard` del próximo. Va de lo más antiguo a lo más reciente. */

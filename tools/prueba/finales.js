@@ -11,9 +11,11 @@ import { newGran } from '../../js/week/gran/rules.js';
 import { newWheel } from '../../js/week/ruleta/rules.js';
 import { newTrios } from '../../js/week/trios/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
+import { recall } from '../../js/tessa/album.js';
 import { TESSA_ID } from '../../js/tessa/index.js';
+import { newLeague } from '../../js/modes/tour/save.js';
 import { poolOf } from '../../js/rewards/guests.js';
-import { ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
+import { ALBUM, ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
 
 const LEVEL = 'normal', ME = { name: 'Ana', character: 'lentes', cpu: false };
 
@@ -100,6 +102,17 @@ export function endings(save) {
   let half = createLeague({ ...poolOf(TOUR), level: LEVEL, tally: MODERN, seed: 21 });
   for (const places of [[1, 2, 3], [2, 1, 3], [1, 3, 2], [1, 2, 3]]) half = settleDate(half, { places, marks: places.map((x) => 90 + x * 90) });
 
+  /** Un tour desde el segundo: before, cuántos ya se jugaron; dates, cuántas fechas van de éste; step, en qué pantalla (js/modes/tour/run.js), o la última partida a punto de ganarse. */
+  const later = (before, dates, step) => {
+    const rng = createRng(before * 7 + 3), hop = (l) => { const place = 1 + Math.floor(rng() * 2.4), rest = [1, 2, 3].filter((x) => x !== place), places = [place, ...rest]; return settleDate(l, { places, marks: places.map((x) => 90 + x * 90) }); };
+    let l = null, album = [];
+    for (let n = 0; n <= before; n++) {
+      l = newLeague({ level: LEVEL, tally: CLASSIC }, l, 40 + n, ME.name, poolOf(TOUR), album);
+      while (dateOf(l) < (n < before ? DATES : dates)) { l = hop(l); album = recall(album, l); }
+    }
+    return { [gameKey(TOUR)]: { league: l, ...(step ? { step } : { state: nearEnd({ rivals: rivalsOf(l), scoring: TOUR, tally: CLASSIC, rounds: GAME_ROUNDS, scores: LOSING.map(([me, a, b]) => [me, a, b]) }) }) }, [ALBUM]: album };
+  };
+
   const feats = save[FEATS];
   const far = gameKey(`${PAIRS}-llamada`);
   const seat = { name: ME.name, character: ME.character }, wheel = (seed) => newWheel({ me: seat, cast: ['daisy', 'grace'], seed }), stairs = (seed) => newTrios({ me: seat, cast: ['oliver', 'vivian'], seed });
@@ -118,6 +131,7 @@ export function endings(save) {
     charla: { [far]: { state: farGame(1), pairs: true } }, pareja: { [gameKey(PAIRS)]: { state: atRound({ rivals: ['scarlett', TESSA_ID, 'vivian'], scoring: PAIRS, round: 1 }), pairs: true } }, vecina: { [gameKey(INDIVIDUAL)]: { state: atRound({ rivals: ['arthur', 'vivian', 'scarlett'], scoring: INDIVIDUAL, round: 1 }) } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),
+    segundo: later(1, 0, 'cover'), volar: later(1, 4, 'arrive'), letraT: later(1, 12, 'arrive'), lista: later(1, DATES - 1), tercero: later(2, 0, 'cover'), corazones: later(2, 6, 'arrive'), bolso: later(2, DATES - 1), cuarto: later(3, 0, 'cover'), carta: later(1, 5, 'next'), callada: later(1, 5, 'next'),
     rivales: { [gameKey(TOUR)]: { league: half } },
     tour: { [gameKey(TOUR)]: { league, state: date }, [FEATS]: { ...feats, league: { ...feats.league, dates: DATES, best: { ...feats.league.best, [LEVEL]: 21 } } }, [MARKS]: null },
     torneo: { [gameKey(TOURNAMENT)]: { tournament, state: duel }, [starsKey(TOURNAMENT)]: { ...save[starsKey(TOURNAMENT)], [LEVEL]: 2 } },

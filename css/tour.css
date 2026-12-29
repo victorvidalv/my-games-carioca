@@ -18,6 +18,14 @@
 .talk-box p { font-size: clamp(20px, 3.2dvh, 27px); font-weight: 500; line-height: 1.36; text-wrap: pretty; } .unsaid { visibility: hidden; } .talk-box .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .talk-box footer { display: flex; justify-content: space-between; align-items: center; gap: 14px; } .talk-box .btn { min-width: 190px; } .talk-box .steps { display: flex; gap: 7px; } .steps i { width: 22px; height: 6px; background: #1c1a1429; transform: skewX(-18deg); } .steps .on { background: var(--cup-ink); }
 
+/* La portada de un tour: el mapa detrás, el título, la lista de ciudades y Tessa, que la presenta */
+.tour-cover { background: #10202b; } .tour-cover::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(100deg, #0b1018e6, #0b101859 34%, transparent 60%), linear-gradient(#0b1018a6, transparent 30%, transparent 60%, #0b1018cc); }
+.tour-cover .world .land { fill: #35524f; stroke: #6d938b; } .tour-cover .world .was { fill: none; stroke: #ffffff47; stroke-width: 2px; stroke-dasharray: 1 8; stroke-linecap: round; } .tour-cover .world .ahead { stroke: var(--gold); stroke-width: 4px; stroke-dasharray: none; stroke-linejoin: round; } .tour-cover .world .pin { fill: #fffdf4; stroke: #0b1018; stroke-width: 2px; }
+.cover-title { position: absolute; z-index: 2; left: var(--pad); top: calc(var(--pad) * .8 + 66px + env(safe-area-inset-top)); max-width: 8em; font: 700 clamp(34px, 6.6vh, 62px)/1.02 var(--serif); color: #fffdf4; text-align: left; text-wrap: balance; text-shadow: 0 3px 14px #000c; }
+.tour-cover .tessa { height: min(46dvh, 60vw); }
+.stop-list { position: absolute; z-index: 2; right: calc(var(--pad) + 4px); top: calc(var(--pad) * .8 + 60px + env(safe-area-inset-top)); width: clamp(288px, 27vw, 340px); margin: 0; padding: 12px 20px 14px; list-style: none; counter-reset: stop; color: #3a2f1c; background: #fdf6e2; box-shadow: 0 14px 34px #0009; transform: rotate(1.2deg); }
+.stop-list li { counter-increment: stop; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid #3a2f1c24; font: 600 clamp(15px, 2.15dvh, 19px)/1.62 var(--serif); } .stop-list li:last-child { border: 0; } .stop-list span { white-space: nowrap; } .stop-list span::before { content: counter(stop) ". "; font-weight: 400; } .stop-list small { font: 600 clamp(14px, 1.8dvh, 16px)/1 var(--serif); color: #2c6a5f; } .stop-list .back small { color: #77613a; font-weight: 400; }
+
 .tournament-actions .btn img { width: 40px; height: 34px; object-fit: cover; object-position: 50% 0; margin: -6px 0 -6px -8px; }
 
 /* El viaje */

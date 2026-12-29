@@ -26,11 +26,16 @@ dialog.visit-notice { padding: 0; width: min(760px, 94vw); overflow: hidden; } d
 
 /* Como compañía (ui/friend.js): su saludo, en el lugar del lema; su conversación, que se abre sólo al tocarla; y en el podio */
 .motto:has(+ .tessa-hi) { display: none; }
-.tessa-hi { display: flex; align-items: flex-end; gap: 4px; max-width: 350px; margin: 2px 0 12px; text-align: left; } button.tessa-hi:active { transform: scale(.98); }
-.tessa-hi img { flex: none; height: 88px; width: auto; filter: drop-shadow(0 4px 7px #0007); animation: hi-in .5s .15s var(--spring) backwards; } @keyframes hi-in { from { opacity: 0; transform: translateY(18px); } }
-.tessa-hi span { position: relative; align-self: center; padding: 10px 14px 11px; border-radius: 15px; background: #fffdf4; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: pretty; box-shadow: 0 4px 14px #0006; }
+.tessa-hi { position: relative; display: flex; align-items: flex-end; gap: 4px; max-width: 350px; margin: 2px 0 10px; text-align: left; } button.tessa-hi:active { transform: scale(.98); }
+.tessa-hi img { flex: none; height: 74px; width: auto; filter: drop-shadow(0 4px 7px #0007); animation: hi-in .5s .15s var(--spring) backwards; } @keyframes hi-in { from { opacity: 0; transform: translateY(18px); } }
+.tessa-hi span { position: relative; align-self: center; padding: 8px 13px 9px; border-radius: 15px; background: #fffdf4; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.22; text-wrap: pretty; box-shadow: 0 4px 14px #0006; }
 .tessa-hi.quiet span { padding: 6px 13px 7px; background: #0000003d; color: var(--text); font-size: 16px; box-shadow: none; }
-.tessa-hi + .go { margin-top: 0; }
+.tessa-hi ~ .go { margin-top: 0; }
+.tessa-hi:has(.home-note) > :not(.home-note) { visibility: hidden; } .tessa-hi .home-note { position: absolute; inset: 0; width: max-content; max-width: 100%; height: max-content; margin: auto; } .tessa-hi .home-note span { padding: 0; background: none; color: inherit; font-size: inherit; box-shadow: none; }
+/* Lo suyo ocupa más que el lema: ese alto lo dan el abanico y el nombre, para que el inicio siga cabiendo entero */
+.cover:has(.tessa-hi) .fan { width: clamp(70px, min(8.4vw, 13vh), 130px); }
+@media (max-aspect-ratio: 1/1) { .cover:has(.tessa-hi) .fan { width: clamp(60px, 5.6vh, 90px); } }
+@media (min-width: 561px) and (max-aspect-ratio: 1/1) and (max-height: 1140px) { .cover:has(.tessa-hi) .fan { width: 74px; margin-block: 6px 22px; } .cover:has(.tessa-hi) h1 { font-size: clamp(40px, 8vw, 62px); } .tessa-hi { margin: 0 0 8px; } .tessa-hi img { height: 64px; } button.event ~ .tessa-hi { grid-column: 1 / -1; justify-self: center; margin-top: 6px; } }
 dialog.tessa-talk { padding: 0; width: min(760px, 94vw); overflow: hidden; } dialog.tessa-talk[open] { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0; } .tessa-talk .visit-words > p { min-height: 4.1em; display: grid; align-items: center; font-size: 23px; font-weight: 600; } .tessa-answers { display: grid; gap: 10px; } .tessa-answers .soft { background: #0000000d; }
 .tessa-bye { display: flex; align-items: flex-end; justify-content: center; gap: 4px; } .tessa-bye img { height: clamp(62px, 11vh, 96px); width: auto; filter: drop-shadow(0 3px 6px #0008); } .tessa-bye span { align-self: center; max-width: 430px; padding: 9px 16px 10px; border-radius: 15px; background: #fffdf4; color: var(--ink); font-size: 18px; font-weight: 600; line-height: 1.25; text-wrap: balance; text-align: left; }
 .tessa-bye.away img { height: clamp(44px, 7vh, 60px); align-self: center; } .tessa-bye.away span { background: #f6ecd2 repeating-linear-gradient(-45deg, #d9593f 0 9px, #f6ecd2 9px 18px, #3f7fae 18px 27px, #f6ecd2 27px 36px) top / 100% 5px no-repeat; border-radius: 7px; padding-top: 12px; } .tessa-bye small { display: block; font-size: 13.5px; opacity: .65; }
