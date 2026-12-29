@@ -218,7 +218,7 @@ export const LISTED_CITIES = [
       ['libreta', 'En la lista dice: «Quebec. Deslizarse en trineo una vez, aunque sea sentada en una bandeja». Usé la bandeja. Gracias, abuela.'],
       ['muestra', '«Quebec: jugar cartas al lado de una chimenea mientras nieva afuera». Mira la ventana. Mira la mesa. Hoy es ese día.'],
     ] },
-  { id: 'cartagena', name: 'Cartagena de Indias', country: 'Colombia', wear: 'calor', at: [-75.51, 10.4],
+  { id: 'cartagena', name: 'Cartagena', country: 'Colombia', wear: 'calor', at: [-75.51, 10.4],
     sight: [
       ['consejo', 'Tardaron casi dos siglos en terminar esas murallas. Lo que se arma con paciencia, después no lo bota nadie.'],
       ['hola', 'Los balcones están tan llenos de flores que no se ve la casa. Yo quiero vivir así: tapada de flores y sin que me encuentren.'],

@@ -49,7 +49,7 @@ test('diez tours seguidos: ciudades nuevas primero, siempre hacia el este y sin 
       const route = newRoute(past, seed * 100 + n), fresh = route.filter((id) => !seen.has(id)).length, stops = stopsOf({ route }), { spots } = atlasOf(stops, 2);
       assert.ok(isRoute(route));
       if (n <= 3) assert.equal(fresh, 10, `tour ${n}`);
-      assert.ok(spots.at(-1)[0] - spots[0][0] < 3600, 'no da más de una vuelta');
+      assert.ok(spots.at(-1)[0] - spots[0][0] < 1910, 'una vuelta completa y, a lo más, un poquito');
       assert.ok(!past.some((r) => r[0] === route[0] || r.at(-1) === route.at(-1)), `tour ${n} parte o termina como otro`);
       for (const [i, c] of stops.entries()) { assert.ok(existsSync(`img/tour/${c.id}.webp`)); if (i < DATES - 1) { assert.ok(['tren', 'barco', 'avión'].includes(c.by)); if (c.by === 'tren') assert.ok(distance(c.at, stops[i + 1].at) < 2000, `${c.name} a ${stops[i + 1].name} en tren`); } }
       assert.deepEqual(newRoute(past, seed * 100 + n), route, 'con lo mismo sale lo mismo');

@@ -28,10 +28,10 @@ function mapOf(stops, before) {
   return { svg, fit };
 }
 
-/** number, title y lines: tessa/coach.js, opening. say: su voz. go: al partir. */
+/** En la lista, cada ciudad dice si es nueva o cómo se salió ahí la última vez. number, title y lines: tessa/coach.js, opening. say: su voz. go: al partir. */
 export function showCover(root, { league: l, number, title, lines, say, go }) {
   const stops = stopsOf(l), { svg, fit } = mapOf(stops, stopsOf({ route: l.past.route }));
-  const list = h('ol.stop-list', { 'aria-label': 'La ruta' }, stops.map((c) => { const back = c.id in l.past.cities; return h('li', { class: back ? 'back' : '' }, h('span', {}, c.name), h('small', {}, back ? 'otra vez' : 'nueva')); }));
+  const list = h('ol.stop-list', { 'aria-label': 'La ruta' }, stops.map((c) => { const was = l.past.cities[c.id]; return h('li', { class: was ? 'back' : '' }, h('span', {}, c.name), h('small', {}, was ? [, 'ganaste', 'saliste 2º', 'saliste 3º'][was.place] ?? 'otra vez' : 'nueva')); }));
   showTalk(root, { say, lines, city: { wear: 'viaje' }, tag: `Tour ${number}`, turn: 0, scene: [svg, h('h2.cover-title', {}, title), list], last: `Partir a ${stops[0].name}`, done: go });
   fit();
 }

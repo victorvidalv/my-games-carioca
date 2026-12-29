@@ -23,7 +23,7 @@ function mapOf(stops, i) {
     const { width, height } = svg.getBoundingClientRect();
     if (!width) return;
     // El tramo entero cabe entre el título y lo que dice Tessa, con aire para los nombres de las ciudades.
-    const [head, foot] = ['header', '.travel-foot'].map((x) => svg.parentNode.querySelector(x).getBoundingClientRect()), top = head.bottom + 50, room = Math.max(70, foot.top - (low ? 56 : 38) - top);
+    const [head, foot] = ['header', '.travel-foot'].map((x) => svg.parentNode.querySelector(x).getBoundingClientRect()), top = head.bottom + 76, room = Math.max(70, foot.top - (low ? 56 : 38) - top);
     const unit = Math.max(150 / width, (Math.max(...xs) - Math.min(...xs)) * 1.5 / width, (Math.max(...ys) - Math.min(...ys)) / room, 90 / height) * wide;
     svg.setAttribute('viewBox', `${mid[0] - width * unit / 2} ${mid[1] - (top + room / 2) * unit} ${width * unit} ${height * unit}`);
     const at = Math.min(leg.length - 1, Math.round(part * (leg.length - 1))), [x, y] = leg[at], [px, py] = leg[Math.max(0, at - 2)], [nx, ny] = leg[Math.min(leg.length - 1, at + 2)], back = nx < px;
