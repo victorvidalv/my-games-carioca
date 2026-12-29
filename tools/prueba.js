@@ -1,4 +1,4 @@
-// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: es el juego completo, con un avance inventado y un reloj que se puede mover (prueba/reloj.js); al abrir se elige en qué momento entrar (prueba/puerta.js), y no habla con el servicio.
+// Arma una copia del juego para probarla en un enlace aparte, sin publicarla: es el juego completo, con un avance inventado y un reloj que se puede mover (prueba/reloj.js); al abrir se elige en qué momento entrar (prueba/puerta.js), y no habla con el servicio. Un control de Xbox se prueba con uno conectado o con el que se dibuja (prueba/mando.js).
 //   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
 // Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
 import { execFileSync } from 'node:child_process';
@@ -73,5 +73,5 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE)
   .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save), callDay: CALL_DAY, week: WEEK })};`)
-  .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
+  .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{mando}} */', () => `${read('tests/mando.js')}\n${here('mando.js')}`).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);
