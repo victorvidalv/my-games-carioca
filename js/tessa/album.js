@@ -6,11 +6,12 @@
 //            at: cuándo terminó, points: sus puntos en las cartas, closed: rondas que cerró, down: rondas en que se bajó, rounds: los puntos de cada ronda, la persona primero y después sus rivales }
 //            De lo que se jugó antes de la 1.102 puede faltar todo lo que no sea city, place y mark: lo que no está no se sabe, y Tessa no lo cuenta
 //     met    sólo si se armó después, con lo que quedó de él (rebuilt): { rival: 'won' o 'lost' }
+//   Quedan enteros los últimos (KEEP). De los de antes, en pocas palabras, los que nadie más reemplaza: el último en que se contó cada historia y el último en que se fue a cada ciudad.
 import { DATES, ME, dateOf, idOf, isOver, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { TALLIES, tourTally } from '../engine/scoring.js';
 import { FIRST_ROUTE, stopsOf } from './routes.js';
 
-const KEEP = 30, WITH_ROUNDS = 6; // tours que se recuerdan, y de cuántos, ronda por ronda
+const KEEP = 30, WITH_ROUNDS = 6; // tours que se recuerdan enteros, y de cuántos, ronda por ronda
 const REBUILT = 'antes-'; // con qué parte el id de uno armado después
 
 const isMap = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -54,12 +55,23 @@ function fold(tours) {
   }
   return real;
 }
+/** De los tours que ya no caben enteros, lo que Tessa no puede olvidar: sin esto volvería a contar una historia como nueva, o diría que no conoce una ciudad. Los dejados a medias también ocupan lugar, así que puede pasar antes del tour 31. */
+function essentials(tours) {
+  const told = new Set(), seen = new Set(), old = [];
+  tours.toReversed().forEach((t, i) => {
+    const tale = t.dates.length === DATES && t.story && !told.has(t.story), place = t.dates.some((d) => !seen.has(d.city));
+    if (tale) told.add(t.story);
+    for (const d of t.dates) seen.add(d.city);
+    if (i >= KEEP && (tale || place)) old.unshift({ ...only(t, { id: isWord, n: isCount, story: isWord, level: isWord, tally: isWord }), place: t.place, final: [], dates: t.dates.map(({ city, place: p, mark }) => ({ city, place: p, mark })) });
+  });
+  return [...old, ...tours.slice(-KEEP)];
+}
 /** Cada tour una vez y en orden, sin pasarse de lo que se guarda. */
 function tidy(list) {
   const all = new Map();
   for (const t of list) all.set(t.id, all.has(t.id) ? joinTour(all.get(t.id), t) : t);
   const real = fold([...all.values()]), when = (t) => t.dates.find((d) => d.at)?.at ?? 0;
-  return real.sort((a, b) => a.n - b.n || when(a) - when(b) || (a.id < b.id ? -1 : 1)).slice(-KEEP)
+  return essentials(real.sort((a, b) => a.n - b.n || when(a) - when(b) || (a.id < b.id ? -1 : 1)))
     .map((t, i, { length }) => (length - i > WITH_ROUNDS && t.dates.some((d) => d.rounds) ? { ...t, dates: t.dates.map(({ rounds, ...d }) => d) } : t));
 }
 

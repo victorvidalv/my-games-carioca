@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-476163143038';
+const VERSION = 'carioca-953564a6e847';
 const FILES = {
   'index.html': ['85bd7f7f19', 2141],
   'manifest.webmanifest': ['e5d8f5b719', 586],
@@ -45,7 +45,7 @@ const FILES = {
   'js/app/dress.js': ['63b39f3b2d', 892],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/record.js': ['8ff2e1d214', 6388],
-  'js/app/release.js': ['475279bffb', 125],
+  'js/app/release.js': ['3dd4b67c0d', 125],
   'js/app/rewards.js': ['80b2f037e7', 9510],
   'js/app/stopwatch.js': ['b0b8225585', 1834],
   'js/app/trophies.js': ['57b97fd3ef', 7430],
@@ -233,7 +233,7 @@ const FILES = {
   'js/talk/scenes.js': ['57da09b2f4', 57943],
   'js/talk/season.js': ['c26bc38de0', 1947],
   'js/tessa/again-lines.js': ['4824f4cc2b', 12260],
-  'js/tessa/album.js': ['efa42873a4', 9308],
+  'js/tessa/album.js': ['fa553a5515', 10377],
   'js/tessa/beside-lines.js': ['9e9742b09f', 6837],
   'js/tessa/call.js': ['d1341747dc', 9182],
   'js/tessa/cheer.js': ['436260b61e', 7154],
