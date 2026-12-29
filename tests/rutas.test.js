@@ -105,7 +105,9 @@ test('cada historia tiene sus quince momentos, y todo lo que dice cabe y se pued
     assert.ok(s.open.includes('pasada') && s.open.length <= 5 && s.end.length >= 2 && s.end.length <= 3, s.id);
     for (const d of s.dates) if (!Array.isArray(d)) assert.deepEqual(Object.keys(d), ['high', 'mid', 'low']);
     const lines = [...s.open, ...s.dates.flatMap((d) => (Array.isArray(d) ? d : Object.values(d).flat())), ...s.end].filter((x) => x !== 'pasada');
-    for (const [mood, ...texts] of lines) {
+    for (const [mood, ...rest] of lines) {
+      const texts = rest.filter((x) => typeof x === 'string'), { voice } = rest.at(-1);
+      if (voice) { assert.ok(texts.length === 1 && !texts[0].includes('{') && voice.startsWith(`${s.id}-`), `se graba tal como se lee: ${texts}`); assert.ok(existsSync(`voice/t-${voice}.m4a`), voice); }
       assert.ok(MOODS.includes(mood), mood);
       for (const t of texts) { assert.ok(t.length <= 165, `${t.length}: ${t}`); assert.match(t, /[.!?…»]$/); assert.doesNotMatch(t, /año pasado|Comodín|Willa|\bcopa\b/i, t); }
       assert.ok(!/\{(tu|quedan|siguiente)\}/.test(texts.at(-1)) || /\{siguiente\}/.test(texts.at(-1)), `sin otra frase para cuando falta: ${texts[0]}`);
@@ -115,6 +117,7 @@ test('cada historia tiene sus quince momentos, y todo lo que dice cabe y se pued
 });
 
 test('las historias van en orden, una por tour terminado, y se cuentan enteras; después, siguen la ruta y los recuerdos', () => {
+  const heard = new Set();
   for (const name of ['Ana', '']) for (let seed = 1; seed <= 6; seed++) {
     const p = new Traveller(seed * 10, name).begin().play(), me = known(name);
     for (let n = 0; n < STORIES.length + 2; n++) {
@@ -130,12 +133,14 @@ test('las historias van en orden, una por tour terminado, y se cuentan enteras; 
         if (story) { const now = story.dates[d], own = Array.isArray(now) ? now : Object.values(now).flat(); assert.equal(lines.filter((x) => own.some(([, t]) => t.replaceAll('{siguiente}', stopsOf(p.l)[d + 1]?.name) === x.text)).length, Array.isArray(now) ? now.length : 1, `${story.id}, fecha ${d + 1}`); }
         if (d === 0) assert.ok(lines[0].text.includes(city.name));
         if (!p.l.past.cities[city.id]) assert.ok(city.sight.some(([, t]) => lines.some((x) => x.text === t)), city.name);
+        assert.ok(lines.filter((x) => x.cue || x.voice).length <= 3, 'en el Tour habla poco');
         said.push(...lines);
         p.play(1);
       }
       const end = goodbye(p.l, me);
       assert.equal(end.length, story ? 2 + story.end.length : 3);
       said.push(...end);
+      for (const x of said.filter((y) => y.voice)) heard.add(x.voice);
       for (const { text, mood } of said) { assert.ok(!/[{}]|undefined|null|NaN/.test(text), text); assert.ok(text.length <= 175, text); assert.ok(MOODS.includes(mood), mood); }
       // Nada que sólo sea cierto en la primera ruta.
       for (const { text } of said) assert.doesNotMatch(text, /mismas quince ciudades|queda Río|Mi abuela ya recorrió/i, text);
@@ -143,6 +148,7 @@ test('las historias van en orden, una por tour terminado, y se cuentan enteras; 
       assert.equal(kept ?? null, story?.id ?? null);
     }
   }
+  assert.deepEqual([...heard].sort(), [...JSON.stringify(STORIES).matchAll(/"voice":"([^"]+)/g)].map((m) => `voice/t-${m[1]}.m4a`).sort(), 'todo lo grabado se oye');
 });
 
 test('la portada dice cómo terminó el tour anterior sólo si se sabe', () => {

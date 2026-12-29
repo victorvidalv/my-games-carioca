@@ -2,7 +2,7 @@
 // Antes de cada fecha saluda, muestra la ciudad, avisa de los dos rivales y abre la libreta de su abuela; al terminar, cuenta cómo quedó todo; y al final, cierra el tour.
 // Desde el segundo tour, además, recuerda lo que pasó la última vez en cada ciudad (memories.js) y cuenta otra historia, un poco por fecha (stories/).
 // Todo sale de lo que ya pasó (engine/league.js), de cómo juega cada rival (ai/styles.js) y de cada ciudad, así que siempre es cierto.
-// No conoce la pantalla: devuelve una lista de { text, mood, about, cue }. mood: su expresión · about: de qué rival habla, para mostrarlo · cue: qué exclama en voz alta al empezar la línea (tessa/voice.js); a lo más dos por conversación.
+// No conoce la pantalla: devuelve una lista de { text, mood, about, cue, voice }. mood: su expresión · about: de qué rival habla, para mostrarlo · cue: qué exclama en voz alta al empezar la línea (tessa/voice.js); a lo más dos por conversación · voice: el audio de la línea entera, en los momentos clave de una historia (stories/).
 // Con el mismo tour dice siempre lo mismo. En él no repite una frase, y de un tour a otro prefiere las que hace más tiempo no dice: l.heard las recuerda (heard()).
 import { DATES, ME, dateOf, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { createRng } from '../engine/rng.js';
@@ -52,9 +52,9 @@ class Voice {
   }
 }
 
-/** Antes de una fecha exclama al llegar y una vez más: si estrena traje, por eso; si no, cada vez en otra parte. En las demás líneas sólo se lee. */
+/** Antes de una fecha exclama al llegar y una vez más: si estrena traje, por eso; si no, cada vez en otra parte. En las demás líneas sólo se lee. Si la historia trae una línea con voz, no hay segunda exclamación. */
 function aloud(lines, date) {
-  const rest = lines.slice(1).filter((x, i, all) => x.cue && all.findIndex((y) => y.cue === x.cue) === i), one = rest.find((x) => Object.values(WEARS).includes(x.cue)) ?? rest[date % rest.length];
+  const rest = lines.slice(1).filter((x, i, all) => x.cue && all.findIndex((y) => y.cue === x.cue) === i), one = lines.some((x) => x.voice) ? null : rest.find((x) => Object.values(WEARS).includes(x.cue)) ?? rest[date % rest.length];
   return lines.map((x, i) => ({ ...x, cue: i === 0 || x === one ? x.cue : null }));
 }
 
@@ -64,7 +64,7 @@ function storyNames(l, name, next) {
   return { tu: known(name), vuelta: nth, Vuelta: nth[0].toUpperCase() + nth.slice(1), siguiente: next?.name, quedan: left === 1 ? 'pocas' : left ? WORDS[left] : null, tachadas: WORDS[LISTED.length - left] ?? String(LISTED.length - left) };
 }
 /** Una línea de historia, [expresión, frase, otra para cuando a la primera le falta algo]. */
-const told = ([mood, ...texts], names) => { const t = texts.find((x) => sayable(x, names)); return t && { text: fill(t, names), mood }; };
+const told = ([mood, ...rest], names) => { const t = rest.find((x) => typeof x === 'string' && sayable(x, names)), id = rest.at(-1).voice; return t && { text: fill(t, names), mood, voice: id ? `voice/t-${id}.m4a` : null }; };
 /** Lo que toca de la historia en una fecha. place: en qué lugar va la persona, o null si todavía no juega. */
 function beat(l, d, place, names) {
   const now = storyOf(l)?.dates[d];
@@ -124,7 +124,7 @@ export function brief(l, who, date = dateOf(l), voice = new Voice(l.heard)) {
       paged && { ...voice.say(page, names, rng), cue: 'libreta' },
       ...story.map((x) => ({ ...x, cue: null })),
       staked && { ...voice.scene(STAKE, now, names, rng), cue: 'animo' },
-    ].filter(Boolean).map(({ text, mood, about: id = null, cue }) => ({ text, mood, about: id, cue }));
+    ].filter(Boolean).map(({ text, mood, about: id = null, cue, voice: file = null }) => ({ text, mood, about: id, cue, voice: file }));
   }
   return aloud(out, date);
 }
@@ -175,7 +175,7 @@ export function goodbye(l, { name, nameOf }, voice = new Voice(l.heard)) {
   const f = changes(l, DATES), rng = createRng(mark(l) * 7), first = f.mine.form.indexOf(1), wins = f.mine.wins, second = l.tours > 0;
   const names = { tu: known(name), lider: f.first.id === ME ? null : nameOf(f.first.id), lugar: `${f.place}º`, n: String(wins), primera: stopsOf(l)[first]?.name }, story = storyOf(l);
   const how = [voice.scene(GOODBYE, f, names, rng), voice.scene(MEMORY, { wins }, names, rng)], end = story ? story.end.map((x) => told(x, storyNames(l, name))) : [voice.scene(LAST_PAGE, { second }, names, rng, named)];
-  return [...how, ...end].map(({ text, mood }, i) => ({ text, mood, about: null, cue: i ? null : f.place === 1 ? 'campeon' : f.place <= 3 ? 'segundo' : null }));
+  return [...how, ...end].map(({ text, mood, voice: file = null }, i) => ({ text, mood, voice: file, about: null, cue: i ? null : f.place === 1 ? 'campeon' : f.place <= 3 ? 'segundo' : null }));
 }
 
 /** Lo que se dijo hasta donde llegó un tour, sumado a lo de los anteriores: es el `heard` del próximo. Va de lo más antiguo a lo más reciente. */

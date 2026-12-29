@@ -119,9 +119,12 @@ export function leagueRoundLines(id, number, total, date) {
   if (number === total && id === GAME_ROUNDS.at(-1)) return lineUp(TOUR.close);
   return roundLines(id, number, total, TOUR_MODE);
 }
-const [START, FINISH] = [FIRST_ROUTE[0], FIRST_ROUTE.at(-1)];
-/** Al partir hacia una ciudad del tour; last: es la última. Están grabadas las de la primera ruta: a las demás se va sin anuncio. */
-export const travelLines = (cityId, last = cityId === FINISH) => (FIRST_ROUTE.includes(cityId) && cityId !== START && last === (cityId === FINISH) ? lineUp({ [`m-${cityId}`]: `${last ? 'Última' : 'Próxima'} parada: ${cityName(cityId)}.` }) : []);
+const FINISH = FIRST_ROUTE.at(-1);
+/** Al partir hacia una ciudad del tour; last: es la última. Todas tienen su anuncio como próxima; como última, la de la primera ruta, y las demás comparten uno sin nombre. */
+export function travelLines(cityId, last) {
+  if (last) return lineUp(cityId === FINISH ? { [`m-${cityId}`]: `Última parada: ${cityName(cityId)}.` } : { 'm-ultima': '¡Última parada del tour!' });
+  return lineUp({ [cityId === FINISH ? `m-${cityId}-proxima` : `m-${cityId}`]: `Próxima parada: ${cityName(cityId)}.` });
+}
 /** Final de una fecha del tour, según el lugar; tie: la persona compartió el primero. */
 export const leagueEndLines = (place, tie = false) => (tie ? endLines('tie') : lineUp(TOUR.end[place]));
 /** Final del tour, según el lugar en la tabla. */

@@ -86,7 +86,7 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
 }
 const ends = endings(save), trips = Object.fromEntries(['carta', 'callada'].map((id) => [id, idOf(ends[id][gameKey(TOUR)].league)]));
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
-writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE).replace('{{lapiz}}', Object.values(SAMPLE).some((x) => Object.keys(x).length) ? ' Las frases con un lápiz ✎ son nuevas y todavía no se graban: por ahora sólo se leen.' : only ? ' Lo que cuenta en las historias nuevas todavía no se graba: por ahora se lee.' : '')
+writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE).replace('{{lapiz}}', Object.values(SAMPLE).some((x) => Object.keys(x).length) ? ' Las frases con un lápiz ✎ son nuevas y todavía no se graban: por ahora sólo se leen.' : '')
   .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends, trips, only, callDay: CALL_DAY, week: WEEK })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{mando}} */', () => `${read('tests/mando.js')}\n${here('mando.js')}`).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);

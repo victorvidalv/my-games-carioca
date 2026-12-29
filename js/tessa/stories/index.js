@@ -4,7 +4,7 @@
 //   open    lo que dice en la portada. 'pasada' es donde recuerda cómo terminó el tour anterior (again-lines.js)
 //   dates   quince momentos, uno por fecha: sus líneas, una o dos; o { high, mid, low }, según si la persona va entre los tres primeros, más abajo o del 12º en adelante
 //   end     con qué cierra, después de contar cómo quedó el tour
-// Cada línea es [expresión, frase] y, si nombra algo que puede faltar, otra frase para ese caso. {tu}: su nombre · {vuelta} y {Vuelta}: «segunda», «tercera»… · {siguiente}: la ciudad que viene
+// Cada línea es [expresión, frase] y, si nombra algo que puede faltar, otra frase para ese caso. Los momentos clave se oyen enteros: { voice } al final es su audio, voice/t-<voice>.m4a, y esas frases no llevan palabras entre llaves. {tu}: su nombre · {vuelta} y {Vuelta}: «segunda», «tercera»… · {siguiente}: la ciudad que viene
 //   {tachadas}, {quedan}: cuántas de la lista de la abuela se han jugado con ésta, y cuántas quedan
 import { bolso } from './bolso.js';
 import { lista } from './lista.js';

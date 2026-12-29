@@ -6,7 +6,7 @@ import { GAME_ROUNDS } from '../../engine/rules.js';
 import { MODE, known } from './save.js';
 import { TourTable } from './table.js';
 import { getCharacter } from '../../people/characters.js';
-import { hushVoice, play, playScene } from '../../audio/index.js';
+import { hushVoice, play, playScene, playVoice } from '../../audio/index.js';
 import { tourEndLines, travelLines } from '../../audio/voice.js';
 import { announce, exclaim } from '../../table/announcer.js';
 import { brief, goodbye, onTheWay, opening, review } from '../../tessa/coach.js';
@@ -31,7 +31,8 @@ const PLAYS_AT = {
 const CRAFT_MS = 1400; // lo que suena la nave antes de que alguien hable
 
 /** La voz de Tessa en una conversación: al pasar de línea, lo que estuviera sonando se corta. */
-const say = (cue) => { hushVoice(); if (cue) exclaim(cue); };
+/** Una línea de Tessa: entera, si está grabada; si no, su exclamación. */
+const say = ({ cue, voice } = {}) => { hushVoice(); if (voice) playVoice(voice); else if (cue) exclaim(cue); };
 
 export class LeagueRun {
   /**
@@ -59,7 +60,7 @@ export class LeagueRun {
   #cover() {
     this.#save({ step: 'cover' });
     const { number, title, lines } = opening(this.l, known(this.me.name));
-    showCover(this.root, { league: this.l, number, title, lines, say, go: () => { hushVoice(); this.#land(); } });
+    showCover(this.root, { league: this.l, number, title, lines, say, go: () => this.#land() });
   }
 
   /** Bajan del tren, del barco o del avión: la postal de la ciudad y, después, Tessa. */

@@ -6,7 +6,7 @@ import { looks } from '../../../tessa/poses.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PACE = 16; // ms por letra
 
-/** lines: [{ text, mood, about, cue }] (tessa/coach.js). city: la de la fecha. tag: qué se lee arriba. turn: su número, para turnar las imágenes. scene: qué se ve detrás, en vez de la ciudad (cover.js) · last: qué dice el botón en la última línea. say(cue): su voz al empezar una línea, o silencio si no trae. done: al terminar o saltar. */
+/** lines: [{ text, mood, about, cue, voice }] (tessa/coach.js). city: la de la fecha. tag: qué se lee arriba. turn: su número, para turnar las imágenes. scene: qué se ve detrás, en vez de la ciudad (cover.js) · last: qué dice el botón en la última línea. say(línea): su voz al empezarla, o silencio si no trae; sin línea, se calla. done: al terminar o saltar. */
 export function showTalk(root, { lines, city, tag, turn, scene = null, last = 'Continuar', say, done }) {
   const faces = looks(lines.map((x) => x.mood), city.wear, turn);
   const tessa = h('img.tessa', { alt: '' }), rival = h('div.about', { 'aria-hidden': 'true' }), said = h('span'), rest = h('span.unsaid', { 'aria-hidden': 'true' }), loud = h('p.sr-only', { role: 'status' });
@@ -19,10 +19,10 @@ export function showTalk(root, { lines, city, tag, turn, scene = null, last = 'C
   for (const src of [...faces, ...lines.filter((x) => x.about).map((x) => portrait(x.about))]) new Image().src = src;
 
   const all = () => { clearInterval(timer); timer = 0; said.textContent = lines[at].text; rest.textContent = ''; };
-  const end = () => { if (finished) return; finished = true; clearInterval(timer); done(); };
+  const end = () => { if (finished) return; finished = true; clearInterval(timer); say(); done(); };
   const show = () => {
-    const { text, about, cue } = lines[at], before = rival.dataset.id ?? '';
-    say(cue);
+    const { text, about } = lines[at], before = rival.dataset.id ?? '';
+    say(lines[at]);
     if (at === lines.length - 1) next.textContent = last;
     if (tessa.getAttribute('src') !== faces[at]) { tessa.src = faces[at]; if (!calm.matches) tessa.animate([{ transform: 'translateY(10px) scale(.985)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }); }
     if (before !== (about ?? '')) {
