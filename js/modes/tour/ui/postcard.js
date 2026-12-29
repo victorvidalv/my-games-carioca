@@ -1,15 +1,14 @@
 // La postal: al llegar, la ciudad sola y su nombre en grande. Sigue sola a los dos segundos, o al tocarla.
 import { h } from '../../../ui/dom.js';
-import { CITIES } from '../../../tessa/cities.js';
 
 const STAY_MS = 2300, LATE_MS = 1200; // cuánto se queda, y cuánto se espera la imagen
 
-export function showPostcard(root, { date, done }) {
-  const { id, name, country } = CITIES[date];
+export function showPostcard(root, { stops, date, done }) {
+  const { id, name, country } = stops[date];
   let timer = 0, over = false;
   const go = () => { if (over) return; over = true; clearTimeout(timer); done(); };
   const screen = h('button.postcard', { type: 'button', style: `--city:url(../img/tour/${id}.webp);--stay:${STAY_MS}ms`, 'aria-label': `${name}, ${country}. Continuar`, on: { click: go } },
-    h('i', { 'aria-hidden': 'true' }), h('span', {}, h('small', {}, `Ciudad ${date + 1} de ${CITIES.length}`), h('strong', {}, name), h('small', {}, country)));
+    h('i', { 'aria-hidden': 'true' }), h('span', {}, h('small', {}, `Ciudad ${date + 1} de ${stops.length}`), h('strong', {}, name), h('small', {}, country)));
   root.replaceChildren(screen);
   screen.focus({ preventScroll: true, focusVisible: false });
   const img = new Image();

@@ -25,7 +25,7 @@ import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSav
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { Call } from '../tessa/call.js';
-import { CITIES } from '../tessa/cities.js';
+import { cityName } from '../tessa/cities.js';
 import { Visit } from '../tessa/index.js';
 import { showCall } from '../tessa/ui/call.js';
 import { farewellLine } from '../tessa/ui/friend.js';
@@ -106,7 +106,7 @@ export class App {
       load: loadEvents, save: saveEvents, going: (id) => loadGame(`${modeOf(id)}-${id}`)?.event,
       others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' || this.call.notice === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
     });
-    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, post: POST, days: () => this.visit.days, cityOf: (id) => CITIES.find((c) => c.id === id)?.name ?? '', note: (kind, what) => this.record.note(kind, what) });
+    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, post: POST, days: () => this.visit.days, cityOf: cityName, note: (kind, what) => this.record.note(kind, what) });
     this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
@@ -355,6 +355,7 @@ export class App {
       },
       /** Terminó una fecha del tour: queda en el álbum de Tessa. */
       remember: (league, rounds) => this.#remember(league, rounds),
+      album: loadAlbum,
       /** Se deja lo que había a medias. */
       leave: () => { record.left(mode, slot); clearGame(place); },
       /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. own y lo que devuelve: record.js, ended. */

@@ -1,7 +1,8 @@
 // Voz que anuncia cada ronda, la primera bajada y el final, con frases que sirven en los dos formatos. El torneo y el tour tienen además las suyas; las de Parejas están en js/modes/parejas/voice.js y las del juego en línea, en js/modes/online/voice.js. Los audios están en voice/, uno por frase.
 import { CLASSIC, TOUR as TOUR_MODE, TOURNAMENT } from '../engine/names.js';
 import { FULL_GAME, GAME_ROUNDS } from '../engine/rules.js';
-import { CITIES } from '../tessa/cities.js';
+import { cityName } from '../tessa/cities.js';
+import { FIRST_ROUTE } from '../tessa/routes.js';
 
 const ROUND_LINES = [
   ['¡Comenzamos! Primera ronda: dos tríos.', 'Partimos con dos tríos. ¡Suerte!', '¡A jugar! Dos tríos para empezar.'],
@@ -113,12 +114,13 @@ export function roundLines(id, number, total, scoring) {
 }
 /** Las que abren una ronda de una fecha del tour (date: desde 1). La primera y la última ronda tienen las suyas; en las demás, las de siempre que en ese lugar sean ciertas: una fecha guardada en la 1.53 puede llevar las rondas en el orden contrario. */
 export function leagueRoundLines(id, number, total, date) {
-  if (number === 1 && id === GAME_ROUNDS[0]) return lineUp(date === 1 ? TOUR.first : date === CITIES.length ? TOUR.last : TOUR.open);
+  if (number === 1 && id === GAME_ROUNDS[0]) return lineUp(date === 1 ? TOUR.first : date === DATES ? TOUR.last : TOUR.open);
   if (number === total && id === GAME_ROUNDS.at(-1)) return lineUp(TOUR.close);
   return roundLines(id, number, total, TOUR_MODE);
 }
-/** Al partir hacia una ciudad del tour. */
-export const travelLines = (cityId) => lineUp({ [`m-${cityId}`]: `${cityId === CITIES.at(-1).id ? 'Última' : 'Próxima'} parada: ${CITIES.find((c) => c.id === cityId).name}.` });
+const [START, FINISH] = [FIRST_ROUTE[0], FIRST_ROUTE.at(-1)];
+/** Al partir hacia una ciudad del tour; last: es la última. Están grabadas las de la primera ruta: a las demás se va sin anuncio. */
+export const travelLines = (cityId, last) => (FIRST_ROUTE.includes(cityId) && cityId !== START && last === (cityId === FINISH) ? lineUp({ [`m-${cityId}`]: `${last ? 'Última' : 'Próxima'} parada: ${cityName(cityId)}.` }) : []);
 /** Final de una fecha del tour, según el lugar; tie: la persona compartió el primero. */
 export const leagueEndLines = (place, tie = false) => (tie ? endLines('tie') : lineUp(TOUR.end[place]));
 /** Final del tour, según el lugar en la tabla. */

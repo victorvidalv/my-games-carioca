@@ -6,7 +6,7 @@ import { cleanEncounters } from '../rewards/encounters.js';
 import { readPlays } from '../rewards/plays.js';
 import { cleanHistory, readGame } from '../save/history.js';
 import { loadDeeds, loadDevice, loadEncounters, loadFriend, loadHistory, loadPlays, saveFriend } from '../save/storage.js';
-import { CITIES } from '../tessa/cities.js';
+import { cityName } from '../tessa/cities.js';
 import { isCallDay } from '../tessa/call.js';
 import { farewell, finished, noteFrom, storyOf, talk, tell, trustOf, welcome } from '../tessa/friend.js';
 import { quietLine } from '../tessa/quiet.js';
@@ -39,7 +39,7 @@ export class Company {
   #facts() {
     const { visit } = this.from, now = Date.now(), { games } = readPlays(loadPlays()), { hour, day } = clockAt(now), trip = this.from.trip(), mail = this.from.mail();
     const history = cleanHistory(loadHistory()), all = history.map(readGame), last = all.at(-1), names = (g) => g && getCharacter(g.rivals[0].id, g.scoring).name;
-    const run = cleanDeeds(loadDeeds()).by[loadDevice()]?.run ?? 0, next = trip && !trip.place && trip.form.length ? CITIES[trip.form.length]?.name : null, days = this.from.run();
+    const run = cleanDeeds(loadDeeds()).by[loadDevice()]?.run ?? 0, next = trip && !trip.place && trip.form.length ? cityName(trip.cities[trip.form.length]) : null, days = this.from.run();
     // Con quién le va mejor en Individual, contando desde que se anota.
     const people = {};
     for (const modes of Object.values(cleanEncounters(loadEncounters()).by)) for (const [id, [, wins]] of Object.entries(modes[INDIVIDUAL] ?? {})) people[id] = (people[id] ?? 0) + wins;

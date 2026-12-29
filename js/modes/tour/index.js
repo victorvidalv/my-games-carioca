@@ -20,7 +20,7 @@ function open(desk, { league, game, ui, step }) {
     remember: desk.remember,
     date: (l) => { desk.trophies.played(MODE); return desk.trophies.date(l); },
     debut: async (ids) => { for (const id of ids) if (desk.trophies.debut(id, MODE)) await showDebut(id, MODE); },
-      celebrate: desk.celebrate,
+    celebrate: desk.celebrate,
     exit: (saved) => desk.exit(saved && 'Tour guardado'),
     again: async (l) => { await desk.clear(); tour.begin(desk, { league: l }); },
   }), game, ui, step);
@@ -39,7 +39,7 @@ export const tour = {
   ask: { title: 'Nuevo tour', going: 'el tour que tienes' },
   begin(desk, last) {
     const { level, tally, name } = desk.settings;
-    open(desk, { league: newLeague({ level, tally }, last?.league ?? null, newSeed(), name, poolOf(MODE, desk.trophies.guests)) });
+    open(desk, { league: newLeague({ level, tally }, last?.league ?? null, newSeed(), name, poolOf(MODE, desk.trophies.guests), desk.album()) });
   },
   resume: (desk, saved) => (saved.league ? open(desk, saved) : resumeGame(desk, saved, () => openOld(desk, saved.game, saved.ui))),
 };

@@ -1,6 +1,6 @@
 // El álbum: lo que Tessa recuerda de cada tour, el que se está jugando y los de antes. El tour guardado se borra al empezar otro; esto queda. No conoce la pantalla, el guardado ni el reloj.
-//   Lo guardado, del más antiguo al más reciente: [{ id, n, level, tally, best, place, final, dates, met }]
-//     id     cuál tour es (engine/league.js) · n: su número, desde 1; uno que se dejó a medias y el que lo reemplazó llevan el mismo
+//   Lo guardado, del más antiguo al más reciente: [{ id, n, story, level, tally, best, place, final, dates, met }]
+//     id     cuál tour es (engine/league.js) · story: qué historia contó Tessa, si no fue la primera (stories/) · n: su número, desde 1; uno que se dejó a medias y el que lo reemplazó llevan el mismo
 //     best   los favoritos de ese tour, del más fuerte al menos · place: el lugar final, y final, la tabla con que terminó: [[quién, puntos]]. null y [] si no terminó o no se sabe
 //     dates  por cada fecha jugada, { city, place: el lugar en su mesa, mark: su marca (league.js), table: en qué lugar de la tabla quedó, first: quién iba primero, with: sus dos rivales, [[id, lugar, marca]],
 //            at: cuándo terminó, points: sus puntos en las cartas, closed: rondas que cerró, down: rondas en que se bajó, rounds: los puntos de cada ronda, la persona primero y después sus rivales }
@@ -8,7 +8,7 @@
 //     met    sólo si se armó después, con lo que quedó de él (rebuilt): { rival: 'won' o 'lost' }
 import { DATES, ME, dateOf, idOf, isOver, rivalsOf, standings, tablesOf } from '../engine/league.js';
 import { TALLIES, tourTally } from '../engine/scoring.js';
-import { CITIES } from './cities.js';
+import { FIRST_ROUTE, stopsOf } from './routes.js';
 
 const KEEP = 30, WITH_ROUNDS = 6; // tours que se recuerdan, y de cuántos, ronda por ronda
 const REBUILT = 'antes-'; // con qué parte el id de uno armado después
@@ -25,7 +25,7 @@ const DATE = {
   rounds: (x) => Array.isArray(x) && x.every((r) => Array.isArray(r) && r.length === 3 && r.every(isCount)),
 };
 const TOUR = {
-  id: isWord, n: (x) => isCount(x) && x > 0, level: isWord, tally: (x) => Object.hasOwn(TALLIES, x), place: isCount,
+  id: isWord, story: isWord, n: (x) => isCount(x) && x > 0, level: isWord, tally: (x) => Object.hasOwn(TALLIES, x), place: isCount,
   best: (x) => Array.isArray(x) && x.every(isWord),
   final: (x) => Array.isArray(x) && x.every((r) => Array.isArray(r) && isWord(r[0]) && isCount(r[1])), met: (x) => isMap(x) && Object.entries(x).every(([id, how]) => isWord(id) && ['won', 'lost'].includes(how)),
 };
@@ -72,15 +72,15 @@ const details = ({ at, points, closed, down }) => ({ at, points, closed, ...(dow
 
 /**
  * El tour anterior, si ya se borró sin que nadie lo anotara: lo jugó una versión de antes, aquí o en otro equipo. Se arma con las quince partidas que vienen justo antes de las de éste, siempre que cuadren
- * con lo que el tour recuerda de cada rival. Si algo no calza, null: antes que contar algo que quizás no pasó, no se cuenta.
+ * con lo que el tour recuerda de cada rival. Esas versiones sólo conocían la primera ruta. Si algo no calza, null: antes que contar algo que quizás no pasó, no se cuenta.
  */
 function rebuilt(l, rows) {
   const dates = rows.slice(-DATES), met = l.before ?? {}, results = Object.values(met), lost = results.filter((x) => x === 'lost').length;
-  if (!l.tours || dates.length < DATES || dates.some((r) => r.level !== dates[0].level || r.tally !== dates[0].tally || !isPlace(r.place))) return null;
+  if (!l.tours || l.route || dates.length < DATES || dates.some((r) => r.level !== dates[0].level || r.tally !== dates[0].tally || !isPlace(r.place))) return null;
   // Con quien se empató no hay recuerdo, y quedar igual con alguien no cambia cuántos le ganaron. Si faltan dos y la primera se ganó, también podría ser un tour dejado en la fecha 14.
   const tied = 2 * DATES - results.length;
   if (lost !== dates.reduce((n, r) => n + r.place - 1, 0) || tied > 3 || (tied > 1 && dates[0].place === 1)) return null;
-  return { id: `${REBUILT}${l.tours}`, n: l.tours, level: dates[0].level, tally: dates[0].tally, place: null, final: [], met, dates: dates.map((r, d) => ({ city: CITIES[d].id, place: r.place, mark: r.cup ?? r.points, ...details(r) })) };
+  return { id: `${REBUILT}${l.tours}`, n: l.tours, level: dates[0].level, tally: dates[0].tally, place: null, final: [], met, dates: dates.map((r, d) => ({ city: FIRST_ROUTE[d], place: r.place, mark: r.cup ?? r.points, ...details(r) })) };
 }
 
 /**
@@ -90,16 +90,16 @@ function rebuilt(l, rows) {
 export function recall(saved, l, rows = [], rounds = null) {
   const album = cleanAlbum(saved);
   if (!l) return album;
-  const n = dateOf(l), id = idOf(l), before = album.find((t) => t.id === id), over = isOver(l);
+  const n = dateOf(l), id = idOf(l), before = album.find((t) => t.id === id), over = isOver(l), stops = stopsOf(l);
   const dates = Array.from({ length: n }, (_, d) => {
     const table = tablesOf(l, d)[0], all = standings(l, d + 1), me = table.find((x) => x.id === ME), rivals = rivalsOf(l, d).map((x) => table.find((y) => y.id === x)); // en el orden en que se sientan, que es el de rounds
-    const now = { city: CITIES[d].id, place: me.place, mark: me.mark, table: all.find((r) => r.id === ME).place, first: all[0].id, with: rivals.map((x) => [x.id, x.place, x.mark]) }, old = before?.dates[d];
+    const now = { city: stops[d].id, place: me.place, mark: me.mark, table: all.find((r) => r.id === ME).place, first: all[0].id, with: rivals.map((x) => [x.id, x.place, x.mark]) }, old = before?.dates[d];
     return { ...(old && same(old, now) && old), ...now, ...(rounds && d === n - 1 && { rounds: rounds.map((r) => [...r]) }) };
   });
   // Las partidas anotadas aparte son las mismas y en el mismo orden, así que se calzan desde la última; con la primera que no cuadra se deja de mirar.
   let i = rows.length;
   for (let d = n - 1; d >= 0 && rows[i - 1] && fits(rows[i - 1], dates[d], l.level); d--) dates[d] = { ...dates[d], ...details(rows[--i]) };
-  const table = over ? standings(l) : [], mine = { id, n: (l.tours ?? 0) + 1, level: l.level, tally: tourTally(l), best: [...l.order], place: over ? table.find((r) => r.id === ME).place : null, final: table.map((r) => [r.id, r.points]), dates };
+  const table = over ? standings(l) : [], mine = { id, n: (l.tours ?? 0) + 1, ...(l.story && { story: l.story }), level: l.level, tally: tourTally(l), best: [...l.order], place: over ? table.find((r) => r.id === ME).place : null, final: table.map((r) => [r.id, r.points]), dates };
   const others = album.filter((t) => t.id !== id), last = rows.length - i === n && !others.some((t) => t.n === l.tours && t.dates.length === DATES) ? rebuilt(l, rows.slice(0, i)) : null;
   return tidy([...others, last, n && mine].filter(Boolean));
 }

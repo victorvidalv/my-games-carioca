@@ -6,13 +6,13 @@ import { looks } from '../../../tessa/poses.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const PACE = 16; // ms por letra
 
-/** lines: [{ text, mood, about, cue }] (tessa/coach.js). city: la de la fecha. tag: qué se lee arriba. turn: su número, para turnar las imágenes. say(cue): su voz al empezar una línea, o silencio si no trae. done: al terminar o saltar. */
-export function showTalk(root, { lines, city, tag, turn, say, done }) {
+/** lines: [{ text, mood, about, cue }] (tessa/coach.js). city: la de la fecha. tag: qué se lee arriba. turn: su número, para turnar las imágenes. scene: qué se ve detrás, en vez de la ciudad (cover.js) · last: qué dice el botón en la última línea. say(cue): su voz al empezar una línea, o silencio si no trae. done: al terminar o saltar. */
+export function showTalk(root, { lines, city, tag, turn, scene = null, last = 'Continuar', say, done }) {
   const faces = looks(lines.map((x) => x.mood), city.wear, turn);
   const tessa = h('img.tessa', { alt: '' }), rival = h('div.about', { 'aria-hidden': 'true' }), said = h('span'), rest = h('span.unsaid', { 'aria-hidden': 'true' }), loud = h('p.sr-only', { role: 'status' });
   const next = h('button.btn.solid', { type: 'button' }, 'Continuar'), skip = h('button.btn.soft.skip', { type: 'button' }, 'Saltar');
   const steps = h('i.steps', { 'aria-hidden': 'true' }, lines.map(() => h('i')));
-  const screen = h('section.coach-talk', { style: `--city:url(../img/tour/${city.id}.webp)` },
+  const screen = h('section.coach-talk', { class: scene ? 'tour-cover' : '', style: city.id && `--city:url(../img/tour/${city.id}.webp)` }, scene,
     h('header', {}, h('h1', {}, tag), skip), rival, tessa,
     h('div.talk-box', {}, h('b.speaker', {}, 'Tessa'), h('p', { 'aria-hidden': 'true' }, said, rest), loud, h('footer', {}, steps, next)));
   let at = -1, timer = 0, finished = false;
@@ -23,6 +23,7 @@ export function showTalk(root, { lines, city, tag, turn, say, done }) {
   const show = () => {
     const { text, about, cue } = lines[at], before = rival.dataset.id ?? '';
     say(cue);
+    if (at === lines.length - 1) next.textContent = last;
     if (tessa.getAttribute('src') !== faces[at]) { tessa.src = faces[at]; if (!calm.matches) tessa.animate([{ transform: 'translateY(10px) scale(.985)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }); }
     if (before !== (about ?? '')) {
       rival.dataset.id = about ?? '';

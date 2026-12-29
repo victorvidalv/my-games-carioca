@@ -1,18 +1,25 @@
 // El mapa del tour: por dónde pasa la ruta, sus naves y el mundo de fondo. Lo usan el viaje entre fechas (travel.js) y la ruta completa del final (route.js).
 import { LAND } from './world.js';
-import { CITIES } from '../../../tessa/cities.js';
 
 const TALL = 1.25; // los grados de latitud, un poco más largos: en un mapa plano Europa se ve aplastada
 const point = ([lon, lat]) => [lon * 5, -lat * 5 * TALL];
-const SIDNEY = CITIES.findIndex((c) => c.id === 'sidney');
-/** Las longitudes no vuelven atrás al cruzar el Pacífico: la ruta sigue de largo hacia la derecha, en la segunda copia del mundo. */
-const eastward = (lon, i) => (i > SIDNEY ? lon + 360 : lon);
-export const spot = (i) => point([eastward(CITIES[i].at[0], i), CITIES[i].at[1]]);
+const WEST = 60; // los grados que se puede ir hacia la izquierda, para saltar entre ciudades vecinas; más allá, la ruta da la vuelta por la derecha
+/** Cuánto se avanza de una longitud a otra. */
+const ahead = (from, to) => ((to - from + WEST) % 360 + 360) % 360 - WEST;
+
+/** Una ruta en el mapa. stops: sus paradas (tessa/routes.js). Las longitudes no vuelven atrás al cruzar el Pacífico: la ruta sigue de largo hacia la derecha, por la copia siguiente del mundo. { spots: dónde queda cada una, legs: los puntos de cada tramo, world: el fondo }. steps: en cuántos pasos va cada tramo · aside: cuántos grados de mapa hacen falta a cada lado */
+export function atlasOf(stops, steps = 120, aside = 90) {
+  const lons = [stops[0].at[0]];
+  for (let i = 1; i < stops.length; i++) lons.push(lons[i - 1] + ahead(stops[i - 1].at[0], stops[i].at[0]));
+  const spots = stops.map((c, i) => point([lons[i], c.at[1]]));
+  const legs = stops.slice(0, -1).map((c, i) => evenly(curve(spots[i], spots[i + 1], c.by, c.via?.map(([lon, lat]) => point([lons[i] + ahead(c.at[0], lon), lat]))), steps));
+  return { spots, legs, world: worldFor(Math.min(...lons) - aside, Math.max(...lons) + aside) };
+}
 
 /** Los puntos por donde pasa un tramo. Con escalas (via), una curva suave por todas; sin ellas, un arco más alto mientras más lejos. */
-export function legOf(i) {
-  const from = spot(i), to = spot(i + 1), far = Math.hypot(to[0] - from[0], to[1] - from[1]), { via, by } = CITIES[i];
-  const p = via ? [from, ...via.map(([lon, lat]) => point([eastward(lon, i), lat])), to] : [from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - far * (by === 'avión' ? .2 : .08)], to];
+function curve(from, to, by, via) {
+  const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const p = via ? [from, ...via, to] : [from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - far * (by === 'avión' ? .2 : .08)], to];
   const at = (k) => p[Math.max(0, Math.min(p.length - 1, k))], out = [];
   for (let k = 0; k < p.length - 1; k++) for (let n = 0; n < 24; n++) {
     const t = n / 24, [a, b, c, d] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
@@ -21,8 +28,8 @@ export function legOf(i) {
   return [...out, to];
 }
 export const line = (points) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-/** Las mismas curvas, a paso parejo: así la nave no se apura en los tramos largos. */
-export function evenly(points, n = 120) {
+/** La misma curva, a paso parejo: así la nave no se apura en los tramos largos. */
+function evenly(points, n) {
   const far = [0];
   for (let i = 1; i < points.length; i++) far.push(far[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
   return Array.from({ length: n + 1 }, (_, k) => {
@@ -44,5 +51,8 @@ export function distance([a, b], [c, d]) {
   return Math.round(km / 50) * 50;
 }
 export const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
-/** El mundo dos veces, una al lado de la otra: la ruta cruza el Pacífico y sigue hacia la derecha. */
-export const WORLD = `<g class="land"><path d="${LAND}" transform="scale(.5 ${TALL / 2})"/><path d="${LAND}" transform="translate(1800) scale(.5 ${TALL / 2})"/></g>`;
+/** El mundo, tantas veces como haga falta una al lado de la otra, para que se vea tierra a los dos lados de la ruta. */
+export function worldFor(west, east) {
+  const from = Math.floor((west + 180) / 360), to = Math.ceil((east - 180) / 360);
+  return `<g class="land">${Array.from({ length: to - from + 1 }, (_, i) => `<path d="${LAND}" transform="translate(${(from + i) * 1800}) scale(.5 ${TALL / 2})"/>`).join('')}</g>`;
+}

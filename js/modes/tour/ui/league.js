@@ -8,7 +8,7 @@ import { confetti } from '../../../ui/finale.js';
 import { LEVELS } from '../../../ai/levels.js';
 import { TALLIES, tourTally } from '../../../engine/scoring.js';
 import { DATES, ME, dateOf, isOver, rivalsOf, standings, tablesOf } from '../../../engine/league.js';
-import { CITIES } from '../../../tessa/cities.js';
+import { stopsOf } from '../../../tessa/routes.js';
 import { getCharacter, portrait } from '../../../people/characters.js';
 import { look } from '../../../tessa/poses.js';
 
@@ -18,7 +18,7 @@ const kind = (l) => `Nivel ${LEVELS[l.level].name} · Puntaje ${TALLIES[tourTall
 const PAST = 3; // fechas anteriores que se muestran de cada uno
 const personOf = (id, me) => (id === ME ? me : { character: id, name: getCharacter(id).name });
 /** El fondo es la ciudad de esa fecha. */
-const view = (date) => ({ style: `--city:url(../img/tour/${CITIES[date].id}.webp)` });
+const view = (l, date) => ({ style: `--city:url(../img/tour/${stopsOf(l)[date].id}.webp)` });
 const PLACES = ['Primer', 'Segundo', 'Tercer'];
 const AROUND = 7; // quienes se ven de la tabla junto a la persona; los demás, en su ventana
 /** Lugar en una mesa: 1º suma tres, 2º suma uno. */
@@ -79,8 +79,8 @@ function leaders(table, me) {
 export function showResults(root, { league: l, me, done = [], actions }) {
   const date = dateOf(l) - 1, [mine, ...others] = tablesOf(l, date), { place, points } = mine.find((x) => x.id === ME), table = standings(l), at = table.find((r) => r.id === ME).place;
   const more = (label, go) => h('button.btn.soft.more', { type: 'button', on: { click: go } }, label);
-  const screen = h('section.tournament.league.in-city', view(date),
-    h('header', {}, h('h1', { role: 'status' }, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, 'Resultados'), stars(done)),
+  const screen = h('section.tournament.league.in-city', view(l, date),
+    h('header', {}, h('h1', { role: 'status' }, `Fecha ${date + 1} · ${stopsOf(l)[date].name}`), h('p', {}, 'Resultados'), stars(done)),
     h('div.league-body', {},
       h('section.encounters.my-table', {}, h('h2', {}, 'Tu mesa'), h('ul', {}, encounter(mine, me, true)),
         h('div.how-it-went', {}, h('p', {}, h('b', {}, `${PLACES[place - 1]} lugar`), points ? ` suma ${count(points)}` : ' no suma puntos'),
@@ -94,7 +94,7 @@ export function showResults(root, { league: l, me, done = [], actions }) {
 /** Cómo salieron las demás mesas de la última fecha. */
 function peekTables(l, me, tables) {
   const date = dateOf(l) - 1, title = 'Las otras mesas';
-  glance(title, h('header', {}, h('h2', {}, title), h('p', {}, `Fecha ${date + 1} · ${CITIES[date].name}`)), h('section.encounters', {}, h('ul', {}, tables.map((t) => encounter(t, me)))));
+  glance(title, h('header', {}, h('h2', {}, title), h('p', {}, `Fecha ${date + 1} · ${stopsOf(l)[date].name}`)), h('section.encounters', {}, h('ul', {}, tables.map((t) => encounter(t, me)))));
 }
 function glance(title, ...parts) {
   const dlg = h('dialog.glance.league', { 'aria-label': title }, parts, h('form', { method: 'dialog' }, h('button.btn.solid.big', { autofocus: true }, 'Volver')));
@@ -113,7 +113,7 @@ export function showEnding(root, { league: l, me, done = [], actions }) {
       h('div.bust', {}, at === 1 && icon('crown'), h('img', { src: portrait(c.id), alt: '' })),
       h('div.plinth', {}, h('b', {}, `${r.place}º`), h('strong', {}, p.name), h('span', {}, count(r.points)), h('small', {}, `${r.wins} ganadas`)));
   };
-  const screen = h('section.tournament.league.in-city.ending', view(DATES - 1),
+  const screen = h('section.tournament.league.in-city.ending', view(l, DATES - 1),
     h('header', {}, h('h1', { role: 'status' }, won ? `¡Ganaste el Tour mundial!` : `Terminaste ${mine.place}º en el Tour mundial`), h('p', {}, `${count(mine.points)} y ${mine.wins} ${mine.wins === 1 ? 'fecha ganada' : 'fechas ganadas'}`),
       ownMark(mine.place < l.was && { big: `Tu mejor tour en ${LEVELS[l.level].name}`, rest: `. Antes, ${l.was}º` }), stars(done)),
     h('div.league-body', {}, h('ol.podium', {}, step(second, 2), step(first, 1), step(third, 3)), h('section', {}, h('h2', {}, 'Clasificación final'), leagueTable(l, me))),
@@ -137,10 +137,10 @@ export function showNext(root, { league: l, me, remarks, go, exit, tell }) {
       h('div.facts', {}, h('h2', {}, p.name), h('p', {}, date ? [h('b', {}, `${r.place}º`), ` · ${count(r.points)}`] : id === ME ? 'Tu primera fecha' : 'Su primera fecha'),
         past.length > 0 && h('ul', {}, past)));
   };
-  show(root, h('section.tournament.league.in-city.next-match', view(date),
-    h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${CITIES[date].name}`), h('p', {}, `Próximo encuentro · ${kind(l)}`), track(l)),
+  show(root, h('section.tournament.league.in-city.next-match', view(l, date),
+    h('header', {}, h('h1', {}, `Fecha ${date + 1} · ${stopsOf(l)[date].name}`), h('p', {}, `Próximo encuentro · ${kind(l)}`), track(l)),
     h('div.trio', { style: `--past:${Math.min(PAST, date)}` }, card(left), card(ME), card(right)),
-    actionRow([{ label: `Jugar en ${CITIES[date].name}`, main: true, go }, { label: 'Oír a Tessa', face: look('hola', CITIES[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
+    actionRow([{ label: `Jugar en ${stopsOf(l)[date].name}`, main: true, go }, { label: 'Oír a Tessa', face: look('hola', stopsOf(l)[date].wear), go: tell }, { label: 'Salir', icon: 'exit', go: exit }])));
 }
 
 /** La clasificación sobre el inicio. */

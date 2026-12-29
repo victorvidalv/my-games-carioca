@@ -1,0 +1,36 @@
+// «Las que faltaron»: una lista escondida en la libreta de la abuela, con veinte ciudades que nunca visitó, y una suma al reverso que Tessa tarda medio tour en entender.
+export const lista = {
+  id: 'lista', title: 'Las que faltaron',
+  open: [
+    ['gana', '¡{Vuelta} vuelta! Hice la maleta sola y cerró a la primera. Bueno, me senté encima.'],
+    'pasada',
+    ['lista', 'Y anoche encontré algo. La libreta de mi abuela tiene un bolsillo en la tapa, y adentro había una lista doblada en cuatro.'],
+    ['emocion', 'Arriba dice: «Para la otra vuelta». Son veinte ciudades, y no alcanzó a ir a ninguna. ¿Vamos por ella?'],
+  ],
+  dates: [
+    [['lista', 'Traje la lista en el bolsillo de adentro. Regla nueva del tour: ciudad de la lista que jugamos, ciudad que tachamos.']],
+    [['lista', 'Compré un lápiz rojo solo para tachar. Practiqué en una servilleta. Me salió torcido, pero con mucho sentimiento.']],
+    [['piensa', 'Le pregunté a la lista por qué mi abuela nunca hizo este viaje. No contestó. Es una lista, pero yo le noté algo.']],
+    { high: [['risa', 'Leí la lista en voz alta en el desayuno, y una señora me preguntó si era poesía. Le dije que sí. Y que además vamos arriba en la tabla.']],
+      mid: [['risa', 'Leí la lista en voz alta en el desayuno, y una señora me preguntó si era poesía. Le dije que sí. Me pidió otra.']],
+      low: [['risa', 'Leí la lista en voz alta en el desayuno, y una señora me preguntó si era poesía. Le dije que sí. Me hacía falta que alguien nos aplaudiera.']] },
+    [['confidencia', '¿Te cuento algo que no le he dicho a nadie? El primer tour me daba terror volar. Te sonreía, te decía «¡vamos!», y por debajo apretaba el asiento.']],
+    [['hombros', 'Ahora el avión solo me da miedo al subir. Y un poquito al bajar. En el medio como galletas y me siento valiente.']],
+    [['lista', 'A la hora del té se me dio vuelta la taza, y salvé la lista antes que mis zapatos. Los zapatos lo entendieron.']],
+    [['sorpresa', 'Al secar la lista la di vuelta, y atrás hay números. Una suma larguísima, con letra chiquita, y mi abuela odiaba sumar.'], ['piensa', 'Hay algo escrito aquí que no es una lista de ciudades. Dame unos días. Tú juega, que yo investigo.']],
+    [['cuenta', 'Primera teoría sobre los números: son puntos. Pero si son puntos, mi abuela jugó la mejor partida de la historia, o hizo trampa. Descartado.']],
+    [['libreta', 'Segunda teoría: es plata. Y al lado de cada número que resta hay una letra. Una T. Otra T. Otra T. ¿Quién será T?']],
+    [['piensa', 'T de taxi, T de té, T de tren. Las probé todas. Mi abuela tomaba mucho té, pero nadie toma tanto té.']],
+    { high: [['cuenta', 'La suma tiene cosas anotadas al lado de cada T, casi borradas. Voy a comprar una lupa. Con lo arriba que vamos, me la puedo permitir.']],
+      mid: [['cuenta', 'La suma tiene cosas anotadas al lado de cada T, casi borradas. Voy a comprar una lupa. Y un café, para la valentía.']],
+      low: [['cuenta', 'La suma tiene cosas anotadas al lado de cada T, casi borradas. Voy a comprar una lupa. Así, de paso, busco nuestros puntos.']] },
+    [['emocion', 'Ya sé quién es T. Arriba dice «ahorro para la otra vuelta», y abajo, lo que fue sacando: «zapatos de T, bicicleta de T, lentes de T». T soy yo.'],
+      ['animo', 'No es que no alcanzara a viajar. Es que cada vez que juntaba para el pasaje, a mí me crecían los pies. Dame un segundo.']],
+    [['recuerda', 'Anoche escribí debajo de la suma: «Pagado. Firma: T.», y al lado, todas nuestras ciudades. Es la primera cuenta que me sale exacta en la vida.']],
+    [['foto', 'Hoy puse la lista en la silla de al lado, bien abierta, para que vea la última mesa en primera fila. Ella también vino.']],
+  ],
+  end: [
+    ['lista', 'Taché {tachadas} ciudades de la lista de mi abuela. Ella pagó mis primeros zapatos, y mira hasta dónde nos trajeron.'],
+    ['confidencia', 'Quedan {quedan} ciudades y no las voy a tachar todavía. Es la mejor excusa que tengo para verte otra vez.', 'No queda ninguna sin tachar. Así que voy a necesitar otra excusa para verte. Dame cinco minutos, que ya tengo tres.'],
+  ],
+};

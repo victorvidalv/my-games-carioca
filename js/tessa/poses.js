@@ -4,6 +4,7 @@
 export const LOOKS = {
   normal: ['hola', 'abrazo', 'consejo', 'piensa', 'libreta', 'muestra', 'alerta', 'reves', 'decidida', 'gana', 'punta', 'pulgar', 'animo', 'nervios', 'campeon', 'megafono', 'aplauso', 'sorpresa', 'despedida'],
   ...Object.fromEntries(['abrigo', 'lluvia', 'calor'].map((wear) => [wear, ['hola', 'traje', 'consejo', 'piensa', 'libreta', 'muestra', 'alerta', 'nervios', 'decidida', 'gana', 'pulgar', 'animo']])),
+  ...Object.fromEntries(['viaje', 'tejido'].map((wear) => [wear, ['hola', 'traje', 'consejo', 'piensa', 'libreta', 'muestra', 'alerta', 'nervios', 'decidida', 'gana', 'pulgar', 'animo', 'recuerda', 'foto', 'lista', 'mapa', 'bolso', 'confidencia', 'emocion', 'risa', 'cuenta', 'postal', 'camara', 'hombros']])),
   gala: ['hola', 'traje', 'consejo', 'piensa', 'libreta', 'muestra', 'nervios', 'decidida', 'gana', 'pulgar', 'animo', 'campeon'],
 };
 /** Dos imágenes para lo mismo: se turnan, así lo que más dice no sale siempre igual. */
@@ -14,6 +15,8 @@ const NEAR = {
   reves: ['consejo', 'libreta', 'alerta'], decidida: ['animo', 'consejo', 'gana'], gana: ['punta', 'pulgar', 'campeon', 'hola'], punta: ['gana', 'pulgar', 'decidida'],
   pulgar: ['hola', 'gana', 'consejo'], animo: ['decidida', 'pulgar', 'consejo'], nervios: ['alerta', 'animo', 'consejo'], campeon: ['gana', 'punta', 'pulgar'], traje: ['hola', 'pulgar', 'consejo'],
   megafono: ['gana', 'punta', 'decidida'], aplauso: ['gana', 'pulgar', 'campeon'], sorpresa: ['gana', 'pulgar', 'animo'], despedida: ['hola', 'pulgar', 'gana'],
+  recuerda: ['consejo', 'hola', 'libreta'], foto: ['libreta', 'pulgar', 'animo'], lista: ['libreta', 'pulgar', 'consejo'], mapa: ['libreta', 'consejo', 'decidida'], bolso: ['nervios', 'consejo', 'libreta'], confidencia: ['animo', 'nervios', 'hola'],
+  emocion: ['animo', 'hola', 'pulgar'], risa: ['gana', 'pulgar', 'hola'], cuenta: ['consejo', 'libreta', 'pulgar'], postal: ['libreta', 'hola', 'gana'], camara: ['pulgar', 'gana', 'hola'], hombros: ['animo', 'pulgar', 'consejo'],
 };
 export const MOODS = Object.keys(NEAR);
 const dress = (wear) => (LOOKS[wear] ? wear : 'normal');

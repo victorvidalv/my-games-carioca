@@ -5,11 +5,18 @@
 // En las listas de pares, cada uno es [expresión, texto].
 // Para sumar, basta agregar líneas donde corresponda: tests/coach.test.js avisa si algo no se puede decir, si sale largo o si jugando varios tours se repite.
 
-/** Al llegar a la primera ciudad. again: ya jugaron otro tour. */
+/** Al llegar a la primera ciudad. again: ya jugaron otro tour · routed: éste no va por la primera ruta. */
 export const FIRST = [
   { mood: 'hola', when: { again: false }, lines: [
     '¡{tu}, llegaste! Soy Tessa, tu coach y tu hincha número uno. Son quince ciudades, y partimos aquí, en {ciudad}.',
     '¡Llegaste! Soy Tessa, tu coach y tu hincha número uno. Son quince ciudades, y partimos aquí, en {ciudad}.'] },
+  { mood: 'hola', when: { routed: true }, lines: [
+    '¡{ciudad}! Aquí parte todo otra vez, {tu}: cero puntos, quince ciudades y la misma hincha, con más voz.',
+    'Primera parada, {ciudad}. Llegué tres horas antes para guardarte la silla. También guardé una para la libreta.',
+    '¡{tu}, partimos! Le conté a {ciudad} quién eres. Exageré un poco. Tú después lo confirmas.',
+    '{ciudad}, aquí estamos. Treinta y dos rivales, ocho rondas y yo con el megáfono recién lavado.',
+    'Me temblaban las rodillas al llegar a {ciudad}. Pensé que con la práctica se pasaba. No se pasa, {tu}, y qué bueno.',
+    '¡{ciudad}! La tabla está en blanco, y a mí las hojas en blanco me dan ganas de escribir tu nombre arriba.'] },
   { mood: 'hola', when: {}, lines: [
     '¡{tu}! ¿Otra vuelta al mundo? No desarmé la maleta, por si acaso. ¡{ciudad} otra vez!',
     '¡Volvimos! Mismas quince ciudades, otra tabla y la misma hincha. Hola de nuevo, {ciudad}.',
@@ -127,12 +134,14 @@ export const STAKE = [
   { mood: 'animo', when: { meDry: [3, 13] }, lines: ['Hace {sequia} fechas que no ganamos, {tu}. No me preocupa. Me preocuparía que dejaras de intentarlo.', '{sequia} fechas sin ganar. ¿Sabes qué hace mi gata cuando no alcanza la repisa? Salta otra vez.', 'Van {sequia} fechas sin ganar. Hoy no pienses en la tabla: arma una ronda bonita, y después otra.', 'Llevamos {sequia} fechas sin una victoria, {tu}. La que viene va a saber a gloria.', '{sequia} fechas sin ganar. Las cartas también se cansan de portarse mal.', 'Hace {sequia} fechas que guardo un grito de victoria. Ya casi no me cabe.', 'Llevo {sequia} ciudades con el confeti en el bolsillo. Hoy lo quiero usar.', 'No conté las fechas sin ganar. Mentira: van {sequia} seguidas. Hoy se corta.', '{sequia} fechas sin ganar y aquí sigues, {tu}. Por eso soy tu hincha.'] },
 ];
 
-/** Cuando estrena traje para el clima de la ciudad. wear: cities.js. No sale en todas. */
+/** Cuando cambia de traje. wear: cities.js. No sale en todas. */
 export const OUTFIT = {
   abrigo: ['Me dio frío nomás bajar. Traje bufanda, gorro y otra bufanda para la bufanda.', 'No siento la nariz. ¿Sigue ahí? Bien. Con este abrigo llego hasta la última ronda.', 'Mi abrigo tiene cuatro bolsillos: dos para las manos y dos para galletas.', '¿Demasiada bufanda? Imposible. Así, si me pongo a gritar, nadie se queja.', 'Con guantes no puedo pasar las hojas de la libreta. Tú juega sin guantes, por favor.', 'Me puse todo lo que traía en la maleta. Ahora la maleta pesa poco y yo peso el doble.'],
   lluvia: ['¿Te gusta mi impermeable? Lo compré hace diez minutos. Fueron diez minutos muy mojados.', 'Me pilló la lluvia sin paraguas. Compré uno, y el viento lo dio vuelta. Voy por el segundo.', 'La libreta está seca. Yo no, pero la libreta sí. Prioridades.', 'Salté todos los charcos menos uno. Ese era hondo.', 'Con este impermeable me siento un farol. Al menos vas a poder encontrarme.', 'Si suena un «chuic» cuando camino, son mis zapatos. No me hagas reír en plena partida.'],
   calor: ['Me saqué la chaqueta, el chaleco y las ganas de correr. Te aliento sin moverme mucho.', 'Hace tanto calor que mi abanico pidió vacaciones. Tú, con la cabeza fría.', 'Sombrero, abanico y dos litros de agua. Para alentar hay que prepararse.', 'El sombrero no es para verme bien: es para taparme la cara si me pongo nerviosa.', 'Son las tantas y sigue haciendo calor. Te traía un helado. Traía.', 'Encontré el único rincón fresco de la ciudad y te guardé la mitad.', 'Con este calor se me resbala el lápiz. Si no entiendes un apunte, es por eso.', 'Hoy aplaudo en cámara lenta. Es por el calor, no por falta de ganas.'],
-  gala: ['¿Te gusta el traje? Lo guardé desde París para hoy. Pesaba en la maleta, y valió la pena.', 'Me arreglé. Tres broches para el pelo y uno se rindió. Es la final, había que venir a la altura.', 'No me mires los pies: traje elegante, zapatillas. Por si hay que saltar.', 'Practiqué caminar con esto toda la mañana. Aplaudir me sale perfecto.'],
+  viaje: ['Mira los bolsillos de esta chaqueta: mapa, caramelos, lápiz, otro mapa. El segundo es por si el primero se pierde.', 'Me puse la ropa de explorar. Hasta ahora exploré el desayuno, pero con mucha dedicación.', 'El pañuelo es para el sol, para el viento y para hacerte señas desde lejos. Hoy, para las señas.', 'Este bolso cruzado me deja las dos manos libres. Una para la libreta y la otra para taparme los ojos.', 'Con esta chaqueta me preguntaron tres veces por una calle. Contesté las tres. Espero que hayan llegado.'],
+  tejido: ['Este chaleco lo tejió mi abuela: los cuatro palos de la baraja, uno por uno. Con él puesto nunca he tenido frío. Ni dudas.', '¿Ves los palos bordados? El trébol quedó un poquito chueco. Mi abuela decía que era el de la suerte, justamente por eso.', 'Hoy me abriga mi abuela. Bueno, su chaleco. Pica un poco en el cuello, igual que ella cuando perdía.', 'Me puse el chaleco de mi abuela. Tiene un botón que no combina con ninguno, y es el que más quiero.', 'Le faltaba un botón a este chaleco y lo cosí yo misma en el viaje. Me pinché cuatro veces. Una por palo.'],
+  gala: ['¿Te gusta el traje? Lo guardé todo el viaje para hoy. Pesaba en la maleta, y valió la pena.', 'Me arreglé. Tres broches para el pelo y uno se rindió. Es la final, había que venir a la altura.', 'No me mires los pies: traje elegante, zapatillas. Por si hay que saltar.', 'Practiqué caminar con esto toda la mañana. Aplaudir me sale perfecto.'],
 };
 
 /** Cómo jugarle a cada estilo (ai/styles.js). to: sólo si juega justo antes ('gives': lo que bota te llega a ti) o justo después de la persona ('takes': recibe lo que botas). */
@@ -190,7 +199,7 @@ export const TABLE = [
   { must: true, calm: true, when: { place: 1, was: [2, 33] }, lines: ['¡Quedas en la punta! {detras} está a {ventaja}.', '¡Llegaste a la punta! Te sigue {detras}, a {ventaja}.', '¡La punta es tuya! {detras} viene a {ventaja}.', 'Mira la tabla, {tu}. Más arriba. Más. ¡Ahí! Y {detras}, a {ventaja}.'] },
   { when: { place: 1, ahead: 0 }, lines: ['Sigues en la punta, pero {detras} ya te igualó en puntos.', '¡{detras} tiene tus mismos puntos! Qué nervios.', 'Arriba caben dos, parece: {detras} ya tiene tus puntos.'] },
   { when: { place: 1, ahead: [1, 3] }, lines: ['Sigues en la punta, y {detras} te respira en la nuca, a {ventaja}.', 'La punta es tuya por {ventaja}, y {detras} no afloja.', 'Vas en la punta, pero {detras} quiere tu lugar: está a {ventaja}.', 'Primer lugar, con {detras} pisándote los talones a {ventaja}.', '{detras} está a {ventaja}. Vi cómo miraba la tabla. No me gustó.', 'Arriba tú, y {detras} a {ventaja}. No te des vuelta, yo te aviso.'] },
-  { calm: true, when: { place: 1 }, lines: ['Sigues en la punta, y {detras} quedó a {ventaja}.', '¡Qué bien se ve la tabla! {detras} está a {ventaja}.', 'La punta es tuya, con {ventaja} sobre {detras}.', '¡Qué ritmo llevas! {detras} está a {ventaja}.', 'Desde aquí arriba se ve todo. {detras}, por ejemplo, a {ventaja}.', 'Primer lugar, {tu}, con {ventaja} de colchón. Yo no me acuesto todavía.', '{ventaja} sobre {detras}. Lo escribí grande, para verlo desde lejos.', 'Nadie más arriba, y {detras} a {ventaja}. Qué aire más rico hay aquí.', 'La punta, {tu}, sigue teniendo tu nombre. {detras}, a {ventaja}.', '{detras} necesita {ventaja} para alcanzarte. Que vaya pidiendo hora.', 'Primer lugar, y {ventaja} de ventaja. Igual no digas nada, que las cartas escuchan.', 'Sigues arriba, con {detras} a {ventaja}. Guardemos los aplausos para Río.'] },
+  { calm: true, when: { place: 1 }, lines: ['Sigues en la punta, y {detras} quedó a {ventaja}.', '¡Qué bien se ve la tabla! {detras} está a {ventaja}.', 'La punta es tuya, con {ventaja} sobre {detras}.', '¡Qué ritmo llevas! {detras} está a {ventaja}.', 'Desde aquí arriba se ve todo. {detras}, por ejemplo, a {ventaja}.', 'Primer lugar, {tu}, con {ventaja} de colchón. Yo no me acuesto todavía.', '{ventaja} sobre {detras}. Lo escribí grande, para verlo desde lejos.', 'Nadie más arriba, y {detras} a {ventaja}. Qué aire más rico hay aquí.', 'La punta, {tu}, sigue teniendo tu nombre. {detras}, a {ventaja}.', '{detras} necesita {ventaja} para alcanzarte. Que vaya pidiendo hora.', 'Primer lugar, y {ventaja} de ventaja. Igual no digas nada, que las cartas escuchan.', 'Sigues arriba, con {detras} a {ventaja}. Guardemos los aplausos para la última ciudad.'] },
   { must: true, when: { was: 1, gap: 0 }, lines: ['{lider} te alcanzó, y va arriba solo por desempate.', 'Mismos puntos que {lider}, pero el desempate le da la punta. Qué rabia más chiquita.'] },
   { must: true, when: { was: 1 }, lines: ['{lider} te quitó la punta por {falta}. ¡Vamos a recuperarla!', 'La punta ahora es de {lider}, a {falta}. ¡Que no se acostumbre!', '{lider} está en tu lugar, {tu}, a {falta}. Prestado. Se lo prestamos.'] },
   { must: true, calm: true, mood: 'sorpresa', when: { fell: true, alive: true, gap: [1, 4], place: [2, 12] }, lines: ['¿Y sabes qué? {caido} no ganó: la punta te queda a {falta}.', '{caido} dejó puntos en el camino. ¡Estás a {falta} del primer lugar!', '¡{caido} tropezó! La punta está a {falta}.', 'Además, {caido} no pudo ganar: estás a {falta} de la punta.', 'Me contaron que {caido} no ganó hoy. Estás a {falta} de arriba. No sonrías tanto. Bueno, sí.'] },
@@ -237,7 +246,7 @@ export const LAST_PAGE = [
 /** La primera página cuando ya terminaron otro tour: en vez de la de París, que presenta la libreta de la abuela. */
 export const NEW_NOTEBOOK = [
   ['libreta', 'Mira: libreta nueva. La de mi abuela viene igual en la maleta, para copiarle. Regla uno: ganar, 3 puntos; salir segundo, 1.'],
-  ['libreta', 'Esta libreta la empezamos tú y yo. Primera línea: «3 puntos por ganar, 1 por salir segundo, y nada de llorar antes de Viena».'],
+  ['libreta', 'Esta libreta la empezamos tú y yo. Primera línea: «3 puntos por ganar, 1 por salir segundo, y nada de llorar antes de la mitad».'],
   ['libreta', 'Página uno de la libreta nueva. Escribí tu nombre, {tu}, y debajo «esta vez, más arriba».'],
   ['libreta', 'Traigo las dos libretas: la de mi abuela y la nuestra. Una para acordarnos y la otra para presumir.'],
 ];
