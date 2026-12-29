@@ -5,12 +5,12 @@ import { LEVELS } from '../ai/levels.js';
 import { MODES } from '../modes/index.js';
 import { farCall } from '../modes/parejas/call.js';
 import { LEVEL as CALL_LEVEL } from '../modes/parejas/far.js';
-import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
+import { describe as describeLeague, known, MODE as LEAGUE, tripOf } from '../modes/tour/save.js';
 import { peekLeague } from '../modes/tour/ui/league.js';
 import { cleanCast, getAvatar, getCharacter } from '../people/characters.js';
 import { dress } from './dress.js';
 import { marksOf } from '../rewards/marks.js';
-import { recall } from '../tessa/album.js';
+import { cleanAlbum, recall } from '../tessa/album.js';
 import { legOf, openSave, setupIn, summary } from '../save/saves.js';
 import { cleanHistory, readGame } from '../save/history.js';
 import { stayAwake } from './awake.js';
@@ -96,7 +96,7 @@ export class App {
     this.trophies = new Trophies(() => extras.reduce((n, x) => n + (x.stars ?? 0), 0), () => Math.max(0, ...extras.map((x) => x.days ?? 0)));
     this.rewards = new Rewards(this.trophies, (kind, what) => this.record.note(kind, what));
     this.#remember(openSave(LEAGUE, loadGame(LEAGUE))?.league);
-    const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
+    const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)), cleanAlbum(loadAlbum())), { nameOf } = known('');
     /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
     this.visit = new Visit({ load: loadVisit, save: saveVisit, started });
@@ -106,7 +106,7 @@ export class App {
       load: loadEvents, save: saveEvents, going: (id) => loadGame(`${modeOf(id)}-${id}`)?.event,
       others: { visita: () => (started() ? (this.visit.here ? 'play' : isEarly(Date.now()) ? 'soon' : 'over') : null), llamada: () => (!started() ? null : this.call.open === 'ask' || this.call.notice === 'ask' ? 'play' : this.call.open ?? (isEarly(Date.now()) ? 'soon' : 'over')) },
     });
-    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, post: POST, days: () => this.visit.days, cityOf: cityName, note: (kind, what) => this.record.note(kind, what) });
+    this.letters = new Letters({ load: loadLetters, save: saveLetters, name: () => this.#calledAs(), trip, started, post: POST, days: () => this.visit.days, cityOf: cityName, nameOf, note: (kind, what) => this.record.note(kind, what) });
     this.company = new Company({ visit: this.visit, started, trip, name: () => this.#calledAs(), mail: () => this.letters.mail, run: () => Math.max(0, ...extras.map((x) => x.streak ?? 0)) });
     st.open = this.rewards.songs;
     // Hasta la 1.23 había otros temas, y «Sin música» era uno más.
@@ -355,7 +355,7 @@ export class App {
       },
       /** Terminó una fecha del tour: queda en el álbum de Tessa. */
       remember: (league, rounds) => this.#remember(league, rounds),
-      album: loadAlbum,
+      album: () => cleanAlbum(loadAlbum()),
       /** Se deja lo que había a medias. */
       leave: () => { record.left(mode, slot); clearGame(place); },
       /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. own y lo que devuelve: record.js, ended. */

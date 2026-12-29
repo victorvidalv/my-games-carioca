@@ -403,8 +403,8 @@ export const LETTERS = [
 ];
 
 /**
- * El recuerdo: algo muy breve, al final de la carta, de lo que se jugó en el Tour desde la anterior. Si no se jugó, no va. {ciudad}: la última en que pasó; {n}: cuántas.
- * Cada carta usa la que le toca por su número, así no se repiten.
+ * El recuerdo del Tour en las cartas abiertas hasta la 1.102; el de las nuevas está en tour.js. {ciudad}: la última en que pasó; {n}: cuántas.
+ * A cada carta le toca una por su número y por el largo de la lista: no se agregan ni se quitan, para que esas cartas sigan diciendo lo mismo.
  */
 export const RECALL = {
   campeona: ['¡Ganaste el Tour, {tu}! Estoy tan orgullosa que se lo cuento a todo el mundo.', '¡Eres la campeona del Tour! Di tantos saltos que me retaron en el hotel.', '¡Campeona del Tour, {tu}! Lo anoté en la libreta con letra grande.'],

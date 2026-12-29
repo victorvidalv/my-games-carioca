@@ -3,11 +3,12 @@
 import { compose, visitLine } from './compose.js';
 import { answer, cleanLetters, mailbox, mend, openNext } from './engine.js';
 import { LETTERS } from './story.js';
+import { worded } from './tour.js';
 
 export class Letters {
   /**
    * load() y save(cartas): lo guardado. name(): cómo se llama quien juega, o ''. started(): si ya terminó la primera ciudad del Tour. trip(): en qué va su tour (engine.js, recallOf) o null.
-   * cityOf(id): el nombre de una ciudad. post: el correo, { came, next } (js/week/calendar.js, POST). days(): en cuántos días pasa Tessa por aquí (js/tessa), o null. note(qué, cuál): para anotar que se abrió o se contestó una. now(): la hora.
+   * cityOf(id) y nameOf(id): el nombre de una ciudad y de un rival. post: el correo, { came, next } (js/week/calendar.js, POST). days(): en cuántos días pasa Tessa por aquí (js/tessa), o null. note(qué, cuál): para anotar que se abrió o se contestó una. now(): la hora.
    */
   constructor(from) { this.from = { now: () => Date.now(), note: () => {}, ...from }; }
 
@@ -26,14 +27,14 @@ export class Letters {
   open() {
     const { read, waiting } = this.mail;
     if (!waiting) return null;
-    this.from.save(openNext(this.#all, this.from.trip(), this.from.now()));
+    this.from.save(openNext(this.#all, this.from.trip(), this.from.now(), worded));
     this.from.note('letter', LETTERS[read].id);
     return read;
   }
   /** Una carta ya leída: su postal, lo que dice, cuándo se abrió y lo que se le puede contestar. visit: cuándo pasa por aquí, sólo en la más nueva y contado desde hoy. replies es null si ya no se puede: se abrió la siguiente. */
   read(i) {
     const { read } = this.#all, { id, place, country, replies } = LETTERS[i];
-    return { id, place, country, at: read[i].at, ...compose(i, read, this.from.name(), this.from.cityOf, this.from.post.next(read[i].at)), visit: i === read.length - 1 ? visitLine(this.from.days?.() ?? null) : '', reply: replies.find((r) => r.id === read[i].reply) ?? null, replies: i === read.length - 1 ? replies : null };
+    return { id, place, country, at: read[i].at, ...compose(i, read, this.from.name(), this.from.cityOf, this.from.post.next(read[i].at), this.from.nameOf), visit: i === read.length - 1 ? visitLine(this.from.days?.() ?? null) : '', reply: replies.find((r) => r.id === read[i].reply) ?? null, replies: i === read.length - 1 ? replies : null };
   }
   /** Contesta la última; null, para arrepentirse. */
   answer(id) {

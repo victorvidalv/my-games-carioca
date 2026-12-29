@@ -2,7 +2,7 @@
 import { TOUR } from '../../engine/names.js';
 import { Game } from '../../engine/game.js';
 import { byLeague } from '../../engine/scoring.js';
-import { DATES, ME, createLeague, dateOf, idOf, isOver, restoreLeague, rivalsOf, standings } from '../../engine/league.js';
+import { DATES, ME, createLeague, dateOf, idOf, isOver, restoreLeague, rivalsOf, standings, tablesOf } from '../../engine/league.js';
 import { LEVELS } from '../../ai/levels.js';
 import { heard, meetings } from '../../tessa/coach.js';
 import { isPast, pastOf, routesOf } from '../../tessa/memories.js';
@@ -61,9 +61,10 @@ export function ongoing(saved) {
   return { level: league.level, date, city: stopsOf(league)[date - 1].name, place: mine.place, points: mine.points };
 }
 
-/** El tour en pocos datos, para lo que Tessa recuerda en sus cartas (js/letters): { id: cuál tour es, form: el lugar en cada fecha, cities: sus ciudades, place: el lugar final o null si sigue }, o null si no hay. */
-export function tripOf(saved) {
+/** El tour en pocos datos, para lo que Tessa recuerda en sus cartas (js/letters): { id: cuál tour es, form: el lugar en cada fecha, cities: sus ciudades, place: el lugar final o null si sigue, rivals y last (engine.js, recallOf) }, o null si no hay. album: el de Tessa. */
+export function tripOf(saved, album = []) {
   if (!saved?.league) return null;
   const { league } = saved, { form, place } = standings(league).find((r) => r.id === ME);
-  return { id: idOf(league), form, cities: stopsOf(league).map((c) => c.id), place: isOver(league) ? place : null };
+  const id = idOf(league), before = album.findLast((t) => t.id !== id), rivals = form.map((p, d) => tablesOf(league, d)[0].find((x) => x.id !== ME && x.place === (p === 1 ? 2 : 1))?.id ?? null);
+  return { id, form, rivals, cities: stopsOf(league).map((c) => c.id), place: isOver(league) ? place : null, last: before ? { id: before.id, n: before.dates.length, place: before.place, city: before.dates.at(-1).city } : null };
 }
