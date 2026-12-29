@@ -7,6 +7,7 @@
 //   answers  quién puede contestar y qué. by: el que botó ('giver'), el que jugó ('actor'), el que cerró ('won')…; sin by, cualquiera. when: qué tiene que ser cierto para él · voice: de qué frases propias echa mano
 //   family   escenas que son el mismo comentario: no salen seguidas · max: veces por partida, 2 si no se dice · familyMax: lo mismo, entre toda la familia
 //   note     algo que se recordará al terminar la ronda
+//   after    sólo después de haber dicho esa otra escena, y no al tiro
 //   as, with sólo ese personaje, sólo si está ese otro. Para las charlas (chats, en voices/), que nombran a alguien.
 // {tu}: el nombre de la persona; si no lo puso, esas frases no salen · {otro}: el rival aludido o a quien se contesta · {veces}: dos, tres… · {pts}: puntos de la ronda
 // De partidas anteriores: {quien}: el rival de entonces · {dos}: los dos vencidos · {puntos}: los que hizo la persona.

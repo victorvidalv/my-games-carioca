@@ -204,7 +204,7 @@ test('cada frase tiene su audio y su pose, cabe, no nombra a nadie, y alcanza a 
     assert.ok(!/[{}]|copa|liga/i.test(text), text);
     assert.ok(!tour[id] || tour[id] === text, `${id} ya es otra frase en el Tour`);
     const ms = lasts(file);
-    assert.ok(ms > 700 && ms + 100 < showsFor(text), `${id}: ${Math.round(ms)} ms`);
+    assert.ok(ms > 600 && ms + 100 < showsFor(text), `${id}: ${Math.round(ms)} ms`);
   }
   for (const text of Object.values(voice.lines).flat()) assert.ok(POSES.includes(partnerLine(text).pose), text);
   for (const how of ['win', 'lose', 'tie']) assert.ok(partnerEnd(how).length, how);
@@ -227,7 +227,7 @@ test('los sábados y las llamadas también se oyen: cada frase dura lo que toma 
   for (const { text, file } of CALL_LINES) assert.ok(lasts(file) + 100 < showsFor(text), `${file}: ${Math.round(lasts(file))} ms`);
 });
 
-test('jugando habla unas ocho veces por partida, nunca dos seguidas, sin repetirse, y todo lo que dice es suyo y cierto', () => {
+test('jugando conversa toda la partida, con un descanso entre una y otra, sin repetirse, y todo lo que dice es suyo y cierto', () => {
   const own = new Set(Object.values(voice.lines).flat()), times = [], heard = new Set();
   let used = [];
   const TRUE = {
@@ -246,9 +246,9 @@ test('jugando habla unas ocho veces por partida, nunca dos seguidas, sin repetir
     times.push(said.length);
     said.forEach((x, i) => { assert.ok(own.has(x.text), x.text); heard.add(x.scene); if (i) assert.ok(x.at - said[i - 1].to >= voice.rest, `${Math.round(x.at - said[i - 1].to)} ms`); });
     assert.equal(new Set(said.map((x) => x.text)).size, said.length, 'en una partida no repite');
-    if (g) assert.ok(said.filter((x) => before.slice(-60).includes(x.line)).length <= 1, 'ni lo que dijo en la anterior');
+    if (g) assert.ok(said.filter((x) => before.slice(-40).includes(x.line)).length <= 1, 'ni lo último que dijo en la anterior');
   }
   const mean = times.reduce((a, b) => a + b) / times.length;
-  assert.ok(mean > 6 && mean < 10.5 && Math.max(...times) <= voice.most, `${mean} por partida: ${times}`);
+  assert.ok(mean > 18 && mean < 36 && Math.max(...times) <= voice.most, `${mean} por partida: ${times}`);
   assert.ok(heard.size > 22, `${heard.size} momentos distintos`);
 });

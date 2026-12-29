@@ -14,6 +14,7 @@ import { byCups } from '../engine/scoring.js';
 const FAMILY_REST = 150000; // una misma clase de comentario cansa aunque cambien las palabras
 const YOURS = 1800; // lo que dura el letrero «Tu turno»: después sólo juega la persona
 const MAX = 2; // veces que una escena puede salir en una partida
+const AFTER = 20000; // lo que se deja pasar antes de la segunda parte de algo
 const LUCK = 14; // cuánto puede el azar
 const OWN = 2; // tener algo propio que decir anima un poco a hablar
 
@@ -30,7 +31,7 @@ export class Dialogue {
   /** used: frases oídas, también en otras partidas; onUse las recibe para guardarlas. past: últimas partidas. today: reloj del aparato. free: ¿se puede mostrar un globo ahora? people: los puestos en que hay personas. cast: qué elenco habla (una clave de voices), si no es el del modo. memory: quién mira la partida, si hay que contar algo más que lo de siempre. spoken(personaje, texto): los ms que dura su voz, si la frase se oye además de leerse. */
   constructor({ rng = Math.random, used = [], onUse = () => {}, past = [], today = () => new Date(), free = () => true, scenes = SCENES, base = BASE, voices = VOICES, people = [0], cast = null, memory = new Chronicle(people), spoken = () => 0, cadence } = {}) {
     Object.assign(this, { rng, onUse, today, free, scenes, base, voices, people, cast, spoken, used: cleanMemory(used), past: cleanHistory(past) });
-    this.memory = memory; this.director = new Director(cadence); this.families = new Map(); this.times = {}; this.casts = {};
+    this.memory = memory; this.director = new Director(cadence); this.families = new Map(); this.times = {}; this.since = {}; this.casts = {};
   }
   get said() { return this.director.said; }
 
@@ -55,6 +56,7 @@ export class Dialogue {
       if (x.re !== null) continue;
       this.families.set(x.family, t);
       for (const id of new Set([x.scene, x.family])) this.times[id] = (this.times[id] ?? 0) + 1;
+      this.since[x.scene] = t;
       if (x.note) this.memory.note(x.seat, x.note);
     }
     return out;
@@ -91,7 +93,8 @@ export class Dialogue {
         const family = scene.family ?? scene.id;
         if (tired && !scene.always) continue; // lo que tiene que contarse no espera su descanso
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
-        if ((this.times[scene.id] ?? 0) >= (scene.max ?? MAX) || (scene.familyMax && (this.times[family] ?? 0) >= scene.familyMax)) continue;
+        if ((this.times[scene.id] ?? 0) >= (scene.max ?? MAX) * (voice.often ?? 1) || (scene.familyMax && (this.times[family] ?? 0) >= scene.familyMax * (voice.often ?? 1))) continue;
+        if (scene.after && !(t - this.since[scene.after] > AFTER)) continue; // la segunda parte de algo
         const score = scene.weight + (voice.own(scene.id).length ? OWN : 0) + voice.talk + (voice.likes[family] ?? 0) + this.rng() * LUCK
           - (t - (this.families.get(family) ?? -Infinity) > FAMILY_REST ? 0 : 24) - (this.said.at(-1)?.seat === seat ? 9 : 0);
         found.push({ scene, family, seat, seen, voice, score });

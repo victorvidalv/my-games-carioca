@@ -13,7 +13,7 @@ Cada tipo de contenido tiene su lugar. Al terminar siempre es lo mismo:
 | **Una frase de un rival** | `js/people/voices`: `base.js` es lo de su oficio, para todos los modos; lo propio de cada modo va en `individual.js`, `parejas-base.js`, `parejas.js`, `torneo.js` o `tour.js` | Nada. Hasta 36 caracteres, que es lo que cabe en el globo. En el Tour, además, se tiene que entender sola, sin conocer al personaje: dice qué pasó en la mesa, y lo propio es el tono. Para leerla en una partida: `node tools/dialogos.js <semilla> <modo> <personajes>` |
 | **Un momento nuevo del que hablar** | `js/talk/scenes.js` | Lo que diría cualquiera, en la misma ficha |
 | **Una frase de Tessa como coach** | `js/tessa/coach-lines.js`, o `js/tessa/cities.js` si es de una ciudad | Nada: sólo se lee |
-| **Una frase de Tessa como pareja** | `js/tessa/partner.js` | Su audio, `voice/y-<nombre>.m4a` |
+| **Una frase de Tessa como pareja** | `js/tessa/partner.js` | Su audio, `voice/y-<nombre>.m4a`. Para mostrarla antes de grabarla va en `tools/prueba/muestra.js`: sale en la copia de prueba, con un lápiz ✎ |
 | **Un sábado de Tessa** | `js/tessa/saturdays.js`, al final | Sus seis audios, `voice/s-<id>-<parte>.m4a`: `ask`, el id de cada respuesta, `tale` y `bye`. Lo demás se lee, también `eve`, lo que dice el viernes |
 | **Lo que Tessa dice un martes** | `js/tessa/quiet.js` | Nada: sólo se lee |
 | **Una llamada de Tessa** | `js/tessa/trips.js`, al final | Sus cinco audios, `voice/m-<id>-<parte>.m4a` |

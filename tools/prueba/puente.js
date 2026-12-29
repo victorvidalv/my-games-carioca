@@ -71,6 +71,8 @@
   if (!localStorage.length) fill();
 
   PRUEBA.reset = () => { localStorage.clear(); fill(); };
+  /** Lo que habla Tessa, que viene en los primeros paquetes. Si la conexión no da, se entra igual. */
+  PRUEBA.voices = () => Promise.race([Promise.all([...new Set(Object.keys(list).filter((x) => /^voice\/[yms]-/.test(x)).map((x) => list[x][0]))].map(open)), new Promise((ok) => setTimeout(ok, 25000))]).catch(() => {});
   /** Trae el resto de a uno, para que nada llegue tarde. */
   PRUEBA.load = async () => { for (let n = 0; n < PRUEBA.packs; n++) await open(n).catch(() => {}); };
 }

@@ -169,3 +169,17 @@ test('en la mesa cuenta lo suyo en orden y una vez, también si se cierra el jue
   it.finish(); it.call.again();
   assert.deepEqual(Object.keys(it.call.lines), ['again']);
 });
+
+test('si al abrir la ronda no alcanzó a saludar, porque Luisa seguía hablando y ya le tocaba a la persona, saluda en el turno siguiente', () => {
+  const it = phone();
+  it.accept();
+  const { state } = newCall({ me: { name: 'Tú', character: 'risa' }, foes: ['ruby', 'grace'], tally: 'clasico' }), s = { ...state, turn: 0 };
+  const talk = new Dialogue({ ...pairTalk({ more: callScenes(it.call), voices: CALL_CAST }), rng: () => .5, spoken: () => 3000 }), said = [], hear = (list) => { for (const x of list) { said.push(x.text); if (x.text === it.call.lines.hello?.text) it.call.say('hello'); } };
+  const { hello } = it.call.lines;
+  for (const [t, e] of [[0, { type: 'deal' }], [10, { type: 'luisa', until: 3700 }], [900, { type: 'start' }], [1000, { type: 'turn', player: 0 }]]) hear(talk.on(e, s, t));
+  hear(talk.tick(9000));
+  assert.deepEqual(said, []);
+  for (const [t, player] of [[12000, 1], [20000, 2], [28000, 3]]) { hear(talk.on({ type: 'turn', player }, { ...s, turn: player, turnCount: player }, t)); hear(talk.tick(t + 3000)); }
+  assert.equal(said.filter((x) => x === hello.text).length, 1);
+  assert.equal(said[0], hello.text);
+});

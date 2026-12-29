@@ -6,7 +6,7 @@ import { pose } from '../poses.js';
 import { hideCheer, showCheer } from './cheer.js';
 
 /** Lo que se queda a la vista: alcanza para leerla y para oírla entera (tests/tessa.test.js). */
-export const showsFor = (text) => Math.max(2400, 1000 + text.length * 85);
+export const showsFor = (text) => Math.max(2700, 1000 + text.length * 85);
 
 export const tessaVoice = {
   ms: showsFor,
@@ -14,7 +14,7 @@ export const tessaVoice = {
   play(text) {
     const line = partnerLine(text);
     if (!line) return false;
-    playVoice(line.file);
+    if (line.file) playVoice(line.file);
     if ($('dialog.round-end[open]')) return false;
     showCheer({ text, face: pose(line.pose), ms: showsFor(text) });
     return true;

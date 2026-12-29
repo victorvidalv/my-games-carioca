@@ -161,10 +161,10 @@ test('ningún modo dice lo que es de otro', () => {
   for (const [mode, lines] of Object.entries(says)) if (mode !== 'pareja') for (const { text } of lines) assert.doesNotMatch(text, /equipo|pareja|dupla/i, mode);
 });
 
-test('Tessa tiene 89 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
+test('Tessa tiene 92 exclamaciones, cortas, y no repite una hasta que pasan otras quince', () => {
   const all = Object.keys(TESSA).flatMap(tessaLines);
-  assert.equal(new Set(all.map((x) => x.id)).size, 89);
-  for (const { text } of all) assert.ok(text.length <= 26, text);
+  assert.equal(new Set(all.map((x) => x.id)).size, 92);
+  for (const { text } of all) assert.ok(text.length <= 32, text);
   const used = [], ways = Object.keys(TESSA);
   let quiet = 0, r = 7;
   for (let i = 0; i < 2000; i++) {

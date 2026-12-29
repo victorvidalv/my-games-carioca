@@ -10,11 +10,12 @@ import { allPhrases, cleanMemory, MAX_LENGTH, pick } from '../js/talk/phrases.js
 import { MATES } from '../js/pairs/talk.js';
 import { MOODS } from '../js/modes/parejas/talk/replies.js';
 import { PAIR_SCENES, scenes as PAIR_TALK } from '../js/modes/parejas/talk/index.js';
+import { TESSA_SCENES } from '../js/modes/parejas/talk/tessa.js';
 import { CHARACTERS, rosterOf } from '../js/people/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 
-const CHATS = Object.values(VOICES).flatMap((m) => m.chats ?? []), EVERY = [...SCENES, ...CHATS], scene = Object.fromEntries([...EVERY, ...MATES, ...PAIR_SCENES].map((x) => [x.id, x]));
+const CHATS = Object.values(VOICES).flatMap((m) => m.chats ?? []), EVERY = [...SCENES, ...CHATS], scene = Object.fromEntries([...EVERY, ...MATES, ...PAIR_SCENES, ...TESSA_SCENES].map((x) => [x.id, x]));
 /** Los modos con voces propias de punta a cabo; las de Parejas van encima de otras (parejas.test.js). */
 const WHOLE = Object.keys(VOICES).filter((id) => !VOICES[id].over);
 const COPA = (g) => ({ cast: ['scarlett', 'charlie', 'ruby'], scoring: 'torneo', seed: 9000 + g });
@@ -59,7 +60,7 @@ test('cada personaje tiene su manera de hablar', () => {
     const v = BASE[id];
     assert.ok(Object.keys(v.lines).length >= 6 && Math.abs(v.talk) <= 5 && v.react >= 400 && v.react <= 1300, id);
   }
-  const families = new Set(EVERY.map((x) => x.family ?? x.id));
+  const families = new Set([...EVERY, ...TESSA_SCENES].map((x) => x.family ?? x.id));
   for (const v of [...Object.values(BASE), ...Object.values(VOICES).flatMap((m) => Object.values(m.cast))]) for (const f of Object.keys(v.likes ?? {})) assert.ok(families.has(f), f);
 });
 

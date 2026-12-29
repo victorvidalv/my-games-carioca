@@ -30,6 +30,10 @@ export const TESSA = {
   racha: { 'otra-igual': '¡Vamos por otra igual!', 'con-todo': '¡Vienes con todo!', 'quien-te-pare': '¡No hay quien te pare!', 'que-ronda': '¡Qué ronda la tuya!', 'ni-me-creo': '¡Todavía no me lo creo!' },
   revancha: { 'ya-paso': 'Ya pasó. ¡Vamos con esta!', nuestra: 'Esta ronda es nuestra.', 'es-ahora': '¡La revancha es ahora!', 'esa-ya-se-fue': 'Esa ya se fue. Respira.', 'nos-toca': '¡Ahora nos toca!', borron: 'Borrón y baraja nueva.' },
   calma: { calma: 'Calma, todavía se puede.', 'nadie-se-rinde': 'Aquí nadie se rinde.', 'yo-sigo': 'Yo sigo contigo.', respira: 'Respira hondo.', 'paso-a-paso': 'Paso a paso.', animo: '¡Ánimo!', concentracion: 'Concentración.' },
+  // Sólo los sábados, cuando está al lado de la mesa (BESIDE, en tessa/cheer.js)
+  bajaron: { 'que-se-bajen': 'Que se bajen. ¡Esto sigue!', ay: 'Ay, ay, ay…' },
+  'les-queda': { 'le-queda-una': '¡Le queda una! ¡Ojo!', nervios: '¡Qué nervios!', ojo: '¡Ojo!' },
+  mazo: { 'se-acabo-el-mazo': '¡Se acabó el mazo! ¡Qué ronda!' },
   larga: { 'ronda-larga': '¡Qué ronda más larga!', unas: '¡Me como las uñas!', 'quien-baja': '¿Quién se baja primero?', 'dar-algo': '¡Me va a dar algo!' },
 };
 export const tessaLines = (occasion) => Object.entries(TESSA[occasion]).map(([id, text]) => ({ id, text, file: `voice/y-${id}.m4a` }));
