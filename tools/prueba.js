@@ -1,5 +1,6 @@
 // Arma una copia del juego para probarla en un enlace aparte, sin publicarla: es el juego completo, con un avance inventado y un reloj que se puede mover (prueba/reloj.js); al abrir se elige en qué momento entrar (prueba/puerta.js), y no habla con el servicio. Un control de Xbox se prueba con uno conectado o con el que se dibuja (prueba/mando.js).
-//   node tools/prueba.js <carpeta>     (después se sube esa carpeta; nada de esto va en el juego)
+//   node tools/prueba.js <carpeta> [tour]     (después se sube esa carpeta; nada de esto va en el juego)
+// Con tour va sólo la puerta del Tour, y sin las voces de los otros días: el juego entero pesa más de los 64 MB que recibe quien la aloja.
 // Quien la aloja recibe pocos archivos y no deja guardar el juego en el equipo: por eso va todo junto, el código en uno y las imágenes y voces en paquetes que abre prueba/puente.js.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,13 +14,17 @@ import { solve } from '../js/modes/solitario/solver.js';
 import { RELEASE } from '../js/app/release.js';
 import { endings } from './prueba/finales.js';
 import { ROAD } from '../js/audio/songs.js';
+import { idOf } from '../js/engine/league.js';
+import { TOUR } from '../js/engine/names.js';
+import { gameKey } from '../js/save/parts.js';
 import { CALL_DAY } from '../js/tessa/trips.js';
+import { TESSA } from '../js/tessa/voice.js';
 import { WEEK } from '../js/week/calendar.js';
 import { SAMPLE } from './prueba/muestra.js';
 
-const out = process.argv[2];
+const [, , out, only = ''] = process.argv;
 if (!out) { console.error('Falta la carpeta: node tools/prueba.js <carpeta>'); process.exit(1); }
-const SONGS = ROAD.slice(0, 5), PACK = 4e6; // unas pocas canciones; cada paquete pesa esto, antes de escribirlo como texto
+const SONGS = ROAD.slice(0, only ? 3 : 5), PACK = 4e6; // unas pocas canciones; cada paquete pesa esto, antes de escribirlo como texto
 const SAVE = 'tests/avances/1.84.json';     // alguien que ya terminó la primera ciudad del Tour
 const LEFT_OUT = ['carioca.partida.torneo'];
 const TYPES = { webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml', m4a: 'audio/mp4', wav: 'audio/wav' };
@@ -57,7 +62,8 @@ let pack = {}, weight = 0;
 const close = () => { if (weight) { writeFileSync(join(out, 'paquetes', `${packs.length}.json`), JSON.stringify(pack)); packs.push(weight); pack = {}; weight = 0; } };
 // Las voces van primero, y antes que ninguna las de Tessa: lo que llega tarde no se dice
 const turnOf = (path) => (/^voice\/[yms]-/.test(path) ? 0 : path.startsWith('voice/') ? 1 : 2);
-const files = [...gameFiles().filter((path) => typeOf(path) && !path.startsWith('icons/')), ...SONGS.map((id) => `music/${id}.m4a`)].sort((a, b) => turnOf(a) - turnOf(b));
+const tours = new Set(Object.values(TESSA).flatMap(Object.keys).map((id) => `voice/y-${id}.m4a`)), spoken = (path) => !only || !/^voice\/[ymsw]-/.test(path) || tours.has(path);
+const files = [...gameFiles().filter((path) => typeOf(path) && !path.startsWith('icons/') && spoken(path)), ...SONGS.map((id) => `music/${id}.m4a`)].sort((a, b) => turnOf(a) - turnOf(b));
 for (const path of files) {
   const data = readFileSync(path), name = path === 'js/audio/cartas.wav' ? 'cartas.wav' : path; // el sonido de las cartas se pide desde donde quedó el código
   if (weight + data.length > PACK) close();
@@ -78,8 +84,9 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
   game.undo();
   almost[day] = { ...game.toJSON(), undos: 0, time: 170000 };
 }
+const ends = endings(save), trips = Object.fromEntries(['carta', 'callada'].map((id) => [id, idOf(ends[id][gameKey(TOUR)].league)]));
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
-writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE).replace('{{lapiz}}', Object.values(SAMPLE).some((x) => Object.keys(x).length) ? ' Las frases con un lápiz ✎ son nuevas y todavía no se graban: por ahora sólo se leen.' : '')
-  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends: endings(save), callDay: CALL_DAY, week: WEEK })};`)
+writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE).replace('{{lapiz}}', Object.values(SAMPLE).some((x) => Object.keys(x).length) ? ' Las frases con un lápiz ✎ son nuevas y todavía no se graban: por ahora sólo se leen.' : only ? ' Lo que cuenta en las historias nuevas todavía no se graba: por ahora se lee.' : '')
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends, trips, only, callDay: CALL_DAY, week: WEEK })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{mando}} */', () => `${read('tests/mando.js')}\n${here('mando.js')}`).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);

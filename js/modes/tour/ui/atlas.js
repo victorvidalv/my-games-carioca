@@ -33,7 +33,7 @@ function evenly(points, n) {
   const far = [0];
   for (let i = 1; i < points.length; i++) far.push(far[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
   return Array.from({ length: n + 1 }, (_, k) => {
-    const goal = far.at(-1) * k / n, i = Math.max(1, far.findIndex((x) => x >= goal)), t = (goal - far[i - 1]) / (far[i] - far[i - 1] || 1);
+    const goal = far.at(-1) * k / n, end = far.findIndex((x) => x >= goal), i = end < 0 ? far.length - 1 : Math.max(1, end), t = (goal - far[i - 1]) / (far[i] - far[i - 1] || 1);
     return [0, 1].map((x) => points[i - 1][x] + (points[i][x] - points[i - 1][x]) * t);
   });
 }

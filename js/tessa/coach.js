@@ -61,7 +61,7 @@ function aloud(lines, date) {
 /** Las palabras que usan las historias. */
 function storyNames(l, name, next) {
   const nth = turn((l.tours ?? 0) + 1), left = l.past?.left ?? 0;
-  return { tu: known(name), vuelta: nth, Vuelta: nth[0].toUpperCase() + nth.slice(1), siguiente: next?.name, quedan: left > 1 ? WORDS[left] : null, tachadas: WORDS[LISTED.length - left] ?? String(LISTED.length - left) };
+  return { tu: known(name), vuelta: nth, Vuelta: nth[0].toUpperCase() + nth.slice(1), siguiente: next?.name, quedan: left === 1 ? 'pocas' : left ? WORDS[left] : null, tachadas: WORDS[LISTED.length - left] ?? String(LISTED.length - left) };
 }
 /** Una línea de historia, [expresión, frase, otra para cuando a la primera le falta algo]. */
 const told = ([mood, ...texts], names) => { const t = texts.find((x) => sayable(x, names)); return t && { text: fill(t, names), mood }; };

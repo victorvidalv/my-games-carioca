@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-09f7eb7e56c3';
+const VERSION = 'carioca-76f133b20490';
 const FILES = {
   'index.html': ['2e9f8543dd', 2190],
   'manifest.webmanifest': ['e5d8f5b719', 586],
@@ -164,7 +164,7 @@ const FILES = {
   'js/modes/tour/run.js': ['761a9feeaf', 8490],
   'js/modes/tour/save.js': ['c11a53a373', 5410],
   'js/modes/tour/table.js': ['d4e494a52c', 1863],
-  'js/modes/tour/ui/atlas.js': ['384fb10557', 4576],
+  'js/modes/tour/ui/atlas.js': ['2d872b2a30', 4614],
   'js/modes/tour/ui/coach-talk.js': ['019360b2d5', 3623],
   'js/modes/tour/ui/cover.js': ['fcdbfacf19', 3343],
   'js/modes/tour/ui/league.js': ['0d22f44915', 12377],
@@ -250,7 +250,7 @@ const FILES = {
   'js/tessa/cheer.js': ['436260b61e', 7154],
   'js/tessa/cities.js': ['6a0a4b6147', 16650],
   'js/tessa/coach-lines.js': ['8526a16818', 58256],
-  'js/tessa/coach.js': ['994c351188', 16171],
+  'js/tessa/coach.js': ['9fc37b8588', 16190],
   'js/tessa/draft.js': ['49e5f09aba', 350],
   'js/tessa/friend-lines.js': ['635b91e2e7', 5780],
   'js/tessa/friend.js': ['2b68269908', 8793],
