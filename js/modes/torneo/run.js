@@ -35,6 +35,8 @@ export class TournamentRun {
   /** Cómo se llama el botón para dejarlo a medias, y si se puede salir al tiro. */
   get leaving() { return 'Guardar y salir'; }
   mayExit() { return true; }
+  /** Si ya no se puede empezar otro duelo, aunque siga en carrera: { title, said, line, voice }, y el torneo llega hasta ahí. O null. */
+  closed() { return null; }
   /** Lo que se dice al terminar. at: la última fase que jugó. said: la cinta, o null. again: el botón para jugar otro, o null. */
   closing({ won, at }) {
     const { t } = this, reached = reachOf(t);
@@ -79,6 +81,14 @@ export class TournamentRun {
     this.table.start();
   }
 
+  /** Hasta aquí llega, sin haber perdido. fresh: la fase que se acaba de jugar, o null. */
+  #stop({ voice, ...words }, fresh) {
+    this.on.save(null);
+    this.view.show(this.root, { tournament: this.t, me: this.me, fresh, ...words, actions: [{ label: 'Inicio', icon: 'home', main: true, go: () => this.on.exit(false) }] });
+    play('settle');
+    announce(...voice);
+  }
+
   /** after: se acaba de jugar un duelo, y el cuadro muestra también los demás de esa fase. */
   #board(after = false) {
     const { t, me } = this, f = stageOf(t), over = isOver(t), reached = reachOf(t), won = championOf(t) === ME;
@@ -96,6 +106,8 @@ export class TournamentRun {
       announce(...voice);
       return;
     }
+    const closed = this.closed();
+    if (closed) return this.#stop(closed, common.fresh);
     const { rival: id } = myDuel(t), rival = getCharacter(id).name;
     this.on.meet(id);
     const stake = f === STAGES.length - 1 ? this.on.stake() : [];
@@ -104,7 +116,7 @@ export class TournamentRun {
       stake: stake.length ? `Logros en juego: ${stake.join(' y ')}` : null,
       title: after ? `¡Pasaste a ${STAGES[f].at}!` : STAGES[f].name,
       line: `Te toca con ${rival}${isClassic(t) ? `. Son ${STAGES[f].rounds.length} rondas y gana quien suma menos puntos` : `, al mejor de ${STAGES[f].rounds.length} rondas`}`,
-      actions: [{ label: `Jugar contra ${rival}`, main: true, go: async () => { await this.on.celebrate(); this.#duel(); } }, home],
+      actions: [{ label: `Jugar contra ${rival}`, main: true, go: async () => { await this.on.celebrate(); if (this.closed()) this.#board(); else this.#duel(); } }, home],
     });
     if (after) play('settle');
     this.on.debut(id);
