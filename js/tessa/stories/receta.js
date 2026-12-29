@@ -1,0 +1,37 @@
+// «La receta borrada»: a la torta de la abuela le falta un ingrediente, tapado por una mancha de café. Tessa prueba uno por ciudad. Era sal.
+export const receta = {
+  id: 'receta', title: 'La receta borrada',
+  open: [
+    ['hola', '¡{Vuelta} vuelta! Traje la libreta, la maleta y un molde para hacer tortas. Ya te explico.'],
+    'pasada',
+    ['lista', 'Encontré la receta de la torta de mi abuela. Pero una mancha de café tapa el último ingrediente.', { voice: 'receta-mancha' }],
+    ['decidida', 'Voy a probar uno distinto en cada ciudad, hasta que me quede igual a la de ella. Tú juegas y yo cocino.', { voice: 'receta-cocino' }],
+  ],
+  dates: [
+    [['piensa', 'Primera prueba para la torta de mi abuela: canela. Quedó rica, pero no es. Con la de ella se me cerraban los ojos.']],
+    [['risa', 'Segunda prueba para la torta: limón. Con esta sí se me cerraron los ojos. Y la boca, y las orejas.']],
+    [['sorpresa', 'Un cocinero me juró que a la torta de mi abuela le falta pimienta. Estornudé encima. No era pimienta.', { voice: 'receta-pimienta' }]],
+    { high: [['gana', 'Hoy hice torta con miel, para celebrar que vas arriba. No es la de mi abuela, pero no quedó ni una miga.']],
+      mid: [['cuenta', 'Hoy hice torta con miel. No es la de mi abuela, pero no quedó ni una miga. La próxima la escondo.']],
+      low: [['animo', 'Hoy hice torta con miel. No es la de mi abuela, pero sirve para los días difíciles. Te guardé el pedazo grande.']] },
+    [['nervios', 'En los hoteles ya saben que ando buscando el ingrediente de la torta. Cuando entro con el molde, alguien abre las ventanas.']],
+    [['piensa', 'Una señora me dijo que el ingrediente secreto de las abuelas es el amor. Muy lindo, pero necesito saber cuántas cucharadas.', { voice: 'receta-amor' }]],
+    [['hombros', 'Hoy le puse queso a la torta. No me mires así. Ya van siete pruebas, y se me están acabando las ideas.', { voice: 'receta-queso' }]],
+    [['recuerda', 'Los domingos mi abuela me subía a un banquito para que yo revolviera la torta. Me caía harina hasta en los zapatos.', { voice: 'receta-banquito' }],
+      ['emocion', 'Nunca me retó. Me decía: «Despacio, que nadie nos espera». Por eso quiero que me salga igual.', { voice: 'receta-despacio' }]],
+    [['risa', 'La torta de hoy me quedó tan dura que la usé para sujetar la puerta. Funciona muy bien.', { voice: 'receta-puerta' }]],
+    [['lista', 'Miré la mancha de la receta con una lupa. El ingrediente que falta tiene tres letras. ¿Té? No, son dos.', { voice: 'receta-letras' }]],
+    [['sorpresa', 'Un ingrediente de tres letras. Hoy le puse ají a la torta. Voy a tener que pedir disculpas en el hotel.', { voice: 'receta-aji' }]],
+    { high: [['gana', 'Tus rivales ya preguntan de qué es la torta de hoy. Tú los tienes preocupados en la tabla, y yo, en la cocina.']],
+      mid: [['risa', 'Tus rivales ya preguntan de qué es la torta de hoy. Les dije que la prueben primero. Tú espera un poco.']],
+      low: [['animo', 'Ya van once tortas que no salieron, y mañana hago otra. Es como jugar: una mala no arruina las que vienen.']] },
+    [['sorpresa', '¡Ya sé qué es! Me puse a llorar mirando la receta, me cayó una lágrima en la masa, y me quedó igual a la de ella.', { voice: 'receta-lagrima' }],
+      ['emocion', 'Era sal. Una pizca de sal, en una torta dulce.', { voice: 'receta-sal' }]],
+    [['recuerda', 'Ahora me acuerdo. Mi abuela decía: «Sin una pizca de sal, lo dulce no se nota». Yo pensaba que hablaba de la vida.', { voice: 'receta-vida' }]],
+    [['decidida', 'Hoy hice la torta de mi abuela, con su pizca de sal. Alcanza para ti y para tus treinta y dos rivales. Se come después de jugar.', { voice: 'receta-alcanza' }]],
+  ],
+  end: [
+    ['gana', 'No quedó ni una miga. Tus rivales me pidieron la receta, y se las di toda menos el último ingrediente.', { voice: 'receta-miga' }],
+    ['emocion', 'Con el primer bocado se me cerraron los ojos. Estaba otra vez en la cocina de mi abuela, y tú también estabas ahí.', { voice: 'receta-final' }],
+  ],
+};

@@ -9,7 +9,7 @@ import { createRng } from '../engine/rng.js';
 import * as LINES from './coach-lines.js';
 import { lastTour, recollect, turn } from './memories.js';
 import { LISTED, stopsOf } from './routes.js';
-import { PLAIN, storyOf } from './stories/index.js';
+import { OLD, PLAIN, STORIES, storyOf } from './stories/index.js';
 import { Memory } from '../talk/memory.js';
 import { WORDS, facts, fitsAll, mark, spoken } from '../talk/preview.js';
 
@@ -75,7 +75,9 @@ function beat(l, d, place, names) {
 export function opening(l, { name }) {
   const { title, open } = storyOf(l) ?? PLAIN, rng = createRng(mark(l) * 13), last = lastTour(l.past), fresh = l.route.filter((id) => !l.past.cities[id]).length;
   const names = { ...storyNames(l, name), ...last.names, nuevas: fresh > 1 ? WORDS[fresh] : null };
-  const lines = open.map((x) => told(x === 'pasada' ? last.lines[Math.floor(rng() * last.lines.length)] : x, names)).filter(Boolean);
+  // Una historia antigua, sólo si ya se contaron: un tour empezado en una versión con menos historias tampoco tiene la suya.
+  const before = l.tours > STORIES.length ? [OLD[(l.tours - STORIES.length - 1) % OLD.length]] : [];
+  const lines = open.flatMap((x) => (x === 'pasada' ? [last.lines[Math.floor(rng() * last.lines.length)]] : x === 'antigua' ? before : [x])).map((x) => told(x, names)).filter(Boolean);
   return { number: l.tours + 1, title, lines: lines.map((x, i) => ({ ...x, about: null, cue: i ? null : 'llega' })) };
 }
 

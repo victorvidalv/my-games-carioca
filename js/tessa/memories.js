@@ -8,6 +8,12 @@ import { FIRST_ROUTE, LISTED } from './routes.js';
 /** Las rutas de los tours del álbum, de la más antigua a la más reciente. Si el primero no quedó anotado, igual se sabe por dónde fue: era siempre la misma. */
 const known = (album) => (album.some((t) => t.n === 1) ? album : [{ n: 1, place: null, dates: FIRST_ROUTE.map((city) => ({ city })) }, ...album]);
 export const routesOf = (album) => known(album).map((t) => t.dates.map((d) => d.city));
+/** Qué lugar ha sacado la persona en cada ciudad, en promedio: { ciudad: de 1 a 3 }. Las que no se saben no están. */
+export function dearOf(album) {
+  const all = {};
+  for (const { city, place } of album.flatMap((t) => t.dates)) if (place) (all[city] ??= []).push(place);
+  return Object.fromEntries(Object.entries(all).map(([city, places]) => [city, places.reduce((a, b) => a + b) / places.length]));
+}
 
 export function pastOf(album, route) {
   const tours = known(album), last = tours.at(-1), cities = {}, seen = new Set(tours.flatMap((t) => t.dates.map((d) => d.city)));

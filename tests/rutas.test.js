@@ -10,10 +10,10 @@ import { AGAIN, ANYWHERE, LAST_TOUR } from '../js/tessa/again-lines.js';
 import { recall } from '../js/tessa/album.js';
 import { cityName } from '../js/tessa/cities.js';
 import { brief, goodbye, opening } from '../js/tessa/coach.js';
-import { ordinal, pastOf, recollect, turn } from '../js/tessa/memories.js';
+import { dearOf, ordinal, pastOf, recollect, turn } from '../js/tessa/memories.js';
 import { MOODS } from '../js/tessa/poses.js';
 import { FIRST_ROUTE, LISTED, distance, isRoute, newRoute, stopsOf } from '../js/tessa/routes.js';
-import { PLAIN, STORIES } from '../js/tessa/stories/index.js';
+import { OLD, PLAIN, STORIES, storyOf } from '../js/tessa/stories/index.js';
 
 const who = known('Ana'), copy = (x) => JSON.parse(JSON.stringify(x));
 /** Alguien que juega un tour detrás de otro. */
@@ -102,7 +102,7 @@ test('cada historia tiene sus quince momentos, y todo lo que dice cabe y se pued
   assert.equal(new Set(STORIES.map((s) => s.id)).size, STORIES.length);
   for (const s of STORIES) {
     assert.equal(s.dates.length, DATES, s.id);
-    assert.ok(s.open.includes('pasada') && s.open.length <= 5 && s.end.length >= 2 && s.end.length <= 3, s.id);
+    assert.ok(s.open.includes('pasada') && s.open.length <= 5 && s.open.length >= 4 && s.end.length >= 2 && s.end.length <= 3, s.id);
     for (const d of s.dates) if (!Array.isArray(d)) assert.deepEqual(Object.keys(d), ['high', 'mid', 'low']);
     const lines = [...s.open, ...s.dates.flatMap((d) => (Array.isArray(d) ? d : Object.values(d).flat())), ...s.end].filter((x) => x !== 'pasada');
     for (const [mood, ...rest] of lines) {
@@ -149,6 +149,26 @@ test('las historias van en orden, una por tour terminado, y se cuentan enteras; 
     }
   }
   assert.deepEqual([...heard].sort(), [...JSON.stringify(STORIES).matchAll(/"voice":"([^"]+)/g)].map((m) => `voice/t-${m[1]}.m4a`).sort(), 'todo lo grabado se oye');
+});
+
+test('la última historia vuelve a París y va a las ciudades donde mejor le ha ido a quien juega', () => {
+  assert.deepEqual(STORIES.filter((s) => s.home).map((s) => s.id), [STORIES.at(-1).id], 'recuerda a las otras: va al final');
+  for (let seed = 1; seed <= 6; seed++) {
+    const p = new Traveller(seed * 7).begin().play();
+    while (!storyOf(p.begin().l)?.home) p.play();
+    const { route } = p.l, dear = dearOf(p.album), avg = (ids) => ids.reduce((a, id) => a + dear[id], 0) / ids.length, rest = Object.keys(dear).filter((id) => !route.includes(id));
+    assert.ok(isRoute(route) && route[0] === 'paris');
+    assert.ok(avg(route.slice(1)) < avg(rest) - .3, `${avg(route.slice(1))} y ${avg(rest)}`);
+    const { spots } = atlasOf(stopsOf(p.l), 2);
+    assert.ok(spots.at(-1)[0] - spots[0][0] < 1910, 'siempre hacia el este, una sola vuelta');
+  }
+});
+
+test('cuando se acaban las historias, la portada se acuerda de una distinta cada vez', () => {
+  for (const [mood, text] of OLD) { assert.ok(MOODS.includes(mood) && text.length <= 165, `${text.length}: ${text}`); assert.doesNotMatch(text, /[{}]|año pasado|Comodín|Willa/); }
+  const p = new Traveller(4).begin().play(), said = [];
+  for (let n = 0; n < STORIES.length + OLD.length; n++) { p.begin(); if (!p.l.story) said.push(OLD.findIndex(([, t]) => opening(p.l, who).lines.some((x) => x.text === t))); p.play(); }
+  assert.deepEqual(said, OLD.map((_, i) => i));
 });
 
 test('la portada dice cómo terminó el tour anterior sólo si se sabe', () => {

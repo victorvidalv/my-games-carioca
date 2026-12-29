@@ -34,6 +34,12 @@
   /** La última carta se abrió cuando el tour iba en la ciudad n: lo que pasó después es lo que recuerda la nueva. */
   const since = (day, ends, n) => { const { cartas: { read } } = mailed(day, 4); return { cartas: { read: [...read.slice(0, -1), { ...read.at(-1), trip: { id: PRUEBA.trips[ends], n } }] } }; };
   const GROUPS = {
+    'Las siete historias nuevas, del cuarto tour al décimo': [
+      ...PRUEBA.tales.flatMap(({ id, title, tour, turn }) => [
+        { name: `Tour ${tour}: ${title}`, note: '«Continuar»: cómo empieza', main: true, ends: `${id}-1` }, { name: `Tour ${tour}, ciudad ${turn}`, note: 'Lo que pasa a mitad de camino', ends: `${id}-2` }, { name: `Tour ${tour}, última partida`, note: 'Gánala y mira cómo termina la historia', ends: `${id}-3` },
+      ]),
+      { name: 'Tour 11', note: 'Cuando ya se contaron todas: ruta nueva y recuerdos', ends: 'despues' },
+    ].map((x) => ({ ...x, clock: [TUE, 19], mode: 'invertido' })),
     'El segundo tour, y el tercero': [
       { name: 'Empieza el segundo tour', note: '«Continuar»: la portada nueva, con otra ruta y una historia', clock: [TUE, 19], main: true, ends: 'segundo', mode: 'invertido' },
       { name: 'Termina el primero y sigue de largo', note: 'Gana la última partida, mira el final y toca «Otro tour»', clock: [TUE, 19], main: true, ends: 'tour', mode: 'invertido' },
@@ -45,7 +51,6 @@
       { name: 'Tercer tour, última partida', note: 'Aparece el dueño del bolso', clock: [TUE, 19], ends: 'bolso', mode: 'invertido' },
       { name: 'Una carta que se acuerda del tour', note: 'Abre el buzón y lee la posdata', clock: [TUE, 10], main: true, ends: 'carta', set: since(TUE, 'carta', 3) },
       { name: 'La carta, si no jugaste', note: 'Se acuerda igual, sin apurarte', clock: [TUE, 10], ends: 'callada', set: since(TUE, 'callada', 5) },
-      { name: 'Empieza el cuarto tour', note: 'Mientras escribo más historias: ruta nueva y recuerdos', small: true, clock: [TUE, 19], ends: 'cuarto', mode: 'invertido' },
     ],
     'Tessa conversa mucho más': [
       { name: 'En plena llamada', note: '«Seguir jugando»: es la segunda ronda, y no se queda callada', clock: [CALL, 11], main: true, ends: 'charla', llamada: call('tranvia', 2, ['hello', 'tale']), set: story },
