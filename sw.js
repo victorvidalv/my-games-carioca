@@ -3,11 +3,12 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-d34e22500495';
+const VERSION = 'carioca-9bbe18704026';
 const FILES = {
-  'index.html': ['85bd7f7f19', 2141],
+  'index.html': ['2e9f8543dd', 2190],
   'manifest.webmanifest': ['e5d8f5b719', 586],
   'css/base.css': ['65f62e4595', 10828],
+  'css/control.css': ['7fdd7858bc', 5761],
   'css/decks.css': ['039c8825c7', 4662],
   'css/guests.css': ['a891534c45', 4237],
   'css/home.css': ['1fd161b69d', 17377],
@@ -45,7 +46,7 @@ const FILES = {
   'js/app/dress.js': ['63b39f3b2d', 892],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/record.js': ['8ff2e1d214', 6388],
-  'js/app/release.js': ['afdbc93d5d', 125],
+  'js/app/release.js': ['f959285482', 125],
   'js/app/rewards.js': ['80b2f037e7', 9510],
   'js/app/stopwatch.js': ['b0b8225585', 1834],
   'js/app/trophies.js': ['57b97fd3ef', 7430],
@@ -62,6 +63,16 @@ const FILES = {
   'js/audio/viaje-barco.m4a': ['20b27f2207', 29929],
   'js/audio/viaje-tren.m4a': ['41ce4a7187', 26874],
   'js/audio/voice.js': ['24e7b700ca', 14142],
+  'js/control/ayuda.js': ['f3b6810c8a', 1209],
+  'js/control/cerca.js': ['719cfdd677', 2409],
+  'js/control/franja.js': ['a064cb0893', 1513],
+  'js/control/index.js': ['f9c9a28116', 7697],
+  'js/control/lector.js': ['0b8a3c1347', 2659],
+  'js/control/lugares/menus.js': ['197259cd66', 2419],
+  'js/control/lugares/mesa.js': ['c650e054bf', 6415],
+  'js/control/lugares/solitario.js': ['21f8534f5c', 3233],
+  'js/control/pantalla.js': ['19f3e0a130', 4298],
+  'js/control/xbox.js': ['69285f63d1', 917],
   'js/engine/cards.js': ['44ddcec034', 1812],
   'js/engine/cost.js': ['ce92dbb96a', 4879],
   'js/engine/game.js': ['666857ac2c', 9834],
@@ -81,7 +92,7 @@ const FILES = {
   'js/letters/ui/button.js': ['3feba653f5', 1189],
   'js/letters/ui/envelope.js': ['63988bd55d', 1161],
   'js/letters/ui/screen.js': ['e25fa59962', 7475],
-  'js/main.js': ['c1a6c137e6', 2435],
+  'js/main.js': ['856f46d8fe', 2587],
   'js/modes/game.js': ['e61b9e2d8c', 2328],
   'js/modes/index.js': ['d011d6a6f6', 945],
   'js/modes/individual/index.js': ['d20fff85d6', 1486],
