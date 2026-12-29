@@ -106,7 +106,7 @@ test('una carta de una versión anterior dice lo mismo que decía, y una nueva n
   const letters = new Letters({ load: () => box, save: (x) => { box = JSON.parse(JSON.stringify(x)); }, name: () => 'Ana', started: () => true, trip: () => going, cityOf, nameOf: (id) => id.toUpperCase(), post: POST, now: () => now });
   assert.equal(letters.open(), 5);
   assert.deepEqual(old.map((_, i) => letters.read(i).recall), said);
-  const text = `No me olvido de ${cityOf(cities[4])}: ganaste tú, y MOLLY todavía no entiende cómo. Descansa, que el Tour nos espera en ${cityOf(cities[5])}. Yo alcanzo a llegar, aunque sea con los zapatos mojados.`;
+  const text = `No me olvido de ${cityOf(cities[4])}: ganaste tú, y MOLLY todavía no entiende cómo. Descansa, que el Tour nos espera en ${cityOf(cities[5])}.`;
   assert.equal(letters.read(5).recall, text);
   going = { ...going, form: [...going.form, 1, 1] }; now = at(DAYS[6]); letters.open();
   assert.equal(letters.read(5).recall, text);
@@ -123,7 +123,7 @@ test('los recuerdos del Tour: ninguno se repite mientras queden otros, y todos s
     assert.ok(read.every((x, i) => !i || x.recall.line !== read[i - 1].recall.line), kind);
     for (const { recall } of read) for (const name of ['Ana María', '']) {
       const out = tourNote(recall, (x) => named(x, name), cityOf, () => 'Nigel');
-      assert.ok(out.length > 40 && out.length <= 260, `${out.length}: ${out}`);
+      assert.ok(out.length > 40 && out.length <= 170, `${out.length}: ${out}`);
       assert.doesNotMatch(out, /[{}]|undefined|\s[,.;:]|,[.!?]|^\s|\s$| {2}|—|Comodín|Willa/, out);
     }
     // Sin rival, ninguna que lo nombre.
@@ -198,7 +198,8 @@ test('los textos: cada carta completa y breve, con nombre o sin él', () => {
     assert.ok(x.replies.every((r) => r.say.length <= 32 && r.back), x.id);
     assert.ok(x.silence && x.place && x.country, x.id);
     const words = x.text.join(' ').split(/\s+/).length;
-    assert.ok(words >= 60 && words <= 135, `${x.id}: ${words}`);
+    assert.ok(words >= 40 && words <= 80, `${x.id}: ${words}`); // que se lea de una mirada: lo pidió Victor
+    for (const line of [x.silence, ...x.replies.map((r) => r.back)]) assert.ok(line.split(/\s+/).length <= 20, `${x.id}: ${line}`);
   }
   const lines = [...LETTERS.flatMap((x) => [...x.text, x.silence, ...x.replies.map((r) => r.back)]), ...Object.values(RECALL).flat()].filter(Boolean);
   assert.equal(new Set(lines).size, lines.length, 'ninguna frase se repite');
