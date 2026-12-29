@@ -2,7 +2,8 @@
 // Dice qué toca y qué frase va, y no conoce la pantalla, el guardado ni el reloj: se los entregan (app/app.js). Los textos están en trips.js y la mesa, en js/modes/parejas/call.js.
 //   Lo guardado: { day: el día de la última invitación, contado de corrido en la hora de Chile, step: en qué va (STEPS), id: cuál de las llamadas tocó, said: lo que ya dijo en esa llamada,
 //     seen: { llamada: qué día }, ends: { grito del final: qué día }, foes: los rivales de esa vez }
-import { CALL_DAY, CITIES, DAY_NAME, ENDS, ROUTE, SPOKEN, TRIPS } from './trips.js';
+import { DRAFT } from './draft.js';
+import { ASIDES, CALL_DAY, CITIES, DAY_NAME, ENDS, ROUTE, SPOKEN, TRIPS } from './trips.js';
 import { clockAt, FROM, LATE, TO } from '../week/calendar.js';
 
 const WEEK = 7;
@@ -46,7 +47,7 @@ const say = (text) => text.replace('{dia}', DAY_NAME);
 const fileOf = (id) => `voice/m-${id}.m4a`;
 const rows = (map) => Object.entries(map).map(([id, text]) => ({ id, text, file: fileOf(id) }));
 /** Todo lo que se oye en las llamadas: [{ id, text, file }]. */
-export const CALL_LINES = [...TRIPS.flatMap((t) => SPOKEN.map((part) => ({ id: `${t.id}-${part}`, text: say(t[part]), file: fileOf(`${t.id}-${part}`) }))), ...Object.values(ENDS).flatMap(rows)];
+export const CALL_LINES = [...TRIPS.flatMap((t) => [...SPOKEN, ...ASIDES].filter((part) => t[part]).map((part) => ({ id: `${t.id}-${part}`, text: say(t[part]), file: fileOf(`${t.id}-${part}`) }))), ...Object.values(ENDS).flatMap(rows)];
 
 export class Call {
   #back = false; // ya se le recordó, desde que se abrió el juego, que hay una a medias
@@ -61,7 +62,7 @@ export class Call {
   get #going() { const call = this.#now; return !!call && (call.step === FIRST || call.step === AGAIN); }
 
   /** De cuál se trata (trips.js), con su ciudad: { ...llamada, place, zone, day }. */
-  get trip() { const { id, day } = this.#saved, t = TRIPS.find((x) => x.id === id), { name, zone } = CITIES[t.city]; return { ...t, place: name, zone, day }; }
+  get trip() { const { id, day } = this.#saved, t = TRIPS.find((x) => x.id === id), { name, zone } = CITIES[t.city]; return { ...t, ...DRAFT.llamada[id], place: name, zone, day }; }
   /** Qué hora es allá. */
   get hour() { try { return new Intl.DateTimeFormat('es-CL', { timeZone: this.trip.zone, hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(this.from.now()); } catch { return ''; } }
 
@@ -103,10 +104,10 @@ export class Call {
 
   /** Lo que le queda por decir en la mesa: { parte: { id, text, file } }. */
   get lines() {
-    const { step, said } = this.#saved, t = this.trip, parts = step === AGAIN ? ['again'] : ['hello', 'tale', 'later'];
+    const { step, said } = this.#saved, t = this.trip, parts = step === AGAIN ? ['again'] : ['hello', 'tale', ...ASIDES, 'later'].filter((part) => t[part]);
     return Object.fromEntries(parts.filter((part) => !said.includes(part)).map((part) => [part, this.line(part, t)]));
   }
-  line(part, t = this.trip) { return { id: `${t.id}-${part}`, text: say(t[part]), file: fileOf(`${t.id}-${part}`) }; }
+  line(part, t = this.trip) { return { id: `${t.id}-${part}`, text: say(t[part]), file: DRAFT.llamada[t.id]?.[part] ? null : fileOf(`${t.id}-${part}`) }; }
   /** Ya lo dijo: si se cierra el juego y se vuelve, no lo repite. */
   say(part) { this.#note({ said: [...this.#saved.said, part] }); }
   /** Lo que grita al final, de lo que no se ha oído en tres meses; o null. how: 'win' | 'lose' | 'tie' */

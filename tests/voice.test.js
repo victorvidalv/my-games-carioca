@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { TESSA, pickTessa, tessaLines } from '../js/tessa/voice.js';
 import { PARTNER } from '../js/tessa/partner.js';
+import { BESIDE_LINES } from '../js/tessa/beside-lines.js';
 import { CALL_LINES } from '../js/tessa/call.js';
 import { SATURDAY_LINES } from '../js/tessa/friend.js';
 import { EVENT_LINES } from '../js/week/voice.js';
@@ -56,7 +57,7 @@ test('en el multijugador, lo que abre la partida nombra su primera ronda', () =>
 });
 
 test('hay un audio por frase, sin sobrantes, y todos livianos', () => {
-  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER, ...SATURDAY_LINES, ...CALL_LINES, ...EVENT_LINES];
+  const said = [...PAIRS.flatMap(pairLines), ...SOLO.flatMap(soloLines), ...allRounds, ...firstDownLines(true), ...ends, ...pointLines(true), ...pointLines(false), ...Object.values(DUEL_LINES).flat(), ...pointStarts.flatMap((x) => x.lines), ...duelStarts.flatMap((x) => x.lines), ...tourLines, ...OCCASIONS.flatMap(streetLines), ...Object.keys(TESSA).flatMap(tessaLines), ...PARTNER, ...BESIDE_LINES, ...SATURDAY_LINES, ...CALL_LINES, ...EVENT_LINES];
   const used = [...new Set(said.map((x) => x.file.slice(6)))].sort();
   assert.equal(new Set(said.map((x) => `${/^voice\/([ys]-|m-.*-)/.test(x.file)} ${x.text}`)).size, used.length); // ningún audio sirve para dos frases
   const files = readdirSync('voice').sort();

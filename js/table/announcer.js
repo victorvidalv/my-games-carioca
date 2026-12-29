@@ -12,13 +12,13 @@ export function announce(key, lines) {
   return playVoice(line.file);
 }
 
-/** Tessa exclama algo de esa ocasión: { id, text, voice }, con la misma promesa; o null si todo lo que podría decir está muy fresco. */
-export function exclaim(occasion) {
-  const line = pickTessa(occasion, loadCheers());
+/** Tessa exclama algo de esa ocasión: { id, text, face, voice }, con la misma promesa; face, si la frase trae la suya. beside: está al lado de la mesa, y puede decir más cosas; o null si todo lo que podría decir está muy fresco. */
+export function exclaim(occasion, beside = false) {
+  const line = pickTessa(occasion, loadCheers(), Math.random, beside);
   if (!line) return null;
   rememberCheer(line.id);
-  return { id: line.id, text: line.text, voice: playVoice(line.file) };
+  return { id: line.id, text: line.text, face: line.face, voice: line.file ? playVoice(line.file) : Promise.resolve(0) };
 }
-export const canExclaim = (occasion) => !!pickTessa(occasion, loadCheers());
+export const canExclaim = (occasion, beside = false) => !!pickTessa(occasion, loadCheers(), Math.random, beside);
 /** Lo que necesita para asomarse (js/tessa/ui/peek.js). */
 export const tessaSays = { exclaim, canExclaim };

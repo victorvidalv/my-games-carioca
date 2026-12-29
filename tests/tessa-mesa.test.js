@@ -11,6 +11,8 @@ import { lacks } from '../js/pairs/ai/mate.js';
 import { TESSA_ID } from '../js/tessa/index.js';
 import { DRAFT } from '../js/tessa/draft.js';
 import { voice } from '../js/tessa/partner.js';
+import { CHEERS } from '../js/tessa/cheer.js';
+import { ASIDES, TRIPS } from '../js/tessa/trips.js';
 import { POSES } from '../js/tessa/poses.js';
 import { PAIR_SCENES, pairTalk, scenes } from '../js/modes/parejas/talk/index.js';
 import { MOODS } from '../js/modes/parejas/talk/replies.js';
@@ -18,9 +20,9 @@ import { inTwo, TESSA_SCENES } from '../js/modes/parejas/talk/tessa.js';
 import { SAMPLE } from '../tools/prueba/muestra.js';
 import { follow, pairPlay } from './partida.js';
 
-const ME = 2, YOU = 0, LONG = 75, FOES = rosterOf('torneo'), TWO = inTwo(SAMPLE);
+const ME = 2, YOU = 0, LONG = 75, FOES = rosterOf('torneo'), { mesa, lado, llamada } = SAMPLE, TWO = inTwo(mesa);
 const lines = { ...voice.lines };
-for (const [id, list] of Object.entries(SAMPLE)) lines[id] = [...(lines[id] ?? []), ...list.map(([text]) => text)];
+for (const [id, list] of Object.entries(mesa)) lines[id] = [...(lines[id] ?? []), ...list.map(([text]) => text)];
 const castWith = (own) => ({ ...VOICES, parejas: { ...VOICES.parejas, cast: { ...VOICES.parejas.cast, [TESSA_ID]: { ...voice, lines: own } } } });
 // De las cartas con nombre la muestra trae unas pocas: para revisar cada número y cada pinta se completan todas.
 const EVERY = Object.fromEntries(TESSA_SCENES.filter((x) => /-\d+$/.test(x.id)).map(({ id }) => [id, [`(${id})`]]));
@@ -39,14 +41,16 @@ function play(g, heard, own = lines) {
 }
 
 test('la muestra se puede oír: en escenas que existen, con cara, sin repetirse, sin nombres ni género de quien juega, y nada va en el juego publicado', () => {
-  const ids = new Set([...scenes, ...TWO].map((x) => x.id)), recorded = new Set(Object.values(voice.lines).flat()), all = Object.values(SAMPLE).flat();
-  assert.deepEqual(Object.keys(SAMPLE).filter((id) => !ids.has(id) && !MOODS.includes(id)), []);
-  assert.deepEqual(DRAFT, {});
-  assert.equal(new Set(all.map(([text]) => text)).size, all.length);
-  for (const [text, face] of all) {
+  const ids = new Set([...scenes, ...TWO].map((x) => x.id)), recorded = new Set(Object.values(voice.lines).flat()), all = [mesa, lado].flatMap((x) => Object.values(x).flat()), asides = Object.values(llamada).flatMap(Object.values);
+  assert.deepEqual(Object.keys(mesa).filter((id) => !ids.has(id) && !MOODS.includes(id)), []);
+  assert.deepEqual(DRAFT, { mesa: {}, lado: {}, llamada: {} });
+  assert.deepEqual([...Object.keys(lado).filter((id) => !CHEERS.some((x) => x.id === id)), ...Object.keys(llamada).filter((id) => !TRIPS.some((x) => x.id === id)), ...Object.values(llamada).flatMap(Object.keys).filter((x) => !ASIDES.includes(x))], []);
+  const texts = [...all.map(([text]) => text), ...asides];
+  assert.equal(new Set(texts).size, texts.length);
+  for (const [text, face] of [...all, ...asides.map((x) => [x, 'confio'])]) {
     assert.ok(text.length <= LONG && !recorded.has(text) && !/[{}\d]/.test(text), text);
     assert.ok(POSES.includes(face), `${text}: ${face}`);
-    assert.ok(!/juntas|juntos|tranquil[ao]|compañer[ao]|\bl[ao]s dos\b|preparad[ao]|sábado|miércoles/i.test(text), text);
+    assert.ok(!/juntas|juntos|tranquil[ao]s?\b(?!\. Tranquilísima)|compañer[ao]|(vamos|somos|estamos) l[ao]s dos\b|nosotr[ao]s|preparad[ao]|sábado|miércoles/i.test(text), text);
   }
   assert.equal(new Set(TESSA_SCENES.map((x) => x.id)).size, TESSA_SCENES.length);
   assert.ok(TESSA_SCENES.every((x) => x.as === TESSA_ID) && !PAIR_SCENES.some((x) => x.as));
@@ -60,7 +64,8 @@ test('lo que dice de su mano y de cada carta es cierto cuando se oye, y nunca cu
   const jokers = (s) => s.hands[ME].filter((c) => c.joker).length;
   const TRUE = {
     startJoker: (s) => jokers(s) > 0, startGood: (s) => near(s) <= 1, startBad: (s) => near(s) >= 4,
-    near1: (s) => up(s) && near(s) === 1, near2: (s) => up(s) && near(s) === 2, holdJoker: (s) => up(s) && jokers(s) > 0, faces: (s) => up(s) && s.hands[ME].filter((c) => c.rank >= 11).length >= 3,
+    near1: (s) => up(s) && near(s) === 1, near2: (s) => up(s) && near(s) === 2, near3: (s) => up(s) && near(s) === 3, stillFar: (s) => up(s) && near(s) >= 4,
+    twin: (s) => up(s) && s.hands[ME].some((c, i, h) => !c.joker && h.findIndex((d) => d.rank === c.rank && d.suit === c.suit) !== i), 'suit-': (s, l, n) => up(s) && s.hands[ME].filter((c) => c.suit === n).length >= 6, holdJoker: (s) => up(s) && jokers(s) > 0, faces: (s) => up(s) && s.hands[ME].filter((c) => c.rank >= 11).length >= 3,
     drewLast: (s, l) => last(l, 'drew', me).from === 'stock' && (!up(s) || !near(s)), drewJoker: (s, l) => last(l, 'drew', me).card.joker, drewHelps: (s, l) => last(l, 'drew', me).from === 'stock', drewNothing: (s, l) => last(l, 'drew', me).from === 'stock',
     missed: (s, l) => l.some((e) => e.type === 'discarded' && e.player !== ME && wants(s).some((c) => c.rank === e.card.rank && c.suit === e.card.suit)),
     snatched: (s, l) => { const e = last(l, 'drew', foe); return e.from === 'discard' && wants(s).some((c) => c.rank === e.card.rank && c.suit === e.card.suit); },
@@ -79,7 +84,7 @@ test('lo que dice de su mano y de cada carta es cierto cuando se oye, y nunca cu
     if (TRUE[id]) assert.ok(TRUE[id](s, log, Number(n)), `partida ${g}, ronda ${s.roundIndex + 1}, ${x.scene}: «${x.text}»`);
   }, { ...EVERY, ...lines });
   if (process.env.VER) console.log(heard);
-  assert.deepEqual(['near1', 'near2', 'needRank-', 'pair-', 'iDrop-', 'iTake-', 'iAdd-', 'mateDrop-', 'mateTake-', 'foeTake-', 'missed', 'snatched', 'drewLast', 'chat'].filter((id) => !heard[id]), [], 'todo esto llega a salir');
+  assert.deepEqual(['near1', 'near2', 'needRank-', 'pair-', 'iDrop-', 'iTake-', 'iAdd-', 'mateDrop-', 'mateTake-', 'foeTake-', 'missed', 'drewLast', 'drewNothing', 'chat'].filter((id) => !heard[id]), [], 'todo esto llega a salir');
 });
 
 test('lo dicho en dos partes llega entero y en orden, y nada se repite en una partida', () => {

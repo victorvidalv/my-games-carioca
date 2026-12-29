@@ -7,7 +7,7 @@ const ME = 0; // la persona, en la mesa
 export const MAX = 5; // por partida
 /** Cuánto habla. max y round: por partida y por ronda · odds: por cuánto se multiplica lo seguido que comenta cada ocasión · rest: los ms que calla entre una y otra · all: si comenta también lo que sólo va los sábados */
 export const TOUR = { max: MAX, round: 1, odds: 1, rest: 0 }, BESIDE = { max: 40, round: 6, odds: 4, rest: 25000, all: true };
-/** De la que más importa a la que menos. when(hechos) · odds: qué tan seguido lo comenta · beside: sólo los sábados. Su cara depende de la frase: FACES. */
+/** De la que más importa a la que menos. when(hechos) · odds: qué tan seguido lo comenta · beside: sólo los sábados · each: cada cuántas vueltas se vuelve a pensar, si no es una vez por ronda. Su cara depende de la frase: FACES. */
 export const CHEERS = [
   { id: 'volando', odds: .2, when: (f) => f.justDown && f.soon },
   { id: 'abre', odds: .25, when: (f) => f.justDown && f.first && !f.soon },
@@ -25,6 +25,7 @@ export const CHEERS = [
   { id: 'calma', odds: .12, when: (f) => !f.down && f.theirs === f.seats - 1 },
   { id: 'larga', odds: .1, when: (f) => !f.down && !f.theirs && f.lap >= 9 },
   { id: 'calma', odds: .1, beside: true, when: (f) => !f.down && f.theirs > 0 && f.lap >= 5 },
+  { id: 'charla', odds: .12, beside: true, each: 4, when: (f) => f.lap > 1 },
 ];
 
 /** Con qué pose dice cada frase (POSES, en tessa/poses.js): la misma emoción en la cara, en la voz y en el texto. Si hay dos, no repite la de la vez anterior. */
@@ -66,7 +67,7 @@ export function cheerFor(state, memo, rng = Math.random, sayable = () => true, s
   const f = cheerFacts(state);
   if (memo.said.length >= (f.round < f.rounds ? pace.max - 1 : pace.max) || memo.said.filter((x) => x === f.round).length >= pace.round) return null; // la última se guarda para la ronda final
   for (const c of CHEERS) {
-    const key = `${f.round}-${c.id}`;
+    const key = `${f.round}-${c.id}${c.each ? `-${Math.floor(f.lap / c.each)}` : ''}`;
     if ((c.beside && !pace.all) || skip.includes(c.id) || memo.tried.includes(key) || !c.when(f)) continue;
     memo.tried.push(key);
     if (rng() < c.odds * pace.odds && sayable(c.id)) { memo.said.push(f.round); return c; }

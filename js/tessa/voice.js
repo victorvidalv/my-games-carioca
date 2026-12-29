@@ -1,5 +1,7 @@
 // La voz de Tessa, la coach del Tour: exclamaciones cortas, por ocasión. Los audios están en voice/y-*.m4a, uno por frase.
 // En las conversaciones acompañan a la línea que se lee (tessa/coach.js dice cuál); en la mesa salen con su retrato (tessa/cheer.js dice cuándo).
+import { besideLines } from './beside-lines.js';
+
 export const TESSA = {
   // Conversaciones
   soy: { 'soy-tessa': '¡Hola! Soy Tessa.', 'soy-yo': '¡Soy yo, Tessa!' },
@@ -39,9 +41,9 @@ export const TESSA = {
 export const tessaLines = (occasion) => Object.entries(TESSA[occasion]).map(([id, text]) => ({ id, text, file: `voice/y-${id}.m4a` }));
 
 const REST = 15; // después de decir una, cuántas otras tienen que pasar antes de que vuelva
-/** La que hace más tiempo no dice; o null si todas están muy frescas: mejor callar que repetir. used: los id ya dichos, del más antiguo al más reciente. */
-export function pickTessa(occasion, used, rng = Math.random) {
+/** La que hace más tiempo no dice; o null si todas están muy frescas: mejor callar que repetir. used: los id ya dichos, del más antiguo al más reciente. beside: también lo que sólo dice al lado de una mesa, los sábados. */
+export function pickTessa(occasion, used, rng = Math.random, beside = false) {
   const age = (x) => { const i = used.lastIndexOf(x.id); return i < 0 ? Infinity : used.length - 1 - i; };
-  const able = tessaLines(occasion).filter((x) => age(x) >= REST), oldest = Math.max(...able.map(age)), best = able.filter((x) => age(x) === oldest);
+  const able = [...(TESSA[occasion] ? tessaLines(occasion) : []), ...(beside ? besideLines(occasion) : [])].filter((x) => age(x) >= REST), oldest = Math.max(...able.map(age)), best = able.filter((x) => age(x) === oldest);
   return best[Math.floor(rng() * best.length)] ?? null;
 }

@@ -35,7 +35,7 @@
     'Tessa conversa mucho más': [
       { name: 'En plena llamada', note: '«Seguir jugando»: es la segunda ronda, y no se queda callada', clock: [CALL, 11], main: true, ends: 'charla', llamada: call('tranvia', 2, ['hello', 'tale']), set: story },
       { name: 'Un sábado, de pareja', note: 'Pestaña Parejas, «Continuar»: está en tu equipo', clock: [SAT, 11], main: true, ends: 'pareja', mode: 'torneo', visita: met, compania: first },
-      { name: 'Un sábado, al lado de tu mesa', note: 'Pestaña Individual, «Continuar»: mira y comenta. Aquí todo lo que dice ya tiene voz', clock: [SAT, 12], ends: 'vecina', mode: 'clasica', visita: met, compania: first },
+      { name: 'Un sábado, al lado de tu mesa', note: 'Pestaña Individual, «Continuar»: mira, comenta y conversa', clock: [SAT, 12], ends: 'vecina', mode: 'clasica', visita: met, compania: first },
       { name: 'Una llamada desde el principio', note: 'Te escribe para jugar en equipo', clock: [CALL, 10], set: story },
     ],
     'Quién acompaña en la mesa': [

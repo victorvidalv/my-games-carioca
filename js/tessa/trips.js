@@ -3,7 +3,7 @@
 // {dia} es el nombre de CALL_DAY: si se cambia el día, se graban de nuevo las despedidas y nada más.
 //   id     no se cambia: queda guardado, y es el nombre de sus audios (voice/m-<id>-<parte>.m4a) · city: desde dónde (CITIES)
 //   invite el mensaje con que invita, escrito · hello: al partir, la llamada · tale: lo que le pasó ahí · later: cómo siguió, unas rondas después
-//   again  al empezar la revancha, si la hay · bye: la despedida, de vuelta en el inicio
+//   side, wish  otras dos cosas de esa ciudad, entre una y otra · again  al empezar la revancha, si la hay · bye: la despedida, de vuelta en el inicio
 // Todo tiene que ser cierto a cualquier hora, en cualquier mes y como sea que haya terminado la partida; sin nombres ni género de quien juega, y sin culpar a su conexión: podría creer que el juego falla.
 import { DAY_NAMES, WEEK } from '../week/calendar.js';
 /** Qué día de la semana llama. Se cambia en js/week/calendar.js. */
@@ -20,6 +20,8 @@ export const CITIES = {
 export const ROUTE = Object.keys(CITIES);
 /** Lo que se oye, en el orden en que pasa. */
 export const SPOKEN = ['hello', 'tale', 'later', 'again', 'bye'];
+/** Lo que además cuenta de esa ciudad, si lo tiene. */
+export const ASIDES = ['side', 'wish'];
 
 export const TRIPS = [
   {

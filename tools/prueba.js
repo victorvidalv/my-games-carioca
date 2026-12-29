@@ -30,7 +30,8 @@ rmSync(join(out, 'paquetes'), { recursive: true, force: true });
 mkdirSync(join(out, 'paquetes'), { recursive: true });
 
 /** Las frases por grabar, con un lápiz al final para reconocerlas: se leen y todavía no suenan. */
-const draftOf = (sample) => `export const DRAFT = ${JSON.stringify(Object.fromEntries(Object.entries(sample).map(([id, list]) => [id, list.map(([text, face]) => [`${text} ✎`, face])])))};\n`;
+const marked = (group) => Object.fromEntries(Object.entries(group).map(([id, list]) => [id, list.map(([text, face]) => [`${text} ✎`, face])]));
+const draftOf = ({ mesa = {}, lado = {}, llamada = {} }) => `export const DRAFT = ${JSON.stringify({ mesa: marked(mesa), lado: marked(lado), llamada: Object.fromEntries(Object.entries(llamada).map(([id, parts]) => [id, Object.fromEntries(Object.entries(parts).map(([part, text]) => [part, `${text} ✎`]))])) })};\n`;
 
 // El código, en un archivo: sin lo que instala y actualiza, sin servicio y con las canciones que van
 const work = mkdtempSync(join(tmpdir(), 'prueba-'));

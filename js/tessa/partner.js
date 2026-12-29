@@ -74,7 +74,7 @@ const fileOf = (id) => `voice/y-${id}.m4a`;
 const rows = (group) => Object.entries(group).map(([id, [text, pose]]) => ({ id, text, pose, file: fileOf(id) }));
 /** Todo lo que dice como pareja: [{ id, text, pose, file }]. */
 export const PARTNER = [SPOKEN, END, NOTICE].flatMap((part) => Object.values(part).flatMap(rows));
-const drafts = Object.entries(DRAFT).map(([scene, list]) => [scene, list.map(([text, pose], i) => ({ id: `${scene}-${i + 1}`, text, pose, file: null }))]);
+const drafts = Object.entries(DRAFT.mesa).map(([scene, list]) => [scene, list.map(([text, pose], i) => ({ id: `${scene}-${i + 1}`, text, pose, file: null }))]);
 const BY_TEXT = new Map([...Object.values(SPOKEN).flatMap(rows), ...drafts.flatMap(([, list]) => list)].map((x) => [x.text, x]));
 /** El audio y la cara de una frase, por su texto. */
 export const partnerLine = (text) => BY_TEXT.get(text);
@@ -89,4 +89,4 @@ function textsOf() {
 }
 
 /** Su voz para el motor (js/talk). only: no dice nada que no esté aquí. talk y likes: cuántas ganas tiene de hablar y qué la entusiasma. often: cuántas veces más que los demás comenta lo mismo en una partida. most y rest: cuántas dice a lo más y los ms que descansa entre una y otra. Con esto salen unas treinta y siete por partida, más de una por minuto (tests/tessa.test.js); quien hace que no canse es el director, que le exige más a cada comentario si se acaba de hablar. */
-export const voice = { only: true, react: 600, talk: 30, often: 3, likes: { down: 14, low: 12, joker: 6, idle: 20, take: 20, add: 14, card: 22 }, most: 60, rest: 12000, lines: textsOf() };
+export const voice = { only: true, react: 600, talk: 30, often: 3, likes: { down: 14, low: 12, joker: 6, idle: 20, take: 20, add: 14, card: 22, hand: 14, luck: 14 }, most: 90, rest: 12000, lines: textsOf() };

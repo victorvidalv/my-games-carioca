@@ -91,10 +91,10 @@ export const TABLE = {
   // Conversar
   chat: {
     'mi-abuela-decia': ['Mi abuela decía que las cartas escuchan. Por eso les hablo bonito.', 'respira'],
-    'cuando-pienso-mucho': ['Cuando pienso mucho arrugo la nariz. Ahora mismo, por ejemplo.', 'dedos'],
     'una-vez-jugue': ['Una vez jugué toda una partida con una carta pegada al codo.', 'asombro'],
     'me-gusta-este': ['Me gusta este ratito. No sé si se nota, pero me gusta.', 'confio'],
   },
+  chatting: { 'cuando-pienso-mucho': ['Cuando pienso mucho arrugo la nariz. Ahora mismo, por ejemplo.', 'dedos'] },
   'dos-1': { 'adivinanza-tiene-corazones': ['Adivinanza: tiene corazones y nunca se enamora. Piénsala.', 'dedos'] },
   'dos-1b': { 'y-la-baraja': ['¿Y? ¡La baraja! Llena de corazones, y ni uno se enamora.', 'bravo'] },
   'dos-2': { 'tengo-una-teoria': ['Tengo una teoría: si no miro el mazo, sale lo que quiero.', 'ojos'] },

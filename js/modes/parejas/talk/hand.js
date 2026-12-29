@@ -5,7 +5,7 @@ import { getRound } from '../../../engine/rules.js';
 import { mates } from '../../../pairs/teams.js';
 import { lacks } from '../../../pairs/ai/mate.js';
 
-const ROOM = { near: 1 }, FACE = 11; // jota, reina y rey
+const ROOM = { near: 1 }, FACE = 11, LOTS = 6; // jota, reina y rey; cuántas de una pinta son muchas
 const same = (list) => (list.length && list.every((x) => x === list[0]) ? list[0] : null);
 
 export class Hand {
@@ -22,6 +22,8 @@ export class Hand {
       f.near = lacks(hand, round);
       f.jokers = hand.filter((c) => c.joker).length;
       f.faces = hand.filter((c) => c.rank >= FACE).length;
+      f.lots = [0, 1, 2, 3].find((p) => hand.filter((c) => !c.joker && c.suit === p).length >= LOTS) ?? null; // la pinta que le sobra
+      f.twin = new Set(hand.filter((c) => !c.joker).map(cardKey)).size < hand.length - f.jokers; // dos cartas iguales, una de cada baraja
       if (e.type === 'drew') f.gained = lacks(hand.filter((c) => c !== card && c.id !== card.id), round) - f.near;
       else {
         this.#wants = new Set(f.near === ROOM.near ? Array.from({ length: 52 }, (_, k) => k).filter((k) => !lacks([...hand, keyToCard(k)], round)) : []);
