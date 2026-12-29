@@ -54,16 +54,6 @@ En su día se juega una partida y, si se quiere, una sola revancha, con las regl
 4. La revancha, la historia (`js/week/history.js`), lo guardado y el botón del inicio ya funcionan solos.
 5. Se revisa con `node tests/eventos.js`, y se le agrega un momento en `tools/prueba/puerta.js`.
 
-## El control de Xbox
-
-Todo está en `js/control` y `css/control.css`, y sólo `js/main.js` lo llama: sin un control conectado no hace nada. No tiene jugadas propias: marca un lugar de la pantalla y aprieta por la persona los mismos botones que el dedo. Por eso una ventana nueva ya se recorre con la cruceta sin escribir nada, si sus botones son `button`. Hay que tocar algo sólo si:
-
-- la ventana ocupa toda la pantalla: se agrega a las primeras líneas de `css/control.css`, para que deje libre la franja de abajo;
-- se cierra con una palabra nueva: va en `BACK`, en `js/control/lugares/menus.js`, y así B la cierra;
-- cambian los botones de la mesa o del Solitario: `mesa.js` y `solitario.js`, en esa misma carpeta.
-
-Se revisa con `node tests/control.js`: juega partidas enteras con un control de mentira y abre todas las ventanas del inicio.
-
 ## Lo que no se cambia
 
 - Los `id` de personajes, avatares, mazos, canciones, cartas y medallas, ni las claves de los modos: con ellos está guardado lo que cada persona ya ganó.

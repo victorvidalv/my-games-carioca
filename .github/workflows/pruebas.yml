@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prueba: [inicio, cartas, jugar, sala, control]
+        prueba: [inicio, cartas, jugar, sala]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

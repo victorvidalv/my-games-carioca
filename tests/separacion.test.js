@@ -29,17 +29,6 @@ test('el Solitario es una pieza aparte: el juego sólo lee lo que deja guardado,
   for (const f of files.filter((x) => x.startsWith(SOLO) && !x.startsWith(`${SOLO}ui/`))) assert.ok(!(f === `${SOLO}index.js` ? /localStorage|document\./ : /localStorage|document\.|Date\.now/).test(readFileSync(f, 'utf8')), f); // qué día es lo pregunta sólo index.js
 });
 
-test('el control de Xbox es un agregado: sólo main.js lo conoce, y él sólo mira la pantalla', () => {
-  const PAD = 'js/control/';
-  assert.deepEqual([...new Set(uses.filter((x) => !x.file.startsWith(PAD) && x.to.startsWith(PAD)).map((x) => x.file))], ['js/main.js']);
-  assert.deepEqual(breaks(inside(PAD), (f) => !f.startsWith(PAD) && !f.startsWith('js/ui/')), []);
-  // Sus estilos sólo valen mientras se usa uno: con el dedo o el mouse, todo se ve como siempre
-  const rules = readFileSync('css/control.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+(?=\{)/g).map((x) => x.trim()).filter((x) => !x.startsWith('@'));
-  assert.ok(rules.length > 20);
-  assert.deepEqual(rules.filter((x) => !/^(\.con-control|\.con-franja|\.franja|\.control-listas|\.dlg-options\.control-ayuda|kbd)/.test(x)), []);
-  for (const f of readdirSync('css').filter((x) => x !== 'control.css')) assert.ok(!/con-control|con-franja|\bkbd\b/.test(readFileSync(`css/${f}`, 'utf8')), f);
-});
-
 test('ningún modo conoce a otro', () => {
   const modes = readdirSync('js/modes').filter((x) => !x.endsWith('.js'));
   assert.deepEqual(modes.toSorted(), ['individual', 'online', 'parejas', 'solitario', 'torneo', 'tour']);
