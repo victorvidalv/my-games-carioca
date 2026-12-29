@@ -25,11 +25,3 @@
 .reloj-saltos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; } .reloj-saltos button { grid-column: span 3; } .reloj-saltos button:nth-child(-n + 3) { grid-column: span 2; background: #f0c75e; color: #10201a; }
 .reloj-fila { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 7px; } .reloj-fila input { min-width: 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: #fff; color: #10201a; font: inherit; }
 .reloj-caja p { margin: 0; font-size: 13px; opacity: .8; }
-/* El control dibujado: una tira debajo de la franja, que le suma su alto */
-.con-mando.con-franja { --franja: 154px; } .con-mando .franja { padding-bottom: 104px; }
-#mando { position: fixed; inset: auto 0 0; z-index: 701; box-sizing: border-box; width: 100%; height: 104px; margin: 0; border: 0; padding: 4px 4vw 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; background: #0b0f0d; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
-#mando div { display: flex; gap: 10px; } #mando b { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #262c29; box-shadow: inset 0 0 0 1.5px #ffffff3d; font: 700 22px/1 var(--sans); }
-#mando b:is([data-boton="LB"], [data-boton="RB"], [data-boton="LT"], [data-boton="RT"], [data-boton="up"], [data-boton="down"], [data-boton="left"], [data-boton="right"]) { border-radius: 14px; } #mando b.abajo { background: #e9ebe8; color: #171b19; transform: scale(.94); }
-#mando [data-boton="A"] { color: #7be08a; } #mando [data-boton="B"] { color: #ff8a7d; } #mando [data-boton="X"] { color: #7db8ff; } #mando [data-boton="Y"] { color: #ffd766; }
-#mando.guardado { inset: auto auto 34% 0; width: 34px; height: 130px; padding: 0; border-radius: 0 10px 10px 0; background: #000b; } #mando.guardado div { display: none; } #mando.guardado::before { content: "Usar el control"; margin: auto; writing-mode: vertical-rl; font: 600 13px/1 var(--sans); }
-@media (hover: hover) { #mando b { position: relative; } #mando [data-tecla]::after { content: attr(data-tecla); position: absolute; bottom: 5px; font: 600 11px/1 var(--sans); color: #ffffffa6; } }
