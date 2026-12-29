@@ -1,10 +1,10 @@
-// La llamada de Tessa, un día a la semana (CALL_DAY, en trips.js): escribe desde otra ciudad e invita a jugar de pareja a la distancia. Una partida y, si se quiere, una revancha; si se corta antes, hasta la semana siguiente (Victor).
+// La llamada de Tessa, un día a la semana (CALL_DAY, en trips.js): escribe desde otra ciudad e invita a jugar de pareja a la distancia. Una partida y, si se quiere, una revancha; si se corta antes, o si a las 23:00 quedó a medias, hasta la semana siguiente (Victor).
 // Dice qué toca y qué frase va, y no conoce la pantalla, el guardado ni el reloj: se los entregan (app/app.js). Los textos están en trips.js y la mesa, en js/modes/parejas/call.js.
 //   Lo guardado: { day: el día de la última invitación, contado de corrido en la hora de Chile, step: en qué va (STEPS), id: cuál de las llamadas tocó, said: lo que ya dijo en esa llamada,
 //     seen: { llamada: qué día }, ends: { grito del final: qué día }, foes: los rivales de esa vez }
 import { DRAFT } from './draft.js';
 import { ASIDES, CALL_DAY, CITIES, DAY_NAME, ENDS, ROUTE, SPOKEN, TRIPS } from './trips.js';
-import { clockAt, FROM, LATE, TO } from '../week/calendar.js';
+import { clockAt, inHours, openOn } from '../week/calendar.js';
 
 const WEEK = 7;
 export const REST = 13 * WEEK; // tres meses: antes de eso no se repite un grito del final
@@ -37,10 +37,8 @@ export function nextTrip(call) {
 
 /** Ese día no manda otros mensajes. */
 export const isCallDay = (ms) => clockAt(ms).week === CALL_DAY;
-/** ¿Es hora de invitar? Ese día, en el mismo horario que los sábados. */
-export const isCalling = (ms) => { const { hour } = clockAt(ms); return isCallDay(ms) && hour >= FROM && hour < TO; };
-/** ¿Sigue siendo ese día, para quien no se ha acostado? */
-const sameNight = (day, ms) => { const now = clockAt(ms); return now.day === day || (now.day === day + 1 && now.hour < LATE); };
+/** ¿Es hora de invitar? Ese día, en el horario de los eventos. */
+export const isCalling = (ms) => isCallDay(ms) && inHours(ms);
 
 /** El texto, con el nombre del día. */
 const say = (text) => text.replace('{dia}', DAY_NAME);
@@ -72,7 +70,7 @@ export class Call {
   get notice() {
     if (!this.#away) return null;
     const call = this.#now, now = this.from.now(), { day } = clockAt(now);
-    if (call && (call.step === BETWEEN || call.step === OVER || (this.#going && !this.#kept))) return 'over';
+    if (call && (call.step === BETWEEN || call.step === OVER || (this.#going && (!this.#kept || this.late)))) return 'over';
     if (this.#going) return this.#back ? null : 'back';
     return isCalling(now) && call?.day !== day && this.from.since() && this.from.since() < day ? 'ask' : null;
   }
@@ -81,12 +79,17 @@ export class Call {
   /** Llega la invitación: desde aquí cuenta como la de esta semana. */
   ask() { const { day } = clockAt(this.from.now()), call = this.#saved, { id } = nextTrip(call); this.#note({ day, step: ASKED, id, said: [], seen: { ...call.seen, [id]: day } }); }
 
+  /** ¿Quedó algo a medias de un día que ya terminó? Se acaba al volver al inicio (close). */
+  get late() { const { step, day } = this.#saved, left = this.from.game(); return (step === FIRST || step === AGAIN || !!left) && !openOn(left?.call ?? day, this.from.now()); }
+  /** Se acabó por la hora: Tessa se despide, si es la de esta semana. */
+  close() { const { step, day } = this.#saved; if ((step === FIRST || step === AGAIN) && !openOn(day, this.from.now())) this.hangUp(); }
+
   /** ¿Está ahí la partida que se empezó? */
   get #kept() { return this.from.game()?.call === this.#saved.day; }
   /** Lo que se puede tocar en el inicio, sin que insista: 'back' seguir la que quedó a medias · 'ask' jugar, si se dijo que no; o null. */
   get open() {
     if (!this.#away) return null;
-    if (this.#going) return this.#kept ? 'back' : null;
+    if (this.#going) return this.#kept && !this.late ? 'back' : null;
     return this.#now?.step === ASKED && isCalling(this.from.now()) ? 'ask' : null;
   }
 
@@ -96,8 +99,10 @@ export class Call {
   begin(foes) { this.#back = true; this.#note({ step: FIRST, foes }); }
   /** Terminó una partida. */
   ended() { this.#note({ step: this.#saved.step === FIRST ? BETWEEN : OVER }); }
-  /** ¿Se puede pedir la revancha? Una sola, y ese mismo día. */
-  get rematch() { const { step, day } = this.#saved; return (step === FIRST || step === BETWEEN) && sameNight(day, this.from.now()); }
+  /** ¿Se puede pedir la revancha? Una sola, y mientras no sean las 23:00. */
+  get rematch() { const { step, day } = this.#saved; return (step === FIRST || step === BETWEEN) && openOn(day, this.from.now()); }
+  /** ¿Se está jugando la revancha? */
+  get isAgain() { return this.#saved.step === AGAIN; }
   again() { this.#note({ step: AGAIN }); }
   /** Se cortó, o no se quiso revancha: ya no hay más hasta la semana que viene. */
   hangUp() { if (this.#saved.step < OVER) this.#note({ step: OVER }); }

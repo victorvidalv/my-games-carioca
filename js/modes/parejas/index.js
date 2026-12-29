@@ -7,11 +7,13 @@ import { isVisitor } from '../../people/characters.js';
 import { MATE_AT } from '../../save/setups.js';
 import { TEAM_ABOUT, mateOf, sidesOf } from '../../pairs/teams.js';
 import { TESSA_ID } from '../../tessa/index.js';
+import { KEPT } from '../../week/calendar.js';
+import { askLeave } from '../../week/ui/leave.js';
 import { newGame, playGame, resumeGame, sameAgain } from '../game.js';
 import { PairsTable } from './table.js';
 
 const ID = PAIRS, MATE = mateOf(0);
-const withTessa = (state) => state.players[MATE].character === TESSA_ID;
+export const withTessa = (state) => state?.scoring === ID && state.players?.[MATE]?.character === TESSA_ID;
 
 /** Una partida nueva. Si hoy se eligió a Tessa, juega ella en vez de la pareja de siempre. */
 function start(desk) {
@@ -19,9 +21,8 @@ function start(desk) {
   desk.visit.played();
   return newGame(desk, desk.settings.cast.with(MATE_AT, TESSA_ID));
 }
-/** La revancha, con los mismos. Si Tessa ya se fue, con la pareja de siempre. */
+/** La revancha, con los mismos. */
 function again(desk, game) {
-  if (withTessa(game.state) && !desk.visit.here) return start(desk);
   if (withTessa(game.state)) desk.visit.played();
   return sameAgain(game);
 }
@@ -32,10 +33,12 @@ function castOf(desk, others) {
 }
 
 function open(desk, game, ui) {
-  const { state } = game, others = state.players.slice(1);
+  const { state } = game, others = state.players.slice(1), late = () => desk.visit.over;
   desk.wear({ cast: castOf(desk, others), level: others[0].level, tally: tallyOf(state) });
   playGame(desk, PairsTable, game, {
     ui, mark: { pairs: true },
+    // Con Tessa es el evento del sábado: se acaba con su visita.
+    ...(withTessa(state) && { kept: KEPT, late, mayExit: () => !late() || askLeave('esta partida se acaba y Tessa se despide') }),
     award: (down) => {
       const sides = sidesOf(state), of = (player) => sides.find((x) => x.players.includes(player)), seats = state.players.map((_, player) => ({ ...of(player), player }));
       return { said: desk.ended(state, seats, { mate: MATE, own: { down } }), stars: desk.trophies.win(ID, state, seats.map((x) => x.place)) }; // la pareja queda en el mismo lugar que la persona, así que las estrellas son de los rivales

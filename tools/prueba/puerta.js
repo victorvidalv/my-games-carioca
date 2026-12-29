@@ -18,7 +18,7 @@
   const STORIES = ['maleta', 'nieve', 'perro', 'lluvia', 'playa', 'gala', 'relato', 'magia'];
   /** Como si ya se hubieran contado las anteriores, una por semana. */
   const upTo = (id, told = {}) => { const before = STORIES.slice(0, STORIES.indexOf(id)); return { seen: Object.fromEntries(before.map((x, i) => [x, SAT - WEEK * (before.length - i)])), told, day: SAT - WEEK }; };
-  const met = { told: SAT }, first = { seen: { maleta: SAT }, day: SAT, step: 2 };
+  const met = { told: SAT, played: SAT }, first = { seen: { maleta: SAT }, day: SAT, step: 2 };
   /** Una llamada en curso. step: 2 en la primera, 4 en la revancha (STEPS, en js/tessa/call.js). */
   const call = (id, step, said = ['hello', 'tale', 'later']) => ({ day: CALL, step, id, said, seen: { [id]: CALL }, ends: {}, foes: ['scarlett', 'vivian'] });
   /** Como si la semana pasada hubiera estado en esa ciudad: ahora toca la siguiente. */
@@ -64,6 +64,15 @@
       { name: 'Para tomarse su tiempo', note: 'Toca «Continuar» y espera medio minuto sin jugar: nadie apura', clock: [TUE, 19], ends: 'gana', mode: 'clasica' },
       { name: 'Una partida del Tour', note: 'Para leer a los rivales, antes y durante la partida', clock: [TUE, 19], ends: 'rivales', mode: 'invertido' },
     ],
+    'El horario de los eventos: de 8:00 a 23:00': [
+      { name: 'Las 7:59 de un lunes', note: 'Espera un minuto en el inicio y la ruleta se abre', clock: [MON, 7, 59, 10], set: story },
+      { name: 'La ruleta, a las 23:00 en la mesa', note: 'Entra al evento. Desde las 23:00 puedes terminar con calma, sin revancha; si sales, te avisa', clock: [MON, 22, 58, 40], main: true, ends: 'ruleta', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'La ruleta, a las 23:00 en el inicio', note: 'Quedó a la mitad: espera medio minuto y se cierra', clock: [MON, 22, 59, 35], ends: 'giro', set: event('ruleta', MON, 1, ['daisy', 'grace']) },
+      { name: 'Al otro día, con los tríos a medias', note: 'Ya cerró, y lo que habías ganado sigue ahí', clock: [THU + 1, 10], ends: 'cuatro', set: event('trios', THU, 1, ['oliver', 'vivian']) },
+      { name: 'El Gran Torneo a medias, abierto el lunes', note: 'Recuerda hasta dónde llegaste', clock: [SUN + 1, 10], main: true, ends: 'copa', set: { ...event('gran', SUN, 1, []), ...noCup } },
+      { name: 'La llamada, a las 23:00 en la mesa', note: '«Seguir jugando» y sal después de las 23:00: Tessa se despide', clock: [CALL, 22, 58, 40], ends: 'mitad', llamada: call('bus', 2, ['hello', 'tale']), set: story },
+      { name: 'El sábado de pareja, a las 23:00', note: 'Pestaña Parejas, «Continuar». Si sales después, la partida se acaba y Tessa se despide', clock: [SAT, 22, 58, 40], main: true, ends: 'pareja', mode: 'torneo', visita: met, compania: first },
+    ],
     'La semana, día por día': WEEKDAYS,
     'Los eventos de la semana': [
       { name: 'Lunes: la ruleta', note: 'Toca «Evento del día», al lado del buzón', clock: [MON, 10], main: true, set: story },
@@ -102,7 +111,7 @@
       { name: 'Desde Lisboa', note: 'Te escribe para jugar en equipo', clock: [CALL, 10], main: true, set: story },
       { name: 'A punto de ganar', note: '«Seguir jugando»: revancha o despedida', clock: [CALL, 20], ends: 'lejos', llamada: call('tranvia', 2), set: story },
       { name: 'A punto de terminar la revancha', note: 'Ya no hay más hasta la otra semana', clock: [CALL, 21], ends: 'lejos', llamada: call('cafe', 4, ['again']) },
-      { name: 'Al día siguiente, con la partida a medias', note: 'El juego se cerró: sigue donde iba', clock: [CALL + 1, 10], ends: 'mitad', llamada: call('bus', 2, ['hello', 'tale']) },
+      { name: 'Al día siguiente, con la partida a medias', note: 'Ya no se sigue: Tessa se despide', clock: [CALL + 1, 10], ends: 'mitad', llamada: call('bus', 2, ['hello', 'tale']) },
       { name: 'Desde Madrid', small: true, clock: [CALL, 18], llamada: after('tranvia') },
       { name: 'Desde Londres', small: true, clock: [CALL, 18], llamada: after('cafe') },
       { name: 'Desde París', small: true, clock: [CALL, 18], llamada: after('bus') },

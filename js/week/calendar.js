@@ -9,8 +9,12 @@ export const WEEK = { gran: 0, ruleta: 1, llamada: 3, trios: 4, visita: 6 };
 /** Qué días llegan las cartas de Tessa: martes y viernes (Victor). */
 export const MAIL = [2, 5];
 
-/** De qué hora a qué hora está Tessa, y hasta cuándo sigue siendo el día anterior para quien no se ha acostado. */
-export const FROM = 8, TO = 23, LATE = 6;
+/** De qué hora a qué hora se juega un evento, igual en todos (Victor): antes no se abre, y después sólo se termina la partida en curso. Lo que quede a medias acaba al volver al inicio. */
+export const FROM = 8, TO = 23;
+/** Hasta cuándo, para las cartas y para la despedida de Tessa, sigue siendo el día anterior de quien no se ha acostado. */
+export const LATE = 6;
+/** Lo que se dice al salir de un evento que todavía se puede seguir. */
+export const KEPT = `Puedes seguir hasta las ${TO}:00`;
 
 // La hora de Chile, con su cambio de horario, aunque el equipo esté en otra parte. Si el navegador no la conoce, la del equipo.
 const CHILE = (() => {
@@ -22,23 +26,27 @@ export function clockAt(ms) {
   const day = (x ? Date.UTC(x.year, x.month - 1, x.day) : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / DAY;
   return { day, week: weekOf(day), hour: x ? x.hour % 24 : d.getHours() };
 }
-/** ¿Ya empezó el día, pero todavía no es la hora de Tessa? */
-export const isEarly = (ms) => { const { hour } = clockAt(ms); return hour >= LATE && hour < FROM; };
+/** ¿Todavía no abre el evento de hoy? */
+export const isEarly = (ms) => clockAt(ms).hour < FROM;
+/** ¿Es hora de eventos? */
+export const inHours = (ms) => { const { hour } = clockAt(ms); return hour >= FROM && hour < TO; };
+/** ¿Sigue abierto el evento de ese día? */
+export const openOn = (day, ms) => dayOf(ms) === day && inHours(ms);
 export const dayOf = (ms) => clockAt(ms).day;
 const weekOf = (day) => new Date(day * DAY).getUTCDay();
 
 /** El día que está viviendo la persona: la madrugada todavía es del anterior. */
 export const nightDay = (ms) => { const { day, hour } = clockAt(ms); return hour < LATE ? day - 1 : day; };
 const on = (day) => Object.keys(WEEK).find((id) => WEEK[id] === weekOf(day)) ?? null;
-/** El evento de hoy: { id, day }, o null si hoy no hay. */
-export const eventAt = (ms) => { const day = nightDay(ms), id = on(day); return id && { id, day }; };
+/** El evento de hoy, a cualquier hora: { id, day }, o null si hoy no hay. */
+export const eventAt = (ms) => { const day = dayOf(ms), id = on(day); return id && { id, day }; };
 /** El que sigue después de hoy: { id, days: cuántos faltan }. ok(id): cuáles valen. */
 export function nextEvent(ms, ok = () => true) {
-  const today = nightDay(ms), days = Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => on(today + n) && ok(on(today + n)));
+  const today = dayOf(ms), days = Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => on(today + n) && ok(on(today + n)));
   return { id: on(today + days), days };
 }
 
-/** ¿Es día de cartas? Hasta que amanece, como los eventos. */
+/** ¿Es día de cartas? Hasta que amanece. */
 export const isMailDay = (ms) => MAIL.includes(weekOf(nightDay(ms)));
 /** El correo: el primer día de cartas después de ése. */
 const mailAfter = (ms) => { const today = dayOf(ms); return today + Array.from({ length: DAYS }, (_, i) => i + 1).find((n) => MAIL.includes(weekOf(today + n))); };

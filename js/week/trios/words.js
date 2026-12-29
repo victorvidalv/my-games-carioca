@@ -1,6 +1,6 @@
 // El torneo de tríos de los jueves: sus palabras. Su nombre, lo que se cuenta de su historia y lo que dice Luisa, según la ocasión (../voice.js).
 export const WORDS = {
-  name: 'Torneo de tríos',
+  name: 'Torneo de tríos', the: 'el torneo de tríos',
   first: 'Tu primer torneo de tríos ganado', wins: (n) => (n === 1 ? 'Ya ganaste un torneo de tríos' : `Has ganado ${n} torneos de tríos`),
   lines: {
     intro: [

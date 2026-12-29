@@ -40,8 +40,6 @@ test('un minievento se juega en su día, y vuelve la semana siguiente', () => {
   assert.equal(p.now()[1], 'back', 'si se cierra el juego, se sigue');
   p.end('ruleta');
   assert.deepEqual(p.now(), ['ruleta', 'over', 'llamada'], 'sin querer la revancha, en el inicio no insiste');
-  p.ms = chile(5, 3);
-  assert.equal(p.now()[1], 'over', 'de madrugada sigue siendo el mismo día');
   p.ms = chile(11);
   assert.equal(p.now()[1], 'play');
 });
@@ -66,13 +64,48 @@ test('una revancha, sólo si se quiere, y nada más', () => {
   assert.ok(!p.events.more('trios'), 'la revancha es de ese día');
 });
 
-test('la partida a medias se puede terminar al día siguiente, y no tapa el evento de ese día', () => {
+test('antes de las 8:00 se anuncia y desde las 23:00 ya no se puede empezar, seguir ni pedir la revancha', () => {
+  const p = player({ tessa: 'play' });
+  p.ms = chile(4, 7);
+  assert.deepEqual(p.now(), ['ruleta', 'soon', 'llamada']);
+  p.ms = chile(4, 22);
+  assert.equal(p.now()[1], 'play');
+  p.play('ruleta');
+  assert.deepEqual([p.now()[1], p.events.late('ruleta'), p.events.expired], ['back', false, []]);
+  p.ms = chile(4, 23);
+  assert.deepEqual([p.now()[1], p.events.late('ruleta'), p.events.expired], ['over', true, ['ruleta']]);
+  p.end('ruleta');
+  assert.ok(!p.events.more('ruleta'), 'terminada pasada la hora, no hay revancha');
+  const q = player({ tessa: 'play' });
+  q.play('ruleta');
+  q.end('ruleta');
+  q.ms = chile(4, 23);
+  assert.ok(!q.events.more('ruleta'), 'ni con el final a la vista desde antes');
+  assert.equal(q.now()[1], 'over');
+});
+
+test('lo que quedó a medias se acaba, se vuelva al rato, al otro día o a la semana', () => {
+  for (const [day, hour] of [[4, 23], [5, 1], [5, 12], [11, 12]]) {
+    const p = player({ tessa: 'play' });
+    p.play('ruleta');
+    p.ms = chile(day, hour);
+    assert.deepEqual(p.events.expired, ['ruleta']);
+    p.events.close('ruleta');
+    delete p.game.ruleta;
+    assert.deepEqual([p.events.row('ruleta').step, p.events.expired], [4, []]);
+    assert.equal(p.now()[1], day === 11 ? 'play' : day === 4 ? 'over' : null);
+  }
   const p = player({ tessa: 'play' });
   p.play('ruleta');
-  p.ms = chile(5);
-  assert.deepEqual(p.now(), ['ruleta', 'back', 'llamada']);
-  p.ms = chile(6);
-  assert.deepEqual(p.now(), ['llamada', 'play', 'trios']);
+  p.game.ruleta -= 7; // en este equipo quedó la de la semana pasada, y en el otro ya se empezó la de hoy
+  assert.deepEqual(p.events.expired, ['ruleta']);
+  p.events.close('ruleta');
+  assert.equal(p.events.row('ruleta').step, 1, 'acabar la vieja no toca la de hoy');
+});
+
+test('lo jugado la semana pasada no cuenta para ésta', () => {
+  const p = player({ tessa: 'play' });
+  p.play('ruleta');
   p.ms = chile(11);
   assert.deepEqual(p.now(), ['ruleta', 'play', 'llamada'], 'una semana después empieza otra');
 });
@@ -188,6 +221,8 @@ test('la historia del Gran Torneo cuenta las copas y, mientras no haya, hasta d�
   assert.equal(said(107, 3), 'Tu mejor domingo: la semifinal', 'llegar antes no se dice: se recuerda lo mejor');
   assert.equal(said(108, 4), 'Tu mejor domingo: la semifinal', 'tampoco caer en el primer duelo');
   assert.equal(said(109, 1), 'Lo más lejos que has llegado: la gran final');
+  past.add('gran', { day: 109, won: false, points: 3 });
+  assert.equal(past.lines('gran').join(), 'Tu mejor domingo: la gran final', 'de una misma partida, terminada en un equipo y a medias en otro, queda lo mejor');
   assert.equal(said(110, 0, true), 'Tu primera copa del Gran Torneo');
   assert.equal(past.wins('gran'), 1);
   assert.equal(past.lines('gran').join(), 'Ya ganaste una copa');

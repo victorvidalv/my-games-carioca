@@ -4,6 +4,7 @@ import { icon } from '../../ui/icons.js';
 import { LEVELS } from '../../ai/levels.js';
 import { getCharacter, headshot } from '../../people/characters.js';
 import { hushVoice, playVoice } from '../../audio/index.js';
+import { TO } from '../calendar.js';
 import { EVENTS } from '../events.js';
 import { LEVEL, MODE } from '../cast.js';
 
@@ -20,7 +21,7 @@ export function showDoor(id, { art, text, note = `En ${LEVELS[LEVEL].name}. Gana
     const dlg = h('dialog.event-door', { 'aria-label': EVENTS[id].name, class: id },
       h('div.event-art', {}, art),
       h('div.event-side', {}, h('h2', {}, EVENTS[id].name), h('p.lead', {}, lead.text), h('p', {}, text), past.length > 0 && h('p.event-past', {}, icon('ribbon'), h('span', {}, past.map((x) => h('span', {}, x)))),
-        h('div.event-foes', {}, foes.length > 0 && h('ul', {}, foes.map(rival)), h('p.note', {}, note)),
+        h('div.event-foes', {}, foes.length > 0 && h('ul', {}, foes.map(rival)), h('p.note', {}, `${note} Se juega hoy, hasta las ${TO}:00.`)),
         h('div.event-actions', {}, h('button.btn.solid.big', { type: 'button', autofocus: true, on: { click: () => { yes = true; dlg.close(); } } }, 'Jugar'), h('button.btn.soft.big', { type: 'button', on: { click: () => dlg.close() } }, 'Ahora no'))));
     dlg.addEventListener('close', () => { hushVoice(); dlg.remove(); resolve(yes); });
     document.body.append(dlg);

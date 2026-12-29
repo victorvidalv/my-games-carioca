@@ -1,5 +1,5 @@
 // La mesa de un minievento: la de siempre, con su propio final y una sola revancha.
-//   opts.again: es la revancha · opts.more(): todavía se puede pedir (events.js)
+//   opts.again: es la revancha · opts.more(): todavía se puede pedir (events.js) · opts.mayExit(): si ya cerró, pregunta antes de salir
 import { showFinale } from '../ui/finale.js';
 import { TableController } from '../table/table.js';
 import { eventLines } from './voice.js';

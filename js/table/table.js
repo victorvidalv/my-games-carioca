@@ -62,7 +62,7 @@ export class TableController extends TableBase {
     return how === 'tie' ? null : this.talker.goodbye(this.s, rival, how === 'win');
   }
   /** ¿Se puede salir así nomás? O una promesa, si hay que preguntar. */
-  mayExit() { return true; }
+  mayExit() { return this.opts.mayExit?.() ?? true; }
   /** Empieza a jugar la CPU de turno. */
   cheer() {}
   /** Ya jugaron todas las que tocaban. */

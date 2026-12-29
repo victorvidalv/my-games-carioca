@@ -1,6 +1,6 @@
 // El Gran Torneo de los domingos: sus palabras. Su nombre, lo que se cuenta de su historia y lo que dice Luisa, según la ocasión (../voice.js). «last» es la gran final.
 export const WORDS = {
-  name: 'Gran Torneo',
+  name: 'Gran Torneo', the: 'el Gran Torneo',
   first: 'Tu primera copa del Gran Torneo', wins: (n) => (n === 1 ? 'Ya ganaste una copa' : `Has ganado ${n} copas`),
   top: 'Tu mejor domingo', far: [null, 'la gran final', 'la semifinal', 'los cuartos de final'], // cuántos duelos le faltaron, si no ganó; caer en el primero no se cuenta
   lines: {
