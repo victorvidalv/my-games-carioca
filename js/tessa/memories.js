@@ -33,7 +33,7 @@ export function recollect(l, city, nameOf) {
 
 const ONES = ['', 'primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno'], TENS = ['', 'décimo', 'vigésimo', 'trigésimo', 'cuadragésimo', 'quincuagésimo', 'sexagésimo', 'septuagésimo', 'octogésimo', 'nonagésimo'];
 /** «quinto», «undécimo», «vigésimo tercer»: antes de «lugar». */
-export const ordinal = (n) => ({ 11: 'undécimo', 12: 'duodécimo' })[n] ?? [TENS[Math.floor(n / 10)], ONES[n % 10]].filter(Boolean).join(' ');
+export const ordinal = (n) => ({ 11: 'undécimo', 12: 'duodécimo', 13: 'decimotercer', 14: 'decimocuarto', 15: 'decimoquinto', 16: 'decimosexto', 17: 'decimoséptimo', 18: 'decimoctavo', 19: 'decimonoveno' })[n] ?? [TENS[Math.floor(n / 10)], ONES[n % 10]].filter(Boolean).join(' ');
 /** En femenino, para «vuelta»: «segunda», «tercera»… */
 export const turn = (n) => (n > 99 ? 'enésima' : ordinal(n)).replace(/primer$/, 'primera').replace(/tercer$/, 'tercera').replaceAll(/o(?= |$)/g, 'a');
 

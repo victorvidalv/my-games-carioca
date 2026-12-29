@@ -94,7 +94,7 @@ test('las frases de los recuerdos dicen el lugar que corresponde y no suponen na
   const all = [...Object.values(AGAIN).flatMap((x) => Object.values(x).flat()), ...Object.values(ANYWHERE).flat(), ...Object.values(LAST_TOUR).flat()].map((x) => x[1]);
   assert.equal(new Set(all).size, all.length);
   for (const t of all) assert.doesNotMatch(t, /año pasado|al revés|\{(?!vez|ciudad|rival|cerradas|puesto)\w+\}/, t);
-  assert.deepEqual([1, 5, 11, 12, 20, 23, 33].map(ordinal), ['primer', 'quinto', 'undécimo', 'duodécimo', 'vigésimo', 'vigésimo tercer', 'trigésimo tercer']);
+  assert.deepEqual([1, 5, 11, 13, 18, 20, 23, 33].map(ordinal), ['primer', 'quinto', 'undécimo', 'decimotercer', 'decimoctavo', 'vigésimo', 'vigésimo tercer', 'trigésimo tercer']);
   assert.deepEqual([2, 3, 11, 21, 44].map(turn), ['segunda', 'tercera', 'undécima', 'vigésima primera', 'cuadragésima cuarta']);
 });
 
