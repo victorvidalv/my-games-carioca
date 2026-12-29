@@ -52,7 +52,7 @@ export function distance([a, b], [c, d]) {
 }
 export const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 /** El mundo, tantas veces como haga falta una al lado de la otra, para que se vea tierra a los dos lados de la ruta. */
-export function worldFor(west, east) {
+function worldFor(west, east) {
   const from = Math.floor((west + 180) / 360), to = Math.ceil((east - 180) / 360);
   return `<g class="land">${Array.from({ length: to - from + 1 }, (_, i) => `<path d="${LAND}" transform="translate(${(from + i) * 1800}) scale(.5 ${TALL / 2})"/>`).join('')}</g>`;
 }

@@ -31,11 +31,11 @@ export function recollect(l, city, nameOf) {
   return { own, more: ANYWHERE[was.place ?? 0], names: { vez: was.ago === 1 ? 'la vuelta pasada' : 'la última vez', rival: was.rival && nameOf(was.rival), cerradas: COUNT[was.closed ?? 0] || null } };
 }
 
-const ONES = ['', 'primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno'], TENS = ['', 'décimo', 'vigésimo', 'trigésimo'];
+const ONES = ['', 'primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno'], TENS = ['', 'décimo', 'vigésimo', 'trigésimo', 'cuadragésimo', 'quincuagésimo', 'sexagésimo', 'septuagésimo', 'octogésimo', 'nonagésimo'];
 /** «quinto», «undécimo», «vigésimo tercer»: antes de «lugar». */
 export const ordinal = (n) => ({ 11: 'undécimo', 12: 'duodécimo' })[n] ?? [TENS[Math.floor(n / 10)], ONES[n % 10]].filter(Boolean).join(' ');
 /** En femenino, para «vuelta»: «segunda», «tercera»… */
-export const turn = (n) => ordinal(n).replace(/primer$/, 'primera').replace(/tercer$/, 'tercera').replaceAll(/o(?= |$)/g, 'a');
+export const turn = (n) => (n > 99 ? 'enésima' : ordinal(n)).replace(/primer$/, 'primera').replace(/tercer$/, 'tercera').replaceAll(/o(?= |$)/g, 'a');
 
 /** Cómo terminó el tour anterior. */
 export function lastTour({ place, over }) {

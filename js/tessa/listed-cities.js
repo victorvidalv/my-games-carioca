@@ -113,7 +113,7 @@ export const LISTED_CITIES = [
   { id: 'singapur', name: 'Singapur', country: 'Singapur', wear: 'lluvia', at: [103.82, 1.35],
     sight: [
       ['nervios', 'Aquí está prohibido vender chicle. Tenía uno en la boca al bajar del avión, y nunca había sudado tanto por algo tan chico.'],
-      ['consejo', 'El símbolo de aquí es mitad león, mitad pez. Se atrevieron a mezclar y resultó. Igual que una buena escala sucia.'],
+      ['consejo', 'El símbolo de aquí es mitad león, mitad pez. Se atrevieron a mezclar y resultó. Igual que tú cuando cambias de plan a media ronda.'],
       ['hola', 'Llueve casi todas las tardes, diez minutos, con mucho carácter. Después, como si nada. Tengo una tía igual.'],
       ['gana', 'Ese edificio tiene un barco en el techo, con piscina y todo. Alguien dijo «¿y si le ponemos un barco?», y nadie lo detuvo. Me inspira.'],
     ],

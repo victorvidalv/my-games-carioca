@@ -49,7 +49,7 @@ export const AGAIN = {
   sidney: {
     1: [['risa', '{vez} ganaste aquí, y la cacatúa me robó la otra mitad de la tostada. Un día perfecto para todos.']],
     2: [['recuerda', '{vez} en Sídney saliste en segundo lugar. Lo escribí en la arena y se lo llevó una ola. Hoy, otra marea.']],
-    3: [['decidida', '{vez} aquí quedamos sin puntos y me quemé la nariz. Hoy traje sombrero para mí y rabia para los dos.']],
+    3: [['decidida', '{vez} aquí quedamos sin puntos y me quemé la nariz. Hoy traje sombrero y muchas ganas de desquite.']],
   },
   'nueva-york': {
     1: [['megafono', '{vez} ganaste aquí y lo grité en la calle. Me contestaron tres taxis. Fue mi momento más neoyorquino.']],
@@ -59,7 +59,7 @@ export const AGAIN = {
   londres: {
     1: [['recuerda', '{vez} ganaste aquí y dejó de llover diez minutos. Lo anoté como coincidencia. Lo pensé como homenaje.']],
     2: [['recuerda', '{vez} en Londres saliste en segundo lugar, y celebramos con té. Hoy me gustaría algo con burbujas.']],
-    3: [['risa', '{vez} aquí quedamos como mi paraguas: al revés en la primera esquina. Hoy traje uno firme, y a ti.']],
+    3: [['risa', '{vez} aquí quedamos como mi paraguas: patas arriba en la primera esquina. Hoy traje uno firme, y a ti.']],
   },
   lisboa: {
     1: [['emocion', '{vez} ganaste aquí y me puse a llorar en un tranvía. Una señora me dio un pastel. No le expliqué que era de felicidad.']],
