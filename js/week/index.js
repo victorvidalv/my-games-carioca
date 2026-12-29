@@ -54,6 +54,12 @@ function open(app, id, game, ui) {
 }
 /** Cuántos duelos le faltaron. */
 const missing = (t) => STAGES.length + 1 - reachOf(t);
+/** Un torneo que llega hasta donde iba, porque el evento cerró. Devuelve qué decir de su historia, o null. */
+function stopRun({ events, past }, id, t) {
+  const said = stageOf(t) > 0 && events.owns(id) ? past.add(id, { day: events.row(id).day, again: events.isAgain(id), won: false, points: missing(t) }) : null;
+  events.close(id);
+  return said;
+}
 /** Lo mismo para un torneo de varios duelos: { tournament, game, ui }, con game si uno quedó a medias. Cada duelo cuenta como una partida, y la historia anota el torneo. */
 function openRun(app, id, { tournament, game = null, ui }) {
   const { desk, events, past } = app, { mayExit, onExit } = leaving(app, id), { day } = events.row(id), none = () => null, me = desk.me();
@@ -67,6 +73,7 @@ function openRun(app, id, { tournament, game = null, ui }) {
       events.ended(id);
       return past.add(id, { day, again, won: championOf(t) === ME, points: missing(t) });
     },
+    stop: (t) => stopRun(app, id, t),
     celebrate: desk.celebrate,
     exit: onExit,
     again: () => rematch(app, id),
@@ -89,10 +96,9 @@ export function resumeEvent(app, id, saved) {
   app.desk.exit();
 }
 /** Lo que quedó a medias de un evento que ya cerró: se acaba, sin perder lo ganado. De un torneo queda hasta dónde se llegó. saved: lo guardado, o null si no se pudo leer. Devuelve qué contar en el inicio. */
-export function closeEvent({ desk, events, past }, id, saved) {
-  const { day } = events.row(id), t = MINIS[id].Run && saved?.tournament, reached = t && !isOver(t) && stageOf(t) > 0;
-  if (reached && events.owns(id)) past.add(id, { day, again: events.isAgain(id), won: false, points: missing(t) });
-  events.close(id);
-  desk.leave();
+export function closeEvent(app, id, saved) {
+  const t = MINIS[id].Run && saved?.tournament, going = t && !isOver(t), reached = going && stageOf(t) > 0;
+  if (going) stopRun(app, id, t); else app.events.close(id);
+  app.desk.leave();
   return closedWords(id, reached ? `Llegaste a ${STAGES[stageOf(t)].at}` : '');
 }
