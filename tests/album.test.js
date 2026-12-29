@@ -9,6 +9,7 @@ import { addMark, marksOf } from '../js/rewards/marks.js';
 import { mergeProgress, sumsOf } from '../js/save/merge.js';
 import { cleanProgress } from '../js/save/progress.js';
 import { cleanAlbum, joinAlbums, recall } from '../js/tessa/album.js';
+import { STORIES } from '../js/tessa/stories/index.js';
 import { FIRST_ROUTE, isRoute, stopsOf } from '../js/tessa/routes.js';
 
 const GAME = `carioca.partida.${MODE}`, MARKS = 'carioca.marcas', ALBUM = 'carioca.album', DAY = 864e5, copy = (x) => JSON.parse(JSON.stringify(x));
@@ -144,9 +145,11 @@ test('lo dañado no entra, y no crece sin límite', () => {
   for (const bad of [null, 'x', 3, {}, [null, 1, {}], [{ ...t, dates: [] }], [{ ...t, dates: [{ place: 1 }] }], [{ ...t, n: 0 }], [{ ...t, id: '<b>' }], [{ ...t, tally: 'nada' }]]) assert.deepEqual(cleanAlbum(bad), []);
   assert.deepEqual(cleanAlbum([{ ...t, extra: 1, dates: t.dates.map((d) => ({ ...d, rounds: 'x', at: -4 })) }])[0].dates[0].rounds, undefined);
   for (let i = 0; i < 40; i++) { while (!isOver(p.l)) p.play(); p.begin().play(1); }
-  assert.equal(p.album.length, 30);
-  assert.equal(new Set(p.album.map((x) => x.id)).size, 30);
-  assert.deepEqual([p.album[0].n, p.album.at(-1).n, p.album.at(-1).id], [12, 41, idOf(p.l)]);
+  const whole = p.album.filter((x) => x.dates[0].with), brief = p.album.filter((x) => !x.dates[0].with); // de los que ya no caben, sólo donde se contó cada historia (rutas.test.js)
+  assert.deepEqual([whole.length, brief.length], [30, STORIES.length]);
+  assert.equal(new Set(p.album.map((x) => x.id)).size, p.album.length);
+  assert.deepEqual([whole[0].n, whole.at(-1).n, p.album.at(-1).id], [12, 41, idOf(p.l)]);
+  assert.ok(JSON.stringify(brief).length < 12_000, String(JSON.stringify(brief).length));
   assert.equal(p.album.filter((x) => x.dates.some((d) => d.rounds)).length, 6);
   assert.ok(JSON.stringify(p.album).length < 125_000, String(JSON.stringify(p.album).length));
 });

@@ -7,7 +7,7 @@ import { createRng } from '../js/engine/rng.js';
 import { MODE, describe, known, newLeague, readSaved, tripOf } from '../js/modes/tour/save.js';
 import { atlasOf } from '../js/modes/tour/ui/atlas.js';
 import { AGAIN, ANYWHERE, LAST_TOUR } from '../js/tessa/again-lines.js';
-import { recall } from '../js/tessa/album.js';
+import { cleanAlbum, joinAlbums, recall } from '../js/tessa/album.js';
 import { cityName } from '../js/tessa/cities.js';
 import { brief, goodbye, opening } from '../js/tessa/coach.js';
 import { dearOf, ordinal, pastOf, recollect, turn } from '../js/tessa/memories.js';
@@ -161,6 +161,25 @@ test('la última historia vuelve a París y va a las ciudades donde mejor le ha 
     assert.ok(avg(route.slice(1)) < avg(rest) - .3, `${avg(route.slice(1))} y ${avg(rest)}`);
     const { spots } = atlasOf(stopsOf(p.l), 2);
     assert.ok(spots.at(-1)[0] - spots[0][0] < 1910, 'siempre hacia el este, una sola vuelta');
+  }
+});
+
+test('ninguna historia se vuelve a contar como nueva, por muchos tours que pasen, ni se olvida una ciudad', () => {
+  for (const left of [0, 3]) { // left: cuántas veces deja un tour a medias antes de cada uno
+    const p = new Traveller(5), told = [], been = new Set();
+    for (let n = 1; n <= 45; n++) {
+      for (let i = 0; i < left; i++) p.begin().play(1);
+      const { story, route, past } = p.begin().l;
+      if (story) told.push(story);
+      assert.ok((route ?? []).every((id) => !been.has(id) || past.cities[id]), `tour ${n}: dice que no conoce una ciudad donde ya estuvo`);
+      p.play();
+      for (const d of p.album.at(-1).dates) been.add(d.city);
+    }
+    assert.deepEqual(told, STORIES.map((s) => s.id));
+    assert.equal(p.album.filter((t) => t.dates[0].with).length, 30, 'enteros, sólo los últimos');
+    assert.deepEqual(cleanAlbum(JSON.parse(JSON.stringify(p.album))), p.album);
+    // Otro equipo con una versión de antes sólo guarda los treinta últimos: al juntarse no se pierde nada.
+    assert.deepEqual([joinAlbums(p.album, p.album.slice(-30)), joinAlbums(p.album.slice(-30), p.album)], [p.album, p.album]);
   }
 });
 
