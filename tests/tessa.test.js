@@ -14,6 +14,7 @@ import { playWith, ready } from '../js/pairs/ai/index.js';
 import { mateOf, sidesOf } from '../js/pairs/teams.js';
 import { Dialogue } from '../js/talk/dialogue.js';
 import { MAX_LENGTH } from '../js/talk/phrases.js';
+import { TABLE } from '../js/tessa/table-lines.js';
 import { TESSA_ID, Visit } from '../js/tessa/index.js';
 import { CALL_LINES } from '../js/tessa/call.js';
 import { SATURDAY_LINES } from '../js/tessa/friend.js';
@@ -194,13 +195,13 @@ test('juega sólo en Parejas, no se abre ni gana estrellas, y su partida guardad
 function lasts(file) { const b = readFileSync(file), i = b.indexOf('mvhd') + 4, long = b[i] === 1; return long ? Number(b.readBigUInt64BE(i + 24)) / b.readUInt32BE(i + 20) * 1000 : b.readUInt32BE(i + 16) / b.readUInt32BE(i + 12) * 1000; }
 
 test('cada frase tiene su audio y su pose, cabe, no nombra a nadie, y alcanza a oírse mientras se ve', () => {
-  const tour = Object.fromEntries(Object.keys(TESSA).flatMap(tessaLines).map((x) => [x.id, x.text])), ids = PARTNER.map((x) => x.id);
+  const tour = Object.fromEntries(Object.keys(TESSA).flatMap(tessaLines).map((x) => [x.id, x.text])), ids = PARTNER.map((x) => x.id), talks = new Set(Object.values(TABLE).flatMap(Object.keys)), LONG = 75;
   assert.ok(PARTNER.length > 80);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(PARTNER.map((x) => x.text)).size, ids.length);
   for (const { id, text, file } of PARTNER) {
     assert.ok(existsSync(file), file);
-    assert.ok(text.length <= MAX_LENGTH, text);
+    assert.ok(text.length <= (talks.has(id) ? LONG : MAX_LENGTH), text);
     assert.ok(!/[{}]|copa|liga/i.test(text), text);
     assert.ok(!tour[id] || tour[id] === text, `${id} ya es otra frase en el Tour`);
     const ms = lasts(file);
@@ -244,11 +245,12 @@ test('jugando conversa toda la partida, con un descanso entre una y otra, sin re
     }, d);
     const said = d.said.filter((x) => x.seat === MATE);
     times.push(said.length);
-    said.forEach((x, i) => { assert.ok(own.has(x.text), x.text); heard.add(x.scene); if (i) assert.ok(x.at - said[i - 1].to >= voice.rest, `${Math.round(x.at - said[i - 1].to)} ms`); });
+    said.forEach((x, i) => { assert.ok(own.has(x.text), x.text); heard.add(x.scene); if (i && x.re === null) assert.ok(x.at - said[i - 1].to >= voice.rest, `${Math.round(x.at - said[i - 1].to)} ms`); });
     assert.equal(new Set(said.map((x) => x.text)).size, said.length, 'en una partida no repite');
     if (g) assert.ok(said.filter((x) => before.slice(-40).includes(x.line)).length <= 1, 'ni lo último que dijo en la anterior');
   }
   const mean = times.reduce((a, b) => a + b) / times.length;
-  assert.ok(mean > 18 && mean < 36 && Math.max(...times) <= voice.most, `${mean} por partida: ${times}`);
+  if (process.env.VER) console.log(mean, times);
+  assert.ok(mean > 28 && mean < 46 && Math.max(...times) <= voice.most, `${mean} por partida: ${times}`);
   assert.ok(heard.size > 22, `${heard.size} momentos distintos`);
 });

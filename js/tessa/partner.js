@@ -1,8 +1,9 @@
-// Lo que dice Tessa cuando juega de pareja, los sábados: en qué escena (js/talk/scenes.js, js/pairs/talk.js, js/modes/parejas/talk), con qué cara (POSES, en poses.js) y con qué audio (voice/y-<id>.m4a).
+// Lo que dice Tessa cuando juega de pareja, los sábados y en la llamada (lo que conversa de las cartas, en table-lines.js): en qué escena (js/talk/scenes.js, js/pairs/talk.js, js/modes/parejas/talk), con qué cara (POSES, en poses.js) y con qué audio (voice/y-<id>.m4a).
 // Cuándo habla lo decide el mismo motor de los demás (js/talk), y como todo lo suyo se oye, sólo dice lo de aquí: sin nombres, porque está grabado.
 // Va dirigido a una mujer. Cada frase tiene que ser cierta siempre que salga su escena y estar en una sola.
 // Para agregar una: se escribe aquí y se graba con su id. Si cambia el texto se graba de nuevo, con otro id. `npm test` avisa si falta algo.
 import { DRAFT } from './draft.js';
+import { TABLE } from './table-lines.js';
 
 const LINES = {
   // Al empezar la partida
@@ -66,12 +67,15 @@ const END = {
 /** En los avisos del sábado y del domingo (ui/notice.js). */
 const NOTICE = { aqui: { 'en-tu-ciudad': ['¡Estoy en tu ciudad!'] }, vamos: { 'vamos-a-jugar': ['¡Vamos a jugar!'], 'a-la-mesa': ['¡A la mesa, que empezamos!'] }, gracias: { 'gracias-por-ayer': ['¡Gracias por jugar conmigo ayer!'] }, 'el-sabado': { 'nos-vemos': ['¡Nos vemos el sábado!'] } };
 
+/** Todo lo de la mesa, por escena: lo de aquí y lo que conversa (table-lines.js). */
+const SPOKEN = Object.fromEntries([...new Set([...Object.keys(LINES), ...Object.keys(TABLE)])].map((scene) => [scene, { ...LINES[scene], ...TABLE[scene] }]));
+
 const fileOf = (id) => `voice/y-${id}.m4a`;
 const rows = (group) => Object.entries(group).map(([id, [text, pose]]) => ({ id, text, pose, file: fileOf(id) }));
 /** Todo lo que dice como pareja: [{ id, text, pose, file }]. */
-export const PARTNER = [LINES, END, NOTICE].flatMap((part) => Object.values(part).flatMap(rows));
+export const PARTNER = [SPOKEN, END, NOTICE].flatMap((part) => Object.values(part).flatMap(rows));
 const drafts = Object.entries(DRAFT).map(([scene, list]) => [scene, list.map(([text, pose], i) => ({ id: `${scene}-${i + 1}`, text, pose, file: null }))]);
-const BY_TEXT = new Map([...Object.values(LINES).flatMap(rows), ...drafts.flatMap(([, list]) => list)].map((x) => [x.text, x]));
+const BY_TEXT = new Map([...Object.values(SPOKEN).flatMap(rows), ...drafts.flatMap(([, list]) => list)].map((x) => [x.text, x]));
 /** El audio y la cara de una frase, por su texto. */
 export const partnerLine = (text) => BY_TEXT.get(text);
 export const partnerEnd = (how) => rows(END[how]);
@@ -79,10 +83,10 @@ export const noticeLines = (what) => rows(NOTICE[what]);
 
 /** { escena: [frases] } */
 function textsOf() {
-  const out = Object.fromEntries(Object.entries(LINES).map(([scene, group]) => [scene, rows(group).map((x) => x.text)]));
+  const out = Object.fromEntries(Object.entries(SPOKEN).map(([scene, group]) => [scene, rows(group).map((x) => x.text)]));
   for (const [scene, list] of drafts) out[scene] = [...(out[scene] ?? []), ...list.map((x) => x.text)];
   return out;
 }
 
-/** Su voz para el motor (js/talk). only: no dice nada que no esté aquí. talk y likes: cuántas ganas tiene de hablar y qué la entusiasma. often: cuántas veces más que los demás comenta lo mismo en una partida. most y rest: cuántas dice a lo más y los ms que descansa entre una y otra. Con esto salen unas veinticinco por partida, casi una por minuto (tests/tessa.test.js); quien hace que no canse es el director, que le exige más a cada comentario si se acaba de hablar. */
+/** Su voz para el motor (js/talk). only: no dice nada que no esté aquí. talk y likes: cuántas ganas tiene de hablar y qué la entusiasma. often: cuántas veces más que los demás comenta lo mismo en una partida. most y rest: cuántas dice a lo más y los ms que descansa entre una y otra. Con esto salen unas treinta y siete por partida, más de una por minuto (tests/tessa.test.js); quien hace que no canse es el director, que le exige más a cada comentario si se acaba de hablar. */
 export const voice = { only: true, react: 600, talk: 30, often: 3, likes: { down: 14, low: 12, joker: 6, idle: 20, take: 20, add: 14, card: 22 }, most: 60, rest: 12000, lines: textsOf() };

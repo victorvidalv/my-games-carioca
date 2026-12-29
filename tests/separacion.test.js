@@ -97,8 +97,8 @@ test('cada minievento vive en su carpeta: no usa nada de otro, sus reglas y sus 
 });
 
 test('lo de Tessa es una pieza aparte: cuándo viene no sabe de pantallas, guardado ni reloj, y sus frases no saben de nada', () => {
-  const TESSA = 'js/tessa/', engine = ['visit.js', 'partner.js', 'poses.js'].map((x) => TESSA + x);
-  assert.deepEqual(breaks((f) => engine.includes(f), (f) => f !== CALENDAR && f !== `${TESSA}draft.js`), []);
+  const TESSA = 'js/tessa/', engine = ['visit.js', 'partner.js', 'table-lines.js', 'poses.js'].map((x) => TESSA + x);
+  assert.deepEqual(breaks((f) => engine.includes(f), (f) => f !== CALENDAR && ![`${TESSA}draft.js`, `${TESSA}table-lines.js`].includes(f)), []);
   assert.deepEqual(breaks((f) => f.startsWith(TESSA) && !f.startsWith(`${TESSA}ui/`), inside(`${TESSA}ui/`, 'js/ui/', 'js/app/', 'js/save/', 'js/table/', 'js/modes/', 'js/audio/index.js')), []);
   assert.deepEqual(breaks(inside(TESSA), inside('js/modes/', 'js/app/', 'js/save/', 'js/table/', 'js/letters/', PAIRS)), []);
   assert.deepEqual(breaks(inside('js/letters/'), inside(TESSA)), [], 'las cartas reciben los días que faltan, no saben de la visita');

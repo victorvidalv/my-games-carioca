@@ -10,12 +10,13 @@ import { allPhrases, cleanMemory, MAX_LENGTH, pick } from '../js/talk/phrases.js
 import { MATES } from '../js/pairs/talk.js';
 import { MOODS } from '../js/modes/parejas/talk/replies.js';
 import { PAIR_SCENES, scenes as PAIR_TALK } from '../js/modes/parejas/talk/index.js';
-import { TESSA_SCENES } from '../js/modes/parejas/talk/tessa.js';
+import { inTwo, TESSA_SCENES } from '../js/modes/parejas/talk/tessa.js';
+import { TABLE } from '../js/tessa/table-lines.js';
 import { CHARACTERS, rosterOf } from '../js/people/characters.js';
 import { createRng } from '../js/engine/rng.js';
 import { FULL_GAME } from '../js/engine/rules.js';
 
-const CHATS = Object.values(VOICES).flatMap((m) => m.chats ?? []), EVERY = [...SCENES, ...CHATS], scene = Object.fromEntries([...EVERY, ...MATES, ...PAIR_SCENES, ...TESSA_SCENES].map((x) => [x.id, x]));
+const CHATS = Object.values(VOICES).flatMap((m) => m.chats ?? []), EVERY = [...SCENES, ...CHATS], scene = Object.fromEntries([...EVERY, ...MATES, ...PAIR_SCENES, ...TESSA_SCENES, ...inTwo(TABLE)].map((x) => [x.id, x]));
 /** Los modos con voces propias de punta a cabo; las de Parejas van encima de otras (parejas.test.js). */
 const WHOLE = Object.keys(VOICES).filter((id) => !VOICES[id].over);
 const COPA = (g) => ({ cast: ['scarlett', 'charlie', 'ruby'], scoring: 'torneo', seed: 9000 + g });
@@ -25,7 +26,8 @@ const COPA = (g) => ({ cast: ['scarlett', 'charlie', 'ruby'], scoring: 'torneo',
 test('las frases caben en el globo, no se repiten y no traen cuentas escritas a mano', () => {
   const all = allPhrases();
   assert.deepEqual(all.filter((t, i) => all.indexOf(t) !== i), []);
-  assert.deepEqual(all.filter((t) => t.length > MAX_LENGTH), []);
+  const table = new Set(Object.values(TABLE).flatMap((x) => Object.values(x)).map(([t]) => t)); // lo que conversa Tessa va en su propio globo, más grande
+  assert.deepEqual(all.filter((t) => t.length > (table.has(t) ? 75 : MAX_LENGTH)), []);
   assert.ok(all.length > 2000, `${all.length} frases`);
   // Contar «van tres» es cosa del motor ({veces}): escrito a mano sería mentira casi siempre.
   assert.deepEqual(all.filter((t) => /(?<!\p{L})(van|ya son|llevas|llevo) (dos|tres|cuatro)|(dos|tres) (seguidas|al hilo)/iu.test(t) && t !== 'Si llevo dos y saco una…'), []);

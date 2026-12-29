@@ -1,5 +1,5 @@
 // Lo que sólo nota Tessa cuando es la pareja, los sábados y en la llamada: reacciona a casi todo lo que hace quien juega y, si la mesa lleva un rato callada, conversa. Es el formato de js/talk/scenes.js.
-// Sus frases están en js/tessa/partner.js, con el mismo id, porque se oyen. Cuánto habla lo dice su voz, ahí mismo.
+// Sus frases están en js/tessa/table-lines.js y partner.js, con el mismo id, porque se oyen. Cuánto habla lo dice su voz, en partner.js.
 import { TESSA_ID } from '../../../tessa/index.js';
 
 const MINE = { withYou: true }, NEXT = { on: 'start', round: [2, 99], lastRound: false, ...MINE }, YOURS = { actor: 'you', ...MINE };

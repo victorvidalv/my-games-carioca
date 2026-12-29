@@ -87,11 +87,11 @@ export class Dialogue {
     for (let seat = 0; seat < s.players.length; seat++) for (const you of this.people.includes(seat) ? [] : yous) {
       const voice = this.#voice(s, seat), id = s.players[seat].character, before = f.on === 'start' ? recall(this.past, id, s) : {}, race = season && f.on === 'start' && s.scores.length ? seasonFacts(season, s, seat) : {};
       const mine = this.said.filter((x) => x.seat === seat);
-      const tired = mine.length >= (voice.most ?? Infinity) || t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0);
+      const spent = mine.length >= (voice.most ?? Infinity), resting = t - (mine.at(-1)?.to ?? -Infinity) < (voice.rest ?? 0);
       const seen = { ...this.memory.seenBy(seat, f, you), ...now, ...before, ...race };
       for (const scene of [...this.scenes, ...chats]) {
         const family = scene.family ?? scene.id;
-        if (tired && !scene.always) continue; // lo que tiene que contarse no espera su descanso
+        if ((spent && !scene.always) || (resting && (!scene.always || scene.after))) continue; // lo que tiene que contarse no espera su descanso, salvo que sea la segunda parte de algo
         if ((scene.as && scene.as !== id) || (scene.with && !s.players.some((p) => p.character === scene.with)) || !fits(scene.when, seen)) continue;
         if ((this.times[scene.id] ?? 0) >= (scene.max ?? MAX) * (voice.often ?? 1) || (scene.familyMax && (this.times[family] ?? 0) >= scene.familyMax * (voice.often ?? 1))) continue;
         if (scene.after && !(t - this.since[scene.after] > AFTER)) continue; // la segunda parte de algo
