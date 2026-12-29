@@ -6,6 +6,7 @@ import { followInstall, gameSaved } from './app/offline.js';
 import { tryReplaced } from './save/storage.js';
 import { Multi } from './modes/online/index.js';
 import { Solitario } from './modes/solitario/index.js';
+import { followControl } from './control/index.js';
 import { keepSongs } from './audio/library.js';
 import { toast } from './ui/toast.js';
 
@@ -42,3 +43,6 @@ const saveMusic = () => { if (gameSaved()) keepSongs(); };
 addEventListener('online', saveMusic);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) saveMusic(); });
 followInstall({ saved: () => setTimeout(saveMusic, 4000), retry: () => { updates.retry(); saveMusic(); } });
+
+// Un control de Xbox, si se conecta uno: aprieta los mismos botones que el dedo.
+followControl();

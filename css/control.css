@@ -1,0 +1,48 @@
+/* Jugar con el control (js/control). Todo cuelga de .con-control y .con-franja, que sólo están puestas mientras se usa uno: con el dedo o el mouse, nada de esto existe. */
+/* Una franja abajo dice qué hace cada botón; las pantallas le dejan su lugar */
+.con-franja { --franja: 50px; }
+.con-franja #app { height: calc(100dvh - var(--franja)); }
+.con-franja :is(.table, .menu, .soli, .letters, .coach-talk, .travel, .postcard, .route, .tournament) { height: calc(100dvh - var(--franja)); }
+.con-franja dialog[open] { bottom: var(--franja); max-height: calc(98dvh - var(--franja)); }
+.con-franja dialog:is(.rivals, .rewards, .unwrap, .finale, .round-end) { height: calc(100dvh - var(--franja)); max-height: none; }
+.con-franja .wheel-stage { bottom: var(--franja); }
+.con-franja .toast { bottom: calc(var(--franja) + 16px); }
+.franja {
+  position: fixed; inset: auto 0 0; z-index: 700; box-sizing: border-box; width: 100%; height: var(--franja); margin: 0; border: 0; padding: 0 20px; overflow: hidden; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; gap: clamp(12px, 1.9vw, 32px); color: #f7f3e8; background: #0b0f0d; box-shadow: 0 -1px 0 #ffffff1f; font: 600 18px/1 var(--sans); white-space: nowrap;
+}
+.franja span { display: flex; align-items: center; gap: 9px; } .franja .junto { margin-right: calc(clamp(12px, 1.9vw, 32px) * -1 + 6px); }
+.franja.aviso p { font-size: 19px; }
+
+/* Los botones: negros, con la letra del color que tienen en el control; los de arriba, como una pastilla clara */
+kbd, .con-control :is(.drawing .pile-box, .actions .big, .actions .pair .btn:first-child, .bar-tools > .solid, .sorter, .soli-bar > .btn:first-child, .soli-bar > .btn:last-child)::before {
+  --k: #fff; flex: none; box-sizing: border-box; display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 99px; background: #171b19; color: var(--k); box-shadow: inset 0 0 0 1.5px #ffffff59; font: 700 16px/1 var(--sans); letter-spacing: 0;
+}
+kbd[data-key="A"] { --k: #7be08a; } kbd[data-key="B"] { --k: #ff8a7d; } kbd[data-key="X"], .con-control .bar-tools > .solid::before { --k: #7db8ff !important; } kbd[data-key="Y"], .con-control .actions .big::before { --k: #ffd766 !important; }
+kbd:is([data-key="LB"], [data-key="RB"], [data-key="LT"], [data-key="RT"]), .con-control :is(.drawing .pile-box, .actions .pair .btn:first-child, .sorter, .soli-bar > .btn:last-child)::before { min-width: 36px; border-radius: 9px; background: #e9ebe8; color: #171b19; box-shadow: none; }
+kbd[data-key="cruz"] { padding: 0; background: none; box-shadow: none; } kbd[data-key="cruz"] i { width: 26px; height: 26px; background: linear-gradient(#e9ebe8, #e9ebe8) center / 100% 34% no-repeat, linear-gradient(#e9ebe8, #e9ebe8) center / 34% 100% no-repeat; border-radius: 5px; }
+
+/* En la mesa, cada botón dibujado sobre lo que hace */
+.con-control .pile-box { position: relative; } .con-control .drawing .pile-box::before { content: "LB"; position: absolute; z-index: 3; top: -12px; left: 50%; transform: translateX(-50%); box-shadow: 0 2px 6px #0008; } .con-control .drawing .pile-box:last-child::before { content: "RB"; }
+.con-control .actions .big::before { content: "Y"; } .con-control .actions .pair .btn:first-child::before { content: "LT"; } .con-control .actions .pair .btn:first-child .icon { display: none; }
+.con-control .bar-tools > .solid::before { content: "X"; } .con-control .bar-tools > .solid .icon { display: none; }
+.con-control .sorter::before { content: "RT"; margin: 0 2px 0 7px; } .con-control .sorter small { padding-left: 4px; }
+.con-control .soli-bar > .btn:first-child::before { content: "X"; --k: #7db8ff; } .con-control .soli-bar > .btn:last-child::before { content: "LT"; } .con-control .soli-bar > .btn .icon { display: none; }
+
+/* Dónde se está: un marco celeste con borde oscuro, que en la mesa no significa otra cosa y se ve desde lejos, también sobre las cartas blancas */
+.con-control { --aqui: #3dbdff; }
+.con-control :focus-visible { outline: none; }
+.con-control [data-foco] { outline: 5px solid var(--aqui) !important; outline-offset: 3px !important; box-shadow: 0 0 0 11px #000000b3, 0 0 28px 8px #3dbdff59 !important; }
+.con-control label[data-foco] { border-radius: 16px; } .con-control .avatars label[data-foco] { border-radius: 50%; }
+.con-control :is(.meld, .slot)[data-foco] { outline-offset: 0 !important; box-shadow: 0 0 0 7px #000000a6 !important; }
+/* La carta marcada se levanta sobre las demás; si además está elegida, conserva su borde dorado */
+.con-control .item:has([data-foco]) { z-index: 6; }
+.con-control .card[data-foco] { transform: translateY(-9%) scale(1.07); transition: none; outline-offset: 0 !important; box-shadow: 0 0 0 8px #000000a6, 0 14px 26px #000a !important; }
+.con-control .card.selected[data-foco] { transform: translateY(-15%) scale(1.07); box-shadow: 0 0 0 10px var(--gold), 0 14px 26px #000a !important; }
+.con-control .scard[data-foco] { outline-offset: 0 !important; border-radius: 6px; box-shadow: 0 0 0 8px #000000a6 !important; }
+
+/* La ayuda */
+.dlg-options.control-ayuda { width: min(860px, 94vw); } .control-listas { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px 34px; text-align: left; }
+.control-listas h3 { font: 700 22px/1.2 var(--serif); } .control-listas dl { margin: 10px 0 0; } .control-listas dl > div { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 12px; min-height: 40px; } .control-listas dt { display: flex; gap: 5px; } .control-listas dd { margin: 0; font-size: 18px; line-height: 1.25; }
+.dlg-options.control-ayuda > p { min-height: 0; color: var(--muted); font-size: 17px; }
+@media (max-width: 760px) { .control-listas { grid-template-columns: 1fr; } }

@@ -1,6 +1,6 @@
 // La puerta de la copia de prueba: en qué momento se entra. Cada uno parte de un avance inventado, con el reloj (reloj.js) puesto a esa hora; desde ahí se juega de verdad y la hora se puede mover.
 {
-  const { at, set, paint, today, real, box, DAYS } = PRUEBA.clock, WEEK = 7, ENTER = 'prueba.entrar';
+  const { at, set, paint, today, real, box, DAYS } = PRUEBA.clock, WEEK = 7, ENTER = 'prueba.entrar', PAD = 'prueba.mando';
   const week = new Date(today * 864e5).getUTCDay(), SAT = today + (6 - week + 7) % 7, CALL = today + (PRUEBA.callDay - week + 7) % 7, NAME = DAYS[PRUEBA.callDay], next = (n) => today + (n - week + 7) % 7, MON = next(PRUEBA.week.ruleta), THU = next(PRUEBA.week.trios), SUN = next(PRUEBA.week.gran);
   /** Un minievento en curso (js/week/events.js). step: 1 en la partida, 3 en la revancha, 4 terminado. Con algo de historia (history.js): lo jugado las semanas anteriores. */
   const PAST = { ruleta: [[1, 96], [0, 131], [1, 74]], trios: [[1, 58], [0, 102], [1, 45]], llamada: [[1, 310], [1, 280]], gran: [[0, 2], [1, 0], [0, 4]] };
@@ -32,6 +32,12 @@
   ].map(([name, note, more], i) => ({ name, note, clock: [MON + i, 10], ...more }));
 
   const GROUPS = {
+    'Con un control de Xbox': [
+      { name: 'Desde el inicio', note: 'Con el tuyo conectado, el que se dibuja abajo o el teclado', pad: true, clock: [MON, 19], main: true, set: story },
+      { name: 'Una ronda completa', note: 'Elige «Continuar»: Tour, primera ronda', pad: true, clock: [TUE, 19], ends: 'rivales', mode: 'invertido' },
+      { name: 'A punto de ganar', note: 'Entra al «Evento del día»: LB roba, LT sugiere, Y te baja y X bota', pad: true, clock: [THU, 11], ends: 'trios', set: event('trios', THU, 1, ['oliver', 'vivian']) },
+      { name: 'El Solitario', note: 'La cruceta va de columna en columna', pad: true, clock: [TUE, 19], mode: 'solitario' },
+    ],
     'Quién acompaña en la mesa': [
       { name: 'El final de una partida que ganas', note: 'Toca «Evento del día» y juega tu último turno: en el podio se despide un rival', clock: [MON, 19], ends: 'ruleta', main: true, set: event('ruleta', MON, 1, ['daisy', 'grace']) },
       { name: 'El final de una partida que vas perdiendo', note: 'Toca «Continuar» y termina la ronda: se despide quien ganó', clock: [THU, 19], ends: 'pierde', mode: 'clasica', compania: { note: THU }, set: { marcas: null } },
@@ -93,15 +99,16 @@
     door.remove();
     box.hidden = false;
     paint();
-    import('./juego.js').then(PRUEBA.load);
+    import('./juego.js').then(() => { if (sessionStorage.getItem(PAD)) PRUEBA.pad(); return PRUEBA.load(); });
   }
-  function enter({ clock, visita, compania = null, llamada = null, ends, mode, set: more = {} }) {
+  function enter({ clock, visita, compania = null, llamada = null, ends, mode, pad = false, set: more = {} }) {
     PRUEBA.reset();
     const settings = JSON.parse(localStorage.getItem('carioca.ajustes') ?? '{}');
     localStorage.setItem('carioca.ajustes', JSON.stringify({ ...settings, ...(mode && { scoring: mode }), apart: null }));
     localStorage.removeItem('carioca.partida');
     for (const [key, value] of Object.entries(PRUEBA.ends[ends] ?? {})) if (value) localStorage.setItem(key, JSON.stringify(key.endsWith('-llamada') ? { ...value, call: CALL } : 'event' in value ? { ...value, event: Object.values(more.eventos)[0].day } : value)); else localStorage.removeItem(key);
     for (const [key, value] of Object.entries({ visita: { since: SAT - 90, ...visita }, compania, llamada, cartas: letters, ...more })) put(key, value);
+    if (pad) sessionStorage.setItem(PAD, '1'); else sessionStorage.removeItem(PAD);
     set(clock ? at(...clock) : real());
     open();
   }
