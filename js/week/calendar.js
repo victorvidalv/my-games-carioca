@@ -9,7 +9,7 @@ export const WEEK = { gran: 0, ruleta: 1, llamada: 3, trios: 4, visita: 6 };
 /** Qué días llegan las cartas de Tessa: martes y viernes (Victor). */
 export const MAIL = [2, 5];
 
-/** De qué hora a qué hora se juega un evento, igual en todos (Victor): antes no se abre, y después sólo se termina la partida en curso. Lo que quede a medias acaba al volver al inicio. */
+/** De qué hora a qué hora se juega un evento, igual en todos (Victor): antes no se abre, y después sólo se termina la partida en curso, o el duelo, si es un torneo. Lo que quede a medias acaba al volver al inicio. */
 export const FROM = 8, TO = 23;
 /** Hasta cuándo, para las cartas y para la despedida de Tessa, sigue siendo el día anterior de quien no se ha acostado. */
 export const LATE = 6;

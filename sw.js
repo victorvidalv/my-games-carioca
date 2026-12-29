@@ -3,7 +3,7 @@
 // Lo largo (bajar) se hace siempre al contestar un mensaje de la página, nunca al instalar: en Safari, una
 // instalación interrumpida queda pegada y no deja actualizar hasta cerrar la app del todo; un mensaje se repite y ya.
 // FILES (archivo: [huella, peso en bytes]) y VERSION, la huella de esa lista, los escribe `npm run sellar`.
-const VERSION = 'carioca-476163143038';
+const VERSION = 'carioca-d9bcf1996f37';
 const FILES = {
   'index.html': ['85bd7f7f19', 2141],
   'manifest.webmanifest': ['e5d8f5b719', 586],
@@ -45,7 +45,7 @@ const FILES = {
   'js/app/dress.js': ['63b39f3b2d', 892],
   'js/app/offline.js': ['272b8caeed', 4070],
   'js/app/record.js': ['8ff2e1d214', 6388],
-  'js/app/release.js': ['475279bffb', 125],
+  'js/app/release.js': ['3dd4b67c0d', 125],
   'js/app/rewards.js': ['80b2f037e7', 9510],
   'js/app/stopwatch.js': ['b0b8225585', 1834],
   'js/app/trophies.js': ['57b97fd3ef', 7430],
@@ -141,7 +141,7 @@ const FILES = {
   'js/modes/solitario/voice.js': ['3048c01d86', 1519],
   'js/modes/solitario/words.js': ['92e870ca63', 1451],
   'js/modes/torneo/index.js': ['9271ee0950', 2041],
-  'js/modes/torneo/run.js': ['c4eb6ac47b', 6775],
+  'js/modes/torneo/run.js': ['868cf54145', 7450],
   'js/modes/torneo/save.js': ['98443a66f3', 2009],
   'js/modes/torneo/table.js': ['7d9b2ba7ed', 3143],
   'js/modes/torneo/ui/bracket.js': ['683a94fdad', 7277],
@@ -318,18 +318,18 @@ const FILES = {
   'js/ui/table-view.js': ['f9d1f837e2', 15250],
   'js/ui/toast.js': ['70802af73f', 274],
   'js/ui/turn-sign.js': ['aa536ab519', 1280],
-  'js/week/calendar.js': ['e4f4b7b872', 3894],
+  'js/week/calendar.js': ['656dd97f76', 3923],
   'js/week/cast.js': ['9b5a014e8e', 885],
   'js/week/closers.js': ['e7717aabaa', 230],
   'js/week/events.js': ['6e7f88a91b', 6532],
   'js/week/gran/index.js': ['92410d626e', 557],
   'js/week/gran/rules.js': ['40fbd54863', 495],
-  'js/week/gran/run.js': ['31691858ea', 1620],
+  'js/week/gran/run.js': ['0700e5f966', 2369],
   'js/week/gran/ui/arena.js': ['277b13e661', 5330],
   'js/week/gran/ui/cup.js': ['9edb0443e8', 2485],
   'js/week/gran/words.js': ['84627c4ad7', 1690],
   'js/week/history.js': ['2fdef80932', 3904],
-  'js/week/index.js': ['f6271e8799', 5814],
+  'js/week/index.js': ['04db1d6da7', 6105],
   'js/week/ruleta/index.js': ['69fd8ab07d', 429],
   'js/week/ruleta/rules.js': ['c17307c1f4', 1293],
   'js/week/ruleta/table.js': ['7439e9a002', 2024],
