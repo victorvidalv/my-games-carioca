@@ -1,0 +1,37 @@
+// «¿Quién dibuja aquí?»: alguien dibuja de noche en la libreta de Tessa. Es ella misma, dormida, y siempre dibuja a quien juega.
+export const dibujos = {
+  id: 'dibujos', title: '¿Quién dibuja aquí?',
+  open: [
+    ['hola', '¡{Vuelta} vuelta! Y tenemos un misterio: alguien dibuja en mi libreta por las noches.'],
+    'pasada',
+    ['sorpresa', 'Anoche cerré la libreta en blanco. Hoy la abrí, y había un pato con sombrero.'],
+    ['piensa', 'Yo no hice ese pato. Yo no sé hacer patos. ¿Me ayudas a descubrir quién fue?'],
+  ],
+  dates: [
+    [['libreta', 'Primer día del caso. Sospechosos de dibujar en mi libreta: todos. Menos tú, que tienes cara de inocente.']],
+    [['sorpresa', '¡Apareció otro dibujo en la libreta! Una mesa, unas cartas y alguien jugando. Oye, creo que eres tú.']],
+    [['piensa', 'Le mostré los dibujos al señor del hotel. Me dijo: «Muy lindos, señorita, siga practicando». No entendió nada.']],
+    { high: [['foto', 'Dibujo nuevo en la libreta: tú, arriba de un podio. Quien dibuja sabe cómo vas en la tabla.']],
+      mid: [['foto', 'Dibujo nuevo en la libreta: tú, subiendo una escalera con las cartas en la mano. Quien dibuja sabe cómo vas en la tabla.']],
+      low: [['foto', 'Dibujo nuevo en la libreta: tú, con capa y las cartas en la mano. Quien dibuja te tiene mucha fe.']] },
+    [['decidida', 'Anoche puse la libreta debajo de mi almohada. Nadie podía tocarla sin despertarme. Hoy había otro dibujo.']],
+    [['consejo', 'Les pregunté a tus rivales si alguno dibuja de noche en mi libreta. Todos dicen que no. Uno me quiso comprar el pato.']],
+    [['risa', 'Anoche puse harina alrededor de la libreta, para ver las huellas. Hoy desperté con harina en la nariz. Qué raro.']],
+    [['confidencia', 'De chica yo dibujaba todo el día. Un profesor me dijo que no tenía talento, y guardé los lápices.'],
+      ['emocion', 'Por eso me gustan estos dibujos. Quien los hace no le preguntó a nadie si tenía permiso.']],
+    [['sorpresa', 'Hoy busqué mi lápiz por toda la pieza, para anotar pistas. Lo tenía en la mano. Desde anoche, parece.']],
+    [['camara', 'Dejé la cámara grabando toda la noche para pillar a quien dibuja. Se le acabó la batería. Lo único que se escucha es que ronco.']],
+    [['emocion', 'Miré todos los dibujos juntos. Tú jugando, tú pensando, tú riéndote. Quien sea, te mira con mucho cariño.']],
+    { high: [['foto', 'En el dibujo de hoy sales tú, mirando la tabla desde arriba. Ya no quiero pillar a quien dibuja. Quiero darle las gracias.']],
+      mid: [['foto', 'En el dibujo de hoy sales tú, con cara de «ahora sí». Ya no quiero pillar a quien dibuja. Quiero darle las gracias.']],
+      low: [['foto', 'En el dibujo de hoy sales tú jugando, y yo saltando al lado. Ya no quiero pillar a quien dibuja. Quiero darle las gracias.']] },
+    [['sorpresa', 'Me dormí en el viaje, y la señora de al lado me despertó: «Señorita, dibuja muy bien».'],
+      ['hombros', 'Le dije que esos dibujos no eran míos. Me apuntó la mano. Ahí estaba el lápiz.']],
+    [['risa', 'Caso cerrado: la que dibuja soy yo, dormida. De noche se me olvida que me da vergüenza.']],
+    [['decidida', 'Hoy te voy a dibujar despierta, en la última mesa. Tú juega tranquilamente, y si puedes, no te muevas mucho.']],
+  ],
+  end: [
+    ['foto', 'Mira, este dibujo lo hice con los ojos abiertos. Eres tú. Las manos no me salieron, así que te puse guantes.'],
+    ['risa', 'Ya sé quién dibuja, y ya sé por qué siempre sales tú. Lo que no sé es de dónde salió el pato.'],
+  ],
+};

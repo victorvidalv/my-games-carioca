@@ -1,0 +1,36 @@
+// «La canción que no salía»: Tessa le escribe una canción de cuatro versos a quien juega. Tiene tres, y busca el último todo el tour: «Si pierdes…».
+export const cancion = {
+  id: 'cancion', title: 'La canción que no salía',
+  open: [
+    ['hola', '¡{Vuelta} vuelta! Vengo cantando desde el aeropuerto. Me pidieron que parara, con mucho cariño.'],
+    'pasada',
+    ['confidencia', 'Es que te estoy escribiendo una canción. Tiene cuatro versos, y ya tengo tres.'],
+    ['hombros', 'El último no me sale. Tengo quince ciudades para encontrarlo. Tú juegas y yo busco.'],
+  ],
+  dates: [
+    [['libreta', 'Así empieza tu canción: «Yo viajo contigo, tú juegas, yo grito». Es corta, pero es la pura verdad.']],
+    [['piensa', 'La canción sigue así: «Si ganas, qué lindo». Y ahí me quedo pegada. El verso que me falta empieza con «Si pierdes…».']],
+    [['cuenta', 'Probé este final para la canción: «Si pierdes, me irrito». Lo borré. Contigo no me irrito ni cuando quiero.']],
+    { high: [['gana', 'Canté la canción en el hotel. Como vas tan arriba, la parte de «si ganas» la canté dos veces.']],
+      mid: [['risa', 'Canté la canción en el hotel. Un señor me pidió otra. Creo que quería decir otra persona.']],
+      low: [['animo', 'Canté la canción en el hotel. Un señor me dijo: «Siga, que al final sale». Te lo digo también a ti.']] },
+    [['confidencia', 'Te cuento un secreto: canto pésimo. En el coro del colegio me pedían que moviera la boca, sin hacer ruido.'],
+      ['emocion', 'Desde entonces casi no canto delante de la gente. Delante de ti sí, y ni me da vergüenza.']],
+    [['risa', 'Otro final para la canción: «Si pierdes, un frito». No sé qué frito. Tenía hambre cuando lo escribí.']],
+    [['sorpresa', 'Estaba cantando y un perro se puso a aullar. El dueño dice que le dolían los oídos. Yo digo que me hizo la segunda voz.']],
+    [['hombros', 'Le canté la canción a un músico de la calle, para que me ayudara. Me escuchó entera y me dio una moneda.']],
+    [['cuenta', 'Hice una lista de palabras que riman: mosquito, abuelito, sombrerito. Tengo para un cuento, pero no para tu canción.']],
+    [['recuerda', 'Mi abuela también cantaba mal, y cantaba siempre. Decía: «No se canta para que salga bien. Se canta para alguien».']],
+    [['risa', 'Anoche soñé el final perfecto para la canción, y lo anoté medio dormida. Hoy leí el papel. Dice «zapato».']],
+    { high: [['nervios', 'Vas tan arriba que me da susto cantar la parte de «si pierdes». La canto bajito y toco madera.']],
+      mid: [['decidida', 'A ti te faltan puntos y a mí me falta un verso. Vamos a buscar las dos cosas.']],
+      low: [['animo', 'La parte de «si pierdes» es la que más me cuesta, y la que más quiero que te guste. Algo lindo tiene que decir.']] },
+    [['piensa', 'Pensando en la canción me di cuenta de algo. Cuando pierdes, yo igual quiero ir contigo a la próxima ciudad.']],
+    [['emocion', '¡Encontré el último verso! Es una sola palabra. Después de la última partida te canto la canción entera.']],
+    [['nervios', 'Hoy canto tu canción completa, cuando termines de jugar. Ya tomé agua con miel. La miel no hace milagros, te aviso.']],
+  ],
+  end: [
+    ['gana', 'Aquí va: «Yo viajo contigo, tú juegas, yo grito. Si ganas, qué lindo. Si pierdes, repito».'],
+    ['emocion', 'Esa era la palabra: repito. Ganes o pierdas, yo haría este viaje contigo otra vez.'],
+  ],
+};

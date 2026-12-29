@@ -5,9 +5,9 @@ import { byLeague } from '../../engine/scoring.js';
 import { DATES, ME, createLeague, dateOf, idOf, isOver, restoreLeague, rivalsOf, standings, tablesOf } from '../../engine/league.js';
 import { LEVELS } from '../../ai/levels.js';
 import { heard, meetings } from '../../tessa/coach.js';
-import { isPast, pastOf, routesOf } from '../../tessa/memories.js';
-import { isRoute, newRoute, stopsOf } from '../../tessa/routes.js';
-import { nextStory } from '../../tessa/stories/index.js';
+import { dearOf, isPast, pastOf, routesOf } from '../../tessa/memories.js';
+import { homeRoute, isRoute, newRoute, stopsOf } from '../../tessa/routes.js';
+import { nextStory, storyOf } from '../../tessa/stories/index.js';
 import { getCharacter, nameRivals, rosterOf } from '../../people/characters.js';
 import { poolOf } from '../../rewards/guests.js';
 
@@ -25,8 +25,8 @@ export function newLeague({ level, tally }, last, seed, name = '', pool = poolOf
   const over = last && isOver(last), league = createLeague({ ...pool, level, tally, seed, champion: over ? standings(last)[0].id : null });
   const tours = (last?.tours ?? 0) + (over ? 1 : 0), again = { ...league, before: last ? meetings(last) : {}, tours, heard: last ? heard(last, known(name)) : [] };
   if (!tours) return again;
-  const route = newRoute(routesOf(album), seed), told = album.filter((t) => t.dates.length === DATES).map((t) => t.story);
-  return { ...again, route, story: nextStory(told), past: pastOf(album, route) };
+  const story = nextStory(album.filter((t) => t.dates.length === DATES).map((t) => t.story)), route = storyOf({ story })?.home ? homeRoute(dearOf(album), seed) : newRoute(routesOf(album), seed);
+  return { ...again, route, story, past: pastOf(album, route) };
 }
 
 /** Una ruta que ya no se puede seguir se deja, y el tour sigue por la de siempre. */

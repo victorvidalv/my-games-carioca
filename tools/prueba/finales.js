@@ -13,10 +13,13 @@ import { newTrios } from '../../js/week/trios/rules.js';
 import { getCharacter } from '../../js/people/characters.js';
 import { recall } from '../../js/tessa/album.js';
 import { TESSA_ID } from '../../js/tessa/index.js';
+import { STORIES } from '../../js/tessa/stories/index.js';
 import { newLeague } from '../../js/modes/tour/save.js';
 import { poolOf } from '../../js/rewards/guests.js';
 import { ALBUM, ENCOUNTERS, FEATS, gameKey, MARKS, starsKey } from '../../js/save/parts.js';
 
+/** Las historias que se muestran en la puerta, y en qué ciudad pasa lo mejor de cada una. */
+export const TALES = [['mama', 8], ['cancion', 11], ['dibujos', 13], ['oferta', 14], ['receta', 13], ['sobres', 9], ['nuestra', 8]];
 const LEVEL = 'normal', ME = { name: 'Ana', character: 'lentes', cpu: false };
 
 /** Una partida en su última ronda, en el último turno de la persona antes de que alguien cierre. scores: las rondas de antes. */
@@ -124,14 +127,17 @@ export function endings(save) {
     const { rival } = myDuel(t), duel = (seed) => Game.create({ players: [{ ...ME }, { name: getCharacter(rival, TOURNAMENT).name, cpu: true, level: t.level, character: rival }], rounds: [...roundsIn(STAGES[stage], CLASSIC)], scoring: TOURNAMENT, tally: CLASSIC, seed });
     return { [gameKey(`${TOURNAMENT}-gran`)]: { tournament: t, ...eventGame(duel, true, winner) } };
   };
+  /** De cada historia desde la cuarta vuelta: el comienzo, la ciudad donde algo cambia y la última partida. */
+  const tales = Object.fromEntries(TALES.flatMap(([id, turn]) => { const n = 1 + STORIES.findIndex((s) => s.id === id); return [[`${id}-1`, later(n, 0, 'cover')], [`${id}-2`, later(n, turn - 1, 'arrive')], [`${id}-3`, later(n, DATES - 1)]]; }));
   return {
+    ...tales, despues: later(STORIES.length + 1, 0, 'cover'),
     duelo: cup(0), copa: cup(STAGES.length - 1), fuera: cup(1, 1),
     giro: event('ruleta', wheel, false), ruleta: event('ruleta', wheel, true), trios: event('trios', stairs, true), cuatro: event('trios', stairs, false),
     lejos: { [far]: { state: farGame(), pairs: true } }, mitad: { [far]: { state: farGame(3), pairs: true } },
     charla: { [far]: { state: farGame(1), pairs: true } }, pareja: { [gameKey(PAIRS)]: { state: atRound({ rivals: ['scarlett', TESSA_ID, 'vivian'], scoring: PAIRS, round: 1 }), pairs: true } }, vecina: { [gameKey(INDIVIDUAL)]: { state: atRound({ rivals: ['arthur', 'vivian', 'scarlett'], scoring: INDIVIDUAL, round: 1 }) } },
     pierde: single(LOSING, { points: 330, closed: 1 }),
     gana: single(WINNING, { points: 240, closed: 2 }),
-    segundo: later(1, 0, 'cover'), volar: later(1, 4, 'arrive'), letraT: later(1, 12, 'arrive'), lista: later(1, DATES - 1), tercero: later(2, 0, 'cover'), corazones: later(2, 6, 'arrive'), bolso: later(2, DATES - 1), cuarto: later(3, 0, 'cover'), carta: later(1, 5, 'next'), callada: later(1, 5, 'next'),
+    segundo: later(1, 0, 'cover'), volar: later(1, 4, 'arrive'), letraT: later(1, 12, 'arrive'), lista: later(1, DATES - 1), tercero: later(2, 0, 'cover'), corazones: later(2, 6, 'arrive'), bolso: later(2, DATES - 1), carta: later(1, 5, 'next'), callada: later(1, 5, 'next'),
     rivales: { [gameKey(TOUR)]: { league: half } },
     tour: { [gameKey(TOUR)]: { league, state: date }, [FEATS]: { ...feats, league: { ...feats.league, dates: DATES, best: { ...feats.league.best, [LEVEL]: 21 } } }, [MARKS]: null },
     torneo: { [gameKey(TOURNAMENT)]: { tournament, state: duel }, [starsKey(TOURNAMENT)]: { ...save[starsKey(TOURNAMENT)], [LEVEL]: 2 } },

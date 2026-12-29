@@ -12,7 +12,8 @@ import { dayOf, dealOf } from '../js/modes/solitario/daily.js';
 import { Game } from '../js/modes/solitario/game.js';
 import { solve } from '../js/modes/solitario/solver.js';
 import { RELEASE } from '../js/app/release.js';
-import { endings } from './prueba/finales.js';
+import { STORIES } from '../js/tessa/stories/index.js';
+import { endings, TALES } from './prueba/finales.js';
 import { ROAD } from '../js/audio/songs.js';
 import { idOf } from '../js/engine/league.js';
 import { TOUR } from '../js/engine/names.js';
@@ -84,9 +85,10 @@ for (let day = dayOf(Date.now()) - 1, last = day + 45; day < last; day++) {
   game.undo();
   almost[day] = { ...game.toJSON(), undos: 0, time: 170000 };
 }
+const tales = TALES.map(([id, turn]) => { const n = STORIES.findIndex((s) => s.id === id); return { id, title: STORIES[n].title, tour: n + 2, turn }; });
 const ends = endings(save), trips = Object.fromEntries(['carta', 'callada'].map((id) => [id, idOf(ends[id][gameKey(TOUR)].league)]));
 const data = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 writeFileSync(join(out, 'index.html'), here('index.html').replaceAll('{{version}}', RELEASE).replace('{{lapiz}}', Object.values(SAMPLE).some((x) => Object.keys(x).length) ? ' Las frases con un lápiz ✎ son nuevas y todavía no se graban: por ahora sólo se leen.' : '')
-  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends, trips, only, callDay: CALL_DAY, week: WEEK })};`)
+  .replace('/* {{datos}} */', () => `globalThis.PRUEBA = ${data({ list, packs: packs.length, save, almost, ends, trips, tales, only, callDay: CALL_DAY, week: WEEK })};`)
   .replace('/* {{puente}} */', () => here('puente.js')).replace('/* {{mando}} */', () => `${read('tests/mando.js')}\n${here('mando.js')}`).replace('/* {{reloj}} */', () => here('reloj.js')).replace('/* {{puerta}} */', () => here('puerta.js')));
 console.log(`Prueba de la ${RELEASE} en ${out}: ${files.length} archivos en ${packs.length} paquetes`);

@@ -1,0 +1,36 @@
+// «Los sobres cerrados»: antes de partir Tessa escribió quince predicciones. Abre una por ciudad, y casi nunca acierta.
+export const sobres = {
+  id: 'sobres', title: 'Los sobres cerrados',
+  open: [
+    ['hola', '¡{Vuelta} vuelta! Esta vez vengo con poderes. Bueno, vengo con sobres.'],
+    'pasada',
+    ['lista', 'Antes de salir escribí quince predicciones y guardé cada una en un sobre. Voy a abrir uno por ciudad.'],
+    ['risa', 'Si acierto, me compro una bola de cristal. Si no acierto, me compro un helado.'],
+  ],
+  dates: [
+    [['nervios', 'Abrí el primer sobre. Mi predicción decía: «Voy a llegar temprano y bien peinada». Llegué corriendo. Partimos mal.']],
+    [['hombros', 'El segundo sobre decía: «En este viaje no voy a perder nada». Me demoré en leerlo, porque lo había perdido.']],
+    [['nervios', 'El sobre de hoy decía: «Voy a estar muy tranquila». Lo leí comiéndome las uñas.']],
+    { high: [['gana', 'El sobre de hoy decía: «Ya va arriba en la tabla». ¡Acerté! Es la primera vez. Voy a enmarcar el sobre.']],
+      mid: [['pulgar', 'El sobre de hoy decía: «Ya va arriba en la tabla». Todavía no. El sobre se adelantó un poquito, nada más.']],
+      low: [['animo', 'El sobre de hoy decía: «Ya va arriba en la tabla». Todavía no. Lo guardé, porque se puede cumplir más adelante.']] },
+    [['risa', 'El sobre de hoy decía: «Me voy a comer una sola galleta». Prefiero no hablar de este sobre.']],
+    [['sorpresa', 'El sobre de hoy venía vacío. Estuve una hora pensando qué significaba. Significa que se me olvidó escribirlo.']],
+    [['cuenta', 'El sobre de hoy decía: «Voy a aprender a silbar». Practiqué toda la mañana. Me sale aire, y a veces una miga.']],
+    [['confidencia', '¿Te cuento por qué escribo predicciones? Porque no saber qué va a pasar me pone nerviosa. Desde chica.'],
+      ['emocion', 'Pero contigo no me pasa tanto. Abro el sobre, me equivoco, y el día sale bien igual.']],
+    [['risa', 'El sobre de hoy decía: «Un desconocido me va a dar un gran consejo». Fue un taxista. Me dijo: «Bájese, ya llegamos».']],
+    [['cuenta', 'Llevo diez sobres y casi no he acertado. El helado ya me lo compré. Varias veces.']],
+    [['megafono', 'El sobre de hoy decía: «Hoy no voy a gritar». Me dio tanta risa que lo leí gritando.']],
+    { high: [['gana', 'El sobre de hoy decía: «Sus rivales van a mirar la tabla con susto». Acerté. Con lo arriba que vas, hasta yo la miro así.']],
+      mid: [['decidida', 'El sobre de hoy decía: «De aquí al final puede pasar cualquier cosa». Acerté. Era fácil, pero cuenta igual.']],
+      low: [['animo', 'El sobre de hoy decía: «Vaya como vaya la tabla, yo voy a estar en primera fila». Acerté. Este no tenía cómo fallar.']] },
+    [['emocion', 'El sobre de hoy decía: «El viaje se me va a hacer corto». Acerté, y esta vez no quería acertar.']],
+    [['decidida', 'El sobre de hoy lo voy a dejar cerrado. Por una vez, quiero ver qué pasa sin leerlo antes.']],
+    [['emocion', 'El último sobre decía: «Va a llegar hasta la última mesa». Y aquí estás. Ese lo escribí sin ninguna duda.']],
+  ],
+  end: [
+    ['risa', '¿Te acuerdas del sobre que dejé cerrado? Lo abrí recién. Decía: «Este lo voy a abrir antes de tiempo». ¡Hasta en eso me equivoqué!'],
+    ['emocion', 'No tengo idea de qué va a pasar en la próxima vuelta. Y por primera vez, eso me gusta.'],
+  ],
+};

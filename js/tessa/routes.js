@@ -59,6 +59,16 @@ const FAR = RING.map((a) => RING.map((b) => distance(BY_ID.get(a).at, BY_ID.get(
 const TRIES = 2500, FRESH = 10; // rutas que se comparan, y cuántas ciudades nuevas trae cada una mientras queden
 const LONG = 11500, AGAIN = 30, SAME = 8; // km desde los que un tramo cansa, y cuánto pesan repetir el comienzo o el final de otro tour y tres ciudades seguidas con el mismo traje
 
+/**
+ * La de una historia que vuelve a casa (home, stories/): parte en París, donde se conocieron, y sigue por las ciudades donde mejor le ha ido a quien juega.
+ * dear: { ciudad: el lugar que saca ahí en promedio, de 1 a 3 }.
+ */
+export function homeRoute(dear, seed) {
+  const rng = createRng(seed), rank = Object.fromEntries(RING.map((id) => [id, (dear[id] ?? 4) + rng() * .3])), from = RING.indexOf('paris');
+  const best = RING.filter((id) => id !== 'paris').sort((a, b) => rank[a] - rank[b]).slice(0, DATES - 1);
+  return ['paris', ...[...RING.slice(from), ...RING.slice(0, from)].filter((id) => best.includes(id))];
+}
+
 /** Arma la ruta de un tour nuevo. past: las de los anteriores, de la más antigua a la más reciente. Trae ciudades que no se conocen y, de las que sí, las menos vistas y las que hace más no se visitan. */
 export function newRoute(past, seed) {
   const rng = createRng(seed), seen = RING.map(() => 0), last = RING.map(() => 0), at = (id) => RING.indexOf(id);
