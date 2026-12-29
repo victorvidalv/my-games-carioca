@@ -9,6 +9,8 @@ import { describe as describeLeague, MODE as LEAGUE, tripOf } from '../modes/tou
 import { peekLeague } from '../modes/tour/ui/league.js';
 import { cleanCast, getAvatar, getCharacter } from '../people/characters.js';
 import { dress } from './dress.js';
+import { marksOf } from '../rewards/marks.js';
+import { recall } from '../tessa/album.js';
 import { legOf, openSave, setupIn, summary } from '../save/saves.js';
 import { cleanHistory, readGame } from '../save/history.js';
 import { stayAwake } from './awake.js';
@@ -19,7 +21,7 @@ import { Record } from './record.js';
 import { Rewards } from './rewards.js';
 import { Trophies } from './trophies.js';
 import { cleanSetups, inPairs, keepSetup, openSetups, seated, setupOf } from '../save/setups.js';
-import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit, loadEvents, saveEvents, loadPast, savePast } from '../save/storage.js';
+import { loadCall, loadGame, saveCall, saveGame, clearGame, loadHistory, sortSavedGame, loadLetters, saveLetters, loadSettings, saveSettings, loadVisit, saveVisit, loadEvents, saveEvents, loadPast, savePast, loadAlbum, loadMarks, saveAlbum } from '../save/storage.js';
 import { Letters } from '../letters/index.js';
 import { LettersScreen } from '../letters/ui/screen.js';
 import { Call } from '../tessa/call.js';
@@ -93,6 +95,7 @@ export class App {
     this.record = new Record();
     this.trophies = new Trophies(() => extras.reduce((n, x) => n + (x.stars ?? 0), 0), () => Math.max(0, ...extras.map((x) => x.days ?? 0)));
     this.rewards = new Rewards(this.trophies, (kind, what) => this.record.note(kind, what));
+    this.#remember(openSave(LEAGUE, loadGame(LEAGUE))?.league);
     const trip = () => tripOf(openSave(LEAGUE, loadGame(LEAGUE)));
     /** Tessa escribe y viene de visita desde que se termina la primera ciudad del Tour. */
     const started = () => this.trophies.feats.league.dates > 0 || !!trip()?.form.length;
@@ -126,6 +129,14 @@ export class App {
     setAudio(this.settings);
     dress(this.settings);
     for (const extra of extras) extra.attach(this.#lend(extra));
+  }
+
+  /** Tessa guarda en su álbum cómo va el tour (js/tessa/album.js). Al abrir también, por si se jugó en otro equipo o con una versión que no lo anotaba. rounds: los puntos de cada ronda de la fecha recién terminada. */
+  #remember(league, rounds) {
+    try {
+      const before = loadAlbum(), album = recall(before, league, marksOf(loadMarks(), LEAGUE, 3), rounds);
+      if (album.length && JSON.stringify(album) !== JSON.stringify(before)) saveAlbum(album);
+    } catch (error) { console.error(error); } // un recuerdo que falla nunca impide seguir jugando
   }
 
   /** Lo que se le presta a un modo que vive aparte. */
@@ -342,6 +353,8 @@ export class App {
         record.playing(mode, state, { slot, known: () => loadGame(place)?.play, facts: () => ({ tally: s.tally, level: s.level, ...legOf(data), ...tableFacts(state) }) });
         saveGame(place, { ...data, play: record.play });
       },
+      /** Terminó una fecha del tour: queda en el álbum de Tessa. */
+      remember: (league, rounds) => this.#remember(league, rounds),
       /** Se deja lo que había a medias. */
       leave: () => { record.left(mode, slot); clearGame(place); },
       /** Terminó una partida. mate: el puesto de la pareja, que gana con la persona. own y lo que devuelve: record.js, ended. */

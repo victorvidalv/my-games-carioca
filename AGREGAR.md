@@ -63,5 +63,5 @@ Se revisa con `node tests/control.js`: juega partidas enteras con un control de 
 
 - Los `id` de personajes, avatares, mazos, canciones, cartas y medallas, ni las claves de los modos: con ellos está guardado lo que cada persona ya ganó.
 - El orden de las canciones, de las cartas de Tessa y de los repartos del Solitario: se agrega al final.
-- Los archivos de `tests/avances` y `tests/salas`: son lo que dejaron guardado las versiones anteriores. Se agregan más, y no se tocan los que hay.
+- Los archivos de `tests/avances`, `tests/tours` y `tests/salas`: son lo que dejaron guardado las versiones anteriores. Se agregan más, y no se tocan los que hay.
 - `js/app/release.js`: el número lo pone `npm run sellar`.

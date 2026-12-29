@@ -2,7 +2,7 @@
 import { TOUR } from '../../engine/names.js';
 import { Game } from '../../engine/game.js';
 import { byLeague } from '../../engine/scoring.js';
-import { DATES, ME, createLeague, dateOf, isOver, restoreLeague, rivalsOf, standings } from '../../engine/league.js';
+import { DATES, ME, createLeague, dateOf, idOf, isOver, restoreLeague, rivalsOf, standings } from '../../engine/league.js';
 import { LEVELS } from '../../ai/levels.js';
 import { CITIES } from '../../tessa/cities.js';
 import { heard, meetings } from '../../tessa/coach.js';
@@ -55,7 +55,5 @@ export function ongoing(saved) {
 export function tripOf(saved) {
   if (!saved?.league) return null;
   const { league } = saved, { form, place } = standings(league).find((r) => r.id === ME);
-  let id = 7;
-  for (const c of league.seats.join()) id = Math.imul(id ^ c.codePointAt(0), 16777619) >>> 0;
-  return { id: id.toString(36), form, cities: CITIES.map((c) => c.id), place: isOver(league) ? place : null };
+  return { id: idOf(league), form, cities: CITIES.map((c) => c.id), place: isOver(league) ? place : null };
 }

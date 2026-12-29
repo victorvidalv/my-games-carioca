@@ -56,6 +56,12 @@ export function createLeague({ ids, level, seed, champion = null, tally, debuts 
   return { version: VERSION, level, tally: tourTally({ tally }), rng: rng.getState(), seats: seats.map((id) => id ?? others.pop()), tiers, order: favorites, dates: [] };
 }
 
+/** Cuál tour es, en pocas letras: sale de su sorteo, que no cambia. */
+export function idOf(l) {
+  let id = 7;
+  for (const c of l.seats.join()) id = Math.imul(id ^ c.codePointAt(0), 16777619) >>> 0;
+  return id.toString(36);
+}
 /** Fecha por jugar, desde 0. DATES: el tour terminó. */
 export const dateOf = (l) => l.dates.length;
 export const isOver = (l) => dateOf(l) === DATES;

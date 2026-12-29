@@ -1,6 +1,6 @@
 // Lo que se guarda en el equipo: leer y escribir cada cosa. Qué es cada una y cómo se junta entre equipos está en su ficha (parts.js).
 import { INDIVIDUAL } from '../engine/names.js';
-import { CALL, CHEERS, CLAIMS, DEEDS, ENCOUNTERS, EVENTS, FEATS, FRIEND, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PAST, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
+import { ALBUM, CALL, CHEERS, CLAIMS, DEEDS, ENCOUNTERS, EVENTS, FEATS, FRIEND, gameKey, GUESTS, HISTORY, KEPT, KEYS, LAST_VOICE, LETTERS, MARKS, MET, PAST, PHRASES, PLAYS, SETTINGS, SOLO, starsKey, VISIT } from './parts.js';
 import { newCode } from './save-code.js';
 
 /** El diario de lo que se juega, que espera aquí hasta poder enviarse (journal.js). Es lo único que se puede perder: si falta espacio, se suelta para que quepa el avance. */
@@ -79,6 +79,10 @@ export const saveLetters = (letters) => write(LETTERS, letters);
 /** Tessa como compañía: lo que ya dijo y lo que se le contestó (js/tessa/friend.js). */
 export const loadFriend = () => read(FRIEND, null);
 export const saveFriend = (friend) => write(FRIEND, friend);
+
+/** Lo que Tessa recuerda de cada tour (js/tessa/album.js). */
+export const loadAlbum = () => read(ALBUM, null);
+export const saveAlbum = (album) => write(ALBUM, album);
 
 /** La visita de Tessa: hasta cuándo se avisó, si se la eligió y cuándo se jugó con ella (js/tessa/visit.js). */
 export const loadVisit = () => read(VISIT, null);

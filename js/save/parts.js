@@ -8,7 +8,7 @@
 //   alone: true     con join: se llama también si un solo lado lo trae, porque lo que falta en el otro se deduce
 //   played(valor)   ¿muestra que ya se jugó? Con eso se empieza a guardar en línea
 import { byDuel, byLeague, SCORING } from '../engine/scoring.js';
-import { INDIVIDUAL, PAIRS, SOLITAIRE } from '../engine/names.js';
+import { INDIVIDUAL, PAIRS, SOLITAIRE, TOUR } from '../engine/names.js';
 import { cleanLetters, joinLetters } from '../letters/engine.js';
 import { openGame } from '../modes/solitario/game.js';
 import { cleanSolo, joinSolo, readSolo } from '../modes/solitario/save.js';
@@ -18,11 +18,12 @@ import { cleanDeeds, joinDeeds, readDeeds } from '../rewards/deeds.js';
 import { cleanEncounters, joinEncounters } from '../rewards/encounters.js';
 import { cleanFeats, cleanReach } from '../rewards/feats.js';
 import { cleanGuests, joinGuests, openGuests } from '../rewards/guests.js';
-import { cleanMarks, joinMarks } from '../rewards/marks.js';
+import { cleanMarks, joinMarks, marksOf } from '../rewards/marks.js';
 import { readFacts } from '../rewards/medals.js';
 import { cleanPlays, joinPlays, readPlays } from '../rewards/plays.js';
 import { cleanStars } from '../rewards/stars.js';
 import { bridge } from '../rewards/steady.js';
+import { cleanAlbum, joinAlbums, recall } from '../tessa/album.js';
 import { cleanCall, joinCalls } from '../tessa/call.js';
 import { cleanFriend, joinFriends } from '../tessa/friend.js';
 import { cleanVisit, joinVisits } from '../tessa/visit.js';
@@ -36,7 +37,7 @@ import { cleanGame } from './sound.js';
 const keyOf = (name, mode) => (mode === INDIVIDUAL ? name : `${name}.${mode}`);
 export const gameKey = (mode) => keyOf('carioca.partida', mode), starsKey = (mode) => keyOf('carioca.estrellas', mode);
 export const SETTINGS = 'carioca.ajustes', LAST_VOICE = 'carioca.voz', CHEERS = 'carioca.tessa', KEPT = 'carioca.abiertos', PHRASES = 'carioca.frases', HISTORY = 'carioca.historial', MET = 'carioca.enfrentados',
-  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', FRIEND = 'carioca.compania', CALL = 'carioca.llamada', EVENTS = 'carioca.eventos', PAST = 'carioca.eventos.historia', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros',
+  FEATS = 'carioca.logros', PLAYS = 'carioca.jugadas', GUESTS = 'carioca.invitados', LETTERS = 'carioca.cartas', VISIT = 'carioca.visita', FRIEND = 'carioca.compania', CALL = 'carioca.llamada', EVENTS = 'carioca.eventos', PAST = 'carioca.eventos.historia', DEEDS = 'carioca.hazanas', CLAIMS = 'carioca.premios', MARKS = 'carioca.marcas', ENCOUNTERS = 'carioca.encuentros', ALBUM = 'carioca.album',
   SOLO = 'carioca.solitario', SOLO_GAME = gameKey(SOLITAIRE), SOLO_DAY = gameKey(`${SOLITAIRE}-dia`), CALL_GAME = gameKey(`${PAIRS}-llamada`);
 const MODES = Object.keys(SCORING);
 /** Dónde queda la partida a medias y dónde las estrellas de cada modo: { clave: modo }. Online guarda estrellas, pero no partidas: ésas están en el servidor. */
@@ -74,6 +75,9 @@ const claimsOf = (all) => {
 };
 /** Cuánto había jugado del Torneo y del Tour. */
 const guestsOf = (all) => openGuests(all.get(GUESTS), { feats: featsOf(all), reach: reachOf(all), league: all.get(TOUR_GAME)?.league });
+
+/** Lo que Tessa recuerda de cada tour, puesto al día con el que hay en ese lado: si allá se terminó y aquí ya se empezó otro, el terminado no se pierde. */
+const albumOf = (all) => recall(all.get(ALBUM), all.get(TOUR_GAME)?.league, marksOf(all.get(MARKS), TOUR, 3));
 
 /** Cuánto lleva algo a medias, de lo que más pesa a lo que menos. */
 function progress(mode, data) {
@@ -113,6 +117,8 @@ export const PARTS = {
   [FRIEND]: { clean: mapWith(cleanFriend), join: joinFriends },
   [LETTERS]: { clean: mapWith(cleanLetters), join: joinLetters },
   [VISIT]: { clean: mapWith(cleanVisit), join: joinVisits },
+  // Lo que recuerda de cada tour.
+  [ALBUM]: { clean: (value) => { const all = cleanAlbum(value); return all.length ? all : undefined; }, join: (a, b, A, B) => joinAlbums(albumOf(A), albumOf(B)), alone: true },
   // La llamada de la semana, y su partida a medias, que es de Parejas y lleva de qué día es (call).
   [CALL]: { clean: mapWith(cleanCall), join: joinCalls },
   [CALL_GAME]: { clean: (value) => (Number.isSafeInteger(value?.call) ? cleanGame(PAIRS, value) : undefined), pick: dated('call', PAIRS), played: some },
